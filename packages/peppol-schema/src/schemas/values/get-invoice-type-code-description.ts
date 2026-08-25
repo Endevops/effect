@@ -1,7 +1,7 @@
-import type { InvoiceTypeCode } from '#/schemas/values/invoice-type-code-schema';
+import type { InvoiceType } from '#/schemas/values/invoice-type-code-schema';
 
 import { invoiceTypeCodes } from '#/values/invoice-type-codes.generated';
 
-export function getInvoiceTypeCodeDescription(code: InvoiceTypeCode): string {
-  return invoiceTypeCodes[code];
+export function getInvoiceTypeCodeDescription(code: InvoiceType): string {
+  return (invoiceTypeCodes as Record<string, string>)[code] as string;
 }
