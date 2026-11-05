@@ -61,4 +61,11 @@ Domain gotchas:
 
 `src/parser.ts` and `src/structured.ts` have deliberate cognitive-complexity/unit-size overrides in `.fallowrc.jsonc` (single record-ordering state machine; single format-table switch). The pre-commit hook runs `vp staged`, which includes `vp check --fix` and a `fallow --changed-since HEAD --type-aware --fail-on-issues` pass. If a change trips fallow, prefer fixing the issue over raising thresholds.
 
-Commits in this repo follow Conventional Commits (`fix:`, `chore:`, `refactor:`, `style:`).
+## Commits
+
+After finishing a task, commit the work using the [Angular commit convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md): `type(scope): subject`, imperative, lowercase subject, no trailing period, one logical change per commit.
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scope is optional but useful here, e.g. `fix(parser): reject 127-character records`.
+- Breaking changes get `BREAKING CHANGE:` in the footer (or `type!:`).
+- Never commit `dist/`, `coverage/`, or generated `.vite-hooks/_` output.
