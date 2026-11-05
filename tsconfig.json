@@ -1,14 +1,7 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "declaration": true,
-    "outDir": "dist",
-    "rootDir": "src",
-    "skipLibCheck": true
-  },
-  "include": ["src"]
+  // Library sources. `paths` is declared here so the `#/*` package imports
+  // resolve to this package's `src` directory.
+  "extends": "./tsconfig.shared.json",
+  "include": ["src/**/*.ts"],
+  "compilerOptions": { "paths": { "#/*": ["./src/*"] } }
 }

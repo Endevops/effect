@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 
-import { CodaDocument, CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.js';
+import { CodaDocument, CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 

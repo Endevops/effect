@@ -1,6 +1,6 @@
 import { Effect, Result, Schema } from 'effect';
 
-import type { CodaErrorReason } from './errors.js';
+import type { CodaErrorReason } from './errors.ts';
 import type {
   CodaAccount,
   CodaAccountStructure,
@@ -14,7 +14,7 @@ import type {
   CodaOldBalance,
   CodaSign,
   CodaTrailer,
-} from './schema.js';
+} from './schema.ts';
 
 import {
   CodaParsingError,
@@ -33,9 +33,9 @@ import {
   UnknownAccountStructureError,
   UnknownArticleCodeError,
   UnknownRecordTypeError,
-} from './errors.js';
-import { CodaDocument as CodaDocumentSchema } from './schema.js';
-import { decodeStructuredCommunication } from './structured.js';
+} from './errors.ts';
+import { CodaDocument as CodaDocumentSchema } from './schema.ts';
+import { decodeStructuredCommunication } from './structured.ts';
 
 const RECORD_LENGTH = 128;
 const COUNTED_RECORD_TYPES = new Set(['1', '2', '3', '8']);

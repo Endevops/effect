@@ -1,8 +1,6 @@
 {
   // This file is JSONC: fallow reads these comments; generic JSON tools may not.
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  // The fallow binary is referenced by the Vite+ staged hook, not imported.
-  "ignoreDependencies": ["fallow"],
   "ignoreExportsUsedInFile": true,
   "duplicates": {
     // Pair-only clones are common in the field helpers; report widespread
@@ -28,6 +26,12 @@
         "maxCyclomatic": 60,
         "maxUnitSize": 325,
         "reason": "The CODA parser is one ordered record state machine; splitting parseStatement would make the record-ordering rules harder to verify.",
+      },
+      {
+        "files": ["src/structured.ts"],
+        "maxCyclomatic": 30,
+        "maxUnitSize": 320,
+        "reason": "The structured-communication decoder is one switch over the fixed Annex III format table; splitting it would scatter the field offsets.",
       },
     ],
   },

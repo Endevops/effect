@@ -1,0 +1,5 @@
+{
+  // Tooling files at the repository root, checked separately from the library.
+  "extends": "./tsconfig.shared.json",
+  "include": ["vite.config.ts"]
+}

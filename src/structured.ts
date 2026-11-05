@@ -1,6 +1,4 @@
-import type { CodaStructuredCommunication } from './schema.js';
-
-type StructuredCommunication = CodaStructuredCommunication;
+import type { CodaStructuredCommunication } from './schema.ts';
 
 export interface StructuredFieldIssue {
   readonly field: string;
@@ -9,7 +7,7 @@ export interface StructuredFieldIssue {
 }
 
 export interface StructuredDecodeResult {
-  readonly value: StructuredCommunication;
+  readonly value: CodaStructuredCommunication;
   readonly issues: ReadonlyArray<StructuredFieldIssue>;
 }
 
