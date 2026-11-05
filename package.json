@@ -22,7 +22,7 @@
     "prepare": "effect-tsgo patch --oxlint && vp config --no-agent",
     "test": "vp test",
     "test:coverage": "vp test run --coverage",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.tools.json"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "effect": "4.1.2"

@@ -1,7 +1,46 @@
 {
-  // Library sources. `paths` is declared here so the `#/*` package imports
-  // resolve to this package's `src` directory.
-  "extends": "./tsconfig.shared.json",
-  "include": ["src/**/*.ts"],
-  "compilerOptions": { "paths": { "#/*": ["./src/*"] } }
+  // Single TypeScript project for the library, its tests, and the Vite+ config.
+  // Tests use the same strict guards as the library: the parser's deliberately
+  // malformed inputs are handled with assertions rather than relaxed options.
+  //
+  // Visit https://aka.ms/tsconfig to read more about this file.
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "esnext",
+    "target": "esnext",
+    "types": ["node"],
+
+    // Other Outputs
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Stricter Typechecking Options
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Style Options
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+
+    // Recommended Options
+    "strict": true,
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true,
+    "erasableSyntaxOnly": true,
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+
+    // `#/*` package imports resolve to this package's `src` directory.
+    "paths": { "#/*": ["./src/*"] }
+  },
+  "include": ["src/**/*.ts", "test/**/*.test.ts", "vite.config.ts"]
 }

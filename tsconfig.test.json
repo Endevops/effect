@@ -1,8 +1,0 @@
-{
-  // Test-suite type-check configuration. The parser handles deliberately
-  // malformed records, so tests relax the two index-signature guards while
-  // keeping the rest of the shared strictness.
-  "extends": "./tsconfig.json",
-  "include": ["test/**/*.test.ts"],
-  "compilerOptions": { "noPropertyAccessFromIndexSignature": false, "noUncheckedIndexedAccess": false }
-}
