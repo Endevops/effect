@@ -1,0 +1,41 @@
+{
+  "name": "coda-parser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "dev": "vp pack --watch",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "prepare": "effect-tsgo patch --oxlint && vp config --no-agent",
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "packageManager": "pnpm@12.16.1",
+  "dependencies": {
+    "effect": "4.1.2"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.67.3",
+    "@effect/vitest": "4.1.2",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "fallow": "^3.39.0",
+    "typescript": "^7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
+    "vite-plus": "1.5.0"
+  }
+}

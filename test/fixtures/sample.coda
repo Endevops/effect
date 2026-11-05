@@ -1,0 +1,13 @@
+0000003112600005        CODA202611ACME CORPORATION          GEBABEBB   01234567890 00000                                       2
+12001BE68539007547034                  EUR0000000012345678311026ACME CORPORATION          CURRENT ACCOUNT                    001
+2100010000BANKREF000000000001  1000000001250500021126001010011101123456789002                                      02112600100 1
+2200010000                                                     CUST-REF-42                        GEBABEBB           SALASALA0 0
+2300010000BE71096123456769                     ACME BVBA                                                                     0 0
+3100010000BANKREF000000000001  001010010Beneficiary: ACME BVBA                                                               0 0
+3200010000 Reference INV-2026-001                                                                                            0 0
+2100020000BANKREF000000000002  0000000000250000031126001010020Payment received from client                         03112600100 0
+2200020000 with thanks                                         CUST-REF-43                                                   0 0
+8001BE68539007547034                  EUR0000000011345178031126                                                                1
+4 00010000                      Thank you for banking with us.                                                                 1
+4 00010001                       This is a synthetic fixture.                                                                  0
+9               000009000000001250500000000000250000                                                                           2
