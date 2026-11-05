@@ -58,7 +58,7 @@ export default defineConfig({
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
     overrides: [
       { files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
-      { files: ['test/**/*.ts'], rules: { 'effecttsgo/node-builtin-import': 'off', 'effecttsgo/unstable-api-usage': 'off' } },
+      { files: ['src/**/*.test.ts'], rules: { 'effecttsgo/node-builtin-import': 'off', 'effecttsgo/unstable-api-usage': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
@@ -113,11 +113,11 @@ export default defineConfig({
       yoda: 'warn',
     },
   },
-  pack: { dts: { sourcemap: true }, platform: 'neutral', sourcemap: true, unbundle: true },
+  pack: { dts: { sourcemap: true }, exports: { devExports: 'development', packageJson: true }, platform: 'neutral', sourcemap: true, unbundle: true },
   run: { cache: { scripts: true } },
   staged: {
     '*': 'vp check --fix',
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
   },
-  test: { coverage: { exclude: ['**/test/**'] }, fsModuleCache: true, isolate: false },
+  test: { coverage: { exclude: ['**/*.test.ts'] }, fsModuleCache: true, isolate: false },
 });

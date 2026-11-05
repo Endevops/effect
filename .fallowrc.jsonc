@@ -17,7 +17,7 @@
     "unused-dependencies": "error",
   },
   "health": {
-    "ignore": ["**/*.test.ts", "test/**"],
+    "ignore": ["**/*.test.ts"],
     "thresholdOverrides": [
       {
         "files": ["src/parser.ts"],

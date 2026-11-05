@@ -42,5 +42,5 @@
     // `#/*` package imports resolve to this package's `src` directory.
     "paths": { "#/*": ["./src/*"] }
   },
-  "include": ["src/**/*.ts", "test/**/*.test.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "vite.config.ts"]
 }
