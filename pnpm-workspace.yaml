@@ -6,3 +6,10 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: '*'
+permissions:
+  fallow:
+    skills: true
+
+skills:
+  dirs:
+    - .opencode/skills
