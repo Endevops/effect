@@ -37,18 +37,19 @@
     "test:coverage": "vp test run --coverage",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "effect": "4.1.2"
-  },
   "devDependencies": {
     "@effect/tsgo": "0.67.3",
     "@effect/vitest": "4.1.2",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "5.1.0",
+    "effect": "4.1.2",
     "fallow": "^3.39.0",
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
     "vite-plus": "1.5.0"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.2"
   },
   "engines": {
     "node": ">=26"
