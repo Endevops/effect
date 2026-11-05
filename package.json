@@ -1,7 +1,27 @@
 {
-  "name": "coda-parser",
+  "name": "@endevops/effect-coda",
   "version": "0.1.0",
-  "private": true,
+  "description": "A CODA parser for Effect. Reads Belgian bank statement files into validated, typed documents, with a decode-only Schema and tagged errors for every record-level problem.",
+  "keywords": [
+    "bank-statement",
+    "belgium",
+    "coda",
+    "coda-parser",
+    "effect",
+    "effect-schema",
+    "febelfin",
+    "parser"
+  ],
+  "homepage": "https://github.com/Endevops/effect-coda#readme",
+  "bugs": {
+    "url": "https://github.com/Endevops/effect-coda/issues"
+  },
+  "license": "MIT",
+  "author": "Endevops",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Endevops/effect-coda.git"
+  },
   "files": [
     "dist",
     "src/**/*.ts",
@@ -24,7 +44,9 @@
     "exports": {
       ".": "./dist/index.js",
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",
@@ -33,6 +55,7 @@
     "fmt": "vp fmt",
     "lint": "vp lint",
     "prepare": "effect-tsgo patch --oxlint && vp config --no-agent",
+    "prepublishOnly": "vp pack",
     "test": "vp test",
     "test:coverage": "vp test run --coverage",
     "typecheck": "tsc -p tsconfig.json"
