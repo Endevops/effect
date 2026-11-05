@@ -1,5 +1,5 @@
-import { recommended } from '@effect/tsgo/oxlint-presets'
-import { defineConfig } from 'vite-plus'
+import { recommended } from '@effect/tsgo/oxlint-presets';
+import { defineConfig } from 'vite-plus';
 
 // Workspace toolchain configuration.
 //
@@ -56,12 +56,7 @@ export default defineConfig({
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
-    overrides: [
-      {
-        files: ['vite.config.ts'],
-        rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] },
-      },
-    ],
+    overrides: [{ files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } }],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
       'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: false }],
@@ -114,16 +109,11 @@ export default defineConfig({
       yoda: 'warn',
     },
   },
-  pack: {
-    dts: { sourcemap: true },
-    platform: 'neutral',
-    sourcemap: true,
-    unbundle: true,
-  },
+  pack: { dts: { sourcemap: true }, platform: 'neutral', sourcemap: true, unbundle: true },
   run: { cache: { scripts: true } },
   staged: {
     '*': 'vp check --fix',
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
   },
   test: { coverage: { exclude: ['**/test/**'] }, fsModuleCache: true, isolate: false },
-})
+});

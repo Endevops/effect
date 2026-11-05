@@ -1,48 +1,34 @@
-import { Schema } from "effect"
+import { Schema } from 'effect';
 
-export const CodaSign = Schema.Literals(["credit", "debit"])
-export type CodaSign = typeof CodaSign.Type
+export const CodaSign = Schema.Literals(['credit', 'debit']);
+export type CodaSign = typeof CodaSign.Type;
 
-/** Amount in the account currency. `amount` is always positive; `sign` carries direction. */
-export const CodaAmount = Schema.Struct({
-  sign: CodaSign,
-  amount: Schema.Finite,
-})
-export type CodaAmount = typeof CodaAmount.Type
+/**
+ * @description Amount in the account currency. `amount` is always positive; `sign` carries direction.
+ */
+export const CodaAmount = Schema.Struct({ sign: CodaSign, amount: Schema.Finite });
+export type CodaAmount = typeof CodaAmount.Type;
 
-export const CodaAccountStructure = Schema.Literals([0, 1, 2, 3])
-export type CodaAccountStructure = typeof CodaAccountStructure.Type
+export const CodaAccountStructure = Schema.Literals([0, 1, 2, 3]);
+export type CodaAccountStructure = typeof CodaAccountStructure.Type;
 
-export const CodaAccount = Schema.Struct({
-  structure: CodaAccountStructure,
-  number: Schema.String,
-  currency: Schema.NullOr(Schema.String),
-})
-export type CodaAccount = typeof CodaAccount.Type
+export const CodaAccount = Schema.Struct({ structure: CodaAccountStructure, number: Schema.String, currency: Schema.NullOr(Schema.String) });
+export type CodaAccount = typeof CodaAccount.Type;
 
-const OptionalText = Schema.NullOr(Schema.String)
-const OptionalNumber = Schema.NullOr(Schema.Finite)
-const OptionalInt = Schema.NullOr(Schema.Int)
-const OptionalBoolean = Schema.NullOr(Schema.Boolean)
+const OptionalText = Schema.NullOr(Schema.String);
+const OptionalNumber = Schema.NullOr(Schema.Finite);
+const OptionalInt = Schema.NullOr(Schema.Int);
+const OptionalBoolean = Schema.NullOr(Schema.Boolean);
 
-/** Decoded payloads for the structured communication formats in Annex III. */
+/**
+ * @description Decoded payloads for the structured communication formats in Annex III.
+ */
 export const CodaStructuredCommunication = Schema.Union([
-  Schema.TaggedStruct("creditorReference", {
-    reference: Schema.String,
-    valid: Schema.Boolean,
-  }),
-  Schema.TaggedStruct("structuredCommunication", {
-    reference: Schema.String,
-    valid: Schema.Boolean,
-  }),
-  Schema.TaggedStruct("reconstitutedStructuredCommunication", {
-    reference: Schema.String,
-    valid: Schema.Boolean,
-  }),
-  Schema.TaggedStruct("referenceNumber", {
-    reference: Schema.String,
-  }),
-  Schema.TaggedStruct("originalAmount", {
+  Schema.TaggedStruct('creditorReference', { reference: Schema.String, valid: Schema.Boolean }),
+  Schema.TaggedStruct('structuredCommunication', { reference: Schema.String, valid: Schema.Boolean }),
+  Schema.TaggedStruct('reconstitutedStructuredCommunication', { reference: Schema.String, valid: Schema.Boolean }),
+  Schema.TaggedStruct('referenceNumber', { reference: Schema.String }),
+  Schema.TaggedStruct('originalAmount', {
     amount: OptionalNumber,
     originalAmount: OptionalNumber,
     rate: OptionalNumber,
@@ -51,21 +37,21 @@ export const CodaStructuredCommunication = Schema.Union([
     country: OptionalText,
     eurAmount: OptionalNumber,
   }),
-  Schema.TaggedStruct("calculation", {
+  Schema.TaggedStruct('calculation', {
     amount: OptionalNumber,
     baseAmount: OptionalNumber,
     percentage: OptionalNumber,
     minimum: OptionalBoolean,
     eurAmount: OptionalNumber,
   }),
-  Schema.TaggedStruct("closing", {
+  Schema.TaggedStruct('closing', {
     amount: OptionalNumber,
     interestBasis: OptionalNumber,
     interestRate: OptionalNumber,
     from: OptionalText,
     to: OptionalText,
   }),
-  Schema.TaggedStruct("posGlobalisation", {
+  Schema.TaggedStruct('posGlobalisation', {
     cardScheme: OptionalInt,
     posNumber: OptionalText,
     periodNumber: OptionalInt,
@@ -77,7 +63,7 @@ export const CodaStructuredCommunication = Schema.Union([
     terminalName: OptionalText,
     terminalCity: OptionalText,
   }),
-  Schema.TaggedStruct("atmPosDebit", {
+  Schema.TaggedStruct('atmPosDebit', {
     pan: OptionalText,
     cardScheme: OptionalInt,
     terminalNumber: OptionalText,
@@ -94,7 +80,7 @@ export const CodaStructuredCommunication = Schema.Union([
     productCode: OptionalInt,
     unitPrice: OptionalNumber,
   }),
-  Schema.TaggedStruct("posCredit", {
+  Schema.TaggedStruct('posCredit', {
     cardScheme: OptionalInt,
     posNumber: OptionalText,
     periodNumber: OptionalInt,
@@ -106,7 +92,7 @@ export const CodaStructuredCommunication = Schema.Union([
     terminalCity: OptionalText,
     reference: Schema.String,
   }),
-  Schema.TaggedStruct("terminalCashDeposit", {
+  Schema.TaggedStruct('terminalCashDeposit', {
     pan: OptionalText,
     cardScheme: OptionalInt,
     terminalNumber: OptionalText,
@@ -121,7 +107,7 @@ export const CodaStructuredCommunication = Schema.Union([
     terminalCity: OptionalText,
     message: Schema.String,
   }),
-  Schema.TaggedStruct("commercialBill", {
+  Schema.TaggedStruct('commercialBill', {
     amount: OptionalNumber,
     maturityDate: OptionalText,
     conventionalMaturityDate: OptionalText,
@@ -131,7 +117,7 @@ export const CodaStructuredCommunication = Schema.Union([
     billNumber: OptionalText,
     exchangeRate: OptionalNumber,
   }),
-  Schema.TaggedStruct("billInterest", {
+  Schema.TaggedStruct('billInterest', {
     days: OptionalInt,
     interestRate: OptionalNumber,
     baseAmount: OptionalNumber,
@@ -139,7 +125,7 @@ export const CodaStructuredCommunication = Schema.Union([
     billNumber: OptionalText,
     maturityDate: OptionalText,
   }),
-  Schema.TaggedStruct("feesAndCommissions", {
+  Schema.TaggedStruct('feesAndCommissions', {
     startDate: OptionalText,
     maturityDate: OptionalText,
     baseAmount: OptionalNumber,
@@ -148,14 +134,14 @@ export const CodaStructuredCommunication = Schema.Union([
     minimum: OptionalBoolean,
     guaranteeNumber: OptionalText,
   }),
-  Schema.TaggedStruct("creditCard", {
+  Schema.TaggedStruct('creditCard', {
     pan: OptionalText,
     issuingInstitution: OptionalInt,
     invoiceNumber: OptionalText,
     identificationNumber: OptionalText,
     date: OptionalText,
   }),
-  Schema.TaggedStruct("credit", {
+  Schema.TaggedStruct('credit', {
     accountNumber: OptionalText,
     extension: OptionalText,
     oldBalance: OptionalNumber,
@@ -167,7 +153,7 @@ export const CodaStructuredCommunication = Schema.Union([
     rate: OptionalNumber,
     transactionReference: OptionalText,
   }),
-  Schema.TaggedStruct("termInvestment", {
+  Schema.TaggedStruct('termInvestment', {
     depositNumber: OptionalText,
     depositAmount: OptionalNumber,
     accountCurrencyAmount: OptionalNumber,
@@ -178,7 +164,7 @@ export const CodaStructuredCommunication = Schema.Union([
     currency: OptionalText,
     rate: OptionalNumber,
   }),
-  Schema.TaggedStruct("sepaDirectDebit", {
+  Schema.TaggedStruct('sepaDirectDebit', {
     settlementDate: OptionalText,
     directDebitType: OptionalInt,
     scheme: OptionalInt,
@@ -189,26 +175,22 @@ export const CodaStructuredCommunication = Schema.Union([
     rTransactionType: OptionalText,
     reason: OptionalText,
   }),
-  Schema.TaggedStruct("unknownStructured", {
-    format: Schema.String,
-    raw: Schema.String,
-  }),
-])
-export type CodaStructuredCommunication = typeof CodaStructuredCommunication.Type
+  Schema.TaggedStruct('unknownStructured', { format: Schema.String, raw: Schema.String }),
+]);
+export type CodaStructuredCommunication = typeof CodaStructuredCommunication.Type;
 
 /**
- * Structured CODA communication. `format` is the three-digit structured
- * communication code (for example "101" for an OGM) and is null when the
- * communication is free text. `parsed` is null for free text, the decoded
- * payload for a known format, or `unknownStructured` for a newer format code.
+ * @description Structured CODA communication. `format` is the three-digit structured communication code (for example "101" for an OGM) and is null
+ * when the communication is free text. `parsed` is null for free text, the decoded payload for a known format, or `unknownStructured` for a newer
+ * format code.
  */
 export const CodaCommunication = Schema.Struct({
-  type: Schema.Literals(["unstructured", "structured"]),
+  type: Schema.Literals(['unstructured', 'structured']),
   format: Schema.NullOr(Schema.String),
   text: Schema.String,
   parsed: Schema.NullOr(CodaStructuredCommunication),
-})
-export type CodaCommunication = typeof CodaCommunication.Type
+});
+export type CodaCommunication = typeof CodaCommunication.Type;
 
 export const CodaHeader = Schema.Struct({
   lineNumber: Schema.Int,
@@ -224,8 +206,8 @@ export const CodaHeader = Schema.Struct({
   transactionReference: Schema.String,
   relatedReference: Schema.String,
   version: Schema.Int,
-})
-export type CodaHeader = typeof CodaHeader.Type
+});
+export type CodaHeader = typeof CodaHeader.Type;
 
 export const CodaOldBalance = Schema.Struct({
   lineNumber: Schema.Int,
@@ -235,8 +217,8 @@ export const CodaOldBalance = Schema.Struct({
   date: Schema.String,
   accountHolderName: Schema.String,
   accountDescription: Schema.String,
-})
-export type CodaOldBalance = typeof CodaOldBalance.Type
+});
+export type CodaOldBalance = typeof CodaOldBalance.Type;
 
 export const CodaInformation = Schema.Struct({
   lineNumber: Schema.Int,
@@ -245,8 +227,8 @@ export const CodaInformation = Schema.Struct({
   bankReference: Schema.String,
   transactionCode: Schema.String,
   communication: CodaCommunication,
-})
-export type CodaInformation = typeof CodaInformation.Type
+});
+export type CodaInformation = typeof CodaInformation.Type;
 
 export const CodaMovement = Schema.Struct({
   lineNumber: Schema.Int,
@@ -270,8 +252,8 @@ export const CodaMovement = Schema.Struct({
   counterpartyAccount: Schema.String,
   counterpartyName: Schema.String,
   information: Schema.Array(CodaInformation),
-})
-export type CodaMovement = typeof CodaMovement.Type
+});
+export type CodaMovement = typeof CodaMovement.Type;
 
 export const CodaNewBalance = Schema.Struct({
   lineNumber: Schema.Int,
@@ -279,14 +261,11 @@ export const CodaNewBalance = Schema.Struct({
   account: CodaAccount,
   balance: CodaAmount,
   date: Schema.String,
-})
-export type CodaNewBalance = typeof CodaNewBalance.Type
+});
+export type CodaNewBalance = typeof CodaNewBalance.Type;
 
-export const CodaFreeCommunication = Schema.Struct({
-  sequenceNumber: Schema.Int,
-  text: Schema.String,
-})
-export type CodaFreeCommunication = typeof CodaFreeCommunication.Type
+export const CodaFreeCommunication = Schema.Struct({ sequenceNumber: Schema.Int, text: Schema.String });
+export type CodaFreeCommunication = typeof CodaFreeCommunication.Type;
 
 export const CodaTrailer = Schema.Struct({
   lineNumber: Schema.Int,
@@ -294,8 +273,8 @@ export const CodaTrailer = Schema.Struct({
   debitTotal: Schema.Finite,
   creditTotal: Schema.Finite,
   multipleFileCode: Schema.Int,
-})
-export type CodaTrailer = typeof CodaTrailer.Type
+});
+export type CodaTrailer = typeof CodaTrailer.Type;
 
 export const CodaDocument = Schema.Struct({
   header: Schema.NullOr(CodaHeader),
@@ -304,5 +283,5 @@ export const CodaDocument = Schema.Struct({
   newBalance: Schema.NullOr(CodaNewBalance),
   freeCommunications: Schema.Array(CodaFreeCommunication),
   trailer: Schema.NullOr(CodaTrailer),
-})
-export type CodaDocument = typeof CodaDocument.Type
+});
+export type CodaDocument = typeof CodaDocument.Type;

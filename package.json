@@ -2,17 +2,14 @@
   "name": "coda-parser",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": "./dist/index.js",
   "files": [
     "dist"
   ],
+  "type": "module",
   "sideEffects": false,
-  "engines": {
-    "node": ">=26"
-  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": "./dist/index.js",
   "scripts": {
     "build": "vp pack",
     "check": "vp check",
@@ -24,7 +21,6 @@
     "test:coverage": "vp test run --coverage",
     "typecheck": "tsc -p tsconfig.test.json"
   },
-  "packageManager": "pnpm@12.16.1",
   "dependencies": {
     "effect": "4.1.2"
   },
@@ -37,5 +33,9 @@
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
     "vite-plus": "1.5.0"
-  }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.16.1"
 }
