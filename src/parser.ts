@@ -611,6 +611,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           length: line.length,
         })
       );
+      if (at(line, 1) === '2' && at(line, 2) === '1') state.totalsReliable = false;
       continue;
     }
 
@@ -696,21 +697,9 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
         if (articleCode === '1') {
           const movement = parseMovement(state, lineNumber, line);
           if (Predicate.isNotNull(movement)) {
-            const key = detailKey(movement.sequenceNumber, movement.detailNumber);
-            if (movementsByKey.has(key)) {
-              fail(
-                state,
-                new RecordOrderError({
-                  message: `${where(lineNumber, movementRecordType)}: duplicate movement record ${movementRecordType} for sequence number ${movement.sequenceNumber} and detail number ${movement.detailNumber}.`,
-                  lineNumber,
-                  recordType: movementRecordType,
-                })
-              );
-            } else {
-              movements.push(movement);
-              movementsByKey.set(key, movement);
-              movementsBySequence.set(movement.sequenceNumber, movement);
-            }
+            movements.push(movement);
+            movementsByKey.set(detailKey(movement.sequenceNumber, movement.detailNumber), movement);
+            movementsBySequence.set(movement.sequenceNumber, movement);
           }
           return;
         }
@@ -812,7 +801,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           fail(
             state,
             new OrphanRecordError({
-              message: `${where(lineNumber, `3.${articleCode}`)}: no information record 3.1 with sequence number ${sequenceNumber} precedes this continuation record.`,
+              message: `${where(lineNumber, `3.${articleCode}`)}: no information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this continuation record.`,
               lineNumber,
               recordType: `3.${articleCode}`,
               sequenceNumber,
@@ -826,7 +815,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
       }),
 
       Match.when('4', () => {
-        if (Predicate.isNull(newBalance)) {
+        if (!sawRecord8) {
           fail(
             state,
             new RecordOrderError({

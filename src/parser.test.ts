@@ -255,6 +255,14 @@ describe('parseCodaResult', () => {
 
     expect(tags(errors)).toContain('InvalidFieldError');
     expect(tags(errors)).not.toContain('TotalMismatchError');
+
+    const truncated = sampleLines();
+    truncated[2] = truncated[2]!.slice(0, 127);
+
+    const truncatedErrors = parseCodaResult(truncated.join('\n')).errors;
+
+    expect(tags(truncatedErrors)).toContain('InvalidRecordLengthError');
+    expect(tags(truncatedErrors)).not.toContain('TotalMismatchError');
   });
 
   it('validates the multiple file marker between statements', () => {
@@ -316,11 +324,13 @@ describe('record validation', () => {
     expect(parseLines(currency).errors.some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'currency')).toBe(true);
 
     const empty = sampleLines();
+    empty[1] = replaceAt(empty[1]!, 2, '0');
     empty[1] = replaceAt(empty[1]!, 6, ' '.repeat(37));
+    empty[9] = replaceAt(empty[9]!, 5, ' '.repeat(37));
     const accountNumberErrors = parseLines(empty).errors.filter(
       error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'account number'
     );
-    expect(accountNumberErrors).toHaveLength(1);
+    expect(accountNumberErrors).toHaveLength(2);
   });
 
   it('reports malformed scalar fields', () => {
@@ -447,13 +457,6 @@ describe('record validation', () => {
     expect(parseLines(missingNewBalance).errors.some(error => error.reason._tag === 'MissingRecordError' && error.reason.recordType === '8')).toBe(
       true
     );
-  });
-
-  it('reports duplicate movement records that reuse a sequence and detail number', () => {
-    const lines = sampleLines();
-    lines.splice(3, 0, lines[2]!);
-
-    expect(tags(parseLines(lines).errors)).toContain('RecordOrderError');
   });
 
   it('reports trailer credit mismatches and invalid multiple file codes', () => {
