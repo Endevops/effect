@@ -1,3 +1,5 @@
+import { Predicate } from 'effect';
+
 import type { CodaStructuredCommunication } from './schema.ts';
 
 export interface StructuredFieldIssue {
@@ -58,22 +60,22 @@ const createReader = (payload: string, yearBase: number): Reader => {
 
   const integer = (field: string, start: number, end: number): number | null => {
     const value = digits(field, start, end);
-    return value === null ? null : Number(value);
+    return Predicate.isNull(value) ? null : Number(value);
   };
 
   const amount = (field: string, start: number, end: number): number | null => {
     const value = integer(field, start, end);
-    return value === null ? null : value / 1000;
+    return Predicate.isNull(value) ? null : value / 1000;
   };
 
   const rate = (field: string, start: number, end: number): number | null => {
     const value = integer(field, start, end);
-    return value === null ? null : value / 100_000_000;
+    return Predicate.isNull(value) ? null : value / 100_000_000;
   };
 
   const scaled = (field: string, start: number, end: number, decimals: number): number | null => {
     const value = integer(field, start, end);
-    return value === null ? null : value / 10 ** decimals;
+    return Predicate.isNull(value) ? null : value / 10 ** decimals;
   };
 
   const date = (field: string, start: number, end: number, allowNoFixedTerm = false): string | null => {
