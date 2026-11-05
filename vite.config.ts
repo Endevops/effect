@@ -56,7 +56,10 @@ export default defineConfig({
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
-    overrides: [{ files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } }],
+    overrides: [
+      { files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
+      { files: ['test/**/*.ts'], rules: { 'effecttsgo/node-builtin-import': 'off', 'effecttsgo/unstable-api-usage': 'off' } },
+    ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
       'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: false }],
@@ -84,6 +87,7 @@ export default defineConfig({
       'effecttsgo/process-env': 'off',
       'effecttsgo/process-env-in-effect': 'warn',
       'effecttsgo/redundant-schema-tag-identifier': 'allow',
+      'effecttsgo/schema-class-missing-brand': 'off',
       'effecttsgo/unnecessary-fail-yieldable-error': 'warn',
       'effecttsgo/unsafe-effect-type-assertion': 'warn',
       'import/consistent-type-specifier-style': 'error',

@@ -1,5 +1,6 @@
 import { Effect, Result, Schema } from 'effect';
 
+import type { CodaErrorReason } from './errors.js';
 import type {
   CodaAccount,
   CodaAccountStructure,
@@ -32,7 +33,6 @@ import {
   UnknownAccountStructureError,
   UnknownArticleCodeError,
   UnknownRecordTypeError,
-  type CodaErrorReason,
 } from './errors.js';
 import { CodaDocument as CodaDocumentSchema } from './schema.js';
 import { decodeStructuredCommunication } from './structured.js';
@@ -938,7 +938,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
 
   const document: CodaDocument = { header, oldBalance, movements: completedMovements, newBalance, freeCommunications, trailer };
 
-  const decoded = Schema.decodeUnknownResult(CodaDocumentSchema)(document);
+  const decoded = Schema.decodeResult(CodaDocumentSchema)(document);
   if (Result.isFailure(decoded)) {
     fail(state, new SchemaValidationError({ message: `CODA document failed schema validation: ${decoded.failure.message}` }));
     return { document, errors: state.errors, trailer };

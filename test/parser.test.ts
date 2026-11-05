@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 
-import { CodaDocument, CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '../src/index.js';
+import { CodaDocument, CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.js';
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -10,7 +10,7 @@ const tags = (errors: ReadonlyArray<{ reason: { _tag: string } }>): ReadonlyArra
 
 const pad = (value: string, length: number): string => value.padEnd(length, ' ');
 
-const sampleLines = (): string[] => fixture('sample.coda').trimEnd().split('\n');
+const sampleLines = (): Array<string> => fixture('sample.coda').trimEnd().split('\n');
 
 const replaceAt = (line: string, start: number, value: string): string => line.slice(0, start - 1) + value + line.slice(start - 1 + value.length);
 
@@ -102,7 +102,7 @@ describe('parseCoda', () => {
 
       // The parser already decodes through this schema; this proves the public
       // document can be validated independently as well.
-      expect(() => Schema.decodeUnknownSync(CodaDocument)(document)).not.toThrow();
+      expect(() => Schema.decodeSync(CodaDocument)(document)).not.toThrow();
     })
   );
 
@@ -315,44 +315,38 @@ describe('record validation', () => {
   });
 
   it('reports malformed scalar fields', () => {
-    const cases: ReadonlyArray<[string, (lines: string[]) => void, string]> = [
+    const cases: ReadonlyArray<[(lines: Array<string>) => void, string]> = [
       [
-        'amount',
         lines => {
           lines[2] = replaceAt(lines[2]!, 33, 'ABC000000000000');
         },
         'InvalidAmountError',
       ],
       [
-        'sign',
         lines => {
           lines[2] = replaceAt(lines[2]!, 32, 'X');
         },
         'InvalidSignError',
       ],
       [
-        'non-numeric date',
         lines => {
           lines[1] = replaceAt(lines[1]!, 59, '31AB26');
         },
         'InvalidDateError',
       ],
       [
-        'sequence',
         lines => {
           lines[2] = replaceAt(lines[2]!, 3, '00X1');
         },
         'InvalidFieldError',
       ],
       [
-        'communication type',
         lines => {
           lines[2] = replaceAt(lines[2]!, 62, 'X');
         },
         'InvalidFieldError',
       ],
       [
-        'communication format',
         lines => {
           lines[2] = replaceAt(lines[2]!, 62, '1');
           lines[2] = replaceAt(lines[2]!, 63, '1X1');
@@ -360,28 +354,24 @@ describe('record validation', () => {
         'InvalidFieldError',
       ],
       [
-        'globalisation code',
         lines => {
           lines[2] = replaceAt(lines[2]!, 125, 'X');
         },
         'InvalidFieldError',
       ],
       [
-        'movement continuation sequence',
         lines => {
           lines[3] = replaceAt(lines[3]!, 3, '00X1');
         },
         'InvalidFieldError',
       ],
       [
-        'free communication sequence',
         lines => {
           lines[10] = replaceAt(lines[10]!, 3, '00X1');
         },
         'InvalidFieldError',
       ],
       [
-        'free communication detail',
         lines => {
           lines[10] = replaceAt(lines[10]!, 7, '00X1');
         },
@@ -389,10 +379,10 @@ describe('record validation', () => {
       ],
     ];
 
-    for (const [name, mutate, tag] of cases) {
+    for (const [mutate, tag] of cases) {
       const lines = sampleLines();
       mutate(lines);
-      expect(tags(parseLines(lines).errors), name).toContain(tag);
+      expect(tags(parseLines(lines).errors)).toContain(tag);
     }
   });
 
@@ -691,7 +681,7 @@ describe('decodeStructuredCommunication', () => {
 describe('CodaDocumentsFromString', () => {
   it.effect('decodes CODA text into an array of statements', () =>
     Effect.gen(function* () {
-      const documents = yield* Schema.decodeUnknownEffect(CodaDocumentsFromString)(fixture('sample.coda'));
+      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString)(fixture('sample.coda'));
 
       expect(documents).toHaveLength(1);
       expect(documents[0]!.header?.creationDate).toBe('2026-11-03');
@@ -701,7 +691,7 @@ describe('CodaDocumentsFromString', () => {
 
   it.effect('maps parser failures to a schema issue', () =>
     Effect.gen(function* () {
-      const error = yield* Schema.decodeUnknownEffect(CodaDocumentsFromString)('not a CODA file').pipe(Effect.flip);
+      const error = yield* Schema.decodeEffect(CodaDocumentsFromString)('not a CODA file').pipe(Effect.flip);
 
       expect(error._tag).toBe('SchemaError');
       expect(error.message).toContain('CODA parsing failed');
@@ -710,7 +700,7 @@ describe('CodaDocumentsFromString', () => {
 
   it.effect('forbids encoding documents back to text', () =>
     Effect.gen(function* () {
-      const documents = yield* Schema.decodeUnknownEffect(CodaDocumentsFromString)(fixture('sample.coda'));
+      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString)(fixture('sample.coda'));
       const error = yield* Schema.encodeEffect(CodaDocumentsFromString)(documents).pipe(Effect.flip);
 
       expect(error.message).toContain('Encoding is not supported');

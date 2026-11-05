@@ -1,0 +1,34 @@
+{
+  // This file is JSONC: fallow reads these comments; generic JSON tools may not.
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  // The fallow binary is referenced by the Vite+ staged hook, not imported.
+  "ignoreDependencies": ["fallow"],
+  "ignoreExportsUsedInFile": true,
+  "duplicates": {
+    // Pair-only clones are common in the field helpers; report widespread
+    // copy-paste instead.
+    "minOccurrences": 3,
+    "minTokens": 100,
+    "minLines": 5,
+  },
+  "rules": {
+    "boundary-violation": "off",
+    "circular-dependencies": "error",
+    "policy-violation": "off",
+    "private-type-leaks": "error",
+    "unused-dependencies": "error",
+  },
+  "health": {
+    "ignore": ["**/*.test.ts", "test/**"],
+    "thresholdOverrides": [
+      {
+        "files": ["src/parser.ts"],
+        "maxCognitive": 120,
+        "maxCrap": 800,
+        "maxCyclomatic": 60,
+        "maxUnitSize": 325,
+        "reason": "The CODA parser is one ordered record state machine; splitting parseStatement would make the record-ordering rules harder to verify.",
+      },
+    ],
+  },
+}
