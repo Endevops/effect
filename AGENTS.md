@@ -39,7 +39,7 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 | File                 | Role                                                                                                                                                                                                             |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/parser.ts`      | Ordered record state machine over fixed 128-character records; record types `0,1,2,3,4,8,9`. Contains `parseCodaResult` (collects all errors) and `parseCoda` (Effect, fails with the first `CodaParsingError`). |
-| `src/structured.ts`  | Annex III structured-communication decoder: one switch over format codes (100–127, non-contiguous), field offsets inline. Unknown codes decode to `unknownStructured` instead of failing.                        |
+| `src/structured.ts`  | Annex III structured-communication decoder: one Match table over format codes (100–127, non-contiguous), field offsets inline. Unknown codes decode to `unknownStructured` instead of failing.                   |
 | `src/schema.ts`      | Effect `Schema` models for documents and decoded payloads.                                                                                                                                                       |
 | `src/errors.ts`      | `Schema.TaggedError` reasons; callers match `error.reason._tag`.                                                                                                                                                 |
 | `src/from-string.ts` | `CodaDocumentsFromString`, decode-only Schema (encoding back to text is intentionally forbidden).                                                                                                                |
@@ -48,7 +48,7 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 Domain gotchas:
 
 - CODA dates are `DDMMYY` with no century; `yearBase` (default `2000`) is an application choice, not part of the standard. It is threaded into `structured.ts` too.
-- Amounts are parsed as integer thousandths (`milli`) for exact debit/credit totals; header/trailer totals are verified against record counts.
+- Amounts are parsed as integer thousandths (`milli`) for exact debit/credit totals; trailer totals are verified against the detail-0000 movement sums, and the trailer record count against the number of countable records.
 - Any new record-type behavior must keep the ordered state machine: errors are reported, not thrown, per record.
 
 ## Tests and fixtures

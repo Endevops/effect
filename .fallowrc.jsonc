@@ -31,7 +31,7 @@
         "files": ["src/structured.ts"],
         "maxCyclomatic": 30,
         "maxUnitSize": 320,
-        "reason": "The structured-communication decoder is one switch over the fixed Annex III format table; splitting it would scatter the field offsets.",
+        "reason": "The structured-communication decoder is one Match table over the fixed Annex III format table; splitting it would scatter the field offsets.",
       },
     ],
   },

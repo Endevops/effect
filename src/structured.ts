@@ -2,6 +2,8 @@ import { Match, Predicate } from 'effect';
 
 import type { CodaStructuredCommunication } from './schema.ts';
 
+import { DEFAULT_YEAR_BASE, at, parseCodaDate } from './fields.ts';
+
 export interface StructuredFieldIssue {
   readonly field: string;
   readonly value: string;
@@ -15,13 +17,15 @@ export interface StructuredDecodeResult {
 
 export interface StructuredDecodeOptions {
   /**
-   * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to 2000.
+   * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to
+   * {@link DEFAULT_YEAR_BASE}.
    */
   readonly yearBase?: number;
 }
 
 interface Reader {
   readonly issues: Array<StructuredFieldIssue>;
+  report(field: string, value: string, expected: string): void;
   text(start: number, end?: number): string;
   optionalText(start: number, end: number): string | null;
   digits(field: string, start: number, end: number): string | null;
@@ -36,13 +40,10 @@ interface Reader {
   country(field: string, start: number, end: number): string | null;
 }
 
-const padded = (value: string, length: number): string => value.padEnd(length, ' ');
-
 const createReader = (payload: string, yearBase: number): Reader => {
   const issues: Array<StructuredFieldIssue> = [];
 
-  const raw = (start: number, end: number = start): string => payload.slice(start - 1, end);
-  const text = (start: number, end: number = start): string => raw(start, end).trim();
+  const text = (start: number, end: number = start): string => at(payload, start, end).trim();
 
   const report = (field: string, value: string, expected: string): void => {
     issues.push({ field, value, expected });
@@ -83,22 +84,13 @@ const createReader = (payload: string, yearBase: number): Reader => {
     if (value === '' || value === '000000') return null;
     if (allowNoFixedTerm && value === '999999') return null;
 
-    if (!/^\d{6}$/.test(value)) {
-      report(field, value, 'must be a DDMMYY date');
+    const parsed = parseCodaDate(value, yearBase);
+    if ('error' in parsed) {
+      report(field, value, parsed.error === 'format' ? 'must be a DDMMYY date' : 'must be a valid DDMMYY date');
       return null;
     }
 
-    const day = Number(value.slice(0, 2));
-    const month = Number(value.slice(2, 4));
-    const year = yearBase + Number(value.slice(4, 6));
-    const parsed = new Date(Date.UTC(year, month - 1, day));
-
-    if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
-      report(field, value, 'must be a valid DDMMYY date');
-      return null;
-    }
-
-    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return parsed.date;
   };
 
   const time = (field: string, start: number, end: number): string | null => {
@@ -152,6 +144,7 @@ const createReader = (payload: string, yearBase: number): Reader => {
 
   return {
     issues,
+    report,
     text,
     optionalText: (start, end) => text(start, end) || null,
     digits,
@@ -199,7 +192,7 @@ const creditorReferenceValid = (reference: string): boolean => {
  * break parsing. Malformed fields are reported individually in `issues` and decoded as null.
  */
 export const decodeStructuredCommunication = (format: string, payload: string, options?: StructuredDecodeOptions): StructuredDecodeResult => {
-  const yearBase = options?.yearBase ?? 2000;
+  const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
 
   return Match.value(format).pipe(
     Match.withReturnType<StructuredDecodeResult>(),
@@ -209,25 +202,21 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
       const valid = creditorReferenceValid(reference);
 
       if (!valid) {
-        reader.issues.push({ field: 'reference', value: reference, expected: 'must be a valid ISO 11649 creditor reference' });
+        reader.report('reference', reference, 'must be a valid ISO 11649 creditor reference');
       }
 
       return { value: { _tag: 'creditorReference', reference, valid }, issues: reader.issues };
     }),
 
     Match.whenOr('101', '102', () => {
-      const reader = createReader(padded(payload, 12), yearBase);
+      const reader = createReader(payload, yearBase);
       const reference = reader.text(1, 12);
       const valid = ogmValid(reference);
 
       if (!/^\d{12}$/.test(reference)) {
-        reader.issues.push({ field: 'reference', value: reference, expected: 'must be a 12-digit structured communication' });
+        reader.report('reference', reference, 'must be a 12-digit structured communication');
       } else if (!valid) {
-        reader.issues.push({
-          field: 'reference',
-          value: reference,
-          expected: 'must be a valid structured communication (check digits do not match)',
-        });
+        reader.report('reference', reference, 'must be a valid structured communication (check digits do not match)');
       }
 
       return {
@@ -237,18 +226,18 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('103', () => {
-      const reader = createReader(padded(payload, 12), yearBase);
+      const reader = createReader(payload, yearBase);
       const reference = reader.text(1, 12);
 
       if (!/^\d{12}$/.test(reference)) {
-        reader.issues.push({ field: 'reference', value: reference, expected: 'must be a 12-digit number' });
+        reader.report('reference', reference, 'must be a 12-digit number');
       }
 
       return { value: { _tag: 'referenceNumber', reference }, issues: reader.issues };
     }),
 
     Match.when('105', () => {
-      const reader = createReader(padded(payload, 74), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'originalAmount',
@@ -265,7 +254,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('106', () => {
-      const reader = createReader(padded(payload, 58), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'calculation',
@@ -280,7 +269,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('108', () => {
-      const reader = createReader(padded(payload, 54), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'closing',
@@ -295,7 +284,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('111', () => {
-      const reader = createReader(padded(payload, 61), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'posGlobalisation',
@@ -315,7 +304,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('113', () => {
-      const reader = createReader(padded(payload, 108), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'atmPosDebit',
@@ -340,7 +329,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('114', () => {
-      const reader = createReader(padded(payload, 69), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'posCredit',
@@ -360,7 +349,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('115', () => {
-      const reader = createReader(padded(payload, 105), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'terminalCashDeposit',
@@ -383,7 +372,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('121', () => {
-      const reader = createReader(padded(payload, 75), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'commercialBill',
@@ -401,7 +390,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('122', () => {
-      const reader = createReader(padded(payload, 51), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'billInterest',
@@ -417,7 +406,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('123', () => {
-      const reader = createReader(padded(payload, 57), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'feesAndCommissions',
@@ -434,7 +423,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('124', () => {
-      const reader = createReader(padded(payload, 54), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'creditCard',
@@ -449,7 +438,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('125', () => {
-      const reader = createReader(padded(payload, 112), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'credit',
@@ -469,7 +458,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('126', () => {
-      const reader = createReader(padded(payload, 99), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'termInvestment',
@@ -488,7 +477,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     }),
 
     Match.when('127', () => {
-      const reader = createReader(padded(payload, 146), yearBase);
+      const reader = createReader(payload, yearBase);
       return {
         value: {
           _tag: 'sepaDirectDebit',

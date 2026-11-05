@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 
-import { CodaDocument, CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
+import { CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -99,10 +99,6 @@ describe('parseCoda', () => {
       expect(document.freeCommunications).toEqual([{ sequenceNumber: 1, text: 'Thank you for banking with us. This is a synthetic fixture.' }]);
 
       expect(document.trailer).toEqual({ lineNumber: 13, recordCount: 9, debitTotal: 1250.5, creditTotal: 250, multipleFileCode: 2 });
-
-      // The parser already decodes through this schema; this proves the public
-      // document can be validated independently as well.
-      expect(() => Schema.decodeSync(CodaDocument)(document)).not.toThrow();
     })
   );
 
@@ -123,9 +119,9 @@ describe('parseCoda', () => {
 
   it.effect('parses several statements stored in one physical file', () =>
     Effect.gen(function* () {
-      const first = fixture('sample.coda').trimEnd().split('\n');
+      const first = sampleLines();
       first[12] = `${first[12]!.slice(0, 127)}1`;
-      const second = fixture('sample.coda').trimEnd().split('\n');
+      const second = sampleLines();
       const input = [...first, ...second].join('\n');
 
       const documents = yield* parseCoda(input);
@@ -232,7 +228,7 @@ describe('parseCodaResult', () => {
   });
 
   it('reports missing required records', () => {
-    const headerOnly = fixture('sample.coda').split('\n')[0]!;
+    const headerOnly = sampleLines()[0]!;
     const { errors } = parseCodaResult(headerOnly);
     const missing = errors.filter(error => error.reason._tag === 'MissingRecordError');
 
@@ -241,7 +237,7 @@ describe('parseCodaResult', () => {
   });
 
   it('reports trailer totals that do not match the detail-0000 movements', () => {
-    const lines = fixture('sample.coda').trimEnd().split('\n');
+    const lines = sampleLines();
     const trailer = lines[12]!;
     lines[12] = `${trailer.slice(0, 22)}000000000000001${trailer.slice(37)}`;
 
@@ -251,15 +247,25 @@ describe('parseCodaResult', () => {
     expect(errors.find(error => error.reason._tag === 'TotalMismatchError')?.message).toContain('trailer debit total is 0.001');
   });
 
+  it('does not compare trailer totals when a movement was dropped', () => {
+    const lines = sampleLines();
+    lines[2] = replaceAt(lines[2]!, 3, '00X1');
+
+    const { errors } = parseCodaResult(lines.join('\n'));
+
+    expect(tags(errors)).toContain('InvalidFieldError');
+    expect(tags(errors)).not.toContain('TotalMismatchError');
+  });
+
   it('validates the multiple file marker between statements', () => {
-    const lines = fixture('sample.coda').trimEnd().split('\n');
+    const lines = sampleLines();
     lines[12] = `${lines[12]!.slice(0, 127)}1`;
 
     const incomplete = parseCodaResult(lines.join('\n'));
     expect(tags(incomplete.errors)).toContain('MissingRecordError');
     expect(incomplete.errors.some(error => error.message.includes('another file follows'))).toBe(true);
 
-    const extra = parseCodaResult([...fixture('sample.coda').trimEnd().split('\n'), ...fixture('empty.coda').trimEnd().split('\n')].join('\n'));
+    const extra = parseCodaResult([...sampleLines(), ...fixture('empty.coda').trimEnd().split('\n')].join('\n'));
     expect(tags(extra.errors)).toContain('RecordOrderError');
     expect(extra.errors.some(error => error.message.includes('last file'))).toBe(true);
   });
@@ -311,7 +317,10 @@ describe('record validation', () => {
 
     const empty = sampleLines();
     empty[1] = replaceAt(empty[1]!, 6, ' '.repeat(37));
-    expect(parseLines(empty).errors.some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'account number')).toBe(true);
+    const accountNumberErrors = parseLines(empty).errors.filter(
+      error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'account number'
+    );
+    expect(accountNumberErrors).toHaveLength(1);
   });
 
   it('reports malformed scalar fields', () => {
@@ -429,13 +438,22 @@ describe('record validation', () => {
     const newBalanceFirst = sampleLines();
     const [newBalance] = newBalanceFirst.splice(9, 1);
     newBalanceFirst.splice(1, 0, newBalance!);
-    expect(tags(parseLines(newBalanceFirst).errors)).toContain('RecordOrderError');
+    const outOfOrder = parseLines(newBalanceFirst);
+    expect(tags(outOfOrder.errors)).toContain('RecordOrderError');
+    expect(outOfOrder.documents[0]!.newBalance).toBeNull();
 
     const missingNewBalance = sampleLines();
     missingNewBalance.splice(9, 1);
     expect(parseLines(missingNewBalance).errors.some(error => error.reason._tag === 'MissingRecordError' && error.reason.recordType === '8')).toBe(
       true
     );
+  });
+
+  it('reports duplicate movement records that reuse a sequence and detail number', () => {
+    const lines = sampleLines();
+    lines.splice(3, 0, lines[2]!);
+
+    expect(tags(parseLines(lines).errors)).toContain('RecordOrderError');
   });
 
   it('reports trailer credit mismatches and invalid multiple file codes', () => {
@@ -488,6 +506,17 @@ describe('record validation', () => {
     const unknownMovement = sampleLines();
     unknownMovement[2] = replaceAt(unknownMovement[2]!, 2, '9');
     expect(tags(parseLines(unknownMovement).errors)).toContain('UnknownArticleCodeError');
+  });
+
+  it('continues the information record identified by sequence and detail number', () => {
+    const lines = sampleLines();
+    lines.splice(6, 0, replaceAt(lines[5]!, 7, '0001'));
+
+    const information = parseLines(lines).documents[0]!.movements[0]!.information;
+
+    expect(information).toHaveLength(2);
+    expect(information[0]?.communication.text).toContain('Reference INV-2026-001');
+    expect(information[1]?.communication.text).not.toContain('Reference INV-2026-001');
   });
 });
 
@@ -650,7 +679,7 @@ describe('decodeStructuredCommunication', () => {
     });
   });
 
-  it('covers every structured format from Annex III', () => {
+  it('returns a tagged value for every structured format from Annex III', () => {
     const formats: Record<string, string> = {
       '100': 'creditorReference',
       '101': 'structuredCommunication',

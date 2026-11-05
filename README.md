@@ -100,7 +100,7 @@ Amounts are always positive; `sign` (`'credit' | 'debit'`) carries the direction
 parseCoda(text, { yearBase: 1900 });
 ```
 
-CODA dates are `DDMMYY` and the standard does not define the century, so `yearBase` (default `2000`) is an application choice. It applies to movement and structured-communication dates.
+CODA dates are `DDMMYY` and the standard does not define the century, so `yearBase` (default `2000`) is an application choice. It applies to every date field: header, balance, movement and structured communication.
 
 ## Structured communications
 
