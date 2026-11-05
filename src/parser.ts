@@ -1,4 +1,4 @@
-import { Effect, Predicate, Result, Schema } from 'effect';
+import { Effect, Match, Predicate, Result, Schema } from 'effect';
 
 import type { CodaErrorReason } from './errors.ts';
 import type {
@@ -672,11 +672,11 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
 
     if (COUNTED_RECORD_TYPES.has(recordType)) state.countedRecords++;
 
-    switch (recordType) {
-      case '0': {
+    Match.value(recordType).pipe(
+      Match.when('0', () => {
         if (Predicate.isNotNull(header)) {
           fail(state, new RecordOrderError({ message: `${where(lineNumber, '0')}: duplicate header record 0.`, lineNumber, recordType: '0' }));
-          break;
+          return;
         }
         if (index !== 0) {
           fail(
@@ -689,13 +689,12 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           );
         }
         header = parseHeader(state, lineNumber, line);
-        break;
-      }
+      }),
 
-      case '1': {
+      Match.when('1', () => {
         if (Predicate.isNotNull(oldBalance)) {
           fail(state, new RecordOrderError({ message: `${where(lineNumber, '1')}: duplicate old balance record 1.`, lineNumber, recordType: '1' }));
-          break;
+          return;
         }
         if (movements.length > 0 || Predicate.isNotNull(newBalance)) {
           fail(
@@ -708,10 +707,9 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           );
         }
         oldBalance = parseOldBalance(state, lineNumber, line);
-        break;
-      }
+      }),
 
-      case '2': {
+      Match.when('2', () => {
         const articleCode = at(line, 2);
         if (articleCode === '1' || articleCode === '2' || articleCode === '3') {
           const recordType = `2.${articleCode}`;
@@ -744,13 +742,13 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
             movementsByKey.set(`${movement.sequenceNumber}:${movement.detailNumber}`, movement);
             movementsBySequence.set(movement.sequenceNumber, movement);
           }
-          break;
+          return;
         }
 
         if (articleCode === '2' || articleCode === '3') {
           const sequenceNumber = integerField(state, lineNumber, `2.${articleCode}`, line, 3, 6, 'sequence number');
           const detailNumber = integerField(state, lineNumber, `2.${articleCode}`, line, 7, 10, 'detail number');
-          if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) break;
+          if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
 
           const movement = movementsByKey.get(`${sequenceNumber}:${detailNumber}`);
           if (Predicate.isUndefined(movement)) {
@@ -764,7 +762,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
                 detailNumber,
               })
             );
-            break;
+            return;
           }
 
           if (articleCode === '2') {
@@ -780,7 +778,7 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
             movement.counterpartyName = text(line, 48, 82);
             movement.communication.chunks.push(at(line, 83, 125));
           }
-          break;
+          return;
         }
 
         fail(
@@ -792,10 +790,9 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
             articleCode,
           })
         );
-        break;
-      }
+      }),
 
-      case '3': {
+      Match.when('3', () => {
         const articleCode = at(line, 2);
         if (articleCode !== '1' && articleCode !== '2' && articleCode !== '3') {
           fail(
@@ -807,16 +804,16 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
               articleCode,
             })
           );
-          break;
+          return;
         }
 
         const sequenceNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 3, 6, 'sequence number');
         const detailNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 7, 10, 'detail number');
-        if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) break;
+        if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
 
         if (articleCode === '1') {
           const information = parseInformation(state, lineNumber, line, sequenceNumber, detailNumber);
-          if (Predicate.isNull(information)) break;
+          if (Predicate.isNull(information)) return;
 
           // Record 3.1 links to its movement by sequence number only; its
           // detail number counts information records, not movement details.
@@ -832,12 +829,12 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
                 detailNumber,
               })
             );
-            break;
+            return;
           }
 
           movement.information.push(information);
           lastInformationBySequence.set(sequenceNumber, information);
-          break;
+          return;
         }
 
         const information = lastInformationBySequence.get(sequenceNumber);
@@ -852,14 +849,13 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
               detailNumber,
             })
           );
-          break;
+          return;
         }
 
         information.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
-        break;
-      }
+      }),
 
-      case '4': {
+      Match.when('4', () => {
         if (Predicate.isNull(newBalance)) {
           fail(
             state,
@@ -872,8 +868,8 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
         }
 
         const sequenceNumber = integerField(state, lineNumber, '4', line, 3, 6, 'sequence number');
-        if (Predicate.isNull(sequenceNumber)) break;
-        if (Predicate.isNull(integerField(state, lineNumber, '4', line, 7, 10, 'detail number'))) break;
+        if (Predicate.isNull(sequenceNumber)) return;
+        if (Predicate.isNull(integerField(state, lineNumber, '4', line, 7, 10, 'detail number'))) return;
 
         const chunks = freeCommunicationChunks.get(sequenceNumber);
         if (Predicate.isUndefined(chunks)) {
@@ -881,13 +877,12 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
         } else {
           chunks.push(at(line, 33, 112));
         }
-        break;
-      }
+      }),
 
-      case '8': {
+      Match.when('8', () => {
         if (Predicate.isNotNull(newBalance)) {
           fail(state, new RecordOrderError({ message: `${where(lineNumber, '8')}: duplicate new balance record 8.`, lineNumber, recordType: '8' }));
-          break;
+          return;
         }
         if (Predicate.isNull(oldBalance)) {
           fail(
@@ -900,14 +895,14 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           );
         }
         newBalance = parseNewBalance(state, lineNumber, line, oldBalance?.account.structure ?? 0);
-        break;
-      }
+      }),
 
-      case '9': {
+      Match.when('9', () => {
         trailer = parseTrailer(state, lineNumber, line);
-        break;
-      }
-    }
+      }),
+
+      Match.orElseAbsurd
+    );
   }
 
   const completedMovements = movements.map(movement => toMovement(movement, state));

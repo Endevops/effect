@@ -1,4 +1,4 @@
-import { Predicate } from 'effect';
+import { Match, Predicate } from 'effect';
 
 import type { CodaStructuredCommunication } from './schema.ts';
 
@@ -201,8 +201,9 @@ const creditorReferenceValid = (reference: string): boolean => {
 export const decodeStructuredCommunication = (format: string, payload: string, options?: StructuredDecodeOptions): StructuredDecodeResult => {
   const yearBase = options?.yearBase ?? 2000;
 
-  switch (format) {
-    case '100': {
+  return Match.value(format).pipe(
+    Match.withReturnType<StructuredDecodeResult>(),
+    Match.when('100', () => {
       const reader = createReader(payload, yearBase);
       const reference = payload.trim();
       const valid = creditorReferenceValid(reference);
@@ -212,10 +213,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
       }
 
       return { value: { _tag: 'creditorReference', reference, valid }, issues: reader.issues };
-    }
+    }),
 
-    case '101':
-    case '102': {
+    Match.whenOr('101', '102', () => {
       const reader = createReader(padded(payload, 12), yearBase);
       const reference = reader.text(1, 12);
       const valid = ogmValid(reference);
@@ -234,9 +234,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         value: { _tag: format === '101' ? 'structuredCommunication' : 'reconstitutedStructuredCommunication', reference, valid },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '103': {
+    Match.when('103', () => {
       const reader = createReader(padded(payload, 12), yearBase);
       const reference = reader.text(1, 12);
 
@@ -245,9 +245,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
       }
 
       return { value: { _tag: 'referenceNumber', reference }, issues: reader.issues };
-    }
+    }),
 
-    case '105': {
+    Match.when('105', () => {
       const reader = createReader(padded(payload, 74), yearBase);
       return {
         value: {
@@ -262,9 +262,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '106': {
+    Match.when('106', () => {
       const reader = createReader(padded(payload, 58), yearBase);
       return {
         value: {
@@ -277,9 +277,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '108': {
+    Match.when('108', () => {
       const reader = createReader(padded(payload, 54), yearBase);
       return {
         value: {
@@ -292,9 +292,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '111': {
+    Match.when('111', () => {
       const reader = createReader(padded(payload, 61), yearBase);
       return {
         value: {
@@ -312,9 +312,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '113': {
+    Match.when('113', () => {
       const reader = createReader(padded(payload, 108), yearBase);
       return {
         value: {
@@ -337,9 +337,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '114': {
+    Match.when('114', () => {
       const reader = createReader(padded(payload, 69), yearBase);
       return {
         value: {
@@ -357,9 +357,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '115': {
+    Match.when('115', () => {
       const reader = createReader(padded(payload, 105), yearBase);
       return {
         value: {
@@ -380,9 +380,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '121': {
+    Match.when('121', () => {
       const reader = createReader(padded(payload, 75), yearBase);
       return {
         value: {
@@ -398,9 +398,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '122': {
+    Match.when('122', () => {
       const reader = createReader(padded(payload, 51), yearBase);
       return {
         value: {
@@ -414,9 +414,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '123': {
+    Match.when('123', () => {
       const reader = createReader(padded(payload, 57), yearBase);
       return {
         value: {
@@ -431,9 +431,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '124': {
+    Match.when('124', () => {
       const reader = createReader(padded(payload, 54), yearBase);
       return {
         value: {
@@ -446,9 +446,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '125': {
+    Match.when('125', () => {
       const reader = createReader(padded(payload, 112), yearBase);
       return {
         value: {
@@ -466,9 +466,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '126': {
+    Match.when('126', () => {
       const reader = createReader(padded(payload, 99), yearBase);
       return {
         value: {
@@ -485,9 +485,9 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    case '127': {
+    Match.when('127', () => {
       const reader = createReader(padded(payload, 146), yearBase);
       return {
         value: {
@@ -504,9 +504,8 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
         },
         issues: reader.issues,
       };
-    }
+    }),
 
-    default:
-      return { value: { _tag: 'unknownStructured', format, raw: payload }, issues: [] };
-  }
+    Match.orElse(() => ({ value: { _tag: 'unknownStructured', format, raw: payload }, issues: [] }))
+  );
 };
