@@ -6,7 +6,7 @@ import { CodaDocument } from './schema.ts';
 /**
  * @description Decode-only schema: CODA file text to all statements in the file. Encoding a document array back to text is intentionally unsupported.
  */
-export const CodaDocumentsFromString = (options?: { readonly yearBase?: number }) =>
+export const CodaDocumentsFromString = (options?: { readonly yearBase?: number; readonly validateTrailer?: boolean }) =>
   Schema.String.pipe(
     Schema.decodeTo(Schema.Array(CodaDocument), {
       decode: SchemaGetter.transformEffect((input: string, parseOptions) => {

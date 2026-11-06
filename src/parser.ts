@@ -441,49 +441,57 @@ const parseInformation = (
   return { lineNumber, sequenceNumber, detailNumber, bankReference: text(line, 11, 31), transactionCode: text(line, 32, 39), communication };
 };
 
-const parseTrailer = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaTrailer => {
+const parseTrailer = (
+  state: ParseState,
+  lineNumber: number,
+  line: string,
+  options: SchemaAST.ParseOptions,
+  validateTrailer: boolean
+): CodaTrailer => {
   const recordCount = integerField(state, lineNumber, '9', line, 17, 22, 'record count', options);
   const debitTotal = amountField(state, lineNumber, '9', line, 23, 37, 'debit total', options);
   const creditTotal = amountField(state, lineNumber, '9', line, 38, 52, 'credit total', options);
   const multipleFileCode = integerField(state, lineNumber, '9', line, 128, 128, 'multiple file code', options);
 
-  if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
-    fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
-  }
+  if (validateTrailer) {
+    if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
+      fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
+    }
 
-  if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
-    fail(
-      state,
-      `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
-      recordCount,
-      options
-    );
-  }
-
-  if (state.totalsReliable && Predicate.isNotNull(debitTotal) && Predicate.isNotNull(creditTotal)) {
-    const expectedDebit = milli(debitTotal);
-    const expectedCredit = milli(creditTotal);
-
-    if (expectedDebit !== state.debitTotalMilli) {
+    if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
       fail(
         state,
-        `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
-          state.debitTotalMilli / 1000
-        )}.`,
-        debitTotal,
+        `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
+        recordCount,
         options
       );
     }
 
-    if (expectedCredit !== state.creditTotalMilli) {
-      fail(
-        state,
-        `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
-          state.creditTotalMilli / 1000
-        )}.`,
-        creditTotal,
-        options
-      );
+    if (state.totalsReliable && Predicate.isNotNull(debitTotal) && Predicate.isNotNull(creditTotal)) {
+      const expectedDebit = milli(debitTotal);
+      const expectedCredit = milli(creditTotal);
+
+      if (expectedDebit !== state.debitTotalMilli) {
+        fail(
+          state,
+          `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
+            state.debitTotalMilli / 1000
+          )}.`,
+          debitTotal,
+          options
+        );
+      }
+
+      if (expectedCredit !== state.creditTotalMilli) {
+        fail(
+          state,
+          `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
+            state.creditTotalMilli / 1000
+          )}.`,
+          creditTotal,
+          options
+        );
+      }
     }
   }
 
@@ -505,7 +513,8 @@ const parseStatement = (
   lines: ReadonlyArray<string>,
   startLineNumber: number,
   yearBase: number,
-  options: SchemaAST.ParseOptions
+  options: SchemaAST.ParseOptions,
+  validateTrailer: boolean
 ): StatementParseResult => {
   const state = makeState(yearBase);
 
@@ -717,7 +726,7 @@ const parseStatement = (
       }),
 
       Match.when(TRAILER_RECORD_TYPE, () => {
-        trailer = parseTrailer(state, lineNumber, line, options);
+        trailer = parseTrailer(state, lineNumber, line, options, validateTrailer);
       }),
 
       Match.exhaustive
@@ -809,46 +818,49 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
  */
 export const decodeCodaResult = (
   input: string,
-  options?: { readonly yearBase?: number },
+  options?: { readonly yearBase?: number; readonly validateTrailer?: boolean },
   parseOptions: SchemaAST.ParseOptions = {}
 ): Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>> => {
   const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
+  const validateTrailer = options?.validateTrailer ?? true;
   const lines = Array.fromIterable(String.split(/\r?\n/)(String.replace(/^\uFEFF/, '')(input)));
   while (Option.exists(Array.last(lines), String.isEmpty)) lines.pop();
 
   const results = Array.map(splitStatements(lines), block => ({
     startLine: block.startLine,
-    result: parseStatement(block.lines, block.startLine, yearBase, parseOptions),
+    result: parseStatement(block.lines, block.startLine, yearBase, parseOptions, validateTrailer),
   }));
 
   const documents = Array.flatMap(results, ({ result }) => (Result.isSuccess(result) ? [result.success] : []));
   const errors = Array.flatMap(results, ({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
 
-  for (let index = 0; index < results.length; index++) {
-    const current = results[index]!.result;
-    if (Result.isFailure(current)) continue;
+  if (validateTrailer) {
+    for (let index = 0; index < results.length; index++) {
+      const current = results[index]!.result;
+      if (Result.isFailure(current)) continue;
 
-    const trailer = current.success.trailer;
-    const next = results[index + 1];
+      const trailer = current.success.trailer;
+      const next = results[index + 1];
 
-    if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
-      errors.push(
-        new SchemaIssue.InvalidValue(
-          { message: `Line ${trailer.lineNumber} (record 9): trailer says another file follows, but no further statement was found.` },
-          trailer,
-          parseOptions
-        )
-      );
-    }
+      if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
+        errors.push(
+          new SchemaIssue.InvalidValue(
+            { message: `Line ${trailer.lineNumber} (record 9): trailer says another file follows, but no further statement was found.` },
+            trailer,
+            parseOptions
+          )
+        );
+      }
 
-    if (trailer?.multipleFileCode === 2 && Predicate.isNotUndefined(next)) {
-      errors.push(
-        new SchemaIssue.InvalidValue(
-          { message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).` },
-          next.startLine,
-          parseOptions
-        )
-      );
+      if (trailer?.multipleFileCode === 2 && Predicate.isNotUndefined(next)) {
+        errors.push(
+          new SchemaIssue.InvalidValue(
+            { message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).` },
+            next.startLine,
+            parseOptions
+          )
+        );
+      }
     }
   }
 

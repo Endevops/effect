@@ -7,6 +7,8 @@ import { CodaDocumentsFromString } from '#/index.ts';
 import { decodeCodaResult } from './parser.ts';
 import { decodeStructuredCommunication } from './structured.ts';
 
+type DecodeOptions = { readonly yearBase?: number; readonly validateTrailer?: boolean };
+
 const format = SchemaIssue.makeFormatterDefault();
 
 const success = <A, E>(result: Result.Result<A, E>): A => {
@@ -22,8 +24,7 @@ const failure = <A, E>(result: Result.Result<A, E>): E => {
 const issuesOf = (result: Result.Result<unknown, ReadonlyArray<SchemaIssue.Issue>>): ReadonlyArray<SchemaIssue.Issue> =>
   Result.isFailure(result) ? result.failure : [];
 
-const messagesOf = (input: string, options?: { yearBase?: number }): ReadonlyArray<string> =>
-  Array.map(issuesOf(decodeCodaResult(input, options)), format);
+const messagesOf = (input: string, options?: DecodeOptions): ReadonlyArray<string> => Array.map(issuesOf(decodeCodaResult(input, options)), format);
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -34,14 +35,14 @@ const sampleLines = (): Array<string> => Array.fromIterable(String.split('\n')(S
 const replaceAt = (line: string, start: number, value: string): string =>
   `${String.slice(0, start - 1)(line)}${value}${String.slice(start - 1 + value.length)(line)}`;
 
-const parseLines = (lines: ReadonlyArray<string>, options?: { yearBase?: number }) => decodeCodaResult(Array.join(lines, '\n'), options);
+const parseLines = (lines: ReadonlyArray<string>, options?: DecodeOptions) => decodeCodaResult(Array.join(lines, '\n'), options);
 
-const documentsOf = (lines: ReadonlyArray<string>, options?: { yearBase?: number }) => success(parseLines(lines, options));
+const documentsOf = (lines: ReadonlyArray<string>, options?: DecodeOptions) => success(parseLines(lines, options));
 
-const hasMessage = (input: string, text: string, options?: { yearBase?: number }): boolean =>
+const hasMessage = (input: string, text: string, options?: DecodeOptions): boolean =>
   Array.some(messagesOf(input, options), message => String.includes(text)(message));
 
-const hasLineMessage = (lines: ReadonlyArray<string>, text: string, options?: { yearBase?: number }): boolean =>
+const hasLineMessage = (lines: ReadonlyArray<string>, text: string, options?: DecodeOptions): boolean =>
   Array.some(Array.map(issuesOf(parseLines(lines, options)), format), message => String.includes(text)(message));
 
 describe('decodeCodaResult', () => {
@@ -432,6 +433,28 @@ describe('record validation', () => {
     const invalidCount = sampleLines();
     invalidCount[12] = replaceAt(invalidCount[12]!, 17, 'XXXXXX');
     expect(hasLineMessage(invalidCount, 'field "record count" must contain digits only')).toBe(true);
+  });
+
+  it('can skip trailer record 9 validation', () => {
+    const totals = sampleLines();
+    totals[12] = replaceAt(totals[12]!, 38, '000000000000001');
+    expect(hasLineMessage(totals, 'trailer credit total')).toBe(true);
+    expect(documentsOf(totals, { validateTrailer: false })[0]!.trailer?.creditTotal).toBe(0.001);
+
+    const count = sampleLines();
+    count[12] = replaceAt(count[12]!, 17, '000010');
+    expect(hasLineMessage(count, 'trailer reports')).toBe(true);
+    expect(documentsOf(count, { validateTrailer: false })[0]!.trailer?.recordCount).toBe(10);
+
+    const code = sampleLines();
+    code[12] = replaceAt(code[12]!, 128, '3');
+    expect(hasLineMessage(code, 'multiple file code')).toBe(true);
+    expect(documentsOf(code, { validateTrailer: false })[0]!.trailer?.multipleFileCode).toBe(3);
+
+    const marker = sampleLines();
+    marker[12] = `${String.slice(0, 127)(marker[12]!)}1`;
+    expect(hasLineMessage(marker, 'another file follows')).toBe(true);
+    expect(documentsOf(marker, { validateTrailer: false })).toHaveLength(1);
   });
 
   it('handles empty input, BOM and CRLF line endings', () => {

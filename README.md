@@ -76,6 +76,12 @@ Schema.decodeEffect(CodaDocumentsFromString({ yearBase: 1900 }))(text);
 
 CODA dates are `DDMMYY` and the standard does not define the century, so `yearBase` (default `2000`) is an application choice. It applies to every date field: header, balance, movement and structured communication.
 
+Trailer record `9` is validated by default: its record count and debit/credit totals are compared with the parsed records, and the multiple-file marker is checked against the surrounding statements. Set `validateTrailer: false` to skip those checks while still parsing the trailer fields:
+
+```ts
+Schema.decodeEffect(CodaDocumentsFromString({ validateTrailer: false }))(text);
+```
+
 Parse options are passed to the normal `Schema.decode*` call. By default decoding stops at the first problem; use `{ errors: 'all' }` to collect every problem:
 
 ```ts
