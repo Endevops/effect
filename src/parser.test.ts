@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Number, Option, Record as EffectRecord, Result, Schema, SchemaIssue, String } from 'effect';
+import { Array, Effect, Number, Option, Result, Schema, SchemaIssue, String } from 'effect';
 import { readFileSync } from 'node:fs';
 
 import { CodaDocumentsFromString } from '#/index.ts';
@@ -333,10 +333,8 @@ describe('sample fixtures', () => {
     ],
   ];
 
-  it('reports the expected validation issues for every rejected sample', () => {
-    for (const [name, messages] of rejectedSamples) {
-      expect(messagesOf(fixture(name))).toEqual(messages);
-    }
+  it.for(Array.map(rejectedSamples, ([name, messages]) => ({ name, messages })))('rejects $name', ({ name, messages }) => {
+    expect(messagesOf(fixture(name))).toEqual(messages);
   });
 
   it('decodes a statement with grouped detail movements', () => {
@@ -379,27 +377,23 @@ describe('sample fixtures', () => {
 });
 
 describe('record validation', () => {
-  it('parses Belgian, foreign and foreign-IBAN account structures', () => {
-    const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + String.repeat(15)(' ');
-    const foreign = pad('GB33BUKB20201555555555', 34) + 'GBP';
+  const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + String.repeat(15)(' ');
+  const foreign = pad('GB33BUKB20201555555555', 34) + 'GBP';
 
-    const cases = [
-      { structure: '0', field: belgian, number: '539007547034', currency: 'EUR' },
-      { structure: '1', field: foreign, number: 'GB33BUKB20201555555555', currency: 'GBP' },
-      { structure: '3', field: foreign, number: 'GB33BUKB20201555555555', currency: 'GBP' },
-    ];
+  it.for([
+    { structure: '0', field: belgian, number: '539007547034', currency: 'EUR' },
+    { structure: '1', field: foreign, number: 'GB33BUKB20201555555555', currency: 'GBP' },
+    { structure: '3', field: foreign, number: 'GB33BUKB20201555555555', currency: 'GBP' },
+  ])('parses account structure $structure', ({ structure, field, number, currency }) => {
+    const lines = sampleLines();
+    lines[1] = replaceAt(lines[1]!, 2, structure);
+    lines[1] = replaceAt(lines[1]!, 6, field);
+    lines[9] = replaceAt(lines[9]!, 5, field);
 
-    for (const testCase of cases) {
-      const lines = sampleLines();
-      lines[1] = replaceAt(lines[1]!, 2, testCase.structure);
-      lines[1] = replaceAt(lines[1]!, 6, testCase.field);
-      lines[9] = replaceAt(lines[9]!, 5, testCase.field);
-
-      const documents = documentsOf(lines);
-      const account = { structure: Option.getOrThrow(Number.parse(testCase.structure)), number: testCase.number, currency: testCase.currency };
-      expect(documents[0]!.oldBalance?.account).toEqual(account);
-      expect(documents[0]!.newBalance?.account).toEqual(account);
-    }
+    const documents = documentsOf(lines);
+    const account = { structure: Option.getOrThrow(Number.parse(structure)), number, currency };
+    expect(documents[0]!.oldBalance?.account).toEqual(account);
+    expect(documents[0]!.newBalance?.account).toEqual(account);
   });
 
   it('reports invalid account structure, currency and number', () => {
@@ -420,76 +414,82 @@ describe('record validation', () => {
     expect(accountNumberMessages).toHaveLength(2);
   });
 
-  it('reports malformed scalar fields', () => {
-    const cases: ReadonlyArray<[(lines: Array<string>) => void, string]> = [
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 33, 'ABC000000000000');
-        },
-        'must be 15 digits',
-      ],
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 32, 'X');
-        },
-        'must be "0" (credit) or "1" (debit)',
-      ],
-      [
-        lines => {
-          lines[1] = replaceAt(lines[1]!, 59, '31AB26');
-        },
-        'must be a DDMMYY date',
-      ],
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 3, '00X1');
-        },
-        'must contain digits only',
-      ],
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 62, 'X');
-        },
-        'must be "0" (unstructured) or "1" (structured)',
-      ],
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 62, '1');
-          lines[2] = replaceAt(lines[2]!, 63, '1X1');
-        },
-        'must be a 3-digit code',
-      ],
-      [
-        lines => {
-          lines[2] = replaceAt(lines[2]!, 125, 'X');
-        },
-        'must contain digits only',
-      ],
-      [
-        lines => {
-          lines[3] = replaceAt(lines[3]!, 3, '00X1');
-        },
-        'must contain digits only',
-      ],
-      [
-        lines => {
-          lines[10] = replaceAt(lines[10]!, 3, '00X1');
-        },
-        'must contain digits only',
-      ],
-      [
-        lines => {
-          lines[10] = replaceAt(lines[10]!, 7, '00X1');
-        },
-        'must contain digits only',
-      ],
-    ];
-
-    for (const [mutate, message] of cases) {
-      const lines = sampleLines();
-      mutate(lines);
-      expect(hasLineMessage(lines, message)).toBe(true);
-    }
+  it.for([
+    {
+      field: 'movement amount',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 33, 'ABC000000000000');
+      },
+      message: 'must be 15 digits',
+    },
+    {
+      field: 'movement sign',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 32, 'X');
+      },
+      message: 'must be "0" (credit) or "1" (debit)',
+    },
+    {
+      field: 'old balance date',
+      mutate: (lines: Array<string>) => {
+        lines[1] = replaceAt(lines[1]!, 59, '31AB26');
+      },
+      message: 'must be a DDMMYY date',
+    },
+    {
+      field: 'movement sequence number',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 3, '00X1');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'communication type',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 62, 'X');
+      },
+      message: 'must be "0" (unstructured) or "1" (structured)',
+    },
+    {
+      field: 'communication format',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 62, '1');
+        lines[2] = replaceAt(lines[2]!, 63, '1X1');
+      },
+      message: 'must be a 3-digit code',
+    },
+    {
+      field: 'globalisation code',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 125, 'X');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'information sequence number',
+      mutate: (lines: Array<string>) => {
+        lines[3] = replaceAt(lines[3]!, 3, '00X1');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'free communication sequence number',
+      mutate: (lines: Array<string>) => {
+        lines[10] = replaceAt(lines[10]!, 3, '00X1');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'free communication detail number',
+      mutate: (lines: Array<string>) => {
+        lines[10] = replaceAt(lines[10]!, 7, '00X1');
+      },
+      message: 'must contain digits only',
+    },
+  ])('reports a malformed $field', ({ mutate, message }) => {
+    const lines = sampleLines();
+    mutate(lines);
+    expect(hasLineMessage(lines, message)).toBe(true);
   });
 
   it('accepts an unknown value date and rejects an invalid one', () => {
@@ -776,33 +776,29 @@ describe('decodeStructuredCommunication', () => {
     });
   });
 
-  it('returns a tagged value for every structured format from Annex III', () => {
-    const formats: Record<string, string> = {
-      '100': 'creditorReference',
-      '101': 'structuredCommunication',
-      '102': 'reconstitutedStructuredCommunication',
-      '103': 'referenceNumber',
-      '105': 'originalAmount',
-      '106': 'calculation',
-      '108': 'closing',
-      '111': 'posGlobalisation',
-      '113': 'atmPosDebit',
-      '114': 'posCredit',
-      '115': 'terminalCashDeposit',
-      '121': 'commercialBill',
-      '122': 'billInterest',
-      '123': 'feesAndCommissions',
-      '124': 'creditCard',
-      '125': 'credit',
-      '126': 'termInvestment',
-      '127': 'sepaDirectDebit',
-    };
-
+  it.for([
+    { format: '100', tag: 'creditorReference' },
+    { format: '101', tag: 'structuredCommunication' },
+    { format: '102', tag: 'reconstitutedStructuredCommunication' },
+    { format: '103', tag: 'referenceNumber' },
+    { format: '105', tag: 'originalAmount' },
+    { format: '106', tag: 'calculation' },
+    { format: '108', tag: 'closing' },
+    { format: '111', tag: 'posGlobalisation' },
+    { format: '113', tag: 'atmPosDebit' },
+    { format: '114', tag: 'posCredit' },
+    { format: '115', tag: 'terminalCashDeposit' },
+    { format: '121', tag: 'commercialBill' },
+    { format: '122', tag: 'billInterest' },
+    { format: '123', tag: 'feesAndCommissions' },
+    { format: '124', tag: 'creditCard' },
+    { format: '125', tag: 'credit' },
+    { format: '126', tag: 'termInvestment' },
+    { format: '127', tag: 'sepaDirectDebit' },
+  ])('returns $tag for format $format', ({ format, tag }) => {
     const payloads: Record<string, string> = { '100': 'RF18539007547034', '101': '123456789002', '102': '123456789002', '103': '000000000123' };
 
-    for (const [formatCode, tag] of EffectRecord.toEntries(formats)) {
-      expect(success(decodeStructuredCommunication(formatCode, payloads[formatCode] ?? ''))._tag).toBe(tag);
-    }
+    expect(success(decodeStructuredCommunication(format, payloads[format] ?? ''))._tag).toBe(tag);
   });
 });
 
