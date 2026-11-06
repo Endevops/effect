@@ -1,4 +1,4 @@
-import { recommended } from '@effect/tsgo/oxlint-presets';
+import { effectNative, recommended } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
 
 // Workspace toolchain configuration.
@@ -52,7 +52,7 @@ export default defineConfig({
   lint: {
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
-    extends: [recommended],
+    extends: [recommended, effectNative],
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
@@ -71,7 +71,6 @@ export default defineConfig({
       'effecttsgo/extends-native-error': 'warn',
       'effecttsgo/global-console': 'off',
       'effecttsgo/global-console-in-effect': 'warn',
-      'effecttsgo/global-date': 'off',
       'effecttsgo/global-date-in-effect': 'warn',
       'effecttsgo/global-fetch': 'off',
       'effecttsgo/global-fetch-in-effect': 'warn',
