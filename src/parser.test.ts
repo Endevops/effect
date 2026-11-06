@@ -259,6 +259,125 @@ describe('decodeCodaResult', () => {
   });
 });
 
+describe('sample fixtures', () => {
+  // The upstream sample files are anonymised: structured-communication check digits, account numbers and trailer totals were altered, so strict
+  // validation rejects them. These expectations pin the exact reasons instead of silently accepting malformed statements.
+  const rejectedSamples: ReadonlyArray<readonly [name: string, messages: ReadonlyArray<string>]> = [
+    [
+      'sample1.cod',
+      [
+        'Line 3 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003505158".',
+        'Line 8 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003515846".',
+        'Line 13 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003154982".',
+        'Line 18 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000002133131".',
+      ],
+    ],
+    ['sample2.cod', ['Line 18 (record 9): trailer says another file follows, but no further statement was found.']],
+    [
+      'sample3.cod',
+      [
+        'Line 2 (record 1): field "account number" must be a 12-digit Belgian account number, got "732XXXXXXXXX".',
+        'Line 8 (record 9): trailer reports 16 countable record(s), but the file contains 6.',
+        'Line 8 (record 9): trailer debit total is 859.090, but detail-0000 movements sum to 812.690.',
+        'Line 8 (record 9): trailer credit total is 163.350, but detail-0000 movements sum to 0.000.',
+      ],
+    ],
+    [
+      'sample4.cod',
+      [
+        'Line 2 (record 1): field "account number" must be a 12-digit Belgian account number, got "732XXXXXXXXX".',
+        'Line 8 (record 3.1): field "communication type" must be "0" (unstructured) or "1" (structured), got "E".',
+        'Line 9 (record 3.1): field "communication type" must be "0" (unstructured) or "1" (structured), got " ".',
+        'Line 11 (record 9): trailer reports 16 countable record(s), but the file contains 9.',
+        'Line 11 (record 9): trailer debit total is 859.090, but detail-0000 movements sum to 0.000.',
+        'Line 11 (record 9): trailer credit total is 163.350, but detail-0000 movements sum to 17233.540.',
+      ],
+    ],
+    [
+      'sample5.cod',
+      [
+        'Line 16 (record 9): trailer reports 15 countable record(s), but the file contains 14.',
+        'Line 16 (record 9): trailer debit total is 16837.520, but detail-0000 movements sum to 0.000.',
+        'Line 16 (record 9): trailer credit total is 3967.220, but detail-0000 movements sum to 6303.460.',
+        'Line 9 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "112455446812".',
+      ],
+    ],
+    [
+      'sample6.cod',
+      [
+        'Line 17 (record 9): trailer reports 15 countable record(s), but the file contains 14.',
+        'Line 17 (record 9): trailer debit total is 16837.520, but detail-0000 movements sum to 767.823.',
+        'Line 17 (record 9): trailer credit total is 3967.220, but detail-0000 movements sum to 4535.640.',
+        'Line 9 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "112455446812".',
+      ],
+    ],
+    [
+      'sample7.cod',
+      [
+        'Line 22 (record 9): trailer reports 22 countable record(s), but the file contains 20.',
+        'Line 22 (record 9): trailer debit total is 0.000, but detail-0000 movements sum to 75.000.',
+        'Line 22 (record 9): trailer credit total is 80.000, but detail-0000 movements sum to 0.000.',
+        'Line 6 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003515846".',
+        'Line 11 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003154982".',
+        'Line 16 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000002133131".',
+      ],
+    ],
+    ['sample8.cod', ['Line 8 (record 9): trailer says another file follows, but no further statement was found.']],
+    [
+      'sample9.cod',
+      [
+        'Line 9 (record 9): trailer reports 22 countable record(s), but the file contains 7.',
+        'Line 9 (record 9): trailer credit total is 80.000, but detail-0000 movements sum to 5.000.',
+        'Line 3 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003505158".',
+      ],
+    ],
+  ];
+
+  it('reports the expected validation issues for every rejected sample', () => {
+    for (const [name, messages] of rejectedSamples) {
+      expect(messagesOf(fixture(name))).toEqual(messages);
+    }
+  });
+
+  it('decodes a statement with grouped detail movements', () => {
+    const document = success(decodeCodaResult(fixture('sample10.cod')))[0]!;
+
+    expect(document.header?.creationDate).toBe('2024-06-06');
+    expect(document.oldBalance?.balance).toEqual({ sign: 'credit', amount: 100 });
+    expect(document.newBalance?.balance).toEqual({ sign: 'credit', amount: 1100 });
+    expect(Array.map(document.movements, movement => [movement.sequenceNumber, movement.detailNumber])).toEqual([
+      [1, 0],
+      [1, 1],
+      [1, 3],
+    ]);
+
+    expect(document.movements[1]?.communication).toMatchObject({
+      type: 'structured',
+      format: '127',
+      parsed: { _tag: 'sepaDirectDebit', creditorId: 'BBE2ZZZ3215646432', communication: '243690000141' },
+    });
+    expect(document.movements[1]?.counterpartyName).toBe('KLANT1 MET NAAM1');
+    expect(document.movements[1]?.information).toHaveLength(1);
+    expect(document.movements[2]?.communication.parsed).toMatchObject({ _tag: 'sepaDirectDebit', creditorId: 'BE25ZZZ548413215' });
+    expect(document.trailer).toMatchObject({ recordCount: 14, creditTotal: 1000, multipleFileCode: 2 });
+  });
+
+  it('decodes a statement without detail movement records', () => {
+    const document = success(decodeCodaResult(fixture('sample11.cod')))[0]!;
+
+    expect(document.movements).toHaveLength(1);
+    expect(document.movements[0]).toMatchObject({
+      sequenceNumber: 1,
+      detailNumber: 0,
+      sign: 'credit',
+      amount: 1000,
+      customerReference: 'REF-RECUR-06-05',
+      communication: { type: 'unstructured', text: '' },
+    });
+    expect(document.trailer).toMatchObject({ recordCount: 4, creditTotal: 1000, multipleFileCode: 2 });
+  });
+});
+
 describe('record validation', () => {
   it('parses Belgian, foreign and foreign-IBAN account structures', () => {
     const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + String.repeat(15)(' ');
