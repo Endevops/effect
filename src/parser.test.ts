@@ -501,6 +501,29 @@ describe('record validation', () => {
   });
 });
 
+describe('toString', () => {
+  it('renders a readable tree and omits empty fields', () => {
+    const text = documentsOf(sampleLines())[0]!.toString();
+
+    expect(String.startsWith('CodaDocument statement 001 · 2026-11-03 · 2 movements')(text)).toBe(true);
+    expect(text).toContain('  header: CodaHeader');
+    expect(text).toContain('    creationDate: "2026-11-03"');
+    expect(text).toContain('  movements:');
+    expect(text).toContain('    - CodaMovement');
+    expect(text).toContain('        parsed: structuredCommunication');
+    expect(text).toContain('          reference: "123456789002"');
+    expect(text).not.toContain('null');
+    expect(text).not.toContain('rTransactionType');
+  });
+
+  it('renders nested classes on their own', () => {
+    const document = documentsOf(sampleLines())[0]!;
+
+    expect(document.oldBalance!.account.toString()).toContain('CodaAccount');
+    expect(document.movements[0]!.communication.parsed!.toString()).toContain('structuredCommunication');
+  });
+});
+
 describe('decodeStructuredCommunication', () => {
   it('decodes OGM and ISO 11649 references and checks their validation digits', () => {
     const ogm = success(decodeStructuredCommunication('101', '123456789002'));
