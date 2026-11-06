@@ -1,8 +1,8 @@
-import { Match, Predicate, Result, Schema } from 'effect';
+import { Match, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
 import type { CodaStructuredCommunication } from './schema.ts';
 
-import { DEFAULT_YEAR_BASE, at, parseCodaDate } from './fields.ts';
+import { CodaDate, Country, Currency, DEFAULT_YEAR_BASE, DigitText, MinimumFlag, Time, at, decodeField } from './fields.ts';
 
 export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('StructuredFieldIssue')({
   field: Schema.String,
@@ -26,7 +26,7 @@ class Reader extends Schema.Class<Reader>('Reader')({
   yearBase: Schema.Int,
 }) {
   text(start: number, end: number = start): string {
-    return at(this.payload, start, end).trim();
+    return String.trim(at(this.payload, start, end));
   }
 
   report(field: string, value: string, expected: string): void {
@@ -36,16 +36,18 @@ class Reader extends Schema.Class<Reader>('Reader')({
   digits(field: string, start: number, end: number): string | null {
     const value = this.text(start, end);
     if (value === '') return null;
-    if (!/^\d+$/.test(value)) {
-      this.report(field, value, 'must contain digits only');
+
+    const parsed = decodeField(DigitText, value);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure);
       return null;
     }
-    return value;
+    return parsed.success;
   }
 
   integer(field: string, start: number, end: number): number | null {
     const value = this.digits(field, start, end);
-    return Predicate.isNull(value) ? null : Number(value);
+    return Predicate.isNull(value) ? null : Option.getOrNull(Number.parse(value));
   }
 
   amount(field: string, start: number, end: number): number | null {
@@ -68,9 +70,9 @@ class Reader extends Schema.Class<Reader>('Reader')({
     if (value === '' || value === '000000') return null;
     if (allowNoFixedTerm && value === '999999') return null;
 
-    const parsed = parseCodaDate(value, this.yearBase);
+    const parsed = decodeField(CodaDate(this.yearBase), value);
     if (Result.isFailure(parsed)) {
-      this.report(field, value, parsed.failure === 'format' ? 'must be a DDMMYY date' : 'must be a valid DDMMYY date');
+      this.report(field, value, parsed.failure);
       return null;
     }
 
@@ -81,49 +83,50 @@ class Reader extends Schema.Class<Reader>('Reader')({
     const value = this.text(start, end);
     if (value === '') return null;
 
-    if (!/^\d{4}$/.test(value)) {
-      this.report(field, value, 'must be a HHMM time');
+    const parsed = decodeField(Time, value);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure);
       return null;
     }
 
-    const hours = Number(value.slice(0, 2));
-    const minutes = Number(value.slice(2, 4));
-    if (hours > 23 || minutes > 59) {
-      this.report(field, value, 'must be a valid HHMM time');
-      return null;
-    }
-
-    return `${value.slice(0, 2)}:${value.slice(2, 4)}`;
+    return parsed.success;
   }
 
   minimum(field: string, position: number): boolean | null {
     const value = this.text(position);
     if (value === '') return null;
-    if (value === '1') return true;
-    if (value === '2') return false;
 
-    this.report(field, value, 'must be 1 (minimum applicable) or 2 (minimum not applicable)');
-    return null;
+    const parsed = decodeField(MinimumFlag, value);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure);
+      return null;
+    }
+
+    return parsed.success;
   }
 
   currency(field: string, start: number, end: number): string | null {
     const value = this.text(start, end);
     if (value === '') return null;
-    if (!/^[A-Z]{3}$/.test(value)) {
-      this.report(field, value, 'must be a 3-letter ISO currency code');
+
+    const parsed = decodeField(Currency, value);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure);
       return null;
     }
-    return value;
+    return parsed.success;
   }
 
   country(field: string, start: number, end: number): string | null {
     const value = this.text(start, end);
     if (value === '') return null;
-    if (!/^[A-Z]{2}$/.test(value)) {
-      this.report(field, value, 'must be a 2-letter ISO country code');
+
+    const parsed = decodeField(Country, value);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure);
       return null;
     }
-    return value;
+    return parsed.success;
   }
 
   optionalText(start: number, end: number): string | null {
@@ -136,24 +139,31 @@ const createReader = (payload: string, yearBase: number): Reader => new Reader({
 const ogmValid = (reference: string): boolean => {
   if (!/^\d{12}$/.test(reference)) return false;
 
-  const base = Number(reference.slice(0, 10));
-  const checkDigits = Number(reference.slice(10));
-  const remainder = base % 97;
+  const base = Number.parse(String.slice(0, 10)(reference));
+  const checkDigits = Number.parse(String.slice(10)(reference));
+  if (Option.isNone(base) || Option.isNone(checkDigits)) return false;
 
-  return (remainder === 0 ? 97 : remainder) === checkDigits;
+  const remainder = base.value % 97;
+
+  return (remainder === 0 ? 97 : remainder) === checkDigits.value;
 };
 
 const creditorReferenceValid = (reference: string): boolean => {
-  const normalized = reference.replace(/\s+/g, '').toUpperCase();
+  const normalized = String.toUpperCase(String.replace(/\s+/g, '')(reference));
   if (!/^RF\d{2}[A-Z0-9]{1,21}$/.test(normalized)) return false;
 
-  const rearranged = normalized.slice(4) + normalized.slice(0, 4);
+  const rearranged = String.concat(String.slice(4)(normalized), String.slice(0, 4)(normalized));
   let remainder = 0;
 
   for (const character of rearranged) {
-    const digits = /\d/.test(character) ? character : String(character.charCodeAt(0) - 55);
+    const code = String.charCodeAt(0)(character);
+    if (Option.isNone(code)) return false;
+
+    const digits = /\d/.test(character) ? character : `${code.value - 55}`;
     for (const digit of digits) {
-      remainder = (remainder * 10 + Number(digit)) % 97;
+      const value = Number.parse(digit);
+      if (Option.isNone(value)) return false;
+      remainder = (remainder * 10 + value.value) % 97;
     }
   }
 
@@ -171,7 +181,7 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     Match.withReturnType<{ value: CodaStructuredCommunication; issues: ReadonlyArray<StructuredFieldIssue> }>(),
     Match.when('100', () => {
       const reader = createReader(payload, yearBase);
-      const reference = payload.trim();
+      const reference = String.trim(payload);
       const valid = creditorReferenceValid(reference);
 
       if (!valid) {

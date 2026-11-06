@@ -1,10 +1,13 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Result, Schema } from 'effect';
+import { Array, Effect, Number, Option, Record as EffectRecord, Result, Schema, SchemaIssue, String } from 'effect';
 import { readFileSync } from 'node:fs';
 
-import type { CodaParseResult } from '#/index.ts';
+import { CodaDocumentsFromString } from '#/index.ts';
 
-import { CodaDocumentsFromString, CodaParseOptions, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
+import { decodeCodaResult } from './parser.ts';
+import { decodeStructuredCommunication } from './structured.ts';
+
+const format = SchemaIssue.makeFormatterDefault();
 
 const success = <A, E>(result: Result.Result<A, E>): A => {
   if (Result.isFailure(result)) throw new Error('Expected success');
@@ -16,289 +19,248 @@ const failure = <A, E>(result: Result.Result<A, E>): E => {
   return result.failure;
 };
 
-const documentsOf = (result: CodaParseResult) => (Result.isSuccess(result) ? result.success : []);
-const errorsOf = (result: CodaParseResult) => (Result.isFailure(result) ? result.failure : []);
+const issuesOf = (result: Result.Result<unknown, ReadonlyArray<SchemaIssue.Issue>>): ReadonlyArray<SchemaIssue.Issue> =>
+  Result.isFailure(result) ? result.failure : [];
+
+const messagesOf = (input: string, options?: { yearBase?: number }): ReadonlyArray<string> =>
+  Array.map(issuesOf(decodeCodaResult(input, options)), format);
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
-const tags = (errors: ReadonlyArray<{ reason: { _tag: string } }>): ReadonlyArray<string> => errors.map(error => error.reason._tag);
+const pad = (value: string, length: number): string => String.padEnd(length, ' ')(value);
 
-const pad = (value: string, length: number): string => value.padEnd(length, ' ');
+const sampleLines = (): Array<string> => Array.fromIterable(String.split('\n')(String.trimEnd(fixture('sample.coda'))));
 
-const sampleLines = (): Array<string> => fixture('sample.coda').trimEnd().split('\n');
+const replaceAt = (line: string, start: number, value: string): string =>
+  `${String.slice(0, start - 1)(line)}${value}${String.slice(start - 1 + value.length)(line)}`;
 
-const replaceAt = (line: string, start: number, value: string): string => line.slice(0, start - 1) + value + line.slice(start - 1 + value.length);
+const parseLines = (lines: ReadonlyArray<string>, options?: { yearBase?: number }) => decodeCodaResult(Array.join(lines, '\n'), options);
 
-const parseLines = (lines: ReadonlyArray<string>) => parseCodaResult(lines.join('\n'));
+const documentsOf = (lines: ReadonlyArray<string>, options?: { yearBase?: number }) => success(parseLines(lines, options));
 
-describe('parseCoda', () => {
-  it.effect('decodes every record type of a complete CODA statement', () =>
-    Effect.gen(function* () {
-      const documents = yield* parseCoda(fixture('sample.coda'));
-      const document = documents[0]!;
+const hasMessage = (input: string, text: string, options?: { yearBase?: number }): boolean =>
+  Array.some(messagesOf(input, options), message => String.includes(text)(message));
 
-      expect(documents).toHaveLength(1);
+const hasLineMessage = (lines: ReadonlyArray<string>, text: string, options?: { yearBase?: number }): boolean =>
+  Array.some(Array.map(issuesOf(parseLines(lines, options)), format), message => String.includes(text)(message));
 
-      expect(document.header).toMatchObject({
-        creationDate: '2026-11-03',
-        bankIdentification: '000',
-        applicationCode: '05',
-        duplicate: false,
-        fileReference: 'CODA202611',
-        addressee: 'ACME CORPORATION',
-        bic: 'GEBABEBB',
-        companyId: '01234567890',
-        separateApplicationCode: '00000',
-        version: 2,
-      });
+describe('decodeCodaResult', () => {
+  it('decodes every record type of a complete CODA statement', () => {
+    const document = documentsOf(sampleLines())[0]!;
 
-      expect(document.oldBalance).toMatchObject({
-        statementNumber: '001',
-        account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
-        balance: { sign: 'credit', amount: 12345.678 },
-        date: '2026-10-31',
-        accountHolderName: 'ACME CORPORATION',
-        accountDescription: 'CURRENT ACCOUNT',
-      });
+    expect(document.header).toMatchObject({
+      creationDate: '2026-11-03',
+      bankIdentification: '000',
+      applicationCode: '05',
+      duplicate: false,
+      fileReference: 'CODA202611',
+      addressee: 'ACME CORPORATION',
+      bic: 'GEBABEBB',
+      companyId: '01234567890',
+      separateApplicationCode: '00000',
+      version: 2,
+    });
 
-      expect(document.movements).toHaveLength(2);
+    expect(document.oldBalance).toMatchObject({
+      statementNumber: '001',
+      account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
+      balance: { sign: 'credit', amount: 12345.678 },
+      date: '2026-10-31',
+      accountHolderName: 'ACME CORPORATION',
+      accountDescription: 'CURRENT ACCOUNT',
+    });
 
-      expect(document.movements[0]).toMatchObject({
-        sequenceNumber: 1,
-        detailNumber: 0,
-        bankReference: 'BANKREF000000000001',
-        sign: 'debit',
-        amount: 1250.5,
-        valueDate: '2026-11-02',
-        transactionCode: '00101001',
-        communication: {
-          type: 'structured',
-          format: '101',
-          text: '123456789002',
-          parsed: { _tag: 'structuredCommunication', reference: '123456789002', valid: true },
-        },
-        entryDate: '2026-11-02',
-        statementNumber: '001',
-        globalisationCode: null,
-        customerReference: 'CUST-REF-42',
-        counterpartyBic: 'GEBABEBB',
-        rTransactionType: null,
-        categoryPurpose: 'SALA',
-        purpose: 'SALA',
-        counterpartyAccount: 'BE71096123456769',
-        counterpartyName: 'ACME BVBA',
-      });
+    expect(document.movements).toHaveLength(2);
 
-      expect(document.movements[0]?.information).toHaveLength(1);
-      expect(document.movements[0]?.information[0]?.communication).toEqual({
-        type: 'unstructured',
-        format: null,
-        text: 'Beneficiary: ACME BVBA Reference INV-2026-001',
-        parsed: null,
-      });
+    expect(document.movements[0]).toMatchObject({
+      sequenceNumber: 1,
+      detailNumber: 0,
+      bankReference: 'BANKREF000000000001',
+      sign: 'debit',
+      amount: 1250.5,
+      valueDate: '2026-11-02',
+      transactionCode: '00101001',
+      communication: {
+        type: 'structured',
+        format: '101',
+        text: '123456789002',
+        parsed: { _tag: 'structuredCommunication', reference: '123456789002', valid: true },
+      },
+      entryDate: '2026-11-02',
+      statementNumber: '001',
+      globalisationCode: null,
+      customerReference: 'CUST-REF-42',
+      counterpartyBic: 'GEBABEBB',
+      rTransactionType: null,
+      categoryPurpose: 'SALA',
+      purpose: 'SALA',
+      counterpartyAccount: 'BE71096123456769',
+      counterpartyName: 'ACME BVBA',
+    });
 
-      expect(document.movements[1]).toMatchObject({
-        sequenceNumber: 2,
-        sign: 'credit',
-        amount: 250,
-        communication: { type: 'unstructured', format: null, text: 'Payment received from client with thanks', parsed: null },
-      });
+    expect(document.movements[0]?.information).toHaveLength(1);
+    expect(document.movements[0]?.information[0]?.communication).toEqual({
+      type: 'unstructured',
+      format: null,
+      text: 'Beneficiary: ACME BVBA Reference INV-2026-001',
+      parsed: null,
+    });
 
-      expect(document.newBalance).toMatchObject({
-        statementNumber: '001',
-        account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
-        balance: { sign: 'credit', amount: 11345.178 },
-        date: '2026-11-03',
-      });
+    expect(document.movements[1]).toMatchObject({
+      sequenceNumber: 2,
+      sign: 'credit',
+      amount: 250,
+      communication: { type: 'unstructured', format: null, text: 'Payment received from client with thanks', parsed: null },
+    });
 
-      expect(document.freeCommunications).toEqual([{ sequenceNumber: 1, text: 'Thank you for banking with us. This is a synthetic fixture.' }]);
+    expect(document.newBalance).toMatchObject({
+      statementNumber: '001',
+      account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
+      balance: { sign: 'credit', amount: 11345.178 },
+      date: '2026-11-03',
+    });
 
-      expect(document.trailer).toEqual({ lineNumber: 13, recordCount: 9, debitTotal: 1250.5, creditTotal: 250, multipleFileCode: 2 });
-    })
-  );
+    expect(document.freeCommunications).toEqual([{ sequenceNumber: 1, text: 'Thank you for banking with us. This is a synthetic fixture.' }]);
 
-  it.effect('accepts an empty statement with records 0, 1 and 9', () =>
-    Effect.gen(function* () {
-      const documents = yield* parseCoda(fixture('empty.coda'));
-      const document = documents[0]!;
+    expect(document.trailer).toEqual({ lineNumber: 13, recordCount: 9, debitTotal: 1250.5, creditTotal: 250, multipleFileCode: 2 });
+  });
 
-      expect(documents).toHaveLength(1);
-      expect(document.header).not.toBeNull();
-      expect(document.oldBalance).not.toBeNull();
-      expect(document.movements).toEqual([]);
-      expect(document.newBalance).toBeNull();
-      expect(document.freeCommunications).toEqual([]);
-      expect(document.trailer).toMatchObject({ recordCount: 1, debitTotal: 0, creditTotal: 0 });
-    })
-  );
+  it('accepts an empty statement with records 0, 1 and 9', () => {
+    const document = success(decodeCodaResult(fixture('empty.coda')))[0]!;
 
-  it.effect('parses several statements stored in one physical file', () =>
-    Effect.gen(function* () {
-      const first = sampleLines();
-      first[12] = `${first[12]!.slice(0, 127)}1`;
-      const second = sampleLines();
-      const input = [...first, ...second].join('\n');
+    expect(document.header).not.toBeNull();
+    expect(document.oldBalance).not.toBeNull();
+    expect(document.movements).toEqual([]);
+    expect(document.newBalance).toBeNull();
+    expect(document.freeCommunications).toEqual([]);
+    expect(document.trailer).toMatchObject({ recordCount: 1, debitTotal: 0, creditTotal: 0 });
+  });
 
-      const documents = yield* parseCoda(input);
+  it('parses several statements stored in one physical file', () => {
+    const first = sampleLines();
+    first[12] = `${String.slice(0, 127)(first[12]!)}1`;
+    const second = sampleLines();
+    const input = Array.join([...first, ...second], '\n');
 
-      expect(documents).toHaveLength(2);
-      expect(documents[0]!.movements).toHaveLength(2);
-      expect(documents[0]!.trailer?.multipleFileCode).toBe(1);
-      expect(documents[1]!.movements).toHaveLength(2);
-      expect(documents[1]!.trailer?.lineNumber).toBe(26);
-      expect(documents[1]!.trailer?.multipleFileCode).toBe(2);
-    })
-  );
+    const documents = success(decodeCodaResult(input));
 
-  it.effect('decodes a structured communication split across records 2.1, 2.2 and 2.3', () =>
-    Effect.gen(function* () {
-      const documents = yield* parseCoda(fixture('structured-127.coda'));
-      const communication = documents[0]!.movements[0]!.communication;
+    expect(documents).toHaveLength(2);
+    expect(documents[0]!.movements).toHaveLength(2);
+    expect(documents[0]!.trailer?.multipleFileCode).toBe(1);
+    expect(documents[1]!.movements).toHaveLength(2);
+    expect(documents[1]!.trailer?.lineNumber).toBe(26);
+    expect(documents[1]!.trailer?.multipleFileCode).toBe(2);
+  });
 
-      expect(communication.text).toHaveLength(146);
-      expect(communication.parsed).toEqual({
-        _tag: 'sepaDirectDebit',
-        settlementDate: '2026-11-03',
-        directDebitType: 2,
-        scheme: 1,
-        paymentStatus: 0,
-        creditorId: 'BE91ZZZ0123456789',
-        mandateReference: 'MANDATE-42',
-        communication: 'INVOICE 2026-001',
-        rTransactionType: '0',
-        reason: 'CO01',
-      });
-    })
-  );
+  it('decodes a structured communication split across records 2.1, 2.2 and 2.3', () => {
+    const communication = success(decodeCodaResult(fixture('structured-127.coda')))[0]!.movements[0]!.communication;
 
-  it.effect('expands two-digit years with the configured base year', () =>
-    Effect.gen(function* () {
-      const statements = yield* parseCoda(fixture('sample.coda'), new CodaParseOptions({ yearBase: 1900 }));
-      const document = statements[0]!;
+    expect(communication.text).toHaveLength(146);
+    expect(communication.parsed).toEqual({
+      _tag: 'sepaDirectDebit',
+      settlementDate: '2026-11-03',
+      directDebitType: 2,
+      scheme: 1,
+      paymentStatus: 0,
+      creditorId: 'BE91ZZZ0123456789',
+      mandateReference: 'MANDATE-42',
+      communication: 'INVOICE 2026-001',
+      rTransactionType: '0',
+      reason: 'CO01',
+    });
+  });
 
-      expect(document.header?.creationDate).toBe('1926-11-03');
-      expect(document.oldBalance?.date).toBe('1926-10-31');
+  it('expands two-digit years with the configured base year', () => {
+    const document = success(decodeCodaResult(fixture('sample.coda'), { yearBase: 1900 }))[0]!;
 
-      const structured = yield* parseCoda(fixture('structured-127.coda'), new CodaParseOptions({ yearBase: 1900 }));
-      expect(structured[0]!.movements[0]!.communication.parsed).toMatchObject({ settlementDate: '1926-11-03' });
-    })
-  );
+    expect(document.header?.creationDate).toBe('1926-11-03');
+    expect(document.oldBalance?.date).toBe('1926-10-31');
 
-  it.effect('fails with a CodaParsingError wrapping the first collected reason', () =>
-    Effect.gen(function* () {
-      const error = yield* parseCoda(fixture('errors.coda')).pipe(Effect.flip);
+    const structured = success(decodeCodaResult(fixture('structured-127.coda'), { yearBase: 1900 }));
+    expect(structured[0]!.movements[0]!.communication.parsed).toMatchObject({ settlementDate: '1926-11-03' });
+  });
 
-      expect(error._tag).toBe('CodaParsingError');
-      expect(error.reason._tag).toBe('InvalidDateError');
-      expect(error.message).toContain('CODA parsing failed with 6 errors');
-      expect(error.reason.message.length).toBeGreaterThan(0);
-    })
-  );
+  it('collects every record-level issue instead of stopping at the first', () => {
+    const messages = messagesOf(fixture('errors.coda'));
 
-  it.effect('uses singular wording when exactly one error is collected', () =>
-    Effect.gen(function* () {
-      const lines = sampleLines();
-      lines[2] = replaceAt(lines[2]!, 48, '999999');
+    expect(messages).toHaveLength(6);
+    expect(Array.some(messages, message => String.includes('is not a valid DDMMYY date')(message))).toBe(true);
+    expect(Array.some(messages, message => String.includes('must be "0" (credit) or "1" (debit)')(message))).toBe(true);
+    expect(Array.some(messages, message => String.includes('expected 128 characters')(message))).toBe(true);
+    expect(Array.some(messages, message => String.includes('unknown record type')(message))).toBe(true);
+    expect(Array.some(messages, message => String.includes('no movement record 2.1')(message))).toBe(true);
+    expect(Array.some(messages, message => String.includes('trailer reports')(message))).toBe(true);
 
-      const error = yield* parseCoda(lines.join('\n')).pipe(Effect.flip);
-      expect(error.message).toContain('CODA parsing failed with 1 error:');
-    })
-  );
-
-  it.effect('allows matching the concrete reason with Effect.catchReason', () =>
-    Effect.gen(function* () {
-      const value = yield* parseCoda(fixture('errors.coda')).pipe(
-        Effect.catchReason('CodaParsingError', 'InvalidDateError', reason => Effect.succeed(reason.value))
-      );
-
-      expect(value).toBe('999999');
-    })
-  );
-});
-
-describe('parseCodaResult', () => {
-  it('collects every record-level error instead of stopping at the first', () => {
-    const errors = failure(parseCodaResult(fixture('errors.coda')));
-
-    expect(tags(errors)).toEqual([
-      'InvalidDateError',
-      'InvalidSignError',
-      'InvalidRecordLengthError',
-      'UnknownRecordTypeError',
-      'OrphanRecordError',
-      'RecordCountMismatchError',
-    ]);
-
-    for (const error of errors) {
-      expect(error.message.length).toBeGreaterThan(0);
-      expect(error.reason.message.length).toBeGreaterThan(0);
+    for (const message of messages) {
+      expect(message.length).toBeGreaterThan(0);
     }
   });
 
+  it.effect('reports one issue by default and every issue with errors: all', () =>
+    Effect.gen(function* () {
+      const first = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('errors.coda')).pipe(Effect.flip);
+      expect(first._tag).toBe('SchemaError');
+      expect(first.message).toContain('is not a valid DDMMYY date');
+      expect(first.message).not.toContain('unknown record type');
+
+      const all = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('errors.coda'), { errors: 'all' }).pipe(Effect.flip);
+      expect(all._tag).toBe('SchemaError');
+      expect(all.message).toContain('is not a valid DDMMYY date');
+      expect(all.message).toContain('unknown record type');
+    })
+  );
+
   it('reports missing required records', () => {
     const headerOnly = sampleLines()[0]!;
-    const errors = failure(parseCodaResult(headerOnly));
-    const missing = errors.filter(error => error.reason._tag === 'MissingRecordError');
+    const messages = messagesOf(headerOnly);
 
-    expect(missing).toHaveLength(2);
-    expect(missing.map(error => (error.reason as { recordType: string }).recordType)).toEqual(['1', '9']);
+    expect(Array.filter(messages, message => String.includes('Missing required')(message))).toHaveLength(2);
   });
 
   it('reports trailer totals that do not match the detail-0000 movements', () => {
     const lines = sampleLines();
     const trailer = lines[12]!;
-    lines[12] = `${trailer.slice(0, 22)}000000000000001${trailer.slice(37)}`;
+    lines[12] = `${String.slice(0, 22)(trailer)}000000000000001${String.slice(37)(trailer)}`;
 
-    const errors = failure(parseCodaResult(lines.join('\n')));
-
-    expect(tags(errors)).toContain('TotalMismatchError');
-    expect(errors.find(error => error.reason._tag === 'TotalMismatchError')?.message).toContain('trailer debit total is 0.001');
+    expect(hasLineMessage(lines, 'trailer debit total is 0.001')).toBe(true);
   });
 
   it('does not compare trailer totals when a movement was dropped', () => {
     const lines = sampleLines();
     lines[2] = replaceAt(lines[2]!, 3, '00X1');
 
-    const errors = failure(parseCodaResult(lines.join('\n')));
-
-    expect(tags(errors)).toContain('InvalidFieldError');
-    expect(tags(errors)).not.toContain('TotalMismatchError');
+    expect(hasLineMessage(lines, 'must contain digits only')).toBe(true);
+    expect(hasLineMessage(lines, 'trailer debit total')).toBe(false);
 
     const truncated = sampleLines();
-    truncated[2] = truncated[2]!.slice(0, 127);
+    truncated[2] = String.slice(0, 127)(truncated[2]!);
 
-    const truncatedErrors = failure(parseCodaResult(truncated.join('\n')));
-
-    expect(tags(truncatedErrors)).toContain('InvalidRecordLengthError');
-    expect(tags(truncatedErrors)).not.toContain('TotalMismatchError');
+    expect(hasLineMessage(truncated, 'expected 128 characters')).toBe(true);
+    expect(hasLineMessage(truncated, 'trailer debit total')).toBe(false);
   });
 
   it('validates the multiple file marker between statements', () => {
     const lines = sampleLines();
-    lines[12] = `${lines[12]!.slice(0, 127)}1`;
+    lines[12] = `${String.slice(0, 127)(lines[12]!)}1`;
 
-    const incomplete = failure(parseCodaResult(lines.join('\n')));
-    expect(tags(incomplete)).toContain('MissingRecordError');
-    expect(incomplete.some(error => error.message.includes('another file follows'))).toBe(true);
+    expect(hasLineMessage(lines, 'another file follows')).toBe(true);
 
-    const extra = failure(parseCodaResult([...sampleLines(), ...fixture('empty.coda').trimEnd().split('\n')].join('\n')));
-    expect(tags(extra)).toContain('RecordOrderError');
-    expect(extra.some(error => error.message.includes('last file'))).toBe(true);
+    const extra = [...sampleLines(), ...String.split('\n')(String.trimEnd(fixture('empty.coda')))];
+    expect(hasLineMessage(extra, 'last file')).toBe(true);
   });
 
-  it('collects per-field errors from structured communications', () => {
-    const input = fixture('sample.coda').replace('123456789002', '123456789003');
-    const errors = failure(parseCodaResult(input));
-    const structured = errors.filter(error => error.reason._tag === 'InvalidStructuredFieldError');
+  it('collects per-field issues from structured communications', () => {
+    const input = String.replace('123456789002', '123456789003')(fixture('sample.coda'));
+    const messages = messagesOf(input);
 
-    expect(structured).toHaveLength(1);
-    expect(structured[0]!.reason).toMatchObject({ lineNumber: 3, recordType: '2.1', format: '101', field: 'reference', value: '123456789003' });
+    expect(Array.filter(messages, message => String.includes('structured communication')(message))).toHaveLength(1);
+    expect(hasMessage(input, 'field "reference" must be a valid structured communication (check digits do not match)')).toBe(true);
   });
 });
 
 describe('record validation', () => {
   it('parses Belgian, foreign and foreign-IBAN account structures', () => {
-    const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + ' '.repeat(15);
+    const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + String.repeat(15)(' ');
     const foreign = pad('GB33BUKB20201555555555', 34) + 'GBP';
 
     const cases = [
@@ -313,11 +275,8 @@ describe('record validation', () => {
       lines[1] = replaceAt(lines[1]!, 6, testCase.field);
       lines[9] = replaceAt(lines[9]!, 5, testCase.field);
 
-      const result = parseLines(lines);
-      expect(errorsOf(result), `structure ${testCase.structure}`).toEqual([]);
-
-      const documents = documentsOf(result);
-      const account = { structure: Number(testCase.structure), number: testCase.number, currency: testCase.currency };
+      const documents = documentsOf(lines);
+      const account = { structure: Option.getOrThrow(Number.parse(testCase.structure)), number: testCase.number, currency: testCase.currency };
       expect(documents[0]!.oldBalance?.account).toEqual(account);
       expect(documents[0]!.newBalance?.account).toEqual(account);
     }
@@ -326,19 +285,19 @@ describe('record validation', () => {
   it('reports invalid account structure, currency and number', () => {
     const structure = sampleLines();
     structure[1] = replaceAt(structure[1]!, 2, '9');
-    expect(tags(errorsOf(parseLines(structure)))).toContain('UnknownAccountStructureError');
+    expect(hasLineMessage(structure, 'field "account structure" must be 0, 1, 2 or 3')).toBe(true);
 
-    const currency = sampleLines().map((line, index) => (index === 1 || index === 9 ? line.replace('EUR', 'EU1') : line));
-    expect(errorsOf(parseLines(currency)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'currency')).toBe(true);
+    const currency = Array.map(sampleLines(), (line, index) => (index === 1 || index === 9 ? String.replace('EUR', 'EU1')(line) : line));
+    expect(hasLineMessage(currency, 'field "currency" must be a 3-letter ISO currency code')).toBe(true);
 
     const empty = sampleLines();
     empty[1] = replaceAt(empty[1]!, 2, '0');
-    empty[1] = replaceAt(empty[1]!, 6, ' '.repeat(37));
-    empty[9] = replaceAt(empty[9]!, 5, ' '.repeat(37));
-    const accountNumberErrors = errorsOf(parseLines(empty)).filter(
-      error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'account number'
+    empty[1] = replaceAt(empty[1]!, 6, String.repeat(37)(' '));
+    empty[9] = replaceAt(empty[9]!, 5, String.repeat(37)(' '));
+    const accountNumberMessages = Array.filter(Array.map(issuesOf(parseLines(empty)), format), message =>
+      String.includes('field "account number" is empty')(message)
     );
-    expect(accountNumberErrors).toHaveLength(2);
+    expect(accountNumberMessages).toHaveLength(2);
   });
 
   it('reports malformed scalar fields', () => {
@@ -347,171 +306,163 @@ describe('record validation', () => {
         lines => {
           lines[2] = replaceAt(lines[2]!, 33, 'ABC000000000000');
         },
-        'InvalidAmountError',
+        'must be 15 digits',
       ],
       [
         lines => {
           lines[2] = replaceAt(lines[2]!, 32, 'X');
         },
-        'InvalidSignError',
+        'must be "0" (credit) or "1" (debit)',
       ],
       [
         lines => {
           lines[1] = replaceAt(lines[1]!, 59, '31AB26');
         },
-        'InvalidDateError',
+        'must be a DDMMYY date',
       ],
       [
         lines => {
           lines[2] = replaceAt(lines[2]!, 3, '00X1');
         },
-        'InvalidFieldError',
+        'must contain digits only',
       ],
       [
         lines => {
           lines[2] = replaceAt(lines[2]!, 62, 'X');
         },
-        'InvalidFieldError',
+        'must be "0" (unstructured) or "1" (structured)',
       ],
       [
         lines => {
           lines[2] = replaceAt(lines[2]!, 62, '1');
           lines[2] = replaceAt(lines[2]!, 63, '1X1');
         },
-        'InvalidFieldError',
+        'must be a 3-digit code',
       ],
       [
         lines => {
           lines[2] = replaceAt(lines[2]!, 125, 'X');
         },
-        'InvalidFieldError',
+        'must contain digits only',
       ],
       [
         lines => {
           lines[3] = replaceAt(lines[3]!, 3, '00X1');
         },
-        'InvalidFieldError',
+        'must contain digits only',
       ],
       [
         lines => {
           lines[10] = replaceAt(lines[10]!, 3, '00X1');
         },
-        'InvalidFieldError',
+        'must contain digits only',
       ],
       [
         lines => {
           lines[10] = replaceAt(lines[10]!, 7, '00X1');
         },
-        'InvalidFieldError',
+        'must contain digits only',
       ],
     ];
 
-    for (const [mutate, tag] of cases) {
+    for (const [mutate, message] of cases) {
       const lines = sampleLines();
       mutate(lines);
-      expect(tags(failure(parseLines(lines)))).toContain(tag);
+      expect(hasLineMessage(lines, message)).toBe(true);
     }
   });
 
   it('accepts an unknown value date and rejects an invalid one', () => {
     const unknownDate = sampleLines();
     unknownDate[2] = replaceAt(unknownDate[2]!, 48, '000000');
-    const documents = success(parseLines(unknownDate));
-    expect(documents[0]!.movements[0]!.valueDate).toBeNull();
+    expect(documentsOf(unknownDate)[0]!.movements[0]!.valueDate).toBeNull();
 
     const invalidDate = sampleLines();
     invalidDate[2] = replaceAt(invalidDate[2]!, 48, '999999');
-    expect(tags(failure(parseLines(invalidDate)))).toEqual(['InvalidDateError']);
+    expect(hasLineMessage(invalidDate, 'is not a valid DDMMYY date')).toBe(true);
   });
 
   it('reports duplicate and out-of-order records', () => {
     const duplicateHeader = sampleLines();
     duplicateHeader.splice(1, 0, duplicateHeader[0]!);
-    expect(tags(errorsOf(parseLines(duplicateHeader)))).toContain('RecordOrderError');
+    expect(hasLineMessage(duplicateHeader, 'duplicate header record 0')).toBe(true);
 
     const headerNotFirst = sampleLines();
     const [header] = headerNotFirst.splice(0, 1);
     headerNotFirst.splice(1, 0, header!);
-    expect(tags(errorsOf(parseLines(headerNotFirst)))).toContain('RecordOrderError');
+    expect(hasLineMessage(headerNotFirst, 'header record 0 must be the first')).toBe(true);
 
     const duplicateOldBalance = sampleLines();
     duplicateOldBalance.splice(2, 0, duplicateOldBalance[1]!);
-    expect(tags(errorsOf(parseLines(duplicateOldBalance)))).toContain('RecordOrderError');
+    expect(hasLineMessage(duplicateOldBalance, 'duplicate old balance record 1')).toBe(true);
 
     const duplicateNewBalance = sampleLines();
     duplicateNewBalance.splice(10, 0, duplicateNewBalance[9]!);
-    expect(tags(errorsOf(parseLines(duplicateNewBalance)))).toContain('RecordOrderError');
+    expect(hasLineMessage(duplicateNewBalance, 'duplicate new balance record 8')).toBe(true);
 
     const movementFirst = sampleLines();
     const [movement] = movementFirst.splice(2, 1);
     movementFirst.splice(1, 0, movement!);
-    expect(tags(errorsOf(parseLines(movementFirst)))).toContain('RecordOrderError');
+    expect(hasLineMessage(movementFirst, 'must follow the old balance record 1')).toBe(true);
 
     const freeFirst = sampleLines();
     const [freeCommunication] = freeFirst.splice(10, 1);
     freeFirst.splice(9, 0, freeCommunication!);
-    expect(tags(errorsOf(parseLines(freeFirst)))).toContain('RecordOrderError');
+    expect(hasLineMessage(freeFirst, 'must follow the new balance record 8')).toBe(true);
 
     const newBalanceFirst = sampleLines();
     const [newBalance] = newBalanceFirst.splice(9, 1);
     newBalanceFirst.splice(1, 0, newBalance!);
-    expect(tags(failure(parseLines(newBalanceFirst)))).toContain('RecordOrderError');
+    expect(hasLineMessage(newBalanceFirst, 'new balance record 8 must follow the old balance record 1')).toBe(true);
 
     const missingNewBalance = sampleLines();
     missingNewBalance.splice(9, 1);
-    expect(errorsOf(parseLines(missingNewBalance)).some(error => error.reason._tag === 'MissingRecordError' && error.reason.recordType === '8')).toBe(
-      true
-    );
+    expect(hasLineMessage(missingNewBalance, 'Missing required new balance record 8')).toBe(true);
   });
 
   it('reports trailer credit mismatches and invalid multiple file codes', () => {
     const credit = sampleLines();
     credit[12] = replaceAt(credit[12]!, 38, '000000000000001');
-    expect(errorsOf(parseLines(credit)).some(error => error.reason._tag === 'TotalMismatchError' && error.reason.kind === 'credit')).toBe(true);
+    expect(hasLineMessage(credit, 'trailer credit total')).toBe(true);
 
     const code = sampleLines();
     code[12] = replaceAt(code[12]!, 128, '3');
-    expect(errorsOf(parseLines(code)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'multiple file code')).toBe(
-      true
-    );
+    expect(hasLineMessage(code, 'field "multiple file code" must be 1 or 2')).toBe(true);
 
     const invalidCount = sampleLines();
     invalidCount[12] = replaceAt(invalidCount[12]!, 17, 'XXXXXX');
-    expect(errorsOf(parseLines(invalidCount)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'record count')).toBe(
-      true
-    );
+    expect(hasLineMessage(invalidCount, 'field "record count" must contain digits only')).toBe(true);
   });
 
   it('handles empty input, BOM and CRLF line endings', () => {
-    const empty = failure(parseCodaResult(''));
-    expect(empty.filter(error => error.reason._tag === 'MissingRecordError')).toHaveLength(3);
+    const messages = messagesOf('');
+    expect(Array.filter(messages, message => String.includes('Missing required')(message))).toHaveLength(3);
 
-    const crlf = success(parseCodaResult('\uFEFF' + fixture('sample.coda').replace(/\n/g, '\r\n')));
+    const crlf = success(decodeCodaResult('\uFEFF' + String.replace(/\n/g, '\r\n')(fixture('sample.coda'))));
     expect(crlf).toHaveLength(1);
   });
 
   it('reports orphan information records and unknown article codes', () => {
     const orphan = sampleLines();
     orphan.splice(5, 1);
-    expect(tags(errorsOf(parseLines(orphan)))).toContain('OrphanRecordError');
+    expect(hasLineMessage(orphan, 'no information record 3.1')).toBe(true);
 
     const badInfoSequence = sampleLines();
     badInfoSequence[5] = replaceAt(badInfoSequence[5]!, 3, '00X1');
-    expect(tags(errorsOf(parseLines(badInfoSequence)))).toContain('InvalidFieldError');
+    expect(hasLineMessage(badInfoSequence, 'must contain digits only')).toBe(true);
 
     const badInfoCommunication = sampleLines();
     badInfoCommunication[5] = replaceAt(badInfoCommunication[5]!, 40, 'X');
-    expect(tags(errorsOf(parseLines(badInfoCommunication)))).toContain('InvalidFieldError');
+    expect(hasLineMessage(badInfoCommunication, 'must be "0" (unstructured) or "1" (structured)')).toBe(true);
 
     const unknownInfo = sampleLines();
     unknownInfo[5] = replaceAt(unknownInfo[5]!, 2, '9');
-    const infoErrors = errorsOf(parseLines(unknownInfo));
-    expect(tags(infoErrors)).toContain('UnknownArticleCodeError');
-    expect(tags(infoErrors)).toContain('OrphanRecordError');
+    expect(hasLineMessage(unknownInfo, 'unknown article code')).toBe(true);
+    expect(hasLineMessage(unknownInfo, 'no information record 3.1')).toBe(true);
 
     const unknownMovement = sampleLines();
     unknownMovement[2] = replaceAt(unknownMovement[2]!, 2, '9');
-    expect(tags(errorsOf(parseLines(unknownMovement)))).toContain('UnknownArticleCodeError');
+    expect(hasLineMessage(unknownMovement, 'unknown article code')).toBe(true);
   });
 
   it('continues the information record identified by sequence and detail number', () => {
@@ -519,7 +470,7 @@ describe('record validation', () => {
     lines.splice(6, 0, replaceAt(lines[5]!, 7, '0001'));
     lines[13] = replaceAt(lines[13]!, 17, '000010');
 
-    const information = success(parseLines(lines))[0]!.movements[0]!.information;
+    const information = documentsOf(lines)[0]!.movements[0]!.information;
 
     expect(information).toHaveLength(2);
     expect(information[0]?.communication.text).toContain('Reference INV-2026-001');
@@ -548,23 +499,26 @@ describe('decodeStructuredCommunication', () => {
   });
 
   it('decodes ATM/POS debit fields', () => {
-    const payload = [
-      '6703230000002371',
-      '1',
-      '000123',
-      '000001',
-      '031126',
-      '1430',
-      '1',
-      pad('TERMINAL NAME', 16),
-      pad('BRUSSELS', 10),
-      '000000001250500',
-      '000100000000',
-      'EUR',
-      '00050',
-      '03',
-      '25000',
-    ].join('');
+    const payload = Array.join(
+      [
+        '6703230000002371',
+        '1',
+        '000123',
+        '000001',
+        '031126',
+        '1430',
+        '1',
+        pad('TERMINAL NAME', 16),
+        pad('BRUSSELS', 10),
+        '000000001250500',
+        '000100000000',
+        'EUR',
+        '00050',
+        '03',
+        '25000',
+      ],
+      ''
+    );
 
     expect(payload).toHaveLength(108);
     expect(success(decodeStructuredCommunication('113', payload))).toEqual({
@@ -588,27 +542,30 @@ describe('decodeStructuredCommunication', () => {
   });
 
   it('reports one issue per malformed field', () => {
-    const payload = [
-      '6703230000002371',
-      '1',
-      '000123',
-      '000001',
-      '999999',
-      '2561',
-      '1',
-      pad('TERMINAL NAME', 16),
-      pad('BRUSSELS', 10),
-      'ABC000000125050',
-      '000100000000',
-      'EU1',
-      '00050',
-      '03',
-      '25000',
-    ].join('');
+    const payload = Array.join(
+      [
+        '6703230000002371',
+        '1',
+        '000123',
+        '000001',
+        '999999',
+        '2561',
+        '1',
+        pad('TERMINAL NAME', 16),
+        pad('BRUSSELS', 10),
+        'ABC000000125050',
+        '000100000000',
+        'EU1',
+        '00050',
+        '03',
+        '25000',
+      ],
+      ''
+    );
 
     expect(payload).toHaveLength(108);
     expect(failure(decodeStructuredCommunication('113', payload))).toEqual([
-      { field: 'date', value: '999999', expected: 'must be a valid DDMMYY date' },
+      { field: 'date', value: '999999', expected: 'is not a valid DDMMYY date' },
       { field: 'time', value: '2561', expected: 'must be a valid HHMM time' },
       { field: 'originalAmount', value: 'ABC000000125050', expected: 'must contain digits only' },
       { field: 'currency', value: 'EU1', expected: 'must be a 3-letter ISO currency code' },
@@ -616,7 +573,7 @@ describe('decodeStructuredCommunication', () => {
   });
 
   it('validates minimum flags, country codes and optional dates', () => {
-    const format106 = (minimum: string) => ['000000001000000', '000000002000000', '000100000000', minimum, '000000001000000'].join('');
+    const format106 = (minimum: string) => Array.join(['000000001000000', '000000002000000', '000100000000', minimum, '000000001000000'], '');
 
     expect(success(decodeStructuredCommunication('106', format106('1')))).toMatchObject({ _tag: 'calculation', minimum: true });
     expect(success(decodeStructuredCommunication('106', format106('2')))).toMatchObject({ _tag: 'calculation', minimum: false });
@@ -624,13 +581,16 @@ describe('decodeStructuredCommunication', () => {
       { field: 'minimum', value: '3', expected: 'must be 1 (minimum applicable) or 2 (minimum not applicable)' },
     ]);
 
-    const format105 = ['000000001000000', '000000002000000', '000100000000', 'EUR', pad('COMM', 12), 'U1', '000000001000000'].join('');
+    const format105 = Array.join(['000000001000000', '000000002000000', '000100000000', 'EUR', pad('COMM', 12), 'U1', '000000001000000'], '');
     expect(failure(decodeStructuredCommunication('105', format105))).toEqual([
       { field: 'country', value: 'U1', expected: 'must be a 2-letter ISO country code' },
     ]);
-    expect(success(decodeStructuredCommunication('105', format105.replace('U1', 'US')))).toMatchObject({ _tag: 'originalAmount', country: 'US' });
+    expect(success(decodeStructuredCommunication('105', String.replace('U1', 'US')(format105)))).toMatchObject({
+      _tag: 'originalAmount',
+      country: 'US',
+    });
 
-    const format123 = ['031126', '999999', '000000001000000', '000100000000', '0030', '1', pad('G-1', 13)].join('');
+    const format123 = Array.join(['031126', '999999', '000000001000000', '000100000000', '0030', '1', pad('G-1', 13)], '');
     expect(success(decodeStructuredCommunication('123', format123))).toMatchObject({ _tag: 'feesAndCommissions', maturityDate: null });
 
     expect(failure(decodeStructuredCommunication('123', replaceAt(format123, 7, '12AB26')))).toEqual([
@@ -639,14 +599,17 @@ describe('decodeStructuredCommunication', () => {
   });
 
   it('reports non-numeric times', () => {
-    const payload = ['1', '000123', '001', '000001', '031126', '14A0', '1', pad('TERMINAL', 26), pad('REF', 16)].join('');
+    const payload = Array.join(['1', '000123', '001', '000001', '031126', '14A0', '1', pad('TERMINAL', 26), pad('REF', 16)], '');
 
     expect(payload).toHaveLength(69);
     expect(failure(decodeStructuredCommunication('114', payload))).toEqual([{ field: 'time', value: '14A0', expected: 'must be a HHMM time' }]);
   });
 
   it('decodes SEPA direct debit fields', () => {
-    const payload = ['031126', '2', '1', '0', pad('BE91ZZZ0123456789', 35), pad('MANDATE-42', 35), pad('INVOICE 2026-001', 62), '0', 'CO01'].join('');
+    const payload = Array.join(
+      ['031126', '2', '1', '0', pad('BE91ZZZ0123456789', 35), pad('MANDATE-42', 35), pad('INVOICE 2026-001', 62), '0', 'CO01'],
+      ''
+    );
 
     expect(payload).toHaveLength(146);
     expect(success(decodeStructuredCommunication('127', payload))).toEqual({
@@ -695,8 +658,8 @@ describe('decodeStructuredCommunication', () => {
 
     const payloads: Record<string, string> = { '100': 'RF18539007547034', '101': '123456789002', '102': '123456789002', '103': '000000000123' };
 
-    for (const [format, tag] of Object.entries(formats)) {
-      expect(success(decodeStructuredCommunication(format, payloads[format] ?? ''))._tag).toBe(tag);
+    for (const [formatCode, tag] of EffectRecord.toEntries(formats)) {
+      expect(success(decodeStructuredCommunication(formatCode, payloads[formatCode] ?? ''))._tag).toBe(tag);
     }
   });
 });
@@ -704,7 +667,7 @@ describe('decodeStructuredCommunication', () => {
 describe('CodaDocumentsFromString', () => {
   it.effect('decodes CODA text into an array of statements', () =>
     Effect.gen(function* () {
-      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString)(fixture('sample.coda'));
+      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('sample.coda'));
 
       expect(documents).toHaveLength(1);
       expect(documents[0]!.header?.creationDate).toBe('2026-11-03');
@@ -714,17 +677,17 @@ describe('CodaDocumentsFromString', () => {
 
   it.effect('maps parser failures to a schema issue', () =>
     Effect.gen(function* () {
-      const error = yield* Schema.decodeEffect(CodaDocumentsFromString)('not a CODA file').pipe(Effect.flip);
+      const error = yield* Schema.decodeEffect(CodaDocumentsFromString())('not a CODA file').pipe(Effect.flip);
 
       expect(error._tag).toBe('SchemaError');
-      expect(error.message).toContain('CODA parsing failed');
+      expect(error.message).toContain('expected 128 characters');
     })
   );
 
   it.effect('forbids encoding documents back to text', () =>
     Effect.gen(function* () {
-      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString)(fixture('sample.coda'));
-      const error = yield* Schema.encodeEffect(CodaDocumentsFromString)(documents).pipe(Effect.flip);
+      const documents = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('sample.coda'));
+      const error = yield* Schema.encodeEffect(CodaDocumentsFromString())(documents).pipe(Effect.flip);
 
       expect(error.message).toContain('Encoding is not supported');
     })

@@ -1,7 +1,7 @@
 {
   "name": "@endevops/effect-coda",
   "version": "0.1.0",
-  "description": "A CODA parser for Effect. Reads Belgian bank statement files into validated, typed documents, with a decode-only Schema and tagged errors for every record-level problem.",
+  "description": "A CODA parser for Effect. Reads Belgian bank statement files into validated, typed documents through one decode-only Schema.",
   "keywords": [
     "bank-statement",
     "belgium",

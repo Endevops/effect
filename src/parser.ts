@@ -1,27 +1,23 @@
-import { Effect, Match, Predicate, Result, Schema } from 'effect';
+import type { SchemaAST } from 'effect';
 
-import type { CodaErrorReason } from './errors.ts';
-import type { CodaAccountStructure } from './schema.ts';
+import { Array, Match, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
+
+import type { CodaAccountStructure, CodaSign } from './schema.ts';
 
 import {
-  CodaParsingError,
-  InvalidAmountError,
-  InvalidDateError,
-  InvalidFieldError,
-  InvalidRecordLengthError,
-  InvalidSignError,
-  InvalidStructuredFieldError,
-  MissingRecordError,
-  OrphanRecordError,
-  RecordCountMismatchError,
-  RecordOrderError,
-  SchemaValidationError,
-  TotalMismatchError,
-  UnknownAccountStructureError,
-  UnknownArticleCodeError,
-  UnknownRecordTypeError,
-} from './errors.ts';
-import { DEFAULT_YEAR_BASE, at, parseCodaDate, text } from './fields.ts';
+  AccountStructure,
+  AmountDigits,
+  BelgianAccountNumber,
+  CodaDate,
+  CodaSignDigit,
+  CommunicationFormat,
+  Currency,
+  DEFAULT_YEAR_BASE,
+  Digits,
+  at,
+  decodeField,
+  text,
+} from './fields.ts';
 import {
   CodaAccount,
   CodaAmount,
@@ -33,16 +29,19 @@ import {
   CodaMovement,
   CodaNewBalance,
   CodaOldBalance,
-  CodaSign,
   CodaTrailer,
 } from './schema.ts';
-import { decodeStructuredCommunication, StructuredDecodeOptions } from './structured.ts';
+import { StructuredDecodeOptions, decodeStructuredCommunication } from './structured.ts';
 
 const RECORD_LENGTH = 128;
 const TRAILER_RECORD_TYPE = '9';
 
 // Record types that exist, and whether they count toward trailer record 9 record count.
-const RECORD_TYPES = {
+const RECORD_TYPE_KEYS = ['0', '1', '2', '3', '4', '8', '9'] as const;
+const RecordType = Schema.Literals(RECORD_TYPE_KEYS);
+type RecordType = typeof RecordType.Type;
+
+const RECORD_TYPES: Readonly<Record<RecordType, { readonly counted: boolean }>> = {
   '0': { counted: false },
   '1': { counted: true },
   '2': { counted: true },
@@ -50,84 +49,76 @@ const RECORD_TYPES = {
   '4': { counted: false },
   '8': { counted: true },
   '9': { counted: false },
-} as const;
+};
 
-type RecordType = keyof typeof RECORD_TYPES;
+const RECORD_TYPE_LIST = Array.join(RECORD_TYPE_KEYS, ', ');
 
-const recordTypeOf = (value: string): RecordType | null => (Object.hasOwn(RECORD_TYPES, value) ? (value as RecordType) : null);
+interface ParseState {
+  errors: Array<SchemaIssue.Issue>;
+  yearBase: number;
+  countedRecords: number;
+  debitTotalMilli: number;
+  creditTotalMilli: number;
+  totalsReliable: boolean;
+}
 
-const RECORD_TYPE_LIST = Object.keys(RECORD_TYPES).join(', ');
+interface PendingCommunication {
+  lineNumber: number;
+  recordType: string;
+  type: 'unstructured' | 'structured';
+  format: string | null;
+  chunks: Array<string>;
+}
 
-/**
- * @description Result of parsing a physical CODA file: every logical statement on success, every problem found on failure.
- */
-export type CodaParseResult = Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<CodaParsingError>>;
+interface PendingInformation {
+  lineNumber: number;
+  sequenceNumber: number;
+  detailNumber: number;
+  bankReference: string;
+  transactionCode: string;
+  communication: PendingCommunication;
+}
 
-export class CodaParseOptions extends Schema.Class<CodaParseOptions>('CodaParseOptions')({
-  /**
-   * @description Base year added to the two-digit year in DDMMYY fields. The CODA standard does not define the century, so this is an application
-   * choice. Defaults to {@link DEFAULT_YEAR_BASE}.
-   */
-  yearBase: Schema.optionalKey(Schema.Int),
-}) {}
-
-class ParseState extends Schema.Class<ParseState>('ParseState')({
-  errors: Schema.mutable(Schema.Array(CodaParsingError)),
-  yearBase: Schema.Int,
-  countedRecords: Schema.mutableKey(Schema.Int),
-  debitTotalMilli: Schema.mutableKey(Schema.Finite),
-  creditTotalMilli: Schema.mutableKey(Schema.Finite),
-  totalsReliable: Schema.mutableKey(Schema.Boolean),
-}) {}
-
-class PendingCommunication extends Schema.Class<PendingCommunication>('PendingCommunication')({
-  lineNumber: Schema.Int,
-  recordType: Schema.String,
-  type: Schema.Literals(['unstructured', 'structured']),
-  format: Schema.NullOr(Schema.String),
-  chunks: Schema.mutable(Schema.Array(Schema.String)),
-}) {}
-
-class PendingInformation extends Schema.Class<PendingInformation>('PendingInformation')({
-  lineNumber: Schema.Int,
-  sequenceNumber: Schema.Int,
-  detailNumber: Schema.Int,
-  bankReference: Schema.String,
-  transactionCode: Schema.String,
-  communication: PendingCommunication,
-}) {}
-
-class PendingMovement extends Schema.Class<PendingMovement>('PendingMovement')({
-  lineNumber: Schema.Int,
-  sequenceNumber: Schema.Int,
-  detailNumber: Schema.Int,
-  bankReference: Schema.String,
-  sign: CodaSign,
-  amount: Schema.Finite,
-  valueDate: Schema.NullOr(Schema.String),
-  transactionCode: Schema.String,
-  communication: PendingCommunication,
-  entryDate: Schema.String,
-  statementNumber: Schema.String,
-  globalisationCode: Schema.NullOr(Schema.Int),
-  customerReference: Schema.mutableKey(Schema.String),
-  counterpartyBic: Schema.mutableKey(Schema.String),
-  rTransactionType: Schema.mutableKey(Schema.NullOr(Schema.String)),
-  returnReasonCode: Schema.mutableKey(Schema.String),
-  categoryPurpose: Schema.mutableKey(Schema.String),
-  purpose: Schema.mutableKey(Schema.String),
-  counterpartyAccount: Schema.mutableKey(Schema.String),
-  counterpartyName: Schema.mutableKey(Schema.String),
-  information: Schema.mutable(Schema.Array(PendingInformation)),
-}) {}
+interface PendingMovement {
+  lineNumber: number;
+  sequenceNumber: number;
+  detailNumber: number;
+  bankReference: string;
+  sign: CodaSign;
+  amount: number;
+  valueDate: string | null;
+  transactionCode: string;
+  communication: PendingCommunication;
+  entryDate: string;
+  statementNumber: string;
+  globalisationCode: number | null;
+  customerReference: string;
+  counterpartyBic: string;
+  rTransactionType: string | null;
+  returnReasonCode: string;
+  categoryPurpose: string;
+  purpose: string;
+  counterpartyAccount: string;
+  counterpartyName: string;
+  information: Array<PendingInformation>;
+}
 
 const where = (lineNumber: number, recordType: string): string => `Line ${lineNumber} (record ${recordType})`;
 const detailKey = (sequenceNumber: number, detailNumber: number): string => `${sequenceNumber}:${detailNumber}`;
-const milli = (value: number): number => Math.round(value * 1000);
+const milli = (value: number): number => Number.round(value * 1000, 0);
 const formatAmount = (value: number): string => value.toFixed(3);
 
-const fail = (state: ParseState, reason: CodaErrorReason): void => {
-  state.errors.push(new CodaParsingError({ message: reason.message, reason }));
+const makeState = (yearBase: number): ParseState => ({
+  errors: [],
+  yearBase,
+  countedRecords: 0,
+  debitTotalMilli: 0,
+  creditTotalMilli: 0,
+  totalsReliable: true,
+});
+
+const fail = (state: ParseState, message: string, input: unknown, options: SchemaAST.ParseOptions): void => {
+  state.errors.push(new SchemaIssue.InvalidValue({ message }, input, options));
 };
 
 const integerField = (
@@ -137,23 +128,16 @@ const integerField = (
   line: string,
   start: number,
   end: number,
-  field: string
+  field: string,
+  options: SchemaAST.ParseOptions
 ): number | null => {
   const value = at(line, start, end);
-  if (!/^\d+$/.test(value)) {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, recordType)}: field "${field}" must contain digits only, got "${value}".`,
-        lineNumber,
-        recordType,
-        field,
-        value,
-      })
-    );
+  const parsed = decodeField(Digits, value, options);
+  if (Result.isFailure(parsed)) {
+    fail(state, `${where(lineNumber, recordType)}: field "${field}" must contain digits only, got "${value}".`, value, options);
     return null;
   }
-  return Number(value);
+  return parsed.success;
 };
 
 const amountField = (
@@ -163,40 +147,34 @@ const amountField = (
   line: string,
   start: number,
   end: number,
-  field: string
+  field: string,
+  options: SchemaAST.ParseOptions
 ): number | null => {
   const value = at(line, start, end);
-  if (!/^\d{15}$/.test(value)) {
-    fail(
-      state,
-      new InvalidAmountError({
-        message: `${where(lineNumber, recordType)}: field "${field}" must be 15 digits (12 digits and 3 decimals), got "${value}".`,
-        lineNumber,
-        recordType,
-        field,
-        value,
-      })
-    );
+  const parsed = decodeField(AmountDigits, value, options);
+  if (Result.isFailure(parsed)) {
+    fail(state, `${where(lineNumber, recordType)}: field "${field}" must be 15 digits (12 digits and 3 decimals), got "${value}".`, value, options);
     return null;
   }
-  return Number(value) / 1000;
+  return parsed.success / 1000;
 };
 
-const signField = (state: ParseState, lineNumber: number, recordType: string, line: string, position: number, field: string): CodaSign | null => {
+const signField = (
+  state: ParseState,
+  lineNumber: number,
+  recordType: string,
+  line: string,
+  position: number,
+  field: string,
+  options: SchemaAST.ParseOptions
+): CodaSign | null => {
   const value = at(line, position);
-  if (value === '0') return 'credit';
-  if (value === '1') return 'debit';
-  fail(
-    state,
-    new InvalidSignError({
-      message: `${where(lineNumber, recordType)}: field "${field}" must be "0" (credit) or "1" (debit), got "${value}".`,
-      lineNumber,
-      recordType,
-      field,
-      value,
-    })
-  );
-  return null;
+  const parsed = decodeField(CodaSignDigit, value, options);
+  if (Result.isFailure(parsed)) {
+    fail(state, `${where(lineNumber, recordType)}: field "${field}" must be "0" (credit) or "1" (debit), got "${value}".`, value, options);
+    return null;
+  }
+  return parsed.success;
 };
 
 const dateField = (
@@ -207,26 +185,15 @@ const dateField = (
   start: number,
   end: number,
   field: string,
-  allowZero = false
+  allowZero: boolean,
+  options: SchemaAST.ParseOptions
 ): string | null => {
   const value = at(line, start, end);
   if (allowZero && value === '000000') return null;
 
-  const parsed = parseCodaDate(value, state.yearBase);
-
+  const parsed = decodeField(CodaDate(state.yearBase), value, options);
   if (Result.isFailure(parsed)) {
-    fail(
-      state,
-      new InvalidDateError({
-        message: `${where(lineNumber, recordType)}: field "${field}" ${
-          parsed.failure === 'format' ? 'must be a DDMMYY date' : 'is not a valid DDMMYY date'
-        }, got "${value}".`,
-        lineNumber,
-        recordType,
-        field,
-        value,
-      })
-    );
+    fail(state, `${where(lineNumber, recordType)}: field "${field}" ${parsed.failure}, got "${value}".`, value, options);
     return null;
   }
 
@@ -243,61 +210,41 @@ const ACCOUNT_LAYOUTS: Record<
   3: { number: [0, 34], currency: [34, 37] },
 };
 
-const accountStructureField = (state: ParseState, lineNumber: number, line: string): CodaAccountStructure => {
+const accountStructureField = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaAccountStructure => {
   const value = at(line, 2);
-  if (Object.hasOwn(ACCOUNT_LAYOUTS, value)) return Number(value) as CodaAccountStructure;
+  const parsed = decodeField(AccountStructure, value, options);
+  if (Result.isSuccess(parsed)) return parsed.success;
 
-  fail(
-    state,
-    new UnknownAccountStructureError({
-      message: `${where(lineNumber, '1')}: field "account structure" must be 0, 1, 2 or 3, got "${value}".`,
-      lineNumber,
-      value,
-    })
-  );
+  fail(state, `${where(lineNumber, '1')}: field "account structure" must be 0, 1, 2 or 3, got "${value}".`, value, options);
   return 0;
 };
 
-const accountField = (state: ParseState, lineNumber: number, recordType: string, structure: CodaAccountStructure, raw: string): CodaAccount => {
+const accountField = (
+  state: ParseState,
+  lineNumber: number,
+  recordType: string,
+  structure: CodaAccountStructure,
+  raw: string,
+  options: SchemaAST.ParseOptions
+): CodaAccount => {
   const layout = ACCOUNT_LAYOUTS[structure];
-  const number = raw.slice(...layout.number).trim();
-  const currency = raw.slice(...layout.currency).trim() || null;
+  const number = String.trim(String.slice(...layout.number)(raw));
+  const currency = String.trim(String.slice(...layout.currency)(raw)) || null;
 
   if (number === '') {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, recordType)}: field "account number" is empty.`,
-        lineNumber,
-        recordType,
-        field: 'account number',
-        value: number,
-      })
-    );
-  } else if (layout.belgianNumber === true && !/^\d{12}$/.test(number)) {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, recordType)}: field "account number" must be a 12-digit Belgian account number, got "${number}".`,
-        lineNumber,
-        recordType,
-        field: 'account number',
-        value: number,
-      })
-    );
+    fail(state, `${where(lineNumber, recordType)}: field "account number" is empty.`, number, options);
+  } else if (layout.belgianNumber === true) {
+    const parsed = decodeField(BelgianAccountNumber, number, options);
+    if (Result.isFailure(parsed)) {
+      fail(state, `${where(lineNumber, recordType)}: field "account number" ${parsed.failure}, got "${number}".`, number, options);
+    }
   }
 
-  if (Predicate.isNotNull(currency) && !/^[A-Z]{3}$/.test(currency)) {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, recordType)}: field "currency" must be a 3-letter ISO code, got "${currency}".`,
-        lineNumber,
-        recordType,
-        field: 'currency',
-        value: currency,
-      })
-    );
+  if (Predicate.isNotNull(currency)) {
+    const parsed = decodeField(Currency, currency, options);
+    if (Result.isFailure(parsed)) {
+      fail(state, `${where(lineNumber, recordType)}: field "currency" ${parsed.failure}, got "${currency}".`, currency, options);
+    }
   }
 
   return new CodaAccount({ structure, number, currency });
@@ -310,55 +257,46 @@ const startCommunication = (
   line: string,
   typePosition: number,
   start: number,
-  end: number
+  end: number,
+  options: SchemaAST.ParseOptions
 ): PendingCommunication | null => {
   const type = at(line, typePosition);
   const zone = at(line, start, end);
 
   if (type === '0') {
-    return new PendingCommunication({ lineNumber, recordType, type: 'unstructured', format: null, chunks: [zone] });
+    return { lineNumber, recordType, type: 'unstructured', format: null, chunks: [zone] };
   }
 
   if (type === '1') {
-    const format = zone.slice(0, 3).trim();
-    if (!/^\d{3}$/.test(format)) {
-      fail(
-        state,
-        new InvalidFieldError({
-          message: `${where(lineNumber, recordType)}: field "communication format" must be a 3-digit code, got "${format}".`,
-          lineNumber,
-          recordType,
-          field: 'communication format',
-          value: format,
-        })
-      );
+    const format = String.trim(String.slice(0, 3)(zone));
+    const parsed = decodeField(CommunicationFormat, format, options);
+    if (Result.isFailure(parsed)) {
+      fail(state, `${where(lineNumber, recordType)}: field "communication format" ${parsed.failure}, got "${format}".`, format, options);
     }
-    return new PendingCommunication({ lineNumber, recordType, type: 'structured', format, chunks: [zone.slice(3)] });
+    return { lineNumber, recordType, type: 'structured', format, chunks: [String.slice(3)(zone)] };
   }
 
   fail(
     state,
-    new InvalidFieldError({
-      message: `${where(lineNumber, recordType)}: field "communication type" must be "0" (unstructured) or "1" (structured), got "${type}".`,
-      lineNumber,
-      recordType,
-      field: 'communication type',
-      value: type,
-    })
+    `${where(lineNumber, recordType)}: field "communication type" must be "0" (unstructured) or "1" (structured), got "${type}".`,
+    type,
+    options
   );
   return null;
 };
 
-const finishCommunication = (communication: PendingCommunication, state: ParseState): CodaCommunication => {
+const finishCommunication = (communication: PendingCommunication, state: ParseState, options: SchemaAST.ParseOptions): CodaCommunication => {
   // Structured payloads are position-based, so their fixed-width chunks must
   // be joined without trimming at record boundaries.
   const value =
     communication.type === 'structured'
-      ? communication.chunks.join('').trimEnd()
-      : communication.chunks
-          .map(chunk => chunk.trimEnd())
-          .join('')
-          .trim();
+      ? String.trimEnd(Array.join(communication.chunks, ''))
+      : String.trim(
+          Array.join(
+            Array.map(communication.chunks, chunk => String.trimEnd(chunk)),
+            ''
+          )
+        );
 
   let parsed: CodaCommunication['parsed'] = null;
 
@@ -369,17 +307,11 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
       for (const issue of result.failure) {
         fail(
           state,
-          new InvalidStructuredFieldError({
-            message: `${where(communication.lineNumber, communication.recordType)}: structured communication "${
-              communication.format
-            }", field "${issue.field}" ${issue.expected}, got "${issue.value}".`,
-            lineNumber: communication.lineNumber,
-            recordType: communication.recordType,
-            format: communication.format,
-            field: issue.field,
-            value: issue.value,
-            expected: issue.expected,
-          })
+          `${where(communication.lineNumber, communication.recordType)}: structured communication "${communication.format}", field "${
+            issue.field
+          }" ${issue.expected}, got "${issue.value}".`,
+          issue.value,
+          options
         );
       }
     } else {
@@ -390,10 +322,10 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
   return new CodaCommunication({ type: communication.type, format: communication.format, text: value, parsed });
 };
 
-const parseHeader = (state: ParseState, lineNumber: number, line: string): CodaHeader =>
+const parseHeader = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaHeader =>
   new CodaHeader({
     lineNumber,
-    creationDate: dateField(state, lineNumber, '0', line, 6, 11, 'creation date') ?? '',
+    creationDate: dateField(state, lineNumber, '0', line, 6, 11, 'creation date', false, options) ?? '',
     bankIdentification: text(line, 12, 14),
     applicationCode: text(line, 15, 16),
     duplicate: at(line, 17) === 'D',
@@ -404,92 +336,85 @@ const parseHeader = (state: ParseState, lineNumber: number, line: string): CodaH
     separateApplicationCode: text(line, 84, 88),
     transactionReference: text(line, 89, 104),
     relatedReference: text(line, 105, 120),
-    version: integerField(state, lineNumber, '0', line, 128, 128, 'version code') ?? 0,
+    version: integerField(state, lineNumber, '0', line, 128, 128, 'version code', options) ?? 0,
   });
 
-const parseOldBalance = (state: ParseState, lineNumber: number, line: string): CodaOldBalance => {
-  const structure = accountStructureField(state, lineNumber, line);
+const parseOldBalance = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaOldBalance => {
+  const structure = accountStructureField(state, lineNumber, line, options);
 
   return new CodaOldBalance({
     lineNumber,
     statementNumber: text(line, 126, 128),
-    account: accountField(state, lineNumber, '1', structure, at(line, 6, 42)),
+    account: accountField(state, lineNumber, '1', structure, at(line, 6, 42), options),
     balance: new CodaAmount({
-      sign: signField(state, lineNumber, '1', line, 43, 'old balance sign') ?? 'credit',
-      amount: amountField(state, lineNumber, '1', line, 44, 58, 'old balance') ?? 0,
+      sign: signField(state, lineNumber, '1', line, 43, 'old balance sign', options) ?? 'credit',
+      amount: amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options) ?? 0,
     }),
-    date: dateField(state, lineNumber, '1', line, 59, 64, 'old balance date') ?? '',
+    date: dateField(state, lineNumber, '1', line, 59, 64, 'old balance date', false, options) ?? '',
     accountHolderName: text(line, 65, 90),
     accountDescription: text(line, 91, 125),
   });
 };
 
-const parseNewBalance = (state: ParseState, lineNumber: number, line: string, structure: CodaAccountStructure): CodaNewBalance =>
+const parseNewBalance = (
+  state: ParseState,
+  lineNumber: number,
+  line: string,
+  structure: CodaAccountStructure,
+  options: SchemaAST.ParseOptions
+): CodaNewBalance =>
   new CodaNewBalance({
     lineNumber,
     statementNumber: text(line, 2, 4),
-    account: accountField(state, lineNumber, '8', structure, at(line, 5, 41)),
+    account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
     balance: new CodaAmount({
-      sign: signField(state, lineNumber, '8', line, 42, 'new balance sign') ?? 'credit',
-      amount: amountField(state, lineNumber, '8', line, 43, 57, 'new balance') ?? 0,
+      sign: signField(state, lineNumber, '8', line, 42, 'new balance sign', options) ?? 'credit',
+      amount: amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options) ?? 0,
     }),
-    date: dateField(state, lineNumber, '8', line, 58, 63, 'new balance date') ?? '',
+    date: dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options) ?? '',
   });
 
-const parseMovement = (state: ParseState, lineNumber: number, line: string): PendingMovement | null => {
-  const sequenceNumber = integerField(state, lineNumber, '2.1', line, 3, 6, 'sequence number');
-  const detailNumber = integerField(state, lineNumber, '2.1', line, 7, 10, 'detail number');
+const parseMovement = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): PendingMovement | null => {
+  const sequenceNumber = integerField(state, lineNumber, '2.1', line, 3, 6, 'sequence number', options);
+  const detailNumber = integerField(state, lineNumber, '2.1', line, 7, 10, 'detail number', options);
   if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) {
     state.totalsReliable = false;
     return null;
   }
 
-  const sign = signField(state, lineNumber, '2.1', line, 32, 'movement sign');
-  const amount = amountField(state, lineNumber, '2.1', line, 33, 47, 'amount');
+  const sign = signField(state, lineNumber, '2.1', line, 32, 'movement sign', options);
+  const amount = amountField(state, lineNumber, '2.1', line, 33, 47, 'amount', options);
   if (Predicate.isNull(sign) || Predicate.isNull(amount)) {
     state.totalsReliable = false;
     return null;
   }
 
-  const communication = startCommunication(state, lineNumber, '2.1', line, 62, 63, 115);
+  const communication = startCommunication(state, lineNumber, '2.1', line, 62, 63, 115, options);
   if (Predicate.isNull(communication)) {
     state.totalsReliable = false;
     return null;
   }
 
-  const globalisationRaw = at(line, 125);
-  const globalisationValid = /^\d$/.test(globalisationRaw);
-  if (!globalisationValid) {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, '2.1')}: field "globalisation code" must be a digit, got "${globalisationRaw}".`,
-        lineNumber,
-        recordType: '2.1',
-        field: 'globalisation code',
-        value: globalisationRaw,
-      })
-    );
-  }
+  const globalisationCode = integerField(state, lineNumber, '2.1', line, 125, 125, 'globalisation code', options);
 
   if (detailNumber === 0) {
     if (sign === 'debit') state.debitTotalMilli += milli(amount);
     else state.creditTotalMilli += milli(amount);
   }
 
-  return new PendingMovement({
+  return {
     lineNumber,
     sequenceNumber,
     detailNumber,
     bankReference: text(line, 11, 31),
     sign,
     amount,
-    valueDate: dateField(state, lineNumber, '2.1', line, 48, 53, 'value date', true),
-    transactionCode: at(line, 54, 61).trim(),
+    valueDate: dateField(state, lineNumber, '2.1', line, 48, 53, 'value date', true, options),
+    transactionCode: text(line, 54, 61),
     communication,
-    entryDate: dateField(state, lineNumber, '2.1', line, 116, 121, 'entry date') ?? '',
+    entryDate: dateField(state, lineNumber, '2.1', line, 116, 121, 'entry date', false, options) ?? '',
     statementNumber: text(line, 122, 124),
-    globalisationCode: globalisationValid && globalisationRaw !== '0' ? Number(globalisationRaw) : null,
+    globalisationCode: globalisationCode === 0 ? null : globalisationCode,
     customerReference: '',
     counterpartyBic: '',
     rTransactionType: null,
@@ -499,7 +424,7 @@ const parseMovement = (state: ParseState, lineNumber: number, line: string): Pen
     counterpartyAccount: '',
     counterpartyName: '',
     information: [],
-  });
+  };
 };
 
 const parseInformation = (
@@ -507,48 +432,31 @@ const parseInformation = (
   lineNumber: number,
   line: string,
   sequenceNumber: number,
-  detailNumber: number
+  detailNumber: number,
+  options: SchemaAST.ParseOptions
 ): PendingInformation | null => {
-  const communication = startCommunication(state, lineNumber, '3.1', line, 40, 41, 113);
+  const communication = startCommunication(state, lineNumber, '3.1', line, 40, 41, 113, options);
   if (Predicate.isNull(communication)) return null;
 
-  return new PendingInformation({
-    lineNumber,
-    sequenceNumber,
-    detailNumber,
-    bankReference: text(line, 11, 31),
-    transactionCode: at(line, 32, 39).trim(),
-    communication,
-  });
+  return { lineNumber, sequenceNumber, detailNumber, bankReference: text(line, 11, 31), transactionCode: text(line, 32, 39), communication };
 };
 
-const parseTrailer = (state: ParseState, lineNumber: number, line: string): CodaTrailer => {
-  const recordCount = integerField(state, lineNumber, '9', line, 17, 22, 'record count');
-  const debitTotal = amountField(state, lineNumber, '9', line, 23, 37, 'debit total');
-  const creditTotal = amountField(state, lineNumber, '9', line, 38, 52, 'credit total');
-  const multipleFileCode = integerField(state, lineNumber, '9', line, 128, 128, 'multiple file code');
+const parseTrailer = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaTrailer => {
+  const recordCount = integerField(state, lineNumber, '9', line, 17, 22, 'record count', options);
+  const debitTotal = amountField(state, lineNumber, '9', line, 23, 37, 'debit total', options);
+  const creditTotal = amountField(state, lineNumber, '9', line, 38, 52, 'credit total', options);
+  const multipleFileCode = integerField(state, lineNumber, '9', line, 128, 128, 'multiple file code', options);
 
   if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
-    fail(
-      state,
-      new InvalidFieldError({
-        message: `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`,
-        lineNumber,
-        recordType: '9',
-        field: 'multiple file code',
-        value: at(line, 128),
-      })
-    );
+    fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
   }
 
   if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
     fail(
       state,
-      new RecordCountMismatchError({
-        message: `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
-        expected: recordCount,
-        actual: state.countedRecords,
-      })
+      `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
+      recordCount,
+      options
     );
   }
 
@@ -559,28 +467,22 @@ const parseTrailer = (state: ParseState, lineNumber: number, line: string): Coda
     if (expectedDebit !== state.debitTotalMilli) {
       fail(
         state,
-        new TotalMismatchError({
-          message: `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(
-            debitTotal
-          )}, but detail-0000 movements sum to ${formatAmount(state.debitTotalMilli / 1000)}.`,
-          kind: 'debit',
-          expected: debitTotal,
-          actual: state.debitTotalMilli / 1000,
-        })
+        `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
+          state.debitTotalMilli / 1000
+        )}.`,
+        debitTotal,
+        options
       );
     }
 
     if (expectedCredit !== state.creditTotalMilli) {
       fail(
         state,
-        new TotalMismatchError({
-          message: `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(
-            creditTotal
-          )}, but detail-0000 movements sum to ${formatAmount(state.creditTotalMilli / 1000)}.`,
-          kind: 'credit',
-          expected: creditTotal,
-          actual: state.creditTotalMilli / 1000,
-        })
+        `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
+          state.creditTotalMilli / 1000
+        )}.`,
+        creditTotal,
+        options
       );
     }
   }
@@ -594,23 +496,18 @@ const parseTrailer = (state: ParseState, lineNumber: number, line: string): Coda
   });
 };
 
-const toInformation = (information: PendingInformation, state: ParseState): CodaInformation =>
-  new CodaInformation({ ...information, communication: finishCommunication(information.communication, state) });
-
-const toMovement = (movement: PendingMovement, state: ParseState): CodaMovement =>
-  new CodaMovement({
-    ...movement,
-    communication: finishCommunication(movement.communication, state),
-    information: movement.information.map(information => toInformation(information, state)),
-  });
-
-type StatementParseResult = Result.Result<CodaDocument, ReadonlyArray<CodaParsingError>>;
+type StatementParseResult = Result.Result<CodaDocument, ReadonlyArray<SchemaIssue.Issue>>;
 
 /**
  * @description Parses one logical statement (records 0 through 9) while collecting every problem it finds. On failure `errors` explains why.
  */
-const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, yearBase: number): StatementParseResult => {
-  const state = new ParseState({ errors: [], yearBase, countedRecords: 0, debitTotalMilli: 0, creditTotalMilli: 0, totalsReliable: true });
+const parseStatement = (
+  lines: ReadonlyArray<string>,
+  startLineNumber: number,
+  yearBase: number,
+  options: SchemaAST.ParseOptions
+): StatementParseResult => {
+  const state = makeState(yearBase);
 
   let header: CodaHeader | null = null;
   let oldBalance: CodaOldBalance | null = null;
@@ -619,10 +516,10 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
   let sawRecord8 = false;
 
   const movements: Array<PendingMovement> = [];
-  const movementsByKey = new Map<string, PendingMovement>();
-  const movementsBySequence = new Map<number, PendingMovement>();
-  const lastInformationByKey = new Map<string, PendingInformation>();
-  const freeCommunicationChunks = new Map<number, Array<string>>();
+  const movementsByKey = MutableHashMap.empty<string, PendingMovement>();
+  const movementsBySequence = MutableHashMap.empty<number, PendingMovement>();
+  const lastInformationByKey = MutableHashMap.empty<string, PendingInformation>();
+  const freeCommunicationChunks = MutableHashMap.empty<number, Array<string>>();
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
@@ -631,67 +528,45 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
     if (line.length !== RECORD_LENGTH) {
       fail(
         state,
-        new InvalidRecordLengthError({
-          message: `Line ${lineNumber} (record ${at(line, 1) || 'unknown'}): expected ${RECORD_LENGTH} characters, got ${line.length}.`,
-          lineNumber,
-          length: line.length,
-        })
+        `Line ${lineNumber} (record ${at(line, 1) || 'unknown'}): expected ${RECORD_LENGTH} characters, got ${line.length}.`,
+        line,
+        options
       );
       if (at(line, 1) === '2' && at(line, 2) === '1') state.totalsReliable = false;
       continue;
     }
 
     const rawRecordType = at(line, 1);
-    const recordType = recordTypeOf(rawRecordType);
-    if (recordType === null) {
-      fail(
-        state,
-        new UnknownRecordTypeError({
-          message: `Line ${lineNumber}: unknown record type "${rawRecordType}". Expected one of ${RECORD_TYPE_LIST}.`,
-          lineNumber,
-          recordType: rawRecordType,
-        })
-      );
+    const parsedRecordType = Schema.decodeUnknownResult(RecordType)(rawRecordType);
+    if (Result.isFailure(parsedRecordType)) {
+      fail(state, `Line ${lineNumber}: unknown record type "${rawRecordType}". Expected one of ${RECORD_TYPE_LIST}.`, rawRecordType, options);
       continue;
     }
 
+    const recordType = parsedRecordType.success;
     if (RECORD_TYPES[recordType].counted) state.countedRecords++;
 
     Match.value(recordType).pipe(
       Match.when('0', () => {
         if (Predicate.isNotNull(header)) {
-          fail(state, new RecordOrderError({ message: `${where(lineNumber, '0')}: duplicate header record 0.`, lineNumber, recordType: '0' }));
+          fail(state, `${where(lineNumber, '0')}: duplicate header record 0.`, line, options);
           return;
         }
         if (index !== 0) {
-          fail(
-            state,
-            new RecordOrderError({
-              message: `${where(lineNumber, '0')}: header record 0 must be the first record of its statement.`,
-              lineNumber,
-              recordType: '0',
-            })
-          );
+          fail(state, `${where(lineNumber, '0')}: header record 0 must be the first record of its statement.`, line, options);
         }
-        header = parseHeader(state, lineNumber, line);
+        header = parseHeader(state, lineNumber, line, options);
       }),
 
       Match.when('1', () => {
         if (Predicate.isNotNull(oldBalance)) {
-          fail(state, new RecordOrderError({ message: `${where(lineNumber, '1')}: duplicate old balance record 1.`, lineNumber, recordType: '1' }));
+          fail(state, `${where(lineNumber, '1')}: duplicate old balance record 1.`, line, options);
           return;
         }
         if (movements.length > 0 || Predicate.isNotNull(newBalance)) {
-          fail(
-            state,
-            new RecordOrderError({
-              message: `${where(lineNumber, '1')}: old balance record 1 must precede all movements and the new balance.`,
-              lineNumber,
-              recordType: '1',
-            })
-          );
+          fail(state, `${where(lineNumber, '1')}: old balance record 1 must precede all movements and the new balance.`, line, options);
         }
-        oldBalance = parseOldBalance(state, lineNumber, line);
+        oldBalance = parseOldBalance(state, lineNumber, line, options);
       }),
 
       Match.when('2', () => {
@@ -701,54 +576,47 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           if (Predicate.isNull(oldBalance)) {
             fail(
               state,
-              new RecordOrderError({
-                message: `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must follow the old balance record 1.`,
-                lineNumber,
-                recordType: movementRecordType,
-              })
+              `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must follow the old balance record 1.`,
+              line,
+              options
             );
           }
           if (Predicate.isNotNull(newBalance)) {
             fail(
               state,
-              new RecordOrderError({
-                message: `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must precede the new balance record 8.`,
-                lineNumber,
-                recordType: movementRecordType,
-              })
+              `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must precede the new balance record 8.`,
+              line,
+              options
             );
           }
         }
 
         if (articleCode === '1') {
-          const movement = parseMovement(state, lineNumber, line);
+          const movement = parseMovement(state, lineNumber, line, options);
           if (Predicate.isNotNull(movement)) {
             movements.push(movement);
-            movementsByKey.set(detailKey(movement.sequenceNumber, movement.detailNumber), movement);
-            movementsBySequence.set(movement.sequenceNumber, movement);
+            MutableHashMap.set(movementsByKey, detailKey(movement.sequenceNumber, movement.detailNumber), movement);
+            MutableHashMap.set(movementsBySequence, movement.sequenceNumber, movement);
           }
           return;
         }
 
         if (articleCode === '2' || articleCode === '3') {
-          const sequenceNumber = integerField(state, lineNumber, movementRecordType, line, 3, 6, 'sequence number');
-          const detailNumber = integerField(state, lineNumber, movementRecordType, line, 7, 10, 'detail number');
+          const sequenceNumber = integerField(state, lineNumber, movementRecordType, line, 3, 6, 'sequence number', options);
+          const detailNumber = integerField(state, lineNumber, movementRecordType, line, 7, 10, 'detail number', options);
           if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
 
-          const movement = movementsByKey.get(detailKey(sequenceNumber, detailNumber));
-          if (Predicate.isUndefined(movement)) {
+          const found = MutableHashMap.get(movementsByKey, detailKey(sequenceNumber, detailNumber));
+          if (Option.isNone(found)) {
             fail(
               state,
-              new OrphanRecordError({
-                message: `${where(lineNumber, movementRecordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this record.`,
-                lineNumber,
-                recordType: movementRecordType,
-                sequenceNumber,
-                detailNumber,
-              })
+              `${where(lineNumber, movementRecordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this record.`,
+              line,
+              options
             );
             return;
           }
+          const movement = found.value;
 
           if (articleCode === '2') {
             movement.communication.chunks.push(at(line, 11, 63));
@@ -766,166 +634,144 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
           return;
         }
 
-        fail(
-          state,
-          new UnknownArticleCodeError({
-            message: `${where(lineNumber, '2')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`,
-            lineNumber,
-            recordType: '2',
-            articleCode,
-          })
-        );
+        fail(state, `${where(lineNumber, '2')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, options);
       }),
 
       Match.when('3', () => {
         const articleCode = at(line, 2);
         if (articleCode !== '1' && articleCode !== '2' && articleCode !== '3') {
-          fail(
-            state,
-            new UnknownArticleCodeError({
-              message: `${where(lineNumber, '3')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`,
-              lineNumber,
-              recordType: '3',
-              articleCode,
-            })
-          );
+          fail(state, `${where(lineNumber, '3')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, options);
           return;
         }
 
-        const sequenceNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 3, 6, 'sequence number');
-        const detailNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 7, 10, 'detail number');
+        const sequenceNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 3, 6, 'sequence number', options);
+        const detailNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 7, 10, 'detail number', options);
         if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
 
         if (articleCode === '1') {
-          const information = parseInformation(state, lineNumber, line, sequenceNumber, detailNumber);
+          const information = parseInformation(state, lineNumber, line, sequenceNumber, detailNumber, options);
           if (Predicate.isNull(information)) return;
 
           // Record 3.1 links to its movement by sequence number only; its
           // detail number counts information records, not movement details.
-          const movement = movementsByKey.get(detailKey(sequenceNumber, detailNumber)) ?? movementsBySequence.get(sequenceNumber);
-          if (Predicate.isUndefined(movement)) {
+          const found = Option.orElse(MutableHashMap.get(movementsByKey, detailKey(sequenceNumber, detailNumber)), () =>
+            MutableHashMap.get(movementsBySequence, sequenceNumber)
+          );
+          if (Option.isNone(found)) {
             fail(
               state,
-              new OrphanRecordError({
-                message: `${where(lineNumber, '3.1')}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this information record.`,
-                lineNumber,
-                recordType: '3.1',
-                sequenceNumber,
-                detailNumber,
-              })
+              `${where(lineNumber, '3.1')}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this information record.`,
+              line,
+              options
             );
             return;
           }
 
-          movement.information.push(information);
-          lastInformationByKey.set(detailKey(sequenceNumber, detailNumber), information);
+          found.value.information.push(information);
+          MutableHashMap.set(lastInformationByKey, detailKey(sequenceNumber, detailNumber), information);
           return;
         }
 
-        const information = lastInformationByKey.get(detailKey(sequenceNumber, detailNumber));
-        if (Predicate.isUndefined(information)) {
+        const found = MutableHashMap.get(lastInformationByKey, detailKey(sequenceNumber, detailNumber));
+        if (Option.isNone(found)) {
           fail(
             state,
-            new OrphanRecordError({
-              message: `${where(lineNumber, `3.${articleCode}`)}: no information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this continuation record.`,
-              lineNumber,
-              recordType: `3.${articleCode}`,
-              sequenceNumber,
-              detailNumber,
-            })
+            `${where(lineNumber, `3.${articleCode}`)}: no information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this continuation record.`,
+            line,
+            options
           );
           return;
         }
 
-        information.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
+        found.value.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
       }),
 
       Match.when('4', () => {
         if (!sawRecord8) {
-          fail(
-            state,
-            new RecordOrderError({
-              message: `${where(lineNumber, '4')}: free communication record 4 must follow the new balance record 8.`,
-              lineNumber,
-              recordType: '4',
-            })
-          );
+          fail(state, `${where(lineNumber, '4')}: free communication record 4 must follow the new balance record 8.`, line, options);
         }
 
-        const sequenceNumber = integerField(state, lineNumber, '4', line, 3, 6, 'sequence number');
+        const sequenceNumber = integerField(state, lineNumber, '4', line, 3, 6, 'sequence number', options);
         if (Predicate.isNull(sequenceNumber)) return;
-        if (Predicate.isNull(integerField(state, lineNumber, '4', line, 7, 10, 'detail number'))) return;
+        if (Predicate.isNull(integerField(state, lineNumber, '4', line, 7, 10, 'detail number', options))) return;
 
-        const chunks = freeCommunicationChunks.get(sequenceNumber);
-        if (Predicate.isUndefined(chunks)) {
-          freeCommunicationChunks.set(sequenceNumber, [at(line, 33, 112)]);
+        const chunks = MutableHashMap.get(freeCommunicationChunks, sequenceNumber);
+        if (Option.isNone(chunks)) {
+          MutableHashMap.set(freeCommunicationChunks, sequenceNumber, [at(line, 33, 112)]);
         } else {
-          chunks.push(at(line, 33, 112));
+          chunks.value.push(at(line, 33, 112));
         }
       }),
 
       Match.when('8', () => {
         sawRecord8 = true;
         if (Predicate.isNotNull(newBalance)) {
-          fail(state, new RecordOrderError({ message: `${where(lineNumber, '8')}: duplicate new balance record 8.`, lineNumber, recordType: '8' }));
+          fail(state, `${where(lineNumber, '8')}: duplicate new balance record 8.`, line, options);
           return;
         }
         if (Predicate.isNull(oldBalance)) {
-          fail(
-            state,
-            new RecordOrderError({
-              message: `${where(lineNumber, '8')}: new balance record 8 must follow the old balance record 1.`,
-              lineNumber,
-              recordType: '8',
-            })
-          );
+          fail(state, `${where(lineNumber, '8')}: new balance record 8 must follow the old balance record 1.`, line, options);
           return;
         }
-        newBalance = parseNewBalance(state, lineNumber, line, oldBalance.account.structure);
+        newBalance = parseNewBalance(state, lineNumber, line, oldBalance.account.structure, options);
       }),
 
       Match.when(TRAILER_RECORD_TYPE, () => {
-        trailer = parseTrailer(state, lineNumber, line);
+        trailer = parseTrailer(state, lineNumber, line, options);
       }),
 
       Match.exhaustive
     );
   }
 
-  const completedMovements = movements.map(movement => toMovement(movement, state));
+  const completedMovements = Array.map(
+    movements,
+    movement =>
+      new CodaMovement({
+        ...movement,
+        communication: finishCommunication(movement.communication, state, options),
+        information: Array.map(
+          movement.information,
+          information => new CodaInformation({ ...information, communication: finishCommunication(information.communication, state, options) })
+        ),
+      })
+  );
 
   if (Predicate.isNull(header)) {
-    fail(state, new MissingRecordError({ message: 'Missing required header record 0.', recordType: '0' }));
+    fail(state, 'Missing required header record 0.', '', options);
   }
 
   if (Predicate.isNull(oldBalance)) {
-    fail(state, new MissingRecordError({ message: 'Missing required old balance record 1.', recordType: '1' }));
+    fail(state, 'Missing required old balance record 1.', '', options);
   }
 
   if (movements.length > 0 && !sawRecord8) {
-    fail(state, new MissingRecordError({ message: 'Missing required new balance record 8 for a file containing movements.', recordType: '8' }));
+    fail(state, 'Missing required new balance record 8 for a file containing movements.', '', options);
   }
 
   if (Predicate.isNull(trailer)) {
-    fail(state, new MissingRecordError({ message: 'Missing required trailer record 9.', recordType: '9' }));
+    fail(state, 'Missing required trailer record 9.', '', options);
   }
 
-  const freeCommunications: Array<CodaFreeCommunication> = [...freeCommunicationChunks.entries()].map(
+  const freeCommunications: Array<CodaFreeCommunication> = Array.map(
+    Array.fromIterable(freeCommunicationChunks),
     ([sequenceNumber, chunks]) =>
       new CodaFreeCommunication({
         sequenceNumber,
-        text: chunks
-          .map(chunk => chunk.trimEnd())
-          .join('')
-          .trim(),
+        text: String.trim(
+          Array.join(
+            Array.map(chunks, chunk => String.trimEnd(chunk)),
+            ''
+          )
+        ),
       })
   );
 
   const document = { header, oldBalance, movements: completedMovements, newBalance, freeCommunications, trailer };
 
-  const decoded = Schema.decodeResult(CodaDocument)(document);
+  const decoded = Schema.decodeResult(CodaDocument)(document, options);
   if (Result.isFailure(decoded)) {
-    fail(state, new SchemaValidationError({ message: `CODA document failed schema validation: ${decoded.failure.message}` }));
+    fail(state, `CODA document failed schema validation: ${decoded.failure.message}`, document, options);
     return Result.fail(state.errors);
   }
 
@@ -933,7 +779,10 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
   return Result.succeed(decoded.success);
 };
 
-class StatementBlock extends Schema.Class<StatementBlock>('StatementBlock')({ lines: Schema.Array(Schema.String), startLine: Schema.Int }) {}
+interface StatementBlock {
+  lines: Array<string>;
+  startLine: number;
+}
 
 const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> => {
   const blocks: Array<StatementBlock> = [];
@@ -942,13 +791,13 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
     if (line.length === RECORD_LENGTH && at(line, 1) === TRAILER_RECORD_TYPE) {
-      blocks.push(new StatementBlock({ lines: lines.slice(start, index + 1), startLine: start + 1 }));
+      blocks.push({ lines: lines.slice(start, index + 1), startLine: start + 1 });
       start = index + 1;
     }
   }
 
   if (start < lines.length || blocks.length === 0) {
-    blocks.push(new StatementBlock({ lines: lines.slice(start), startLine: start + 1 }));
+    blocks.push({ lines: lines.slice(start), startLine: start + 1 });
   }
 
   return blocks;
@@ -958,18 +807,22 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
  * @description Parses a physical CODA file. A physical file may contain several logical statements; on success each is returned in file order. Every
  * problem found is collected on failure.
  */
-export const parseCodaResult = (input: string, options?: CodaParseOptions): CodaParseResult => {
+export const decodeCodaResult = (
+  input: string,
+  options?: { readonly yearBase?: number },
+  parseOptions: SchemaAST.ParseOptions = {}
+): Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>> => {
   const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
-  const lines = input.replace(/^\uFEFF/, '').split(/\r?\n/);
-  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  const lines = Array.fromIterable(String.split(/\r?\n/)(String.replace(/^\uFEFF/, '')(input)));
+  while (Option.exists(Array.last(lines), String.isEmpty)) lines.pop();
 
-  const results = splitStatements(lines).map(block => ({
+  const results = Array.map(splitStatements(lines), block => ({
     startLine: block.startLine,
-    result: parseStatement(block.lines, block.startLine, yearBase),
+    result: parseStatement(block.lines, block.startLine, yearBase, parseOptions),
   }));
 
-  const documents = results.flatMap(({ result }) => (Result.isSuccess(result) ? [result.success] : []));
-  const errors = results.flatMap(({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
+  const documents = Array.flatMap(results, ({ result }) => (Result.isSuccess(result) ? [result.success] : []));
+  const errors = Array.flatMap(results, ({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
 
   for (let index = 0; index < results.length; index++) {
     const current = results[index]!.result;
@@ -979,50 +832,25 @@ export const parseCodaResult = (input: string, options?: CodaParseOptions): Coda
     const next = results[index + 1];
 
     if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
-      const lineNumber = trailer.lineNumber;
       errors.push(
-        new CodaParsingError({
-          message: `Line ${lineNumber} (record 9): trailer says another file follows, but no further statement was found.`,
-          reason: new MissingRecordError({
-            message: 'Trailer record 9 has multiple file code 1, but no following statement was found.',
-            recordType: '0',
-          }),
-        })
+        new SchemaIssue.InvalidValue(
+          { message: `Line ${trailer.lineNumber} (record 9): trailer says another file follows, but no further statement was found.` },
+          trailer,
+          parseOptions
+        )
       );
     }
 
     if (trailer?.multipleFileCode === 2 && Predicate.isNotUndefined(next)) {
       errors.push(
-        new CodaParsingError({
-          message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).`,
-          reason: new RecordOrderError({
-            message: 'A new statement starts after a trailer with multiple file code 2 (last file).',
-            lineNumber: next.startLine,
-            recordType: '0',
-          }),
-        })
+        new SchemaIssue.InvalidValue(
+          { message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).` },
+          next.startLine,
+          parseOptions
+        )
       );
     }
   }
 
   return errors.length > 0 ? Result.fail(errors) : Result.succeed(documents);
 };
-
-/**
- * @description Effect wrapper around {@link parseCodaResult}. It fails with a {@link CodaParsingError} when at least one problem was found; the
- * wrapped `reason` is the first problem. Use `parseCodaResult` when every reason is needed.
- */
-export const parseCoda = (input: string, options?: CodaParseOptions): Effect.Effect<ReadonlyArray<CodaDocument>, CodaParsingError> =>
-  Effect.suspend(() => {
-    const result = parseCodaResult(input, options);
-    if (Result.isSuccess(result)) return Effect.succeed(result.success);
-
-    const errors = result.failure;
-    const first = errors[0]!;
-    return Effect.fail(
-      new CodaParsingError({
-        message: `CODA parsing failed with ${errors.length} ${errors.length === 1 ? 'error' : 'errors'}: ${first.message}`,
-        reason: first.reason,
-      })
-    );
-  });

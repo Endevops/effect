@@ -36,25 +36,26 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 
 ## Architecture
 
-| File                 | Role                                                                                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/parser.ts`      | Ordered record state machine over fixed 128-character records; record types `0,1,2,3,4,8,9`. Contains `parseCodaResult` (collects all errors) and `parseCoda` (Effect, fails with the first `CodaParsingError`). |
-| `src/structured.ts`  | Annex III structured-communication decoder: one Match table over format codes (100–127, non-contiguous), field offsets inline. Unknown codes decode to `unknownStructured` instead of failing.                   |
-| `src/schema.ts`      | Effect `Schema` models for documents and decoded payloads.                                                                                                                                                       |
-| `src/errors.ts`      | `Schema.TaggedError` reasons; callers match `error.reason._tag`.                                                                                                                                                 |
-| `src/from-string.ts` | `CodaDocumentsFromString`, decode-only Schema (encoding back to text is intentionally forbidden).                                                                                                                |
-| `src/index.ts`       | Public surface; everything else is internal.                                                                                                                                                                     |
+| File                 | Role                                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/parser.ts`      | Ordered record state machine over fixed 128-character records; record types `0,1,2,3,4,8,9`. Contains `decodeCodaResult` (internal, collects every `SchemaIssue`).                             |
+| `src/structured.ts`  | Annex III structured-communication decoder: one Match table over format codes (100–127, non-contiguous), field offsets inline. Unknown codes decode to `unknownStructured` instead of failing. |
+| `src/fields.ts`      | Shared scalar `Schema` codecs for fixed-width fields (digits, amounts, signs, dates, times, currencies, account structures).                                                                   |
+| `src/schema.ts`      | Effect `Schema` models for documents and decoded payloads. This is the public model surface.                                                                                                   |
+| `src/from-string.ts` | `CodaDocumentsFromString(options?)`, decode-only Schema factory (encoding back to text is intentionally forbidden).                                                                            |
+| `src/index.ts`       | Public surface: the model schemas plus the `CodaDocumentsFromString` codec factory. Everything else is internal.                                                                               |
 
 Domain gotchas:
 
 - CODA dates are `DDMMYY` with no century; `yearBase` (default `2000`) is an application choice, not part of the standard. It is threaded into `structured.ts` too.
 - Amounts are parsed as integer thousandths (`milli`) for exact debit/credit totals; trailer totals are verified against the detail-0000 movement sums, and the trailer record count against the number of countable records.
-- Any new record-type behavior must keep the ordered state machine: errors are reported, not thrown, per record.
+- Any new record-type behavior must keep the ordered state machine: errors are reported as `SchemaIssue` values, not thrown, per record.
+- Public failures are standard `SchemaError` values. Do not reintroduce tagged error classes or public parse functions; the public API is only the model schemas and `CodaDocumentsFromString`.
 
 ## Tests and fixtures
 
 - Fixtures in `src/fixtures/*.coda` are real fixed-width files: **every line must be exactly 128 characters**. Build modified lines with the existing `pad`/`replaceAt` helpers in `parser.test.ts` instead of retyping them.
-- Assert every error `_tag` via `parseCodaResult`, since `parseCoda` surfaces only the first failure.
+- Assert issue messages through `decodeCodaResult` (internal) or `Schema.decodeEffect(CodaDocumentsFromString())(input, { errors: 'all' })`. Format `SchemaIssue` values with `SchemaIssue.makeFormatterDefault()`.
 - `test.isolate` is off in `vite.config.ts`; don't rely on module-level mutable state across tests.
 
 ## Quality gates you should not "fix" by splitting
