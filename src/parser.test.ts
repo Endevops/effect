@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { CodaDocumentsFromString } from '#/index.ts';
 
+import { AccountStructure, CodaDate, CodaSignDigit, MinimumFlag, Time } from './fields.ts';
 import { decodeCodaResult } from './parser.ts';
 import { decodeStructuredCommunication } from './structured.ts';
 
@@ -179,6 +180,10 @@ describe('decodeCodaResult', () => {
 
     const structured = success(decodeCodaResult(fixture('structured-127.coda'), { yearBase: 1900 }));
     expect(structured[0]!.movements[0]!.communication.parsed).toMatchObject({ settlementDate: '1926-11-03' });
+  });
+
+  it('rejects years outside the supported date range', () => {
+    expect(hasMessage(fixture('sample.coda'), 'is not a valid DDMMYY date', { yearBase: 300_000 })).toBe(true);
   });
 
   it('collects every record-level issue instead of stopping at the first', () => {
@@ -486,6 +491,90 @@ describe('record validation', () => {
       },
       message: 'must contain digits only',
     },
+    {
+      field: 'header creation date',
+      mutate: (lines: Array<string>) => {
+        lines[0] = replaceAt(lines[0]!, 6, '31AB26');
+      },
+      message: 'must be a DDMMYY date',
+    },
+    {
+      field: 'header version',
+      mutate: (lines: Array<string>) => {
+        lines[0] = replaceAt(lines[0]!, 128, 'X');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'old balance sign',
+      mutate: (lines: Array<string>) => {
+        lines[1] = replaceAt(lines[1]!, 43, 'X');
+      },
+      message: 'must be "0" (credit) or "1" (debit)',
+    },
+    {
+      field: 'old balance amount',
+      mutate: (lines: Array<string>) => {
+        lines[1] = replaceAt(lines[1]!, 44, 'ABC000000000000');
+      },
+      message: 'must be 15 digits',
+    },
+    {
+      field: 'new balance sign',
+      mutate: (lines: Array<string>) => {
+        lines[9] = replaceAt(lines[9]!, 42, 'X');
+      },
+      message: 'must be "0" (credit) or "1" (debit)',
+    },
+    {
+      field: 'new balance amount',
+      mutate: (lines: Array<string>) => {
+        lines[9] = replaceAt(lines[9]!, 43, 'ABC000000000000');
+      },
+      message: 'must be 15 digits',
+    },
+    {
+      field: 'new balance date',
+      mutate: (lines: Array<string>) => {
+        lines[9] = replaceAt(lines[9]!, 58, '31AB26');
+      },
+      message: 'must be a DDMMYY date',
+    },
+    {
+      field: 'movement entry date',
+      mutate: (lines: Array<string>) => {
+        lines[2] = replaceAt(lines[2]!, 116, '31AB26');
+      },
+      message: 'must be a DDMMYY date',
+    },
+    {
+      field: 'trailer record count',
+      mutate: (lines: Array<string>) => {
+        lines[12] = replaceAt(lines[12]!, 17, 'XXXXXX');
+      },
+      message: 'must contain digits only',
+    },
+    {
+      field: 'trailer debit total',
+      mutate: (lines: Array<string>) => {
+        lines[12] = replaceAt(lines[12]!, 23, 'ABC000000000000');
+      },
+      message: 'must be 15 digits',
+    },
+    {
+      field: 'trailer credit total',
+      mutate: (lines: Array<string>) => {
+        lines[12] = replaceAt(lines[12]!, 38, 'ABC000000000000');
+      },
+      message: 'must be 15 digits',
+    },
+    {
+      field: 'trailer multiple file code',
+      mutate: (lines: Array<string>) => {
+        lines[12] = replaceAt(lines[12]!, 128, 'X');
+      },
+      message: 'must contain digits only',
+    },
   ])('reports a malformed $field', ({ mutate, message }) => {
     const lines = sampleLines();
     mutate(lines);
@@ -538,6 +627,11 @@ describe('record validation', () => {
     const missingNewBalance = sampleLines();
     missingNewBalance.splice(9, 1);
     expect(hasLineMessage(missingNewBalance, 'Missing required new balance record 8')).toBe(true);
+
+    const movementAfterNewBalance = sampleLines();
+    const [lateMovement] = movementAfterNewBalance.splice(2, 1);
+    movementAfterNewBalance.splice(9, 0, lateMovement!);
+    expect(hasLineMessage(movementAfterNewBalance, 'must precede the new balance record 8')).toBe(true);
   });
 
   it('reports trailer credit mismatches and invalid multiple file codes', () => {
@@ -579,6 +673,8 @@ describe('record validation', () => {
   it('handles empty input, BOM and CRLF line endings', () => {
     const messages = messagesOf('');
     expect(Array.filter(messages, message => String.includes('Missing required')(message))).toHaveLength(3);
+
+    expect(hasLineMessage(['', sampleLines()[0]!], 'record unknown')).toBe(true);
 
     const crlf = success(decodeCodaResult('\uFEFF' + String.replace(/\n/g, '\r\n')(fixture('sample.coda'))));
     expect(crlf).toHaveLength(1);
@@ -638,6 +734,13 @@ describe('decodeStructuredCommunication', () => {
 
     expect(success(decodeStructuredCommunication('103', '000000000123'))).toMatchObject({ _tag: 'referenceNumber' });
     expect(failure(decodeStructuredCommunication('103', ''))).toEqual([{ field: 'reference', value: '', expected: 'must be a 12-digit number' }]);
+
+    expect(failure(decodeStructuredCommunication('100', 'BE68539007547034'))).toEqual([
+      { field: 'reference', value: 'BE68539007547034', expected: 'must be a valid ISO 11649 creditor reference' },
+    ]);
+    expect(failure(decodeStructuredCommunication('101', '123'))).toEqual([
+      { field: 'reference', value: '123', expected: 'must be a 12-digit structured communication' },
+    ]);
   });
 
   it('decodes ATM/POS debit fields', () => {
@@ -830,4 +933,19 @@ describe('CodaDocumentsFromString', () => {
       expect(error.message).toContain('Encoding is not supported');
     })
   );
+});
+
+describe('field codecs', () => {
+  it('encodes signs, account structures and minimum flags', () => {
+    expect(success(Schema.encodeResult(CodaSignDigit)('credit'))).toBe('0');
+    expect(success(Schema.encodeResult(CodaSignDigit)('debit'))).toBe('1');
+    expect(success(Schema.encodeResult(AccountStructure)(2))).toBe('2');
+    expect(success(Schema.encodeResult(MinimumFlag)(true))).toBe('1');
+    expect(success(Schema.encodeResult(MinimumFlag)(false))).toBe('2');
+  });
+
+  it('forbids encoding times and dates', () => {
+    expect(Result.isFailure(Schema.encodeResult(Time)('14:30'))).toBe(true);
+    expect(Result.isFailure(Schema.encodeResult(CodaDate(2000))('2026-11-03'))).toBe(true);
+  });
 });

@@ -168,18 +168,16 @@ export type CodaDateResult = Result.Result<string, 'format' | 'calendar'>;
 export const parseCodaDate = (value: string, yearBase: number): CodaDateResult => {
   if (!/^\d{6}$/.test(value)) return Result.fail('format');
 
-  const day = Number.parse(String.slice(0, 2)(value));
-  const month = Number.parse(String.slice(2, 4)(value));
-  const year = Number.parse(String.slice(4, 6)(value));
+  const day = Option.getOrThrow(Number.parse(String.slice(0, 2)(value)));
+  const month = Option.getOrThrow(Number.parse(String.slice(2, 4)(value)));
+  const year = Option.getOrThrow(Number.parse(String.slice(4, 6)(value)));
 
-  if (Option.isNone(day) || Option.isNone(month) || Option.isNone(year)) return Result.fail('format');
-
-  const fullYear = yearBase + year.value;
-  const date = DateTime.make({ year: fullYear, month: month.value, day: day.value });
+  const fullYear = yearBase + year;
+  const date = DateTime.make({ year: fullYear, month, day });
   if (Option.isNone(date)) return Result.fail('calendar');
 
   const parts = DateTime.toParts(date.value);
-  if (parts.year !== fullYear || parts.month !== month.value || parts.day !== day.value) return Result.fail('calendar');
+  if (parts.year !== fullYear || parts.month !== month || parts.day !== day) return Result.fail('calendar');
 
   return Result.succeed(DateTime.formatIsoDate(date.value));
 };

@@ -2,7 +2,7 @@ import type { SchemaAST } from 'effect';
 
 import { Array, Match, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
 
-import type { CodaAccountStructure, CodaSign } from './schema.ts';
+import type { CodaAccountStructure, CodaSign, CodaDocument } from './schema.ts';
 
 import {
   AccountStructure,
@@ -22,7 +22,6 @@ import {
   CodaAccount,
   CodaAmount,
   CodaCommunication,
-  CodaDocument,
   CodaFreeCommunication,
   CodaHeader,
   CodaInformation,
@@ -778,14 +777,8 @@ const parseStatement = (
 
   const document = { header, oldBalance, movements: completedMovements, newBalance, freeCommunications, trailer };
 
-  const decoded = Schema.decodeResult(CodaDocument)(document, options);
-  if (Result.isFailure(decoded)) {
-    fail(state, `CODA document failed schema validation: ${decoded.failure.message}`, document, options);
-    return Result.fail(state.errors);
-  }
-
   if (state.errors.length > 0) return Result.fail(state.errors);
-  return Result.succeed(decoded.success);
+  return Result.succeed(document);
 };
 
 interface StatementBlock {

@@ -139,13 +139,12 @@ const createReader = (payload: string, yearBase: number): Reader => new Reader({
 const ogmValid = (reference: string): boolean => {
   if (!/^\d{12}$/.test(reference)) return false;
 
-  const base = Number.parse(String.slice(0, 10)(reference));
-  const checkDigits = Number.parse(String.slice(10)(reference));
-  if (Option.isNone(base) || Option.isNone(checkDigits)) return false;
+  const base = Option.getOrThrow(Number.parse(String.slice(0, 10)(reference)));
+  const checkDigits = Option.getOrThrow(Number.parse(String.slice(10)(reference)));
 
-  const remainder = base.value % 97;
+  const remainder = base % 97;
 
-  return (remainder === 0 ? 97 : remainder) === checkDigits.value;
+  return (remainder === 0 ? 97 : remainder) === checkDigits;
 };
 
 const creditorReferenceValid = (reference: string): boolean => {
@@ -156,14 +155,12 @@ const creditorReferenceValid = (reference: string): boolean => {
   let remainder = 0;
 
   for (const character of rearranged) {
-    const code = String.charCodeAt(0)(character);
-    if (Option.isNone(code)) return false;
+    const code = Option.getOrThrow(String.charCodeAt(0)(character));
 
-    const digits = /\d/.test(character) ? character : `${code.value - 55}`;
+    const digits = /\d/.test(character) ? character : `${code - 55}`;
     for (const digit of digits) {
-      const value = Number.parse(digit);
-      if (Option.isNone(value)) return false;
-      remainder = (remainder * 10 + value.value) % 97;
+      const value = Option.getOrThrow(Number.parse(digit));
+      remainder = (remainder * 10 + value) % 97;
     }
   }
 
