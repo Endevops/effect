@@ -1,6 +1,6 @@
 import type { SchemaAST } from 'effect';
 
-import { Array, Match, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
+import { Array, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
 
 import type { CodaAccountStructure, CodaSign, CodaDocument } from './schema.ts';
 
@@ -440,6 +440,61 @@ const parseInformation = (
   return { lineNumber, sequenceNumber, detailNumber, bankReference: text(line, 11, 31), transactionCode: text(line, 32, 39), communication };
 };
 
+const validateMultipleFileCode = (
+  state: ParseState,
+  lineNumber: number,
+  line: string,
+  multipleFileCode: number | null,
+  options: SchemaAST.ParseOptions
+): void => {
+  if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
+    fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
+  }
+};
+
+const validateTrailerRecordCount = (state: ParseState, lineNumber: number, recordCount: number | null, options: SchemaAST.ParseOptions): void => {
+  if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
+    fail(
+      state,
+      `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
+      recordCount,
+      options
+    );
+  }
+};
+
+const validateTrailerTotals = (
+  state: ParseState,
+  lineNumber: number,
+  debitTotal: number | null,
+  creditTotal: number | null,
+  options: SchemaAST.ParseOptions
+): void => {
+  if (!state.totalsReliable || Predicate.isNull(debitTotal) || Predicate.isNull(creditTotal)) return;
+
+  if (milli(debitTotal) !== state.debitTotalMilli) {
+    fail(
+      state,
+      `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
+        state.debitTotalMilli / 1000
+      )}.`,
+      debitTotal,
+      options
+    );
+  }
+
+  if (milli(creditTotal) !== state.creditTotalMilli) {
+    fail(
+      state,
+      `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
+        state.creditTotalMilli / 1000
+      )}.`,
+      creditTotal,
+      options
+    );
+  }
+};
+
 const parseTrailer = (
   state: ParseState,
   lineNumber: number,
@@ -453,45 +508,9 @@ const parseTrailer = (
   const multipleFileCode = integerField(state, lineNumber, '9', line, 128, 128, 'multiple file code', options);
 
   if (validateTrailer) {
-    if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
-      fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
-    }
-
-    if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
-      fail(
-        state,
-        `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
-        recordCount,
-        options
-      );
-    }
-
-    if (state.totalsReliable && Predicate.isNotNull(debitTotal) && Predicate.isNotNull(creditTotal)) {
-      const expectedDebit = milli(debitTotal);
-      const expectedCredit = milli(creditTotal);
-
-      if (expectedDebit !== state.debitTotalMilli) {
-        fail(
-          state,
-          `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
-            state.debitTotalMilli / 1000
-          )}.`,
-          debitTotal,
-          options
-        );
-      }
-
-      if (expectedCredit !== state.creditTotalMilli) {
-        fail(
-          state,
-          `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
-            state.creditTotalMilli / 1000
-          )}.`,
-          creditTotal,
-          options
-        );
-      }
-    }
+    validateMultipleFileCode(state, lineNumber, line, multipleFileCode, options);
+    validateTrailerRecordCount(state, lineNumber, recordCount, options);
+    validateTrailerTotals(state, lineNumber, debitTotal, creditTotal, options);
   }
 
   return new CodaTrailer({
@@ -505,264 +524,311 @@ const parseTrailer = (
 
 type StatementParseResult = Result.Result<CodaDocument, ReadonlyArray<SchemaIssue.Issue>>;
 
-/**
- * @description Parses one logical statement (records 0 through 9) while collecting every problem it finds. On failure `errors` explains why.
- */
-const parseStatement = (
-  lines: ReadonlyArray<string>,
-  startLineNumber: number,
-  yearBase: number,
-  options: SchemaAST.ParseOptions,
-  validateTrailer: boolean
-): StatementParseResult => {
-  const state = makeState(yearBase);
+interface StatementContext {
+  state: ParseState;
+  options: SchemaAST.ParseOptions;
+  validateTrailer: boolean;
+  header: CodaHeader | null;
+  oldBalance: CodaOldBalance | null;
+  newBalance: CodaNewBalance | null;
+  trailer: CodaTrailer | null;
+  sawRecord8: boolean;
+  movements: Array<PendingMovement>;
+  movementsByKey: MutableHashMap.MutableHashMap<string, PendingMovement>;
+  movementsBySequence: MutableHashMap.MutableHashMap<number, PendingMovement>;
+  lastInformationByKey: MutableHashMap.MutableHashMap<string, PendingInformation>;
+  freeCommunicationChunks: MutableHashMap.MutableHashMap<number, Array<string>>;
+}
 
-  let header: CodaHeader | null = null;
-  let oldBalance: CodaOldBalance | null = null;
-  let newBalance: CodaNewBalance | null = null;
-  let trailer: CodaTrailer | null = null;
-  let sawRecord8 = false;
+const makeStatementContext = (yearBase: number, options: SchemaAST.ParseOptions, validateTrailer: boolean): StatementContext => ({
+  state: makeState(yearBase),
+  options,
+  validateTrailer,
+  header: null,
+  oldBalance: null,
+  newBalance: null,
+  trailer: null,
+  sawRecord8: false,
+  movements: [],
+  movementsByKey: MutableHashMap.empty(),
+  movementsBySequence: MutableHashMap.empty(),
+  lastInformationByKey: MutableHashMap.empty(),
+  freeCommunicationChunks: MutableHashMap.empty(),
+});
 
-  const movements: Array<PendingMovement> = [];
-  const movementsByKey = MutableHashMap.empty<string, PendingMovement>();
-  const movementsBySequence = MutableHashMap.empty<number, PendingMovement>();
-  const lastInformationByKey = MutableHashMap.empty<string, PendingInformation>();
-  const freeCommunicationChunks = MutableHashMap.empty<number, Array<string>>();
+const handleHeader = (context: StatementContext, lineNumber: number, line: string, index: number): void => {
+  if (Predicate.isNotNull(context.header)) {
+    fail(context.state, `${where(lineNumber, '0')}: duplicate header record 0.`, line, context.options);
+    return;
+  }
+  if (index !== 0) {
+    fail(context.state, `${where(lineNumber, '0')}: header record 0 must be the first record of its statement.`, line, context.options);
+  }
+  context.header = parseHeader(context.state, lineNumber, line, context.options);
+};
 
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index]!;
-    const lineNumber = startLineNumber + index;
+const handleOldBalance = (context: StatementContext, lineNumber: number, line: string): void => {
+  if (Predicate.isNotNull(context.oldBalance)) {
+    fail(context.state, `${where(lineNumber, '1')}: duplicate old balance record 1.`, line, context.options);
+    return;
+  }
+  if (context.movements.length > 0 || Predicate.isNotNull(context.newBalance)) {
+    fail(context.state, `${where(lineNumber, '1')}: old balance record 1 must precede all movements and the new balance.`, line, context.options);
+  }
+  context.oldBalance = parseOldBalance(context.state, lineNumber, line, context.options);
+};
 
-    if (line.length !== RECORD_LENGTH) {
-      fail(
-        state,
-        `Line ${lineNumber} (record ${at(line, 1) || 'unknown'}): expected ${RECORD_LENGTH} characters, got ${line.length}.`,
-        line,
-        options
-      );
-      if (at(line, 1) === '2' && at(line, 2) === '1') state.totalsReliable = false;
-      continue;
-    }
+const handleNewBalance = (context: StatementContext, lineNumber: number, line: string): void => {
+  context.sawRecord8 = true;
+  if (Predicate.isNotNull(context.newBalance)) {
+    fail(context.state, `${where(lineNumber, '8')}: duplicate new balance record 8.`, line, context.options);
+    return;
+  }
+  if (Predicate.isNull(context.oldBalance)) {
+    fail(context.state, `${where(lineNumber, '8')}: new balance record 8 must follow the old balance record 1.`, line, context.options);
+    return;
+  }
+  context.newBalance = parseNewBalance(context.state, lineNumber, line, context.oldBalance.account.structure, context.options);
+};
 
-    const rawRecordType = at(line, 1);
-    const parsedRecordType = Schema.decodeUnknownResult(RecordType)(rawRecordType);
-    if (Result.isFailure(parsedRecordType)) {
-      fail(state, `Line ${lineNumber}: unknown record type "${rawRecordType}". Expected one of ${RECORD_TYPE_LIST}.`, rawRecordType, options);
-      continue;
-    }
-
-    const recordType = parsedRecordType.success;
-    if (RECORD_TYPES[recordType].counted) state.countedRecords++;
-
-    Match.value(recordType).pipe(
-      Match.when('0', () => {
-        if (Predicate.isNotNull(header)) {
-          fail(state, `${where(lineNumber, '0')}: duplicate header record 0.`, line, options);
-          return;
-        }
-        if (index !== 0) {
-          fail(state, `${where(lineNumber, '0')}: header record 0 must be the first record of its statement.`, line, options);
-        }
-        header = parseHeader(state, lineNumber, line, options);
-      }),
-
-      Match.when('1', () => {
-        if (Predicate.isNotNull(oldBalance)) {
-          fail(state, `${where(lineNumber, '1')}: duplicate old balance record 1.`, line, options);
-          return;
-        }
-        if (movements.length > 0 || Predicate.isNotNull(newBalance)) {
-          fail(state, `${where(lineNumber, '1')}: old balance record 1 must precede all movements and the new balance.`, line, options);
-        }
-        oldBalance = parseOldBalance(state, lineNumber, line, options);
-      }),
-
-      Match.when('2', () => {
-        const articleCode = at(line, 2);
-        const movementRecordType = `2.${articleCode}`;
-        if (articleCode === '1' || articleCode === '2' || articleCode === '3') {
-          if (Predicate.isNull(oldBalance)) {
-            fail(
-              state,
-              `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must follow the old balance record 1.`,
-              line,
-              options
-            );
-          }
-          if (Predicate.isNotNull(newBalance)) {
-            fail(
-              state,
-              `${where(lineNumber, movementRecordType)}: movement record ${movementRecordType} must precede the new balance record 8.`,
-              line,
-              options
-            );
-          }
-        }
-
-        if (articleCode === '1') {
-          const movement = parseMovement(state, lineNumber, line, options);
-          if (Predicate.isNotNull(movement)) {
-            movements.push(movement);
-            MutableHashMap.set(movementsByKey, detailKey(movement.sequenceNumber, movement.detailNumber), movement);
-            MutableHashMap.set(movementsBySequence, movement.sequenceNumber, movement);
-          }
-          return;
-        }
-
-        if (articleCode === '2' || articleCode === '3') {
-          const sequenceNumber = integerField(state, lineNumber, movementRecordType, line, 3, 6, 'sequence number', options);
-          const detailNumber = integerField(state, lineNumber, movementRecordType, line, 7, 10, 'detail number', options);
-          if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
-
-          const found = MutableHashMap.get(movementsByKey, detailKey(sequenceNumber, detailNumber));
-          if (Option.isNone(found)) {
-            fail(
-              state,
-              `${where(lineNumber, movementRecordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this record.`,
-              line,
-              options
-            );
-            return;
-          }
-          const movement = found.value;
-
-          if (articleCode === '2') {
-            movement.communication.chunks.push(at(line, 11, 63));
-            movement.customerReference = text(line, 64, 98);
-            movement.counterpartyBic = text(line, 99, 109);
-            movement.rTransactionType = text(line, 113) || null;
-            movement.returnReasonCode = text(line, 114, 117);
-            movement.categoryPurpose = text(line, 118, 121);
-            movement.purpose = text(line, 122, 125);
-          } else {
-            movement.counterpartyAccount = text(line, 11, 47);
-            movement.counterpartyName = text(line, 48, 82);
-            movement.communication.chunks.push(at(line, 83, 125));
-          }
-          return;
-        }
-
-        fail(state, `${where(lineNumber, '2')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, options);
-      }),
-
-      Match.when('3', () => {
-        const articleCode = at(line, 2);
-        if (articleCode !== '1' && articleCode !== '2' && articleCode !== '3') {
-          fail(state, `${where(lineNumber, '3')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, options);
-          return;
-        }
-
-        const sequenceNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 3, 6, 'sequence number', options);
-        const detailNumber = integerField(state, lineNumber, `3.${articleCode}`, line, 7, 10, 'detail number', options);
-        if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
-
-        if (articleCode === '1') {
-          const information = parseInformation(state, lineNumber, line, sequenceNumber, detailNumber, options);
-          if (Predicate.isNull(information)) return;
-
-          // Record 3.1 links to its movement by sequence number only; its
-          // detail number counts information records, not movement details.
-          const found = Option.orElse(MutableHashMap.get(movementsByKey, detailKey(sequenceNumber, detailNumber)), () =>
-            MutableHashMap.get(movementsBySequence, sequenceNumber)
-          );
-          if (Option.isNone(found)) {
-            fail(
-              state,
-              `${where(lineNumber, '3.1')}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this information record.`,
-              line,
-              options
-            );
-            return;
-          }
-
-          found.value.information.push(information);
-          MutableHashMap.set(lastInformationByKey, detailKey(sequenceNumber, detailNumber), information);
-          return;
-        }
-
-        const found = MutableHashMap.get(lastInformationByKey, detailKey(sequenceNumber, detailNumber));
-        if (Option.isNone(found)) {
-          fail(
-            state,
-            `${where(lineNumber, `3.${articleCode}`)}: no information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this continuation record.`,
-            line,
-            options
-          );
-          return;
-        }
-
-        found.value.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
-      }),
-
-      Match.when('4', () => {
-        if (!sawRecord8) {
-          fail(state, `${where(lineNumber, '4')}: free communication record 4 must follow the new balance record 8.`, line, options);
-        }
-
-        const sequenceNumber = integerField(state, lineNumber, '4', line, 3, 6, 'sequence number', options);
-        if (Predicate.isNull(sequenceNumber)) return;
-        if (Predicate.isNull(integerField(state, lineNumber, '4', line, 7, 10, 'detail number', options))) return;
-
-        const chunks = MutableHashMap.get(freeCommunicationChunks, sequenceNumber);
-        if (Option.isNone(chunks)) {
-          MutableHashMap.set(freeCommunicationChunks, sequenceNumber, [at(line, 33, 112)]);
-        } else {
-          chunks.value.push(at(line, 33, 112));
-        }
-      }),
-
-      Match.when('8', () => {
-        sawRecord8 = true;
-        if (Predicate.isNotNull(newBalance)) {
-          fail(state, `${where(lineNumber, '8')}: duplicate new balance record 8.`, line, options);
-          return;
-        }
-        if (Predicate.isNull(oldBalance)) {
-          fail(state, `${where(lineNumber, '8')}: new balance record 8 must follow the old balance record 1.`, line, options);
-          return;
-        }
-        newBalance = parseNewBalance(state, lineNumber, line, oldBalance.account.structure, options);
-      }),
-
-      Match.when(TRAILER_RECORD_TYPE, () => {
-        trailer = parseTrailer(state, lineNumber, line, options, validateTrailer);
-      }),
-
-      Match.exhaustive
-    );
+const handleFreeCommunication = (context: StatementContext, lineNumber: number, line: string): void => {
+  if (!context.sawRecord8) {
+    fail(context.state, `${where(lineNumber, '4')}: free communication record 4 must follow the new balance record 8.`, line, context.options);
   }
 
-  const completedMovements = Array.map(
-    movements,
+  const sequenceNumber = integerField(context.state, lineNumber, '4', line, 3, 6, 'sequence number', context.options);
+  if (Predicate.isNull(sequenceNumber)) return;
+  if (Predicate.isNull(integerField(context.state, lineNumber, '4', line, 7, 10, 'detail number', context.options))) return;
+
+  const chunks = MutableHashMap.get(context.freeCommunicationChunks, sequenceNumber);
+  if (Option.isNone(chunks)) {
+    MutableHashMap.set(context.freeCommunicationChunks, sequenceNumber, [at(line, 33, 112)]);
+  } else {
+    chunks.value.push(at(line, 33, 112));
+  }
+};
+
+const handleTrailer = (context: StatementContext, lineNumber: number, line: string): void => {
+  context.trailer = parseTrailer(context.state, lineNumber, line, context.options, context.validateTrailer);
+};
+
+const checkMovementOrder = (context: StatementContext, lineNumber: number, line: string, recordType: string): void => {
+  if (Predicate.isNull(context.oldBalance)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: movement record ${recordType} must follow the old balance record 1.`,
+      line,
+      context.options
+    );
+  }
+  if (Predicate.isNotNull(context.newBalance)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: movement record ${recordType} must precede the new balance record 8.`,
+      line,
+      context.options
+    );
+  }
+};
+
+const addMovement = (context: StatementContext, lineNumber: number, line: string): void => {
+  const movement = parseMovement(context.state, lineNumber, line, context.options);
+  if (Predicate.isNull(movement)) return;
+
+  context.movements.push(movement);
+  MutableHashMap.set(context.movementsByKey, detailKey(movement.sequenceNumber, movement.detailNumber), movement);
+  MutableHashMap.set(context.movementsBySequence, movement.sequenceNumber, movement);
+};
+
+const applyMovementDetails = (movement: PendingMovement, line: string): void => {
+  movement.communication.chunks.push(at(line, 11, 63));
+  movement.customerReference = text(line, 64, 98);
+  movement.counterpartyBic = text(line, 99, 109);
+  movement.rTransactionType = text(line, 113) || null;
+  movement.returnReasonCode = text(line, 114, 117);
+  movement.categoryPurpose = text(line, 118, 121);
+  movement.purpose = text(line, 122, 125);
+};
+
+const applyCounterparty = (movement: PendingMovement, line: string): void => {
+  movement.counterpartyAccount = text(line, 11, 47);
+  movement.counterpartyName = text(line, 48, 82);
+  movement.communication.chunks.push(at(line, 83, 125));
+};
+
+const extendMovement = (context: StatementContext, lineNumber: number, line: string, articleCode: string, recordType: string): void => {
+  const sequenceNumber = integerField(context.state, lineNumber, recordType, line, 3, 6, 'sequence number', context.options);
+  const detailNumber = integerField(context.state, lineNumber, recordType, line, 7, 10, 'detail number', context.options);
+  if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
+
+  const found = MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber));
+  if (Option.isNone(found)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this record.`,
+      line,
+      context.options
+    );
+    return;
+  }
+
+  if (articleCode === '2') applyMovementDetails(found.value, line);
+  else applyCounterparty(found.value, line);
+};
+
+const handleMovement = (context: StatementContext, lineNumber: number, line: string): void => {
+  const articleCode = at(line, 2);
+  const recordType = `2.${articleCode}`;
+
+  if (articleCode === '1' || articleCode === '2' || articleCode === '3') {
+    checkMovementOrder(context, lineNumber, line, recordType);
+  }
+
+  if (articleCode === '1') {
+    addMovement(context, lineNumber, line);
+    return;
+  }
+
+  if (articleCode === '2' || articleCode === '3') {
+    extendMovement(context, lineNumber, line, articleCode, recordType);
+    return;
+  }
+
+  fail(context.state, `${where(lineNumber, '2')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, context.options);
+};
+
+const addInformation = (
+  context: StatementContext,
+  lineNumber: number,
+  line: string,
+  sequenceNumber: number,
+  detailNumber: number,
+  recordType: string
+): void => {
+  const information = parseInformation(context.state, lineNumber, line, sequenceNumber, detailNumber, context.options);
+  if (Predicate.isNull(information)) return;
+
+  // Record 3.1 links to its movement by sequence number only; its
+  // detail number counts information records, not movement details.
+  const found = Option.orElse(MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber)), () =>
+    MutableHashMap.get(context.movementsBySequence, sequenceNumber)
+  );
+  if (Option.isNone(found)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this information record.`,
+      line,
+      context.options
+    );
+    return;
+  }
+
+  found.value.information.push(information);
+  MutableHashMap.set(context.lastInformationByKey, detailKey(sequenceNumber, detailNumber), information);
+};
+
+const extendInformation = (
+  context: StatementContext,
+  lineNumber: number,
+  line: string,
+  articleCode: string,
+  sequenceNumber: number,
+  detailNumber: number,
+  recordType: string
+): void => {
+  const found = MutableHashMap.get(context.lastInformationByKey, detailKey(sequenceNumber, detailNumber));
+  if (Option.isNone(found)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: no information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this continuation record.`,
+      line,
+      context.options
+    );
+    return;
+  }
+
+  found.value.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
+};
+
+const handleInformation = (context: StatementContext, lineNumber: number, line: string): void => {
+  const articleCode = at(line, 2);
+  if (articleCode !== '1' && articleCode !== '2' && articleCode !== '3') {
+    fail(context.state, `${where(lineNumber, '3')}: unknown article code "${articleCode}". Expected 1, 2 or 3.`, articleCode, context.options);
+    return;
+  }
+
+  const recordType = `3.${articleCode}`;
+  const sequenceNumber = integerField(context.state, lineNumber, recordType, line, 3, 6, 'sequence number', context.options);
+  const detailNumber = integerField(context.state, lineNumber, recordType, line, 7, 10, 'detail number', context.options);
+  if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
+
+  if (articleCode === '1') {
+    addInformation(context, lineNumber, line, sequenceNumber, detailNumber, recordType);
+    return;
+  }
+
+  extendInformation(context, lineNumber, line, articleCode, sequenceNumber, detailNumber, recordType);
+};
+
+type RecordHandler = (context: StatementContext, lineNumber: number, line: string, index: number) => void;
+
+const RECORD_HANDLERS: Readonly<Record<RecordType, RecordHandler>> = {
+  '0': handleHeader,
+  '1': handleOldBalance,
+  '2': handleMovement,
+  '3': handleInformation,
+  '4': handleFreeCommunication,
+  '8': handleNewBalance,
+  '9': handleTrailer,
+};
+
+const parseRecord = (context: StatementContext, lineNumber: number, line: string, index: number): void => {
+  if (line.length !== RECORD_LENGTH) {
+    fail(
+      context.state,
+      `Line ${lineNumber} (record ${at(line, 1) || 'unknown'}): expected ${RECORD_LENGTH} characters, got ${line.length}.`,
+      line,
+      context.options
+    );
+    if (at(line, 1) === '2' && at(line, 2) === '1') context.state.totalsReliable = false;
+    return;
+  }
+
+  const rawRecordType = at(line, 1);
+  const parsedRecordType = Schema.decodeUnknownResult(RecordType)(rawRecordType);
+  if (Result.isFailure(parsedRecordType)) {
+    fail(
+      context.state,
+      `Line ${lineNumber}: unknown record type "${rawRecordType}". Expected one of ${RECORD_TYPE_LIST}.`,
+      rawRecordType,
+      context.options
+    );
+    return;
+  }
+
+  const recordType = parsedRecordType.success;
+  if (RECORD_TYPES[recordType].counted) context.state.countedRecords++;
+  RECORD_HANDLERS[recordType](context, lineNumber, line, index);
+};
+
+const buildMovements = (context: StatementContext): Array<CodaMovement> =>
+  Array.map(
+    context.movements,
     movement =>
       new CodaMovement({
         ...movement,
-        communication: finishCommunication(movement.communication, state, options),
+        communication: finishCommunication(movement.communication, context.state, context.options),
         information: Array.map(
           movement.information,
-          information => new CodaInformation({ ...information, communication: finishCommunication(information.communication, state, options) })
+          information =>
+            new CodaInformation({ ...information, communication: finishCommunication(information.communication, context.state, context.options) })
         ),
       })
   );
 
-  if (Predicate.isNull(header)) {
-    fail(state, 'Missing required header record 0.', '', options);
-  }
-
-  if (Predicate.isNull(oldBalance)) {
-    fail(state, 'Missing required old balance record 1.', '', options);
-  }
-
-  if (movements.length > 0 && !sawRecord8) {
-    fail(state, 'Missing required new balance record 8 for a file containing movements.', '', options);
-  }
-
-  if (Predicate.isNull(trailer)) {
-    fail(state, 'Missing required trailer record 9.', '', options);
-  }
-
-  const freeCommunications: Array<CodaFreeCommunication> = Array.map(
-    Array.fromIterable(freeCommunicationChunks),
+const buildFreeCommunications = (context: StatementContext): Array<CodaFreeCommunication> =>
+  Array.map(
+    Array.fromIterable(context.freeCommunicationChunks),
     ([sequenceNumber, chunks]) =>
       new CodaFreeCommunication({
         sequenceNumber,
@@ -775,10 +841,57 @@ const parseStatement = (
       })
   );
 
-  const document = { header, oldBalance, movements: completedMovements, newBalance, freeCommunications, trailer };
+const reportMissingRecords = (context: StatementContext): void => {
+  if (Predicate.isNull(context.header)) {
+    fail(context.state, 'Missing required header record 0.', '', context.options);
+  }
 
-  if (state.errors.length > 0) return Result.fail(state.errors);
+  if (Predicate.isNull(context.oldBalance)) {
+    fail(context.state, 'Missing required old balance record 1.', '', context.options);
+  }
+
+  if (context.movements.length > 0 && !context.sawRecord8) {
+    fail(context.state, 'Missing required new balance record 8 for a file containing movements.', '', context.options);
+  }
+
+  if (Predicate.isNull(context.trailer)) {
+    fail(context.state, 'Missing required trailer record 9.', '', context.options);
+  }
+};
+
+const finishStatement = (context: StatementContext): StatementParseResult => {
+  const document = {
+    header: context.header,
+    oldBalance: context.oldBalance,
+    movements: buildMovements(context),
+    newBalance: context.newBalance,
+    freeCommunications: buildFreeCommunications(context),
+    trailer: context.trailer,
+  };
+
+  reportMissingRecords(context);
+
+  if (context.state.errors.length > 0) return Result.fail(context.state.errors);
   return Result.succeed(document);
+};
+
+/**
+ * @description Parses one logical statement (records 0 through 9) while collecting every problem it finds. On failure `errors` explains why.
+ */
+const parseStatement = (
+  lines: ReadonlyArray<string>,
+  startLineNumber: number,
+  yearBase: number,
+  options: SchemaAST.ParseOptions,
+  validateTrailer: boolean
+): StatementParseResult => {
+  const context = makeStatementContext(yearBase, options, validateTrailer);
+
+  for (let index = 0; index < lines.length; index++) {
+    parseRecord(context, startLineNumber + index, lines[index]!, index);
+  }
+
+  return finishStatement(context);
 };
 
 interface StatementBlock {
@@ -809,6 +922,55 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
  * @description Parses a physical CODA file. A physical file may contain several logical statements; on success each is returned in file order. Every
  * problem found is collected on failure.
  */
+const splitLines = (input: string): Array<string> => {
+  const lines = Array.fromIterable(String.split(/\r?\n/)(String.replace(/^\uFEFF/, '')(input)));
+  while (Option.exists(Array.last(lines), String.isEmpty)) lines.pop();
+  return lines;
+};
+
+interface StatementResult {
+  startLine: number;
+  result: StatementParseResult;
+}
+
+const collectMultipleFileIssues = (results: ReadonlyArray<StatementResult>, parseOptions: SchemaAST.ParseOptions): Array<SchemaIssue.Issue> => {
+  const errors: Array<SchemaIssue.Issue> = [];
+
+  for (let index = 0; index < results.length; index++) {
+    const current = results[index]!.result;
+    if (Result.isFailure(current)) continue;
+
+    const trailer = current.success.trailer;
+    const next = results[index + 1];
+
+    if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
+      errors.push(
+        new SchemaIssue.InvalidValue(
+          { message: `Line ${trailer.lineNumber} (record 9): trailer says another file follows, but no further statement was found.` },
+          trailer,
+          parseOptions
+        )
+      );
+    }
+
+    if (trailer?.multipleFileCode === 2 && Predicate.isNotUndefined(next)) {
+      errors.push(
+        new SchemaIssue.InvalidValue(
+          { message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).` },
+          next.startLine,
+          parseOptions
+        )
+      );
+    }
+  }
+
+  return errors;
+};
+
+/**
+ * @description Parses a physical CODA file. A physical file may contain several logical statements; on success each is returned in file order. Every
+ * problem found is collected on failure.
+ */
 export const decodeCodaResult = (
   input: string,
   options?: { readonly yearBase?: number; readonly validateTrailer?: boolean },
@@ -816,10 +978,8 @@ export const decodeCodaResult = (
 ): Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>> => {
   const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
   const validateTrailer = options?.validateTrailer ?? true;
-  const lines = Array.fromIterable(String.split(/\r?\n/)(String.replace(/^\uFEFF/, '')(input)));
-  while (Option.exists(Array.last(lines), String.isEmpty)) lines.pop();
 
-  const results = Array.map(splitStatements(lines), block => ({
+  const results = Array.map(splitStatements(splitLines(input)), block => ({
     startLine: block.startLine,
     result: parseStatement(block.lines, block.startLine, yearBase, parseOptions, validateTrailer),
   }));
@@ -827,35 +987,7 @@ export const decodeCodaResult = (
   const documents = Array.flatMap(results, ({ result }) => (Result.isSuccess(result) ? [result.success] : []));
   const errors = Array.flatMap(results, ({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
 
-  if (validateTrailer) {
-    for (let index = 0; index < results.length; index++) {
-      const current = results[index]!.result;
-      if (Result.isFailure(current)) continue;
-
-      const trailer = current.success.trailer;
-      const next = results[index + 1];
-
-      if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
-        errors.push(
-          new SchemaIssue.InvalidValue(
-            { message: `Line ${trailer.lineNumber} (record 9): trailer says another file follows, but no further statement was found.` },
-            trailer,
-            parseOptions
-          )
-        );
-      }
-
-      if (trailer?.multipleFileCode === 2 && Predicate.isNotUndefined(next)) {
-        errors.push(
-          new SchemaIssue.InvalidValue(
-            { message: `Line ${next.startLine} (record 0): a new statement starts after a trailer with multiple file code 2 (last file).` },
-            next.startLine,
-            parseOptions
-          )
-        );
-      }
-    }
-  }
+  if (validateTrailer) errors.push(...collectMultipleFileIssues(results, parseOptions));
 
   return errors.length > 0 ? Result.fail(errors) : Result.succeed(documents);
 };

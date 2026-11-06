@@ -58,9 +58,9 @@ Domain gotchas:
 - Assert issue messages through `decodeCodaResult` (internal) or `Schema.decodeEffect(CodaDocumentsFromString())(input, { errors: 'all' })`. Format `SchemaIssue` values with `SchemaIssue.makeFormatterDefault()`.
 - `test.isolate` is off in `vite.config.ts`; don't rely on module-level mutable state across tests.
 
-## Quality gates you should not "fix" by splitting
+## Quality gates
 
-`src/parser.ts` and `src/structured.ts` have deliberate cognitive-complexity/unit-size overrides in `.fallowrc.jsonc` (single record-ordering state machine; single format-table switch). The pre-commit hook runs `vp staged`, which includes `vp check --fix` and a `fallow --changed-since HEAD --type-aware --fail-on-issues` pass. If a change trips fallow, prefer fixing the issue over raising thresholds.
+`src/parser.ts` splits the record-ordering state machine into one handler per record type (`RECORD_HANDLERS`), and `src/structured.ts` keeps one entry per Annex III format code (`FORMAT_DECODERS`). Both stay under the default fallow health thresholds, so `.fallowrc.jsonc` carries no `thresholdOverrides`. The pre-commit hook runs `vp staged`, which includes `vp check --fix` and a `fallow --changed-since HEAD --type-aware --fail-on-issues` pass. If a change trips fallow, fix the issue rather than raising thresholds or adding an override.
 
 ## Commits
 

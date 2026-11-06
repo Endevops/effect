@@ -16,23 +16,5 @@
     "private-type-leaks": "error",
     "unused-dependencies": "error",
   },
-  "health": {
-    "ignore": ["**/*.test.ts"],
-    "thresholdOverrides": [
-      {
-        "files": ["src/parser.ts"],
-        "maxCognitive": 120,
-        "maxCrap": 800,
-        "maxCyclomatic": 60,
-        "maxUnitSize": 325,
-        "reason": "The CODA parser is one ordered record state machine; splitting parseStatement would make the record-ordering rules harder to verify.",
-      },
-      {
-        "files": ["src/structured.ts"],
-        "maxCyclomatic": 30,
-        "maxUnitSize": 320,
-        "reason": "The structured-communication decoder is one Match table over the fixed Annex III format table; splitting it would scatter the field offsets.",
-      },
-    ],
-  },
+  "health": { "ignore": ["**/*.test.ts"] },
 }
