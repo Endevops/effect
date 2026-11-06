@@ -68,34 +68,6 @@ Amounts are always positive; `sign` (`'credit' | 'debit'`) carries the direction
 | New balance        | `8`  | `CodaNewBalance`        |
 | Trailer            | `9`  | `CodaTrailer`           |
 
-## Readable output
-
-`toString()` renders a YAML-like tree, omitting null and empty fields:
-
-```ts
-console.log(String(document));
-```
-
-```text
-CodaDocument statement 001 · 2026-11-03 · 2 movements
-  header: CodaHeader
-    creationDate: "2026-11-03"
-    ...
-  movements:
-    - CodaMovement
-      sequenceNumber: 1
-      sign: debit
-      amount: 1250.5
-      communication: CodaCommunication
-        type: structured
-        format: "101"
-        parsed: structuredCommunication
-          reference: "123456789002"
-          valid: true
-```
-
-Every model class implements the same format, so nested values can be printed on their own too.
-
 ## Options
 
 ```ts

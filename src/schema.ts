@@ -1,18 +1,12 @@
 import { Schema } from 'effect';
 
-import { formatDocument, formatPretty } from './pretty.ts';
-
 export const CodaSign = Schema.Literals(['credit', 'debit']);
 export type CodaSign = typeof CodaSign.Type;
 
 /**
  * @description Amount in the account currency. `amount` is always positive; `sign` carries direction.
  */
-export class CodaAmount extends Schema.Class<CodaAmount>('CodaAmount')({ sign: CodaSign, amount: Schema.Finite }) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+export class CodaAmount extends Schema.Class<CodaAmount>('CodaAmount')({ sign: CodaSign, amount: Schema.Finite }) {}
 
 export const CodaAccountStructure = Schema.Literals([0, 1, 2, 3]);
 export type CodaAccountStructure = typeof CodaAccountStructure.Type;
@@ -21,11 +15,7 @@ export class CodaAccount extends Schema.Class<CodaAccount>('CodaAccount')({
   structure: CodaAccountStructure,
   number: Schema.String,
   currency: Schema.NullOr(Schema.String),
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 const OptionalText = Schema.NullOr(Schema.String);
 const OptionalNumber = Schema.NullOr(Schema.Finite);
@@ -35,35 +25,19 @@ const OptionalBoolean = Schema.NullOr(Schema.Boolean);
 export class CodaCreditorReference extends Schema.TaggedClass<CodaCreditorReference>()('creditorReference', {
   reference: Schema.String,
   valid: Schema.Boolean,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaStructuredCommunicationReference extends Schema.TaggedClass<CodaStructuredCommunicationReference>()('structuredCommunication', {
   reference: Schema.String,
   valid: Schema.Boolean,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaReconstitutedStructuredCommunication extends Schema.TaggedClass<CodaReconstitutedStructuredCommunication>()(
   'reconstitutedStructuredCommunication',
   { reference: Schema.String, valid: Schema.Boolean }
-) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+) {}
 
-export class CodaReferenceNumber extends Schema.TaggedClass<CodaReferenceNumber>()('referenceNumber', { reference: Schema.String }) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+export class CodaReferenceNumber extends Schema.TaggedClass<CodaReferenceNumber>()('referenceNumber', { reference: Schema.String }) {}
 
 export class CodaOriginalAmount extends Schema.TaggedClass<CodaOriginalAmount>()('originalAmount', {
   amount: OptionalNumber,
@@ -73,11 +47,7 @@ export class CodaOriginalAmount extends Schema.TaggedClass<CodaOriginalAmount>()
   communication: Schema.String,
   country: OptionalText,
   eurAmount: OptionalNumber,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaCalculation extends Schema.TaggedClass<CodaCalculation>()('calculation', {
   amount: OptionalNumber,
@@ -85,11 +55,7 @@ export class CodaCalculation extends Schema.TaggedClass<CodaCalculation>()('calc
   percentage: OptionalNumber,
   minimum: OptionalBoolean,
   eurAmount: OptionalNumber,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaClosing extends Schema.TaggedClass<CodaClosing>()('closing', {
   amount: OptionalNumber,
@@ -97,11 +63,7 @@ export class CodaClosing extends Schema.TaggedClass<CodaClosing>()('closing', {
   interestRate: OptionalNumber,
   from: OptionalText,
   to: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaPosGlobalisation extends Schema.TaggedClass<CodaPosGlobalisation>()('posGlobalisation', {
   cardScheme: OptionalInt,
@@ -114,11 +76,7 @@ export class CodaPosGlobalisation extends Schema.TaggedClass<CodaPosGlobalisatio
   transactionType: OptionalInt,
   terminalName: OptionalText,
   terminalCity: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaAtmPosDebit extends Schema.TaggedClass<CodaAtmPosDebit>()('atmPosDebit', {
   pan: OptionalText,
@@ -136,11 +94,7 @@ export class CodaAtmPosDebit extends Schema.TaggedClass<CodaAtmPosDebit>()('atmP
   volume: OptionalNumber,
   productCode: OptionalInt,
   unitPrice: OptionalNumber,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaPosCredit extends Schema.TaggedClass<CodaPosCredit>()('posCredit', {
   cardScheme: OptionalInt,
@@ -153,11 +107,7 @@ export class CodaPosCredit extends Schema.TaggedClass<CodaPosCredit>()('posCredi
   terminalName: OptionalText,
   terminalCity: OptionalText,
   reference: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaTerminalCashDeposit extends Schema.TaggedClass<CodaTerminalCashDeposit>()('terminalCashDeposit', {
   pan: OptionalText,
@@ -173,11 +123,7 @@ export class CodaTerminalCashDeposit extends Schema.TaggedClass<CodaTerminalCash
   terminalName: OptionalText,
   terminalCity: OptionalText,
   message: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaCommercialBill extends Schema.TaggedClass<CodaCommercialBill>()('commercialBill', {
   amount: OptionalNumber,
@@ -188,11 +134,7 @@ export class CodaCommercialBill extends Schema.TaggedClass<CodaCommercialBill>()
   currency: OptionalText,
   billNumber: OptionalText,
   exchangeRate: OptionalNumber,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaBillInterest extends Schema.TaggedClass<CodaBillInterest>()('billInterest', {
   days: OptionalInt,
@@ -201,11 +143,7 @@ export class CodaBillInterest extends Schema.TaggedClass<CodaBillInterest>()('bi
   minimum: OptionalBoolean,
   billNumber: OptionalText,
   maturityDate: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaFeesAndCommissions extends Schema.TaggedClass<CodaFeesAndCommissions>()('feesAndCommissions', {
   startDate: OptionalText,
@@ -215,11 +153,7 @@ export class CodaFeesAndCommissions extends Schema.TaggedClass<CodaFeesAndCommis
   termDays: OptionalInt,
   minimum: OptionalBoolean,
   guaranteeNumber: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaCreditCard extends Schema.TaggedClass<CodaCreditCard>()('creditCard', {
   pan: OptionalText,
@@ -227,11 +161,7 @@ export class CodaCreditCard extends Schema.TaggedClass<CodaCreditCard>()('credit
   invoiceNumber: OptionalText,
   identificationNumber: OptionalText,
   date: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaCredit extends Schema.TaggedClass<CodaCredit>()('credit', {
   accountNumber: OptionalText,
@@ -244,11 +174,7 @@ export class CodaCredit extends Schema.TaggedClass<CodaCredit>()('credit', {
   endDate: OptionalText,
   rate: OptionalNumber,
   transactionReference: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaTermInvestment extends Schema.TaggedClass<CodaTermInvestment>()('termInvestment', {
   depositNumber: OptionalText,
@@ -260,11 +186,7 @@ export class CodaTermInvestment extends Schema.TaggedClass<CodaTermInvestment>()
   interestAmount: OptionalNumber,
   currency: OptionalText,
   rate: OptionalNumber,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaSepaDirectDebit extends Schema.TaggedClass<CodaSepaDirectDebit>()('sepaDirectDebit', {
   settlementDate: OptionalText,
@@ -276,20 +198,12 @@ export class CodaSepaDirectDebit extends Schema.TaggedClass<CodaSepaDirectDebit>
   communication: Schema.String,
   rTransactionType: OptionalText,
   reason: OptionalText,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaUnknownStructured extends Schema.TaggedClass<CodaUnknownStructured>()('unknownStructured', {
   format: Schema.String,
   raw: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 /**
  * @description Decoded payloads for the structured communication formats in Annex III.
@@ -327,11 +241,7 @@ export class CodaCommunication extends Schema.Class<CodaCommunication>('CodaComm
   format: Schema.NullOr(Schema.String),
   text: Schema.String,
   parsed: Schema.NullOr(CodaStructuredCommunication),
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaHeader extends Schema.Class<CodaHeader>('CodaHeader')({
   lineNumber: Schema.Int,
@@ -347,11 +257,7 @@ export class CodaHeader extends Schema.Class<CodaHeader>('CodaHeader')({
   transactionReference: Schema.String,
   relatedReference: Schema.String,
   version: Schema.Int,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaOldBalance extends Schema.Class<CodaOldBalance>('CodaOldBalance')({
   lineNumber: Schema.Int,
@@ -361,11 +267,7 @@ export class CodaOldBalance extends Schema.Class<CodaOldBalance>('CodaOldBalance
   date: Schema.String,
   accountHolderName: Schema.String,
   accountDescription: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaInformation extends Schema.Class<CodaInformation>('CodaInformation')({
   lineNumber: Schema.Int,
@@ -374,11 +276,7 @@ export class CodaInformation extends Schema.Class<CodaInformation>('CodaInformat
   bankReference: Schema.String,
   transactionCode: Schema.String,
   communication: CodaCommunication,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaMovement extends Schema.Class<CodaMovement>('CodaMovement')({
   lineNumber: Schema.Int,
@@ -402,11 +300,7 @@ export class CodaMovement extends Schema.Class<CodaMovement>('CodaMovement')({
   counterpartyAccount: Schema.String,
   counterpartyName: Schema.String,
   information: Schema.Array(CodaInformation),
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaNewBalance extends Schema.Class<CodaNewBalance>('CodaNewBalance')({
   lineNumber: Schema.Int,
@@ -414,20 +308,12 @@ export class CodaNewBalance extends Schema.Class<CodaNewBalance>('CodaNewBalance
   account: CodaAccount,
   balance: CodaAmount,
   date: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaFreeCommunication extends Schema.Class<CodaFreeCommunication>('CodaFreeCommunication')({
   sequenceNumber: Schema.Int,
   text: Schema.String,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaTrailer extends Schema.Class<CodaTrailer>('CodaTrailer')({
   lineNumber: Schema.Int,
@@ -435,11 +321,7 @@ export class CodaTrailer extends Schema.Class<CodaTrailer>('CodaTrailer')({
   debitTotal: Schema.Finite,
   creditTotal: Schema.Finite,
   multipleFileCode: Schema.Int,
-}) {
-  override toString(): string {
-    return formatPretty(this);
-  }
-}
+}) {}
 
 export class CodaDocument extends Schema.Class<CodaDocument>('CodaDocument')({
   header: Schema.NullOr(CodaHeader),
@@ -448,16 +330,4 @@ export class CodaDocument extends Schema.Class<CodaDocument>('CodaDocument')({
   newBalance: Schema.NullOr(CodaNewBalance),
   freeCommunications: Schema.Array(CodaFreeCommunication),
   trailer: Schema.NullOr(CodaTrailer),
-}) {
-  override toString(): string {
-    const statement = this.oldBalance?.statementNumber ?? this.newBalance?.statementNumber;
-    const movements = this.movements.length;
-    const parts: Array<string> = [];
-
-    if (statement !== undefined) parts.push(`statement ${statement}`);
-    if (this.header !== null) parts.push(this.header.creationDate);
-    parts.push(`${movements} ${movements === 1 ? 'movement' : 'movements'}`);
-
-    return formatDocument(this, parts);
-  }
-}
+}) {}
