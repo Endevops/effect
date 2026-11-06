@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 /**
  * @description Base year added to two-digit CODA years. The standard does not define the century, so this is an application choice.
  */
@@ -17,13 +19,13 @@ export const at = (line: string, start: number, end: number = start): string => 
  */
 export const text = (line: string, start: number, end: number = start): string => at(line, start, end).trim();
 
-export type CodaDateResult = { readonly date: string } | { readonly error: 'format' | 'calendar' };
+export type CodaDateResult = Result.Result<string, 'format' | 'calendar'>;
 
 /**
  * @description Parses a DDMMYY field, expanding the century with `yearBase`.
  */
 export const parseCodaDate = (value: string, yearBase: number): CodaDateResult => {
-  if (!/^\d{6}$/.test(value)) return { error: 'format' };
+  if (!/^\d{6}$/.test(value)) return Result.fail('format');
 
   const day = Number(value.slice(0, 2));
   const month = Number(value.slice(2, 4));
@@ -31,8 +33,8 @@ export const parseCodaDate = (value: string, yearBase: number): CodaDateResult =
   const parsed = new Date(Date.UTC(year, month - 1, day));
 
   if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
-    return { error: 'calendar' };
+    return Result.fail('calendar');
   }
 
-  return { date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
+  return Result.succeed(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
 };

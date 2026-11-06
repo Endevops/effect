@@ -70,14 +70,16 @@ Encoding documents back to CODA text is intentionally unsupported; the schema is
 ## The parsed shape
 
 ```ts
-interface CodaDocument {
-  header: CodaHeader | null;
-  oldBalance: CodaOldBalance | null;
-  movements: ReadonlyArray<CodaMovement>;
-  newBalance: CodaNewBalance | null;
-  freeCommunications: ReadonlyArray<CodaFreeCommunication>;
-  trailer: CodaTrailer | null;
-}
+import { Schema } from 'effect';
+
+class CodaDocument extends Schema.Class<CodaDocument>('CodaDocument')({
+  header: Schema.NullOr(CodaHeader),
+  oldBalance: Schema.NullOr(CodaOldBalance),
+  movements: Schema.Array(CodaMovement),
+  newBalance: Schema.NullOr(CodaNewBalance),
+  freeCommunications: Schema.Array(CodaFreeCommunication),
+  trailer: Schema.NullOr(CodaTrailer),
+}) {}
 ```
 
 Each record carries the `lineNumber` it came from. A movement includes `sequenceNumber`, `detailNumber`, `sign`, `amount`, `valueDate`, `transactionCode`, `communication`, counterparty details, and its `information` records.
@@ -97,7 +99,7 @@ Amounts are always positive; `sign` (`'credit' | 'debit'`) carries the direction
 ## Options
 
 ```ts
-parseCoda(text, { yearBase: 1900 });
+parseCoda(text, new CodaParseOptions({ yearBase: 1900 }));
 ```
 
 CODA dates are `DDMMYY` and the standard does not define the century, so `yearBase` (default `2000`) is an application choice. It applies to every date field: header, balance, movement and structured communication.
@@ -107,12 +109,14 @@ CODA dates are `DDMMYY` and the standard does not define the century, so `yearBa
 Every movement exposes a `communication`:
 
 ```ts
-interface CodaCommunication {
-  type: 'unstructured' | 'structured';
-  format: string | null; // three-digit Annex III code, null for free text
-  text: string;
-  parsed: CodaStructuredCommunication | null;
-}
+import { Schema } from 'effect';
+
+class CodaCommunication extends Schema.Class<CodaCommunication>('CodaCommunication')({
+  type: Schema.Literals(['unstructured', 'structured']),
+  format: Schema.NullOr(Schema.String), // three-digit Annex III code, null for free text
+  text: Schema.String,
+  parsed: Schema.NullOr(CodaStructuredCommunication),
+}) {}
 ```
 
 `parsed` is a discriminated union tagged with `_tag` (`structuredCommunication`, `sepaDirectDebit`, `atmPosDebit`, `commercialBill`, …). Formats that are unknown are kept as `unknownStructured` so newer bank formats never break parsing.

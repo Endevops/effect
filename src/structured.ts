@@ -1,164 +1,139 @@
-import { Match, Predicate } from 'effect';
-
-import type { CodaStructuredCommunication } from './schema.ts';
+import { Match, Predicate, Result, Schema } from 'effect';
 
 import { DEFAULT_YEAR_BASE, at, parseCodaDate } from './fields.ts';
+import { CodaStructuredCommunication } from './schema.ts';
 
-export interface StructuredFieldIssue {
-  readonly field: string;
-  readonly value: string;
-  readonly expected: string;
-}
+export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('StructuredFieldIssue')({
+  field: Schema.String,
+  value: Schema.String,
+  expected: Schema.String,
+}) {}
 
-export interface StructuredDecodeResult {
-  readonly value: CodaStructuredCommunication;
-  readonly issues: ReadonlyArray<StructuredFieldIssue>;
-}
+export class StructuredDecodeResult extends Schema.Class<StructuredDecodeResult>('StructuredDecodeResult')({
+  value: CodaStructuredCommunication,
+  issues: Schema.Array(StructuredFieldIssue),
+}) {}
 
-export interface StructuredDecodeOptions {
+export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOptions>('StructuredDecodeOptions')({
   /**
    * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to
    * {@link DEFAULT_YEAR_BASE}.
    */
-  readonly yearBase?: number;
-}
+  yearBase: Schema.optionalKey(Schema.Int),
+}) {}
 
-interface Reader {
-  readonly issues: Array<StructuredFieldIssue>;
-  report(field: string, value: string, expected: string): void;
-  text(start: number, end?: number): string;
-  optionalText(start: number, end: number): string | null;
-  digits(field: string, start: number, end: number): string | null;
-  integer(field: string, start: number, end: number): number | null;
-  amount(field: string, start: number, end: number): number | null;
-  rate(field: string, start: number, end: number): number | null;
-  scaled(field: string, start: number, end: number, decimals: number): number | null;
-  date(field: string, start: number, end: number, allowNoFixedTerm?: boolean): string | null;
-  time(field: string, start: number, end: number): string | null;
-  minimum(field: string, position: number): boolean | null;
-  currency(field: string, start: number, end: number): string | null;
-  country(field: string, start: number, end: number): string | null;
-}
+class Reader extends Schema.Class<Reader>('Reader')({
+  issues: Schema.mutable(Schema.Array(StructuredFieldIssue)),
+  payload: Schema.String,
+  yearBase: Schema.Int,
+}) {
+  text(start: number, end: number = start): string {
+    return at(this.payload, start, end).trim();
+  }
 
-const createReader = (payload: string, yearBase: number): Reader => {
-  const issues: Array<StructuredFieldIssue> = [];
+  report(field: string, value: string, expected: string): void {
+    this.issues.push(new StructuredFieldIssue({ field, value, expected }));
+  }
 
-  const text = (start: number, end: number = start): string => at(payload, start, end).trim();
-
-  const report = (field: string, value: string, expected: string): void => {
-    issues.push({ field, value, expected });
-  };
-
-  const digits = (field: string, start: number, end: number): string | null => {
-    const value = text(start, end);
+  digits(field: string, start: number, end: number): string | null {
+    const value = this.text(start, end);
     if (value === '') return null;
     if (!/^\d+$/.test(value)) {
-      report(field, value, 'must contain digits only');
+      this.report(field, value, 'must contain digits only');
       return null;
     }
     return value;
-  };
+  }
 
-  const integer = (field: string, start: number, end: number): number | null => {
-    const value = digits(field, start, end);
+  integer(field: string, start: number, end: number): number | null {
+    const value = this.digits(field, start, end);
     return Predicate.isNull(value) ? null : Number(value);
-  };
+  }
 
-  const amount = (field: string, start: number, end: number): number | null => {
-    const value = integer(field, start, end);
+  amount(field: string, start: number, end: number): number | null {
+    const value = this.integer(field, start, end);
     return Predicate.isNull(value) ? null : value / 1000;
-  };
+  }
 
-  const rate = (field: string, start: number, end: number): number | null => {
-    const value = integer(field, start, end);
+  rate(field: string, start: number, end: number): number | null {
+    const value = this.integer(field, start, end);
     return Predicate.isNull(value) ? null : value / 100_000_000;
-  };
+  }
 
-  const scaled = (field: string, start: number, end: number, decimals: number): number | null => {
-    const value = integer(field, start, end);
+  scaled(field: string, start: number, end: number, decimals: number): number | null {
+    const value = this.integer(field, start, end);
     return Predicate.isNull(value) ? null : value / 10 ** decimals;
-  };
+  }
 
-  const date = (field: string, start: number, end: number, allowNoFixedTerm = false): string | null => {
-    const value = text(start, end);
+  date(field: string, start: number, end: number, allowNoFixedTerm = false): string | null {
+    const value = this.text(start, end);
     if (value === '' || value === '000000') return null;
     if (allowNoFixedTerm && value === '999999') return null;
 
-    const parsed = parseCodaDate(value, yearBase);
-    if ('error' in parsed) {
-      report(field, value, parsed.error === 'format' ? 'must be a DDMMYY date' : 'must be a valid DDMMYY date');
+    const parsed = parseCodaDate(value, this.yearBase);
+    if (Result.isFailure(parsed)) {
+      this.report(field, value, parsed.failure === 'format' ? 'must be a DDMMYY date' : 'must be a valid DDMMYY date');
       return null;
     }
 
-    return parsed.date;
-  };
+    return parsed.success;
+  }
 
-  const time = (field: string, start: number, end: number): string | null => {
-    const value = text(start, end);
+  time(field: string, start: number, end: number): string | null {
+    const value = this.text(start, end);
     if (value === '') return null;
 
     if (!/^\d{4}$/.test(value)) {
-      report(field, value, 'must be a HHMM time');
+      this.report(field, value, 'must be a HHMM time');
       return null;
     }
 
     const hours = Number(value.slice(0, 2));
     const minutes = Number(value.slice(2, 4));
     if (hours > 23 || minutes > 59) {
-      report(field, value, 'must be a valid HHMM time');
+      this.report(field, value, 'must be a valid HHMM time');
       return null;
     }
 
     return `${value.slice(0, 2)}:${value.slice(2, 4)}`;
-  };
+  }
 
-  const minimum = (field: string, position: number): boolean | null => {
-    const value = text(position);
+  minimum(field: string, position: number): boolean | null {
+    const value = this.text(position);
     if (value === '') return null;
     if (value === '1') return true;
     if (value === '2') return false;
 
-    report(field, value, 'must be 1 (minimum applicable) or 2 (minimum not applicable)');
+    this.report(field, value, 'must be 1 (minimum applicable) or 2 (minimum not applicable)');
     return null;
-  };
+  }
 
-  const currency = (field: string, start: number, end: number): string | null => {
-    const value = text(start, end);
+  currency(field: string, start: number, end: number): string | null {
+    const value = this.text(start, end);
     if (value === '') return null;
     if (!/^[A-Z]{3}$/.test(value)) {
-      report(field, value, 'must be a 3-letter ISO currency code');
+      this.report(field, value, 'must be a 3-letter ISO currency code');
       return null;
     }
     return value;
-  };
+  }
 
-  const country = (field: string, start: number, end: number): string | null => {
-    const value = text(start, end);
+  country(field: string, start: number, end: number): string | null {
+    const value = this.text(start, end);
     if (value === '') return null;
     if (!/^[A-Z]{2}$/.test(value)) {
-      report(field, value, 'must be a 2-letter ISO country code');
+      this.report(field, value, 'must be a 2-letter ISO country code');
       return null;
     }
     return value;
-  };
+  }
 
-  return {
-    issues,
-    report,
-    text,
-    optionalText: (start, end) => text(start, end) || null,
-    digits,
-    integer,
-    amount,
-    rate,
-    scaled,
-    date,
-    time,
-    minimum,
-    currency,
-    country,
-  };
-};
+  optionalText(start: number, end: number): string | null {
+    return this.text(start, end) || null;
+  }
+}
+
+const createReader = (payload: string, yearBase: number): Reader => new Reader({ issues: [], payload, yearBase });
 
 const ogmValid = (reference: string): boolean => {
   if (!/^\d{12}$/.test(reference)) return false;
@@ -194,8 +169,8 @@ const creditorReferenceValid = (reference: string): boolean => {
 export const decodeStructuredCommunication = (format: string, payload: string, options?: StructuredDecodeOptions): StructuredDecodeResult => {
   const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
 
-  return Match.value(format).pipe(
-    Match.withReturnType<StructuredDecodeResult>(),
+  const decoded = Match.value(format).pipe(
+    Match.withReturnType<{ value: CodaStructuredCommunication; issues: ReadonlyArray<StructuredFieldIssue> }>(),
     Match.when('100', () => {
       const reader = createReader(payload, yearBase);
       const reference = payload.trim();
@@ -497,4 +472,6 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
 
     Match.orElse(() => ({ value: { _tag: 'unknownStructured', format, raw: payload }, issues: [] }))
   );
+
+  return new StructuredDecodeResult(decoded);
 };

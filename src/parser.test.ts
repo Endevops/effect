@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 
-import { CodaDocumentsFromString, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
+import { CodaDocumentsFromString, CodaParseOptions, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -158,13 +158,13 @@ describe('parseCoda', () => {
 
   it.effect('expands two-digit years with the configured base year', () =>
     Effect.gen(function* () {
-      const statements = yield* parseCoda(fixture('sample.coda'), { yearBase: 1900 });
+      const statements = yield* parseCoda(fixture('sample.coda'), new CodaParseOptions({ yearBase: 1900 }));
       const document = statements[0]!;
 
       expect(document.header?.creationDate).toBe('1926-11-03');
       expect(document.oldBalance?.date).toBe('1926-10-31');
 
-      const structured = yield* parseCoda(fixture('structured-127.coda'), { yearBase: 1900 });
+      const structured = yield* parseCoda(fixture('structured-127.coda'), new CodaParseOptions({ yearBase: 1900 }));
       expect(structured[0]!.movements[0]!.communication.parsed).toMatchObject({ settlementDate: '1926-11-03' });
     })
   );
