@@ -59,12 +59,9 @@ const recordTypeOf = (value: string): RecordType | null => (Object.hasOwn(RECORD
 const RECORD_TYPE_LIST = Object.keys(RECORD_TYPES).join(', ');
 
 /**
- * @description Result of parsing a physical CODA file: every logical statement plus every problem found.
+ * @description Result of parsing a physical CODA file: every logical statement on success, every problem found on failure.
  */
-export class CodaParseResult extends Schema.Class<CodaParseResult>('CodaParseResult')({
-  documents: Schema.Array(CodaDocument),
-  errors: Schema.Array(CodaParsingError),
-}) {}
+export type CodaParseResult = Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<CodaParsingError>>;
 
 export class CodaParseOptions extends Schema.Class<CodaParseOptions>('CodaParseOptions')({
   /**
@@ -367,23 +364,26 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
 
   if (communication.type === 'structured' && Predicate.isNotNull(communication.format)) {
     const result = decodeStructuredCommunication(communication.format, value, new StructuredDecodeOptions({ yearBase: state.yearBase }));
-    parsed = result.value;
 
-    for (const issue of result.issues) {
-      fail(
-        state,
-        new InvalidStructuredFieldError({
-          message: `${where(communication.lineNumber, communication.recordType)}: structured communication "${
-            communication.format
-          }", field "${issue.field}" ${issue.expected}, got "${issue.value}".`,
-          lineNumber: communication.lineNumber,
-          recordType: communication.recordType,
-          format: communication.format,
-          field: issue.field,
-          value: issue.value,
-          expected: issue.expected,
-        })
-      );
+    if (Result.isFailure(result)) {
+      for (const issue of result.failure) {
+        fail(
+          state,
+          new InvalidStructuredFieldError({
+            message: `${where(communication.lineNumber, communication.recordType)}: structured communication "${
+              communication.format
+            }", field "${issue.field}" ${issue.expected}, got "${issue.value}".`,
+            lineNumber: communication.lineNumber,
+            recordType: communication.recordType,
+            format: communication.format,
+            field: issue.field,
+            value: issue.value,
+            expected: issue.expected,
+          })
+        );
+      }
+    } else {
+      parsed = result.success;
     }
   }
 
@@ -604,14 +604,10 @@ const toMovement = (movement: PendingMovement, state: ParseState): CodaMovement 
     information: movement.information.map(information => toInformation(information, state)),
   });
 
-class StatementParseResult extends Schema.Class<StatementParseResult>('StatementParseResult')({
-  document: CodaDocument,
-  errors: Schema.Array(CodaParsingError),
-}) {}
+type StatementParseResult = Result.Result<CodaDocument, ReadonlyArray<CodaParsingError>>;
 
 /**
- * @description Parses one logical statement (records 0 through 9) while collecting every problem it finds. Invalid records are left out and `errors`
- * explains why.
+ * @description Parses one logical statement (records 0 through 9) while collecting every problem it finds. On failure `errors` explains why.
  */
 const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, yearBase: number): StatementParseResult => {
   const state = new ParseState({ errors: [], yearBase, countedRecords: 0, debitTotalMilli: 0, creditTotalMilli: 0, totalsReliable: true });
@@ -930,10 +926,11 @@ const parseStatement = (lines: ReadonlyArray<string>, startLineNumber: number, y
   const decoded = Schema.decodeResult(CodaDocument)(document);
   if (Result.isFailure(decoded)) {
     fail(state, new SchemaValidationError({ message: `CODA document failed schema validation: ${decoded.failure.message}` }));
-    return new StatementParseResult({ document, errors: state.errors }, { disableChecks: true });
+    return Result.fail(state.errors);
   }
 
-  return new StatementParseResult({ document: decoded.success, errors: state.errors });
+  if (state.errors.length > 0) return Result.fail(state.errors);
+  return Result.succeed(decoded.success);
 };
 
 class StatementBlock extends Schema.Class<StatementBlock>('StatementBlock')({ lines: Schema.Array(Schema.String), startLine: Schema.Int }) {}
@@ -958,8 +955,8 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
 };
 
 /**
- * @description Parses a physical CODA file. A physical file may contain several logical statements; each is returned in file order. Every problem is
- * collected, so the returned documents are best effort.
+ * @description Parses a physical CODA file. A physical file may contain several logical statements; on success each is returned in file order. Every
+ * problem found is collected on failure.
  */
 export const parseCodaResult = (input: string, options?: CodaParseOptions): CodaParseResult => {
   const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
@@ -971,11 +968,14 @@ export const parseCodaResult = (input: string, options?: CodaParseOptions): Coda
     result: parseStatement(block.lines, block.startLine, yearBase),
   }));
 
-  const documents = results.map(({ result }) => result.document);
-  const errors = results.flatMap(({ result }) => result.errors);
+  const documents = results.flatMap(({ result }) => (Result.isSuccess(result) ? [result.success] : []));
+  const errors = results.flatMap(({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
 
   for (let index = 0; index < results.length; index++) {
-    const trailer = results[index]!.result.document.trailer;
+    const current = results[index]!.result;
+    if (Result.isFailure(current)) continue;
+
+    const trailer = current.success.trailer;
     const next = results[index + 1];
 
     if (trailer?.multipleFileCode === 1 && Predicate.isUndefined(next)) {
@@ -1005,7 +1005,7 @@ export const parseCodaResult = (input: string, options?: CodaParseOptions): Coda
     }
   }
 
-  return new CodaParseResult({ documents, errors });
+  return errors.length > 0 ? Result.fail(errors) : Result.succeed(documents);
 };
 
 /**
@@ -1014,9 +1014,10 @@ export const parseCodaResult = (input: string, options?: CodaParseOptions): Coda
  */
 export const parseCoda = (input: string, options?: CodaParseOptions): Effect.Effect<ReadonlyArray<CodaDocument>, CodaParsingError> =>
   Effect.suspend(() => {
-    const { documents, errors } = parseCodaResult(input, options);
-    if (errors.length === 0) return Effect.succeed(documents);
+    const result = parseCodaResult(input, options);
+    if (Result.isSuccess(result)) return Effect.succeed(result.success);
 
+    const errors = result.failure;
     const first = errors[0]!;
     return Effect.fail(
       new CodaParsingError({

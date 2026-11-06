@@ -1,8 +1,23 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Result, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 
+import type { CodaParseResult } from '#/index.ts';
+
 import { CodaDocumentsFromString, CodaParseOptions, decodeStructuredCommunication, parseCoda, parseCodaResult } from '#/index.ts';
+
+const success = <A, E>(result: Result.Result<A, E>): A => {
+  if (Result.isFailure(result)) throw new Error('Expected success');
+  return result.success;
+};
+
+const failure = <A, E>(result: Result.Result<A, E>): E => {
+  if (Result.isSuccess(result)) throw new Error('Expected failure');
+  return result.failure;
+};
+
+const documentsOf = (result: CodaParseResult) => (Result.isSuccess(result) ? result.success : []);
+const errorsOf = (result: CodaParseResult) => (Result.isFailure(result) ? result.failure : []);
 
 const fixture = (name: string): string => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -203,8 +218,7 @@ describe('parseCoda', () => {
 
 describe('parseCodaResult', () => {
   it('collects every record-level error instead of stopping at the first', () => {
-    const { documents, errors } = parseCodaResult(fixture('errors.coda'));
-    const document = documents[0]!;
+    const errors = failure(parseCodaResult(fixture('errors.coda')));
 
     expect(tags(errors)).toEqual([
       'InvalidDateError',
@@ -215,12 +229,6 @@ describe('parseCodaResult', () => {
       'RecordCountMismatchError',
     ]);
 
-    // Valid records are still decoded even though other records failed.
-    expect(document.oldBalance).not.toBeNull();
-    expect(document.oldBalance?.account.number).toBe('BE68539007547034');
-    expect(document.movements).toEqual([]);
-    expect(document.trailer).toMatchObject({ recordCount: 9 });
-
     for (const error of errors) {
       expect(error.message.length).toBeGreaterThan(0);
       expect(error.reason.message.length).toBeGreaterThan(0);
@@ -229,7 +237,7 @@ describe('parseCodaResult', () => {
 
   it('reports missing required records', () => {
     const headerOnly = sampleLines()[0]!;
-    const { errors } = parseCodaResult(headerOnly);
+    const errors = failure(parseCodaResult(headerOnly));
     const missing = errors.filter(error => error.reason._tag === 'MissingRecordError');
 
     expect(missing).toHaveLength(2);
@@ -241,7 +249,7 @@ describe('parseCodaResult', () => {
     const trailer = lines[12]!;
     lines[12] = `${trailer.slice(0, 22)}000000000000001${trailer.slice(37)}`;
 
-    const { errors } = parseCodaResult(lines.join('\n'));
+    const errors = failure(parseCodaResult(lines.join('\n')));
 
     expect(tags(errors)).toContain('TotalMismatchError');
     expect(errors.find(error => error.reason._tag === 'TotalMismatchError')?.message).toContain('trailer debit total is 0.001');
@@ -251,7 +259,7 @@ describe('parseCodaResult', () => {
     const lines = sampleLines();
     lines[2] = replaceAt(lines[2]!, 3, '00X1');
 
-    const { errors } = parseCodaResult(lines.join('\n'));
+    const errors = failure(parseCodaResult(lines.join('\n')));
 
     expect(tags(errors)).toContain('InvalidFieldError');
     expect(tags(errors)).not.toContain('TotalMismatchError');
@@ -259,7 +267,7 @@ describe('parseCodaResult', () => {
     const truncated = sampleLines();
     truncated[2] = truncated[2]!.slice(0, 127);
 
-    const truncatedErrors = parseCodaResult(truncated.join('\n')).errors;
+    const truncatedErrors = failure(parseCodaResult(truncated.join('\n')));
 
     expect(tags(truncatedErrors)).toContain('InvalidRecordLengthError');
     expect(tags(truncatedErrors)).not.toContain('TotalMismatchError');
@@ -269,23 +277,22 @@ describe('parseCodaResult', () => {
     const lines = sampleLines();
     lines[12] = `${lines[12]!.slice(0, 127)}1`;
 
-    const incomplete = parseCodaResult(lines.join('\n'));
-    expect(tags(incomplete.errors)).toContain('MissingRecordError');
-    expect(incomplete.errors.some(error => error.message.includes('another file follows'))).toBe(true);
+    const incomplete = failure(parseCodaResult(lines.join('\n')));
+    expect(tags(incomplete)).toContain('MissingRecordError');
+    expect(incomplete.some(error => error.message.includes('another file follows'))).toBe(true);
 
-    const extra = parseCodaResult([...sampleLines(), ...fixture('empty.coda').trimEnd().split('\n')].join('\n'));
-    expect(tags(extra.errors)).toContain('RecordOrderError');
-    expect(extra.errors.some(error => error.message.includes('last file'))).toBe(true);
+    const extra = failure(parseCodaResult([...sampleLines(), ...fixture('empty.coda').trimEnd().split('\n')].join('\n')));
+    expect(tags(extra)).toContain('RecordOrderError');
+    expect(extra.some(error => error.message.includes('last file'))).toBe(true);
   });
 
   it('collects per-field errors from structured communications', () => {
     const input = fixture('sample.coda').replace('123456789002', '123456789003');
-    const { documents, errors } = parseCodaResult(input);
+    const errors = failure(parseCodaResult(input));
     const structured = errors.filter(error => error.reason._tag === 'InvalidStructuredFieldError');
 
     expect(structured).toHaveLength(1);
     expect(structured[0]!.reason).toMatchObject({ lineNumber: 3, recordType: '2.1', format: '101', field: 'reference', value: '123456789003' });
-    expect(documents[0]!.movements[0]!.communication.parsed).toMatchObject({ valid: false });
   });
 });
 
@@ -306,9 +313,10 @@ describe('record validation', () => {
       lines[1] = replaceAt(lines[1]!, 6, testCase.field);
       lines[9] = replaceAt(lines[9]!, 5, testCase.field);
 
-      const { documents, errors } = parseLines(lines);
-      expect(errors, `structure ${testCase.structure}`).toEqual([]);
+      const result = parseLines(lines);
+      expect(errorsOf(result), `structure ${testCase.structure}`).toEqual([]);
 
+      const documents = documentsOf(result);
       const account = { structure: Number(testCase.structure), number: testCase.number, currency: testCase.currency };
       expect(documents[0]!.oldBalance?.account).toEqual(account);
       expect(documents[0]!.newBalance?.account).toEqual(account);
@@ -318,16 +326,16 @@ describe('record validation', () => {
   it('reports invalid account structure, currency and number', () => {
     const structure = sampleLines();
     structure[1] = replaceAt(structure[1]!, 2, '9');
-    expect(tags(parseLines(structure).errors)).toContain('UnknownAccountStructureError');
+    expect(tags(errorsOf(parseLines(structure)))).toContain('UnknownAccountStructureError');
 
     const currency = sampleLines().map((line, index) => (index === 1 || index === 9 ? line.replace('EUR', 'EU1') : line));
-    expect(parseLines(currency).errors.some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'currency')).toBe(true);
+    expect(errorsOf(parseLines(currency)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'currency')).toBe(true);
 
     const empty = sampleLines();
     empty[1] = replaceAt(empty[1]!, 2, '0');
     empty[1] = replaceAt(empty[1]!, 6, ' '.repeat(37));
     empty[9] = replaceAt(empty[9]!, 5, ' '.repeat(37));
-    const accountNumberErrors = parseLines(empty).errors.filter(
+    const accountNumberErrors = errorsOf(parseLines(empty)).filter(
       error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'account number'
     );
     expect(accountNumberErrors).toHaveLength(2);
@@ -401,60 +409,57 @@ describe('record validation', () => {
     for (const [mutate, tag] of cases) {
       const lines = sampleLines();
       mutate(lines);
-      expect(tags(parseLines(lines).errors)).toContain(tag);
+      expect(tags(failure(parseLines(lines)))).toContain(tag);
     }
   });
 
   it('accepts an unknown value date and rejects an invalid one', () => {
     const unknownDate = sampleLines();
     unknownDate[2] = replaceAt(unknownDate[2]!, 48, '000000');
-    const unknownResult = parseLines(unknownDate);
-    expect(unknownResult.errors).toEqual([]);
-    expect(unknownResult.documents[0]!.movements[0]!.valueDate).toBeNull();
+    const documents = success(parseLines(unknownDate));
+    expect(documents[0]!.movements[0]!.valueDate).toBeNull();
 
     const invalidDate = sampleLines();
     invalidDate[2] = replaceAt(invalidDate[2]!, 48, '999999');
-    expect(tags(parseLines(invalidDate).errors)).toEqual(['InvalidDateError']);
+    expect(tags(failure(parseLines(invalidDate)))).toEqual(['InvalidDateError']);
   });
 
   it('reports duplicate and out-of-order records', () => {
     const duplicateHeader = sampleLines();
     duplicateHeader.splice(1, 0, duplicateHeader[0]!);
-    expect(tags(parseLines(duplicateHeader).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(duplicateHeader)))).toContain('RecordOrderError');
 
     const headerNotFirst = sampleLines();
     const [header] = headerNotFirst.splice(0, 1);
     headerNotFirst.splice(1, 0, header!);
-    expect(tags(parseLines(headerNotFirst).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(headerNotFirst)))).toContain('RecordOrderError');
 
     const duplicateOldBalance = sampleLines();
     duplicateOldBalance.splice(2, 0, duplicateOldBalance[1]!);
-    expect(tags(parseLines(duplicateOldBalance).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(duplicateOldBalance)))).toContain('RecordOrderError');
 
     const duplicateNewBalance = sampleLines();
     duplicateNewBalance.splice(10, 0, duplicateNewBalance[9]!);
-    expect(tags(parseLines(duplicateNewBalance).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(duplicateNewBalance)))).toContain('RecordOrderError');
 
     const movementFirst = sampleLines();
     const [movement] = movementFirst.splice(2, 1);
     movementFirst.splice(1, 0, movement!);
-    expect(tags(parseLines(movementFirst).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(movementFirst)))).toContain('RecordOrderError');
 
     const freeFirst = sampleLines();
     const [freeCommunication] = freeFirst.splice(10, 1);
     freeFirst.splice(9, 0, freeCommunication!);
-    expect(tags(parseLines(freeFirst).errors)).toContain('RecordOrderError');
+    expect(tags(errorsOf(parseLines(freeFirst)))).toContain('RecordOrderError');
 
     const newBalanceFirst = sampleLines();
     const [newBalance] = newBalanceFirst.splice(9, 1);
     newBalanceFirst.splice(1, 0, newBalance!);
-    const outOfOrder = parseLines(newBalanceFirst);
-    expect(tags(outOfOrder.errors)).toContain('RecordOrderError');
-    expect(outOfOrder.documents[0]!.newBalance).toBeNull();
+    expect(tags(failure(parseLines(newBalanceFirst)))).toContain('RecordOrderError');
 
     const missingNewBalance = sampleLines();
     missingNewBalance.splice(9, 1);
-    expect(parseLines(missingNewBalance).errors.some(error => error.reason._tag === 'MissingRecordError' && error.reason.recordType === '8')).toBe(
+    expect(errorsOf(parseLines(missingNewBalance)).some(error => error.reason._tag === 'MissingRecordError' && error.reason.recordType === '8')).toBe(
       true
     );
   });
@@ -462,60 +467,59 @@ describe('record validation', () => {
   it('reports trailer credit mismatches and invalid multiple file codes', () => {
     const credit = sampleLines();
     credit[12] = replaceAt(credit[12]!, 38, '000000000000001');
-    expect(parseLines(credit).errors.some(error => error.reason._tag === 'TotalMismatchError' && error.reason.kind === 'credit')).toBe(true);
+    expect(errorsOf(parseLines(credit)).some(error => error.reason._tag === 'TotalMismatchError' && error.reason.kind === 'credit')).toBe(true);
 
     const code = sampleLines();
     code[12] = replaceAt(code[12]!, 128, '3');
-    expect(parseLines(code).errors.some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'multiple file code')).toBe(
+    expect(errorsOf(parseLines(code)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'multiple file code')).toBe(
       true
     );
 
     const invalidCount = sampleLines();
     invalidCount[12] = replaceAt(invalidCount[12]!, 17, 'XXXXXX');
-    expect(parseLines(invalidCount).errors.some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'record count')).toBe(
+    expect(errorsOf(parseLines(invalidCount)).some(error => error.reason._tag === 'InvalidFieldError' && error.reason.field === 'record count')).toBe(
       true
     );
   });
 
   it('handles empty input, BOM and CRLF line endings', () => {
-    const empty = parseCodaResult('');
-    expect(empty.documents).toHaveLength(1);
-    expect(empty.errors.filter(error => error.reason._tag === 'MissingRecordError')).toHaveLength(3);
+    const empty = failure(parseCodaResult(''));
+    expect(empty.filter(error => error.reason._tag === 'MissingRecordError')).toHaveLength(3);
 
-    const crlf = parseCodaResult('\uFEFF' + fixture('sample.coda').replace(/\n/g, '\r\n'));
-    expect(crlf.errors).toEqual([]);
-    expect(crlf.documents).toHaveLength(1);
+    const crlf = success(parseCodaResult('\uFEFF' + fixture('sample.coda').replace(/\n/g, '\r\n')));
+    expect(crlf).toHaveLength(1);
   });
 
   it('reports orphan information records and unknown article codes', () => {
     const orphan = sampleLines();
     orphan.splice(5, 1);
-    expect(tags(parseLines(orphan).errors)).toContain('OrphanRecordError');
+    expect(tags(errorsOf(parseLines(orphan)))).toContain('OrphanRecordError');
 
     const badInfoSequence = sampleLines();
     badInfoSequence[5] = replaceAt(badInfoSequence[5]!, 3, '00X1');
-    expect(tags(parseLines(badInfoSequence).errors)).toContain('InvalidFieldError');
+    expect(tags(errorsOf(parseLines(badInfoSequence)))).toContain('InvalidFieldError');
 
     const badInfoCommunication = sampleLines();
     badInfoCommunication[5] = replaceAt(badInfoCommunication[5]!, 40, 'X');
-    expect(tags(parseLines(badInfoCommunication).errors)).toContain('InvalidFieldError');
+    expect(tags(errorsOf(parseLines(badInfoCommunication)))).toContain('InvalidFieldError');
 
     const unknownInfo = sampleLines();
     unknownInfo[5] = replaceAt(unknownInfo[5]!, 2, '9');
-    const infoErrors = parseLines(unknownInfo).errors;
+    const infoErrors = errorsOf(parseLines(unknownInfo));
     expect(tags(infoErrors)).toContain('UnknownArticleCodeError');
     expect(tags(infoErrors)).toContain('OrphanRecordError');
 
     const unknownMovement = sampleLines();
     unknownMovement[2] = replaceAt(unknownMovement[2]!, 2, '9');
-    expect(tags(parseLines(unknownMovement).errors)).toContain('UnknownArticleCodeError');
+    expect(tags(errorsOf(parseLines(unknownMovement)))).toContain('UnknownArticleCodeError');
   });
 
   it('continues the information record identified by sequence and detail number', () => {
     const lines = sampleLines();
     lines.splice(6, 0, replaceAt(lines[5]!, 7, '0001'));
+    lines[13] = replaceAt(lines[13]!, 17, '000010');
 
-    const information = parseLines(lines).documents[0]!.movements[0]!.information;
+    const information = success(parseLines(lines))[0]!.movements[0]!.information;
 
     expect(information).toHaveLength(2);
     expect(information[0]?.communication.text).toContain('Reference INV-2026-001');
@@ -525,26 +529,22 @@ describe('record validation', () => {
 
 describe('decodeStructuredCommunication', () => {
   it('decodes OGM and ISO 11649 references and checks their validation digits', () => {
-    const ogm = decodeStructuredCommunication('101', '123456789002');
-    expect(ogm.value).toEqual({ _tag: 'structuredCommunication', reference: '123456789002', valid: true });
-    expect(ogm.issues).toEqual([]);
+    const ogm = success(decodeStructuredCommunication('101', '123456789002'));
+    expect(ogm).toEqual({ _tag: 'structuredCommunication', reference: '123456789002', valid: true });
 
-    const invalid = decodeStructuredCommunication('101', '123456789003');
-    expect(invalid.value).toMatchObject({ valid: false });
-    expect(invalid.issues).toEqual([
+    const invalid = failure(decodeStructuredCommunication('101', '123456789003'));
+    expect(invalid).toEqual([
       { field: 'reference', value: '123456789003', expected: 'must be a valid structured communication (check digits do not match)' },
     ]);
 
-    const creditor = decodeStructuredCommunication('100', 'RF18539007547034');
-    expect(creditor.value).toEqual({ _tag: 'creditorReference', reference: 'RF18539007547034', valid: true });
-    expect(creditor.issues).toEqual([]);
+    const creditor = success(decodeStructuredCommunication('100', 'RF18539007547034'));
+    expect(creditor).toEqual({ _tag: 'creditorReference', reference: 'RF18539007547034', valid: true });
 
-    const zeroBase = decodeStructuredCommunication('101', '000000000097');
-    expect(zeroBase.issues).toEqual([]);
-    expect(zeroBase.value).toMatchObject({ reference: '000000000097', valid: true });
+    const zeroBase = success(decodeStructuredCommunication('101', '000000000097'));
+    expect(zeroBase).toMatchObject({ reference: '000000000097', valid: true });
 
-    expect(decodeStructuredCommunication('103', '000000000123').issues).toEqual([]);
-    expect(decodeStructuredCommunication('103', '').issues).toEqual([{ field: 'reference', value: '', expected: 'must be a 12-digit number' }]);
+    expect(success(decodeStructuredCommunication('103', '000000000123'))).toMatchObject({ _tag: 'referenceNumber' });
+    expect(failure(decodeStructuredCommunication('103', ''))).toEqual([{ field: 'reference', value: '', expected: 'must be a 12-digit number' }]);
   });
 
   it('decodes ATM/POS debit fields', () => {
@@ -567,9 +567,7 @@ describe('decodeStructuredCommunication', () => {
     ].join('');
 
     expect(payload).toHaveLength(108);
-    const result = decodeStructuredCommunication('113', payload);
-    expect(result.issues).toEqual([]);
-    expect(result.value).toEqual({
+    expect(success(decodeStructuredCommunication('113', payload))).toEqual({
       _tag: 'atmPosDebit',
       pan: '6703230000002371',
       cardScheme: 1,
@@ -609,40 +607,33 @@ describe('decodeStructuredCommunication', () => {
     ].join('');
 
     expect(payload).toHaveLength(108);
-    const result = decodeStructuredCommunication('113', payload);
-
-    expect(result.issues).toEqual([
+    expect(failure(decodeStructuredCommunication('113', payload))).toEqual([
       { field: 'date', value: '999999', expected: 'must be a valid DDMMYY date' },
       { field: 'time', value: '2561', expected: 'must be a valid HHMM time' },
       { field: 'originalAmount', value: 'ABC000000125050', expected: 'must contain digits only' },
       { field: 'currency', value: 'EU1', expected: 'must be a 3-letter ISO currency code' },
     ]);
-    expect(result.value).toMatchObject({ date: null, time: null, originalAmount: null, currency: null });
   });
 
   it('validates minimum flags, country codes and optional dates', () => {
     const format106 = (minimum: string) => ['000000001000000', '000000002000000', '000100000000', minimum, '000000001000000'].join('');
 
-    expect(decodeStructuredCommunication('106', format106('1')).value).toMatchObject({ _tag: 'calculation', minimum: true });
-    expect(decodeStructuredCommunication('106', format106('2')).value).toMatchObject({ _tag: 'calculation', minimum: false });
-    expect(decodeStructuredCommunication('106', format106('3')).issues).toEqual([
+    expect(success(decodeStructuredCommunication('106', format106('1')))).toMatchObject({ _tag: 'calculation', minimum: true });
+    expect(success(decodeStructuredCommunication('106', format106('2')))).toMatchObject({ _tag: 'calculation', minimum: false });
+    expect(failure(decodeStructuredCommunication('106', format106('3')))).toEqual([
       { field: 'minimum', value: '3', expected: 'must be 1 (minimum applicable) or 2 (minimum not applicable)' },
     ]);
 
     const format105 = ['000000001000000', '000000002000000', '000100000000', 'EUR', pad('COMM', 12), 'U1', '000000001000000'].join('');
-    expect(decodeStructuredCommunication('105', format105).issues).toEqual([
+    expect(failure(decodeStructuredCommunication('105', format105))).toEqual([
       { field: 'country', value: 'U1', expected: 'must be a 2-letter ISO country code' },
     ]);
-    const valid105 = decodeStructuredCommunication('105', format105.replace('U1', 'US'));
-    expect(valid105.issues).toEqual([]);
-    expect(valid105.value).toMatchObject({ _tag: 'originalAmount', country: 'US' });
+    expect(success(decodeStructuredCommunication('105', format105.replace('U1', 'US')))).toMatchObject({ _tag: 'originalAmount', country: 'US' });
 
     const format123 = ['031126', '999999', '000000001000000', '000100000000', '0030', '1', pad('G-1', 13)].join('');
-    const noFixedTerm = decodeStructuredCommunication('123', format123);
-    expect(noFixedTerm.issues).toEqual([]);
-    expect(noFixedTerm.value).toMatchObject({ _tag: 'feesAndCommissions', maturityDate: null });
+    expect(success(decodeStructuredCommunication('123', format123))).toMatchObject({ _tag: 'feesAndCommissions', maturityDate: null });
 
-    expect(decodeStructuredCommunication('123', replaceAt(format123, 7, '12AB26')).issues).toEqual([
+    expect(failure(decodeStructuredCommunication('123', replaceAt(format123, 7, '12AB26')))).toEqual([
       { field: 'maturityDate', value: '12AB26', expected: 'must be a DDMMYY date' },
     ]);
   });
@@ -651,16 +642,14 @@ describe('decodeStructuredCommunication', () => {
     const payload = ['1', '000123', '001', '000001', '031126', '14A0', '1', pad('TERMINAL', 26), pad('REF', 16)].join('');
 
     expect(payload).toHaveLength(69);
-    expect(decodeStructuredCommunication('114', payload).issues).toEqual([{ field: 'time', value: '14A0', expected: 'must be a HHMM time' }]);
+    expect(failure(decodeStructuredCommunication('114', payload))).toEqual([{ field: 'time', value: '14A0', expected: 'must be a HHMM time' }]);
   });
 
   it('decodes SEPA direct debit fields', () => {
     const payload = ['031126', '2', '1', '0', pad('BE91ZZZ0123456789', 35), pad('MANDATE-42', 35), pad('INVOICE 2026-001', 62), '0', 'CO01'].join('');
 
     expect(payload).toHaveLength(146);
-    const result = decodeStructuredCommunication('127', payload);
-    expect(result.issues).toEqual([]);
-    expect(result.value).toEqual({
+    expect(success(decodeStructuredCommunication('127', payload))).toEqual({
       _tag: 'sepaDirectDebit',
       settlementDate: '2026-11-03',
       directDebitType: 2,
@@ -675,7 +664,7 @@ describe('decodeStructuredCommunication', () => {
   });
 
   it('keeps unknown formats as raw data', () => {
-    expect(decodeStructuredCommunication('999', 'some future format').value).toEqual({
+    expect(success(decodeStructuredCommunication('999', 'some future format'))).toEqual({
       _tag: 'unknownStructured',
       format: '999',
       raw: 'some future format',
@@ -704,8 +693,10 @@ describe('decodeStructuredCommunication', () => {
       '127': 'sepaDirectDebit',
     };
 
+    const payloads: Record<string, string> = { '100': 'RF18539007547034', '101': '123456789002', '102': '123456789002', '103': '000000000123' };
+
     for (const [format, tag] of Object.entries(formats)) {
-      expect(decodeStructuredCommunication(format, '').value._tag).toBe(tag);
+      expect(success(decodeStructuredCommunication(format, payloads[format] ?? ''))._tag).toBe(tag);
     }
   });
 });

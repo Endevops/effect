@@ -1,7 +1,8 @@
 import { Match, Predicate, Result, Schema } from 'effect';
 
+import type { CodaStructuredCommunication } from './schema.ts';
+
 import { DEFAULT_YEAR_BASE, at, parseCodaDate } from './fields.ts';
-import { CodaStructuredCommunication } from './schema.ts';
 
 export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('StructuredFieldIssue')({
   field: Schema.String,
@@ -9,10 +10,7 @@ export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('St
   expected: Schema.String,
 }) {}
 
-export class StructuredDecodeResult extends Schema.Class<StructuredDecodeResult>('StructuredDecodeResult')({
-  value: CodaStructuredCommunication,
-  issues: Schema.Array(StructuredFieldIssue),
-}) {}
+export type StructuredDecodeResult = Result.Result<CodaStructuredCommunication, ReadonlyArray<StructuredFieldIssue>>;
 
 export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOptions>('StructuredDecodeOptions')({
   /**
@@ -473,5 +471,5 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
     Match.orElse(() => ({ value: { _tag: 'unknownStructured', format, raw: payload }, issues: [] }))
   );
 
-  return new StructuredDecodeResult(decoded);
+  return decoded.issues.length > 0 ? Result.fail(decoded.issues) : Result.succeed(decoded.value);
 };

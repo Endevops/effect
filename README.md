@@ -45,16 +45,21 @@ When you want all problems instead of only the first:
 
 ```ts
 import { parseCodaResult } from '@endevops/effect-coda';
+import { Result } from 'effect';
 
-const { documents, errors } = parseCodaResult(text);
+const result = parseCodaResult(text);
 
-for (const error of errors) {
-  console.error(error.message);
-  console.error(error.reason._tag, error.reason);
+if (Result.isFailure(result)) {
+  for (const error of result.failure) {
+    console.error(error.message);
+    console.error(error.reason._tag, error.reason);
+  }
+} else {
+  const documents = result.success;
 }
 ```
 
-`documents` is best effort: each statement is returned even if some of its records were invalid.
+On failure the `Result` carries every problem found and no documents; on success it carries every statement.
 
 ### Schema API
 
@@ -126,11 +131,11 @@ You can also decode a reference on its own:
 ```ts
 import { decodeStructuredCommunication } from '@endevops/effect-coda';
 
-const { value, issues } = decodeStructuredCommunication('101', '123456789002');
-// value: { _tag: 'structuredCommunication', reference: '123456789002', valid: true }
+const result = decodeStructuredCommunication('101', '123456789002');
+// Result success: { _tag: 'structuredCommunication', reference: '123456789002', valid: true }
 ```
 
-Malformed fields are reported individually in `issues` and decoded as `null`.
+On failure the result carries every malformed field as an issue.
 
 ## Errors
 
