@@ -23,19 +23,19 @@
   "scripts": {
     "bench": "vp run -r bench",
     "build": "vp run -r build",
-    "check": "vp check",
+    "check": "effect-tsgo --tsrs-lint vp check",
     "dev": "vp run -r --parallel dev",
     "fmt": "vp fmt",
-    "lint": "vp lint",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepack": "pnpm build",
-    "prepare": "effect-tsgo patch --oxlint && vp config",
+    "prepare": "vp config",
     "release": "semantic-release",
     "release:dry": "semantic-release --dry-run",
     "test": "vp test",
     "version:sync": "node scripts/release/sync-versions.mjs"
   },
   "devDependencies": {
-    "@effect/tsgo": "^0.69.0",
+    "@effect/tsgo": "^0.70.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
