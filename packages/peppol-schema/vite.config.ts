@@ -248,7 +248,7 @@ export default defineConfig({
   ],
   resolve: { dedupe: ['effect'], tsconfigPaths: true },
   staged: {
-    '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ['vp fmt --no-error-on-unmatched-pattern', 'vp lint --quiet --type-aware'],
+    '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ['vp fmt --no-error-on-unmatched-pattern', 'effect-tsgo --tsrs-lint vp lint --quiet --type-aware'],
     '*.{xml,json,jsonc}': ['vp fmt --no-error-on-unmatched-pattern'],
   },
   test: { coverage, projects },

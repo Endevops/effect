@@ -8,13 +8,13 @@ TypeScript library: PEPPOL BIS Billing 3.0 Effect Schema models for Invoice, Cre
 | ---------------- | ---------------------------------------------------------------------- |
 | Install          | `pnpm install --frozen-lockfile` (engines: node >= 26, pnpm >= 11)     |
 | Build / watch    | `pnpm build` / `pnpm dev` (= `vp pack` / `vp pack --watch`)            |
-| Lint             | `pnpm lint` (= `vp lint . --type-aware`)                               |
-| Format           | `pnpm format` (= `vp fmt`); check everything with `pnpm exec vp check` |
+| Lint             | `pnpm lint` (= `effect-tsgo --tsrs-lint vp lint . --type-aware`)       |
+| Format           | `pnpm format` (= `vp fmt`); check everything with `pnpm exec effect-tsgo --tsrs-lint vp check` |
 | Test             | `pnpm test` (= `vp test run`); coverage: `pnpm test:coverage`          |
 | Single test file | `pnpm exec vp test run src/<name>.spec.ts`                             |
 | Codegen          | `pnpm generate` (= `bun scripts/values.ts`, requires bun)              |
 
-Tooling (format, lint, pack, staged checks) is configured in `vite.config.ts`; the former `oxlint.config.ts`, `.oxfmtrc.json` and `tsdown.config.ts` are gone. Pre-commit runs `vp staged` via `.vite-hooks/pre-commit`.
+Tooling (format, lint, pack, staged checks) is configured in `vite.config.ts`; the former `oxlint.config.ts`, `.oxfmtrc.json` and `tsdown.config.ts` are gone. Pre-commit runs `vp staged` via `.vite-hooks/pre-commit`. Oxlint's type-aware rules run on tsrs through `effect-tsgo --tsrs-lint`; plain `vp lint` cannot load the `effecttsgo/*` rules because they ship in the Effect-patched tsrs, not the stock one. `oxlint-tsgolint` stays installed only because `effect-tsgo patch --oxlint` looks for its binary during install.
 
 CI (`ci.yml`): `lint` → `test --coverage` → `build`. Release via semantic-release on push (master/develop/feature\/*/hotfix\*); do not hand-version.
 
