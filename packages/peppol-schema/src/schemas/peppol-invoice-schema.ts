@@ -43,7 +43,7 @@ export class PeppolProjectReference extends opaque<PeppolProjectReference>()(
     /**
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
   }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'ProjectReference' }), Schema.toStandardSchemaV1)
 ) {}
 
@@ -68,8 +68,8 @@ export class PeppolProjectReference extends opaque<PeppolProjectReference>()(
 export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
   Schema.Struct({
     /**
-     * @description An identification of the specification containing the total set of rules regarding semantic content, cardinalities, and business rules to which
-     * the data contained in the intance document conforms.
+     * @description An identification of the specification containing the total set of rules regarding semantic content, cardinalities, and business
+     * rules to which the data contained in the intance document conforms.
      *
      * @default `urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0`
      *
@@ -96,7 +96,8 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       })
     ),
     /**
-     * @description Identifies the business process context in which the transaction appears, to enable the Buyer to process the Invoice in an appropriate way.
+     * @description Identifies the business process context in which the transaction appears, to enable the Buyer to process the Invoice in an
+     * appropriate way.
      *
      * @default `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`
      *
@@ -121,8 +122,9 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       })
     ),
     /**
-     * @description A using identification of the Invoice. The sequential number required in Article 226(2) of the directive 2006/112/EC [2], to uniquely identify
-     * the Invoice within the business context, time-frame, operating systems and records of the Seller. No identification scheme is to be used.
+     * @description A using identification of the Invoice. The sequential number required in Article 226(2) of the directive 2006/112/EC [2], to
+     * uniquely identify the Invoice within the business context, time-frame, operating systems and records of the Seller. No identification scheme is
+     * to be used.
      *
      * @example
      *   33445566;
@@ -136,6 +138,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description:
           'A using identification of the Invoice. The sequential number required in Article 226(2) of the directive 2006/112/EC [2], to uniquely identify the Invoice within the business context, time-frame, operating systems and records of the Seller. No identification scheme is to be used.',
         title: 'Invoice number',
@@ -214,9 +217,9 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       Schema.optional
     ),
     /**
-     * @description The date when the VAT becomes accountable for the Seller and for the Buyer in so far as that date can be determined and differs from the date
-     * of issue of the invoice, according to the VAT directive.This element is required if the Value added tax point date is different from the
-     * Invoice issue date.
+     * @description The date when the VAT becomes accountable for the Seller and for the Buyer in so far as that date can be determined and differs
+     * from the date of issue of the invoice, according to the VAT directive.This element is required if the Value added tax point date is different
+     * from the Invoice issue date.
      *
      * @example
      *   2017 - 11 - 01;
@@ -237,8 +240,9 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       Schema.optional
     ),
     /**
-     * @description The currency in which all Invoice amounts are given, except for the Total VAT amount in accounting currency. Only one currency shall be used in
-     * the Invoice, except for the VAT accounting currency code (BT-6) and the invoice total VAT amount in accounting currency (BT-111).
+     * @description The currency in which all Invoice amounts are given, except for the Total VAT amount in accounting currency. Only one currency
+     * shall be used in the Invoice, except for the VAT accounting currency code (BT-6) and the invoice total VAT amount in accounting currency
+     * (BT-111).
      *
      * @example
      *   EUR;
@@ -252,6 +256,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'DocumentCurrencyCode',
+        pii: 'financial',
         description:
           'The currency in which all Invoice amounts are given, except for the Total VAT amount in accounting currency. Only one currency shall be used in the Invoice, except for the VAT accounting currency code (BT-6) and the invoice total VAT amount in accounting currency (BT-111).',
         examples: ['EUR'] as unknown as ReadonlyArray<never>,
@@ -260,9 +265,9 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
     ),
 
     /**
-     * @description The currency used for VAT accounting and reporting purposes as accepted or required in the country of the Seller. Shall be used in combination
-     * with the Invoice total VAT amount in accounting currency (BT-111), when the VAT accounting currency code differs from the Invoice currency
-     * code.
+     * @description The currency used for VAT accounting and reporting purposes as accepted or required in the country of the Seller. Shall be used in
+     * combination with the Invoice total VAT amount in accounting currency (BT-111), when the VAT accounting currency code differs from the Invoice
+     * currency code.
      *
      * @example
      *   SEK;
@@ -276,6 +281,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxCurrencyCode',
+        pii: 'financial',
         description:
           'The currency used for VAT accounting and reporting purposes as accepted or required in the country of the Seller. Shall be used in combination with the Invoice total VAT amount in accounting currency (BT-111), when the VAT accounting currency code differs from the Invoice currency code.',
         examples: ['SEK'] as unknown as ReadonlyArray<never>,
@@ -305,8 +311,8 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       Schema.optional
     ),
     /**
-     * @description An identifier assigned by the Buyer used for internal routing purposes. An invoice must have buyer reference or purchase order reference
-     * (BT-13).
+     * @description An identifier assigned by the Buyer used for internal routing purposes. An invoice must have buyer reference or purchase order
+     * reference (BT-13).
      *
      * @example
      *   `abs1234`;
@@ -320,6 +326,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'BuyerReference',
+        pii: 'identifier',
         description:
           'An identifier assigned by the Buyer used for internal routing purposes. An invoice must have buyer reference or purchase order reference (BT-13).',
         examples: ['abs1234'] as unknown as ReadonlyArray<never>,
@@ -328,8 +335,8 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
       Schema.optional
     ),
     /**
-     * @description A group of business terms providing information on the invoice period. Also called delivery period. If the group is used, the invoiceing period
-     * start date and/or end date must be used.
+     * @description A group of business terms providing information on the invoice period. Also called delivery period. If the group is used, the
+     * invoiceing period start date and/or end date must be used.
      *
      * @summary DELIVERY OR INVOICE PERIOD
      *
@@ -397,9 +404,9 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
     ),
 
     /**
-     * @description A group of business terms providing information about additional supporting documents substantiating the claims made in the Invoice. The
-     * additional supporting documents can be used for both referencing a document number which is expected to be known by the receiver, an external
-     * document (referenced by a URL) or as an embedded document, Base64 encoded (such as a time report).
+     * @description A group of business terms providing information about additional supporting documents substantiating the claims made in the
+     * Invoice. The additional supporting documents can be used for both referencing a document number which is expected to be known by the receiver,
+     * an external document (referenced by a URL) or as an embedded document, Base64 encoded (such as a time report).
      *
      * @summary ADDITIONAL SUPPORTING DOCUMENTS
      *
@@ -449,8 +456,8 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
     ),
 
     /**
-     * @description A group of business terms providing information about the Payee, i.e. the role that received the payment. Shall be used wwhen the payee is
-     * different from the seller.
+     * @description A group of business terms providing information about the Payee, i.e. the role that received the payment. Shall be used wwhen the
+     * payee is different from the seller.
      *
      * @summary PAYEE
      *
@@ -509,8 +516,8 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
     paymentTerms: PeppolPaymentTerms.pipe(Schema.optional),
 
     /**
-     * @description A group of business terms providing information about allowances applicable to the Invoice as a whole. A group of business terms providing
-     * information about charges and taxes other than VAT, applicable to the Invoice as a whole.
+     * @description A group of business terms providing information about allowances applicable to the Invoice as a whole. A group of business terms
+     * providing information about charges and taxes other than VAT, applicable to the Invoice as a whole.
      *
      * @summary DOCUMENT LEVEL ALLOWANCES AND CHARGES
      *

@@ -37,6 +37,7 @@ export class PeppolPartyName extends opaque<PeppolPartyName>()(
         xmlName: 'Name',
         description: 'A name by which the Buyer/Seller is known, other than Buyer/Seller name (also known as Business name).',
         title: 'Buyer/Seller trading name',
+        pii: 'identifier',
       })
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -73,7 +74,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
          * @description The identification scheme identifier of the Seller/Buyer electronic address.
          *
@@ -87,6 +88,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Seller/Buyer electronic address.',
             title: 'Seller/Buyer electronic address identification scheme identifier',
+            pii: 'identifier',
           }),
           Schema.optional
         ),
@@ -117,7 +119,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
      *
      * @name `#text`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+    id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
     /**
      * @description The identification scheme identifier of the Seller/Buyer electronic address.
      *
@@ -131,6 +133,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
         xmlName: 'schemeID',
         description: 'The identification scheme identifier of the Seller/Buyer electronic address.',
         title: 'Seller/Buyer electronic address identification scheme identifier',
+        pii: 'identifier',
       })
     ),
   }).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.toStandardSchemaV1)

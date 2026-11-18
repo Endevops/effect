@@ -4,8 +4,8 @@ import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
- * @description A contact point for a party, such as the person responsible for receiving the Invoice. Wraps the `cac:Contact` element with an optional name,
- * telephone number and electronic mail address.
+ * @description A contact point for a party, such as the person responsible for receiving the Invoice. Wraps the `cac:Contact` element with an
+ * optional name, telephone number and electronic mail address.
  *
  * @example
  *   ```ts
@@ -27,6 +27,7 @@ export class PeppolContact extends opaque<PeppolContact>()(
         title: 'Name of the contact person',
         description: 'The name of the contact person responsible for receiving the Invoice.',
         examples: ['Lisa Johnson'],
+        pii: 'contact',
       }),
       Schema.optional
     ),
@@ -42,6 +43,7 @@ export class PeppolContact extends opaque<PeppolContact>()(
         examples: ['+46 8 123 456 78'],
         title: 'Telephone number of the contact person',
         description: 'The telephone number of the contact person responsible for receiving the Invoice.',
+        pii: 'contact',
       }),
       Schema.optional
     ),
@@ -57,6 +59,7 @@ export class PeppolContact extends opaque<PeppolContact>()(
         examples: ['lj@buyer.se'],
         title: 'Electronic mail address of the contact person',
         description: 'The electronic mail address of the contact person responsible for receiving the Invoice.',
+        pii: 'contact',
       }),
       Schema.optional
     ),

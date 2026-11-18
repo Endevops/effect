@@ -8,8 +8,8 @@ import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema
 import { PeppolAdditionalDocumentReferenceCode } from '#/schemas/values/additional-document-reference-code-schema.ts';
 
 /**
- * @description A reference to a supporting document that is stored outside the Invoice, identified by a URI. Wraps the `cac:ExternalReference` element of an
- * attachment group.
+ * @description A reference to a supporting document that is stored outside the Invoice, identified by a URI. Wraps the `cac:ExternalReference`
+ * element of an attachment group.
  *
  * @example
  *   ```ts
@@ -21,8 +21,8 @@ import { PeppolAdditionalDocumentReferenceCode } from '#/schemas/values/addition
 export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentExternalReference>()(
   Schema.Struct({
     /**
-     * @description The URL (Uniform Resource Locator) that identifies where the external document is located. A means of locating the resource, including its
-     * primary access mechanism, e.g. http:// or ftp://.
+     * @description The URL (Uniform Resource Locator) that identifies where the external document is located. A means of locating the resource,
+     * including its primary access mechanism, e.g. http:// or ftp://.
      *
      * @example
      *   `http://www.example.com/index.html`;
@@ -36,8 +36,8 @@ export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentEx
 ) {}
 
 /**
- * @description The attachment of a supporting document to the Invoice, either embedded as a Base64 binary object or referenced by URI. Wraps the `cac:Attachment`
- * element of an additional supporting document.
+ * @description The attachment of a supporting document to the Invoice, either embedded as a Base64 binary object or referenced by URI. Wraps the
+ * `cac:Attachment` element of an additional supporting document.
  *
  * @example
  *   ```ts
@@ -83,8 +83,8 @@ export class PeppolAttachment extends opaque<PeppolAttachment>()(
 ) {}
 
 /**
- * @description The identifier of an additional supporting document, an invoiced object reference or a project reference, together with an optional identification
- * scheme identifier.
+ * @description The identifier of an additional supporting document, an invoiced object reference or a project reference, together with an optional
+ * identification scheme identifier.
  *
  * @example
  *   ```ts
@@ -97,14 +97,14 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
   PeppolIdentifier.pipe(
     Schema.fieldsAssign({
       /**
-       * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for the supporting
-       * document or the project reference identifier (DocumentTypeCode=50).
+       * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for
+       * the supporting document or the project reference identifier (DocumentTypeCode=50).
        *
        * @summary Invoiced object identifier, Supporting document reference or project reference
        *
        * @name `#text`
        */
-      id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+      id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
       /**
        * @description The identification scheme identifier of the Invoiced object identifier.
        *
@@ -118,6 +118,7 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
           xmlName: 'schemeID',
           description: 'The identification scheme identifier of the Invoiced object identifier.',
           title: 'Scheme identifier',
+          pii: 'identifier',
         }),
         Schema.optional
       ),
@@ -127,9 +128,9 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
 ) {}
 
 /**
- * @description A group of business terms providing information about additional supporting documents substantiating the claims made in the Invoice. The additional
- * supporting documents can be used for both referencing a document number which is expected to be known by the receiver, an external document
- * (referenced by a URL) or as an embedded document, Base64 encoded (such as a time report).
+ * @description A group of business terms providing information about additional supporting documents substantiating the claims made in the Invoice.
+ * The additional supporting documents can be used for both referencing a document number which is expected to be known by the receiver, an external
+ * document (referenced by a URL) or as an embedded document, Base64 encoded (such as a time report).
  *
  * @summary ADDITIONAL SUPPORTING DOCUMENTS
  *
@@ -138,8 +139,8 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
 export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDocumentReference>()(
   Schema.Struct({
     /**
-     * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for the supporting
-     * document or the project reference identifier (DocumentTypeCode=50).
+     * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for the
+     * supporting document or the project reference identifier (DocumentTypeCode=50).
      *
      * @summary Invoiced object identifier, Supporting document reference or project reference
      *

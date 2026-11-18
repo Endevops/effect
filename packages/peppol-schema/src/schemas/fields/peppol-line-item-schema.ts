@@ -231,6 +231,7 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Description',
+        pii: 'identifier',
         description:
           'A description for an item. The item description allows for descibing the item and its features in more detail than the item name.',
         title: 'Item description',
@@ -245,7 +246,14 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      * @name cbc:Name
      */
     name: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', description: 'A name for an item.', title: 'Item name' })
+      Schema.annotate({
+        xmlNamespace: CBC_NAMESPACE,
+        xmlPrefix: 'cbc',
+        xmlName: 'Name',
+        description: 'A name for an item.',
+        title: 'Item name',
+        pii: 'identifier',
+      })
     ),
     /**
      * @summary BUYERS ITEM IDENTIFICATION

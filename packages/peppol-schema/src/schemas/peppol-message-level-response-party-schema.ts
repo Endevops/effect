@@ -26,6 +26,13 @@ export class PeppolMessageLevelResponseParty extends opaque<PeppolMessageLevelRe
      *
      * @name `cbc:EndpointID (+ @schemeID)`
      */
-    endpointId: PeppolIdentifier.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.optional),
+    endpointId: PeppolIdentifier.pipe(
+      Schema.fieldsAssign({
+        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+      }),
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }),
+      Schema.optional
+    ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}

@@ -33,7 +33,7 @@ export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<Peppo
      *
      * @name `cbc:Name`
      */
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' })),
+    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -54,7 +54,14 @@ export class PeppolInvoiceResponseParty extends opaque<PeppolInvoiceResponsePart
        * @summary Party partyIdentification
        */
       partyIdentification: Schema.Struct({
-        id: StringIdentifierSchema(PeppolIdentifier).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+        id: StringIdentifierSchema(
+          PeppolIdentifier.pipe(
+            Schema.fieldsAssign({
+              id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+              schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+            })
+          )
+        ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
       }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
       partyLegalEntity: PeppolPartyLegalEntity.mapFields(Struct.pick(['registrationName'])).pipe(
         Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' })
@@ -97,7 +104,14 @@ export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInv
      * @summary Party partyIdentification
      */
     partyIdentification: Schema.Struct({
-      id: StringIdentifierSchema(PeppolIdentifier).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+      id: StringIdentifierSchema(
+        PeppolIdentifier.pipe(
+          Schema.fieldsAssign({
+            id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+            schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+          })
+        )
+      ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
     }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
     /**
      * @example
@@ -129,8 +143,8 @@ export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInv
 export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoiceResponseDocumentReference>()(
   Schema.Struct({
     /**
-     * @description An identifier for the invoice that the status applies to. The invoice identifier must be of the main invoice number that appears in the invoice
-     * itself.
+     * @description An identifier for the invoice that the status applies to. The invoice identifier must be of the main invoice number that appears
+     * in the invoice itself.
      *
      * @example
      *   `inv-99876`;
@@ -139,7 +153,7 @@ export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoice
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
     /**
      * @description The date on which the referenced invoice was issued.
      *
@@ -249,8 +263,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
     ),
 
     /**
-     * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for various puropses
-     * including referencing between transactions that are part of the same process.
+     * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for
+     * various puropses including referencing between transactions that are part of the same process.
      *
      * @example
      *   23;
@@ -264,6 +278,7 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description:
           'A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for various puropses including referencing between transactions that are part of the same process.',
         title: 'Response identifier',
@@ -335,8 +350,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
     senderParty: PeppolInvoiceResponseSenderParty.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'SenderParty' })),
 
     /**
-     * @description The party, an electronic message level response was addressed to, and who is supposed to process the message level response. This is the same
-     * party as the sender of the business document.
+     * @description The party, an electronic message level response was addressed to, and who is supposed to process the message level response. This
+     * is the same party as the sender of the business document.
      *
      * @summary Receiver information
      */

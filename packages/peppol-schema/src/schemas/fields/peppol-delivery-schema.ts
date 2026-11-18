@@ -27,7 +27,7 @@ export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPart
      *
      * @name `cbc:Name`
      */
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' })),
+    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -53,8 +53,8 @@ export class PeppolDeliveryParty extends opaque<PeppolDeliveryParty>()(
 ) {}
 
 /**
- * @description The location at which the goods and services are delivered, identified by an identifier and an optional address. Wraps the `cac:DeliveryLocation`
- * element.
+ * @description The location at which the goods and services are delivered, identified by an identifier and an optional address. Wraps the
+ * `cac:DeliveryLocation` element.
  *
  * @example
  *   ```ts
@@ -118,8 +118,8 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
 ) {}
 
 /**
- * @description Information about the delivery of the goods and services, such as the actual delivery date, the delivery location and the delivery party. Wraps the
- * `cac:Delivery` element.
+ * @description Information about the delivery of the goods and services, such as the actual delivery date, the delivery location and the delivery
+ * party. Wraps the `cac:Delivery` element.
  *
  * @example
  *   ```ts

@@ -18,6 +18,7 @@ export class PeppolOrderLineReference extends opaque<PeppolOrderLineReference>()
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineID',
+        pii: 'identifier',
         description: 'A unique identifier for the individual line within the Order.',
         title: 'Order line identifier',
         examples: ['123'],

@@ -6,9 +6,9 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 
 export class PeppolPayeePartyName extends opaque<PeppolPayeePartyName>()(
-  Schema.Struct({ name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' })) }).pipe(
-    Schema.toStandardSchemaV1
-  )
+  Schema.Struct({
+    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
+  }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEntity>()(
@@ -35,7 +35,7 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
          * @description The identification scheme identifier of the Payee legal registration identifier.
          *
@@ -49,6 +49,7 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Payee legal registration identifier.',
             title: 'Payee legal registration identifier identification scheme identifier',
+            pii: 'identifier',
           }),
           Schema.optional
         ),
@@ -62,8 +63,8 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
 export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdentification>()(
   Schema.Struct({
     /**
-     * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned by the Payee
-     * bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
+     * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned by
+     * the Payee bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
      *
      * @summary Payee identifier or bank assigned crditor identifier
      *
@@ -72,16 +73,17 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
     id: PeppolIdentifier.pipe(
       Schema.fieldsAssign({
         /**
-         * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned by the Payee
-         * bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
+         * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned
+         * by the Payee bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
          *
          * @summary Payee identifier or bank assigned crditor identifier
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
-         * @description The identification scheme identifier of the payee identifier. For bank assigned creditor identifier (BT-90), value MUST be "SEPA"
+         * @description The identification scheme identifier of the payee identifier. For bank assigned creditor identifier (BT-90), value MUST be
+         * "SEPA"
          *
          * @summary Payee or bank assigned creditor identifier identification scheme identifier
          *
@@ -94,6 +96,7 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
             description:
               'The identification scheme identifier of the payee identifier. For bank assigned creditor identifier (BT-90), value MUST be "SEPA"',
             title: 'Payee or bank assigned creditor identifier identification scheme identifier',
+            pii: 'identifier',
           }),
           Schema.optional
         ),
@@ -105,8 +108,8 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
 ) {}
 
 /**
- * @description A group of business terms providing information about the Payee, i.e. the role that received the payment. Shall be used wwhen the payee is
- * different from the seller.
+ * @description A group of business terms providing information about the Payee, i.e. the role that received the payment. Shall be used wwhen the
+ * payee is different from the seller.
  *
  * @summary PAYEE
  *

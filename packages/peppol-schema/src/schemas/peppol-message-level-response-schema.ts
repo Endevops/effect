@@ -56,8 +56,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
       Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
     ),
     /**
-     * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for various puropses
-     * including referencing between transactions that are part of the same process.
+     * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for
+     * various puropses including referencing between transactions that are part of the same process.
      *
      * @example
      *   23;
@@ -71,6 +71,7 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description:
           'A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for various puropses including referencing between transactions that are part of the same process.',
         title: 'Response identifier',
@@ -129,8 +130,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      */
     senderParty: PeppolMessageLevelResponseParty.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'SenderParty' })),
     /**
-     * @description The party, an electronic message level response was addressed to, and who is supposed to process the message level response. This is the same
-     * party as the sender of the business document.
+     * @description The party, an electronic message level response was addressed to, and who is supposed to process the message level response. This
+     * is the same party as the sender of the business document.
      *
      * @summary Receiver information
      */

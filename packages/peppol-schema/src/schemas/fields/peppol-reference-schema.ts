@@ -10,7 +10,9 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *   { id: '123' }
  *   ```;
  */
-export class PeppolReferenceId extends opaque<PeppolReferenceId>()(Schema.Struct({ id: Schema.String }).pipe(Schema.toStandardSchemaV1)) {}
+export class PeppolReferenceId extends opaque<PeppolReferenceId>()(
+  Schema.Struct({ id: Schema.String.pipe(Schema.annotate({ pii: 'identifier' })) }).pipe(Schema.toStandardSchemaV1)
+) {}
 
 /**
  * @description A schema for an optional reference identifier, accepting either {@link PeppolReferenceId} or `undefined`.

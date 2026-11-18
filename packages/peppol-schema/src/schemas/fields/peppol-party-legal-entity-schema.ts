@@ -24,7 +24,13 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      * @name cbc:RegistrationName
      */
     registrationName: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'RegistrationName', examples: ['Full Formal Seller Name LTD.'] })
+      Schema.annotate({
+        xmlNamespace: CBC_NAMESPACE,
+        xmlPrefix: 'cbc',
+        xmlName: 'RegistrationName',
+        examples: ['Full Formal Seller Name LTD.'],
+        pii: 'identifier',
+      })
     ),
 
     /**
@@ -33,7 +39,14 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      *
      * @name cbc:CompanyID (+ @schemeID)
      */
-    companyId: StringIdentifierSchema(PeppolIdentifier).pipe(
+    companyId: StringIdentifierSchema(
+      PeppolIdentifier.pipe(
+        Schema.fieldsAssign({
+          id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+          schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+        })
+      )
+    ).pipe(
       Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', examples: [{ id: '987654321' }] }),
       Schema.optional
     ),

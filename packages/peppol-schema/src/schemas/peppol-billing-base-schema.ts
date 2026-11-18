@@ -30,6 +30,7 @@ export class PeppolContractDocumentReference extends opaque<PeppolContractDocume
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         examples: ['123Contractref'],
         description: 'An identifier of a referenced contract.',
       })
@@ -65,6 +66,7 @@ export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDo
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         examples: ['PPID-123'],
       })
     ),
@@ -98,6 +100,7 @@ export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocument
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         title: 'Receiving advice reference',
         description: 'An identifier of a referenced receiving advice.',
         examples: ['rec98'],
@@ -133,6 +136,7 @@ export class PeppolDespatchDocumentReference extends opaque<PeppolDespatchDocume
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         title: 'Despatch advice reference',
         description: 'An identifier of a referenced despatch advice.',
         examples: ['desp98'],

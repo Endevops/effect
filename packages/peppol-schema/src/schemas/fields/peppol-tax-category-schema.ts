@@ -21,7 +21,7 @@ export class PeppolTaxSchemeId extends opaque<PeppolTaxSchemeId>()(
      */
     id: Schema.String.pipe(
       Schema.withDecodingDefaultType(Effect.succeed('VAT')),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -42,7 +42,7 @@ export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
      *
      * @name `cbc:ID`
      */
-    id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })),
     /**
      * @description The VAT rate, represented as percentage that applies to the invoiced item.
      *
@@ -50,7 +50,10 @@ export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
      *
      * @name `cbc:Percent`
      */
-    percent: Schema.Finite.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent' }), Schema.optional),
+    percent: Schema.Finite.pipe(
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
+      Schema.optional
+    ),
     /**
      * @default VAT
      *

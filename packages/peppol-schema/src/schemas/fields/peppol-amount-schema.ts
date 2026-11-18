@@ -4,8 +4,8 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
 
 /**
- * @description A monetary amount paired with the currency it is expressed in. Wraps a `cbc:*` amount element whose `@currencyID` attribute names the currency and
- * whose text is the value.
+ * @description A monetary amount paired with the currency it is expressed in. Wraps a `cbc:*` amount element whose `@currencyID` attribute names the
+ * currency and whose text is the value.
  *
  * @example
  *   ```ts
@@ -21,11 +21,11 @@ export class PeppolAmount extends opaque<PeppolAmount>()(
     /**
      * @name \@currencyID
      */
-    currencyId: PeppolCurrencyCode.pipe(Schema.annotate({ xmlAttribute: true, xmlName: 'currencyID' })),
+    currencyId: PeppolCurrencyCode.pipe(Schema.annotate({ xmlAttribute: true, xmlName: 'currencyID', pii: 'financial' })),
     /**
      * @name #text (value)
      */
-    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true })),
+    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, pii: 'financial' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 /**

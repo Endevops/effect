@@ -1,3 +1,5 @@
+export * from './pii.ts';
+
 export * from './schemas/peppol-iso-date-string.ts';
 export * from './schemas/peppol-billing-base-schema.ts';
 export * from './schemas/peppol-invoice-schema.ts';

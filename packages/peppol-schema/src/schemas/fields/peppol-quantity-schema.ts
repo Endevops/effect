@@ -15,11 +15,14 @@ export class PeppolQuantity extends opaque<PeppolQuantity>()(
     /**
      * @name `#text (value)`
      */
-    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, examples: [10] })),
+    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
 
     /**
      * @name `@unitCode`
      */
-    unitCode: PeppolQuantityUnitCode.pipe(Schema.annotate({ xmlName: 'unitCode', xmlAttribute: true, examples: ['C62' as never] }), Schema.optional),
+    unitCode: PeppolQuantityUnitCode.pipe(
+      Schema.annotate({ xmlName: 'unitCode', pii: 'financial', xmlAttribute: true, examples: ['C62' as never] }),
+      Schema.optional
+    ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}

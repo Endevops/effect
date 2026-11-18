@@ -6,7 +6,8 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
   Schema.Struct({
     /**
-     * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use != "VAT"
+     * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use !=
+     * "VAT"
      *
      * @name cbc:ID
      */
@@ -16,6 +17,7 @@ export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'financial',
         description:
           'Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use != "VAT"',
       })
@@ -31,18 +33,19 @@ export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
 export class PeppolPartyTaxScheme extends opaque<PeppolPartyTaxScheme>()(
   Schema.Struct({
     /**
-     * @description The Seller's VAT identifier (also known as Seller VAT identification number) or the local identification (defined by the Seller’s address) of
-     * the Seller for tax purposes or a reference that enables the Seller to state his registered tax status. In order for the buyer to automatically
-     * identify a supplier, the Seller identifier (BT-29), the Seller legal registration identifier (BT-30) and/or the Seller VAT identifier (BT-31)
-     * shall be present.
+     * @description The Seller's VAT identifier (also known as Seller VAT identification number) or the local identification (defined by the Seller’s
+     * address) of the Seller for tax purposes or a reference that enables the Seller to state his registered tax status. In order for the buyer to
+     * automatically identify a supplier, the Seller identifier (BT-29), the Seller legal registration identifier (BT-30) and/or the Seller VAT
+     * identifier (BT-31) shall be present.
      *
      * @summary Seller VAT identifier, Seller tax registration identifier
      *
      * @name `cbc:CompanyID`
      */
-    companyId: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID' })),
+    companyId: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', pii: 'identifier' })),
     /**
-     * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use != "VAT"
+     * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use !=
+     * "VAT"
      *
      * @name `cac:TaxScheme`
      */

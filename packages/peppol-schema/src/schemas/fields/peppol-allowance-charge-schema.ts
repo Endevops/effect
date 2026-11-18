@@ -27,14 +27,14 @@ export class PeppolTaxCategoryTaxSchemeId extends opaque<PeppolTaxCategoryTaxSch
      */
     id: Schema.String.pipe(
       Schema.withDecodingDefaultType(Effect.succeed('VAT')),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 /**
- * @description A document level allowance, marked by a `cbc:ChargeIndicator` of `false`. Adds an allowance reason code to the shared document level allowance and
- * charge fields.
+ * @description A document level allowance, marked by a `cbc:ChargeIndicator` of `false`. Adds an allowance reason code to the shared document level
+ * allowance and charge fields.
  *
  * @example
  *   ```ts
@@ -80,7 +80,7 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
      * @name cbc:MultiplierFactorNumeric
      */
     multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
       Schema.optional
     ),
 
@@ -146,8 +146,8 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
 ) {}
 
 /**
- * @description A document level charge, marked by a `cbc:ChargeIndicator` of `true`. Adds a charge reason code to the shared document level allowance and charge
- * fields.
+ * @description A document level charge, marked by a `cbc:ChargeIndicator` of `true`. Adds a charge reason code to the shared document level allowance
+ * and charge fields.
  *
  * @example
  *   ```ts
@@ -193,7 +193,7 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
      * @name cbc:MultiplierFactorNumeric
      */
     multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
       Schema.optional
     ),
 
@@ -244,7 +244,7 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
          *
          * @name `cbc:ID`
          */
-        id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+        id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })),
         /**
          * @description The VAT rate, represented as percentage that applies to the document level allowance or charge.
          *
@@ -252,7 +252,10 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
          *
          * @name `cbc:Percent`
          */
-        percent: Schema.Finite.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent' }), Schema.optional),
+        percent: Schema.Finite.pipe(
+          Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
+          Schema.optional
+        ),
         /**
          * @default VAT
          *
@@ -267,7 +270,8 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
 ) {}
 
 /**
- * @description A document level allowance or charge, selected by the `cbc:ChargeIndicator` value: `false` selects an allowance, `true` selects a charge.
+ * @description A document level allowance or charge, selected by the `cbc:ChargeIndicator` value: `false` selects an allowance, `true` selects a
+ * charge.
  *
  * @summary Allowance/Charge
  *

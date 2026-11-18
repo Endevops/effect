@@ -13,9 +13,9 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
   Schema.Struct({
     /**
-     * @description An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the Buyer. An
-     * invoice must have buyer reference (BT-10) or purchase order reference. In cases where sales order reference is provided, but there's no
-     * purchase order reference, then use value "NA" as this element is mandatory in UBL.
+     * @description An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the
+     * Buyer. An invoice must have buyer reference (BT-10) or purchase order reference. In cases where sales order reference is provided, but there's
+     * no purchase order reference, then use value "NA" as this element is mandatory in UBL.
      *
      * @example
      *   `98776`;
@@ -29,6 +29,7 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description:
           'An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the Buyer. An invoice must have buyer reference (BT-10) or purchase order reference. In cases where sales order reference is provided, but there\'s no purchase order reference, then use value "NA" as this element is mandatory in UBL.',
         examples: ['98776'] as unknown as ReadonlyArray<never>,
@@ -36,8 +37,8 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
       })
     ),
     /**
-     * @description An identifier of a referenced Sales order, issued by the Seller. In cases where sales order reference is provided, but there's no purchase
-     * order reference, then set cac:OrderReference/cbc:ID to value "NA" as this element is mandatory in UBL.
+     * @description An identifier of a referenced Sales order, issued by the Seller. In cases where sales order reference is provided, but there's no
+     * purchase order reference, then set cac:OrderReference/cbc:ID to value "NA" as this element is mandatory in UBL.
      *
      * @example
      *   `112233`;
@@ -51,6 +52,7 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'SalesOrderID',
+        pii: 'identifier',
         description:
           'An identifier of a referenced Sales order, issued by the Seller. In cases where sales order reference is provided, but there\'s no purchase order reference, then set cac:OrderReference/cbc:ID to value "NA" as this element is mandatory in UBL.',
         examples: ['112233'] as unknown as ReadonlyArray<never>,

@@ -34,6 +34,7 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description: 'A unique identifier for the individual line within the Invoice.',
         title: 'Invoice line identifier',
         examples: ['12'] as unknown as ReadonlyArray<never>,
@@ -75,10 +76,10 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
     creditedQuantity: Schema.Struct({
       ...PeppolQuantity.fields,
       /**
-       * @description The unit of measure that applies to the invoiced quantity. Codes for unit of packaging from UNECE Recommendation No. 21 can be used in
-       * accordance with the descriptions in the "Intro" section of UN/ECE Recommendation 20, Revision 11 (2015): The 2 character alphanumeric code
-       * values in UNECE Recommendation 21 shall be used. To avoid duplication with existing code values in UNECE Recommendation No. 20, each code
-       * value from UNECE Recommendation 21 shall be prefixed with an “X”, resulting in a 3 alphanumeric code when used as a unit of measure.
+       * @description The unit of measure that applies to the invoiced quantity. Codes for unit of packaging from UNECE Recommendation No. 21 can be
+       * used in accordance with the descriptions in the "Intro" section of UN/ECE Recommendation 20, Revision 11 (2015): The 2 character alphanumeric
+       * code values in UNECE Recommendation 21 shall be used. To avoid duplication with existing code values in UNECE Recommendation No. 20, each
+       * code value from UNECE Recommendation 21 shall be prefixed with an “X”, resulting in a 3 alphanumeric code when used as a unit of measure.
        *
        * @example
        *   `C62`;
@@ -88,7 +89,12 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
        * @see {@link quantityUnitCodes}
        */
       unitCode: PeppolQuantityUnitCode.pipe(
-        Schema.annotate({ xmlName: 'unitCode', xmlAttribute: true, description: 'The unit of measure that applies to the invoiced quantity.' })
+        Schema.annotate({
+          xmlName: 'unitCode',
+          pii: 'financial',
+          xmlAttribute: true,
+          description: 'The unit of measure that applies to the invoiced quantity.',
+        })
       ),
     }).pipe(
       Schema.annotate({
@@ -101,8 +107,8 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
     ),
 
     /**
-     * @description The total amount of the Invoice line. The amount is “net” without VAT, i.e. inclusive of line level allowances and charges as well as other
-     * relevant taxes. Must be rounded to maximum 2 decimals.
+     * @description The total amount of the Invoice line. The amount is “net” without VAT, i.e. inclusive of line level allowances and charges as well
+     * as other relevant taxes. Must be rounded to maximum 2 decimals.
      *
      * @example
      *   { value: 2145.0, currencyId: "EUR" }

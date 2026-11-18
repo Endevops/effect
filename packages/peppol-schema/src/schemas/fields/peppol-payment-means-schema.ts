@@ -28,7 +28,7 @@ export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPa
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -45,7 +45,8 @@ export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPa
 export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
   Schema.Struct({
     /**
-     * @description Unique identifier assigned by the Payee for referencing the direct debit mandate. Used in order to pre-notify the Buyer of a SEPA direct debit.
+     * @description Unique identifier assigned by the Payee for referencing the direct debit mandate. Used in order to pre-notify the Buyer of a SEPA
+     * direct debit.
      *
      * @summary Mandate reference identifier
      *
@@ -59,6 +60,7 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
         description:
           'Unique identifier assigned by the Payee for referencing the direct debit mandate. Used in order to pre-notify the Buyer of a SEPA direct debit.',
         title: 'Mandate reference identifier',
+        pii: 'identifier',
       }),
       Schema.optional
     ),
@@ -80,8 +82,8 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
 ) {}
 
 /**
- * @description The financial institution a payment account is held at, when a sender nests it under the branch element. Wraps the `cac:FinancialInstitution`
- * element.
+ * @description The financial institution a payment account is held at, when a sender nests it under the branch element. Wraps the
+ * `cac:FinancialInstitution` element.
  *
  * @example
  *   ```ts
@@ -108,8 +110,8 @@ export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<Pepp
 ) {}
 
 /**
- * @description The payment service provider where the payee payment account is held, such as a BIC or national clearing code. The identifier is either the branch
- * element's own `cbc:ID` or, when a document nests it, the `cac:FinancialInstitution/cbc:ID`.
+ * @description The payment service provider where the payee payment account is held, such as a BIC or national clearing code. The identifier is
+ * either the branch element's own `cbc:ID` or, when a document nests it, the `cac:FinancialInstitution/cbc:ID`.
  *
  * @example
  *   ```ts
@@ -121,8 +123,8 @@ export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<Pepp
 export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaque<PeppolPayeeFinancialAccountFinancialInstitutionBranch>()(
   Schema.Struct({
     /**
-     * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where required. No
-     * identification scheme Identifier to be used.
+     * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where
+     * required. No identification scheme Identifier to be used.
      *
      * @example
      *   ```
@@ -170,7 +172,8 @@ export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaqu
 export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAccount>()(
   Schema.Struct({
     /**
-     * @description A unique identifier of the financial payment account, at a payment service provider, to which payment should be made. Such as IBAN or BBAN.
+     * @description A unique identifier of the financial payment account, at a payment service provider, to which payment should be made. Such as IBAN
+     * or BBAN.
      *
      * @summary Payment account identifier
      *
@@ -184,6 +187,7 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
         description:
           'A unique identifier of the financial payment account, at a payment service provider, to which payment should be made. Such as IBAN or BBAN.',
         title: 'Payment account identifier',
+        pii: 'identifier',
       })
     ),
     /**
@@ -200,13 +204,14 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
         xmlName: 'Name',
         description: 'The name of the payment account, at a payment service provider, to which payment should be made.',
         title: 'Payment account name',
+        pii: 'identifier',
       }),
       Schema.optional
     ),
 
     /**
-     * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where required. No
-     * identification scheme Identifier to be used.
+     * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where
+     * required. No identification scheme Identifier to be used.
      *
      * @example
      *   `9998`;
@@ -235,8 +240,8 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
 export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
   Schema.Struct({
     /**
-     * @description The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice should never
-     * include a full card primary account number.
+     * @description The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice
+     * should never include a full card primary account number.
      *
      * @example
      *   `1234`;
@@ -253,6 +258,7 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
         description:
           'The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice should never include a full card primary account number.',
         title: 'Payment card primary account number',
+        pii: 'identifier',
         examples: ['1234`'] as unknown as ReadonlyArray<never>,
       })
     ),
@@ -285,6 +291,7 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
         xmlName: 'HolderName',
         description: 'The name of the payment card holder.',
         title: 'Payment card holder name',
+        pii: 'identifier',
       }),
       Schema.optional
     ),
@@ -363,8 +370,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      */
     paymentMeansCode: PeppolPaymentMeansCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentMeansCode' })),
     /**
-     * @description The date when the payment is due.Format "YYYY-MM-DD". In case the Amount due for payment (BT-115) is positive, either the Payment due date
-     * (BT-9) or the Payment terms (BT-20) shall be present.
+     * @description The date when the payment is due.Format "YYYY-MM-DD". In case the Amount due for payment (BT-115) is positive, either the Payment
+     * due date (BT-9) or the Payment terms (BT-20) shall be present.
      *
      * @remarks
      *   This should only be used with a credit note.
@@ -378,8 +385,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
       Schema.optional
     ),
     /**
-     * @description A textual value used to establish a link between the payment and the Invoice, issued by the Seller. Used for creditor's critical reconciliation
-     * information. This information element helps the Seller to assign an incoming payment to the relevant payment process.
+     * @description A textual value used to establish a link between the payment and the Invoice, issued by the Seller. Used for creditor's critical
+     * reconciliation information. This information element helps the Seller to assign an incoming payment to the relevant payment process.
      *
      * @example
      *   `432948234234234`;

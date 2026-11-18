@@ -21,7 +21,7 @@ export class PeppolTaxSubTotalCategory extends opaque<PeppolTaxSubTotalCategory>
      *
      * @name `cbc:ID`
      */
-    id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: PeppolDutyTaxFeeCategoryCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })),
 
     /**
      * @description The VAT rate, represented as percentage that applies to the invoiced item.
@@ -30,7 +30,10 @@ export class PeppolTaxSubTotalCategory extends opaque<PeppolTaxSubTotalCategory>
      *
      * @name `cbc:Percent`
      */
-    percent: Schema.Finite.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent' }), Schema.optional),
+    percent: Schema.Finite.pipe(
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
+      Schema.optional
+    ),
 
     /**
      * @description The code for the reason of the tax exemption.
@@ -42,6 +45,7 @@ export class PeppolTaxSubTotalCategory extends opaque<PeppolTaxSubTotalCategory>
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxExemptionReasonCode',
+        pii: 'financial',
         description: 'The code for the reason of the tax exemption.',
       }),
       Schema.optional

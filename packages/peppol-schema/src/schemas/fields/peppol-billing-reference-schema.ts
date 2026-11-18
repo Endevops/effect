@@ -5,8 +5,8 @@ import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
- * @description A reference to an Invoice that was previously sent by the Seller, carrying the preceding invoice number and, when the number is not unique, its
- * issue date. Wraps the `cac:InvoiceDocumentReference` element.
+ * @description A reference to an Invoice that was previously sent by the Seller, carrying the preceding invoice number and, when the number is not
+ * unique, its issue date. Wraps the `cac:InvoiceDocumentReference` element.
  *
  * @example
  *   ```ts
@@ -32,6 +32,7 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
+        pii: 'identifier',
         description: 'The identification of an Invoice that was previously sent by the seller.',
         examples: ['inv123'],
         title: 'Preceding invoice number',
@@ -64,7 +65,8 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
 ) {}
 
 /**
- * @description A reference to a preceding Invoice, used when the Invoice corrects or replaces an earlier one. Wraps the `cac:BillingReference` element.
+ * @description A reference to a preceding Invoice, used when the Invoice corrects or replaces an earlier one. Wraps the `cac:BillingReference`
+ * element.
  *
  * @summary PRECEDING INVOICE REFERENCE (0..n)
  *

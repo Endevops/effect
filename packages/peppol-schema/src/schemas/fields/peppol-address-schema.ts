@@ -5,7 +5,8 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-schema.ts';
 
 /**
- * @description An additional address line that supplements the main address line. Wraps the `cac:AddressLine` element, whose `cbc:Line` value carries the text.
+ * @description An additional address line that supplements the main address line. Wraps the `cac:AddressLine` element, whose `cbc:Line` value carries
+ * the text.
  *
  * @example
  *   ```ts
@@ -23,12 +24,13 @@ export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
      *
      * @name `cbc:Line`
      */
-    line: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Line' })),
+    line: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Line', pii: 'address' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 /**
- * @description The country of an address, expressed as a two-letter ISO 3166-1 alpha-2 code. Wraps the `cac:Country` element and its `cbc:IdentificationCode`.
+ * @description The country of an address, expressed as a two-letter ISO 3166-1 alpha-2 code. Wraps the `cac:Country` element and its
+ * `cbc:IdentificationCode`.
  *
  * @example
  *   ```ts
@@ -56,8 +58,8 @@ export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()
 ) {}
 
 /**
- * @description The postal address of a party, used for the seller, buyer, payee and delivery locations. Carries the street lines, city, postal zone, country
- * subdivision, country code and optional additional address lines.
+ * @description The postal address of a party, used for the seller, buyer, payee and delivery locations. Carries the street lines, city, postal zone,
+ * country subdivision, country code and optional additional address lines.
  *
  * @summary Postal address
  *
@@ -75,7 +77,10 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:StreetName`
      */
-    streetName: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName' }), Schema.optional),
+    streetName: Schema.String.pipe(
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName', pii: 'address' }),
+      Schema.optional
+    ),
 
     /**
      * @description An additional address line in an address that can be used to give further details supplementing the main line.
@@ -88,7 +93,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:AdditionalStreetName`
      */
     additionalStreetName: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName' }),
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -102,7 +107,10 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:CityName`
      */
-    cityName: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName' }), Schema.optional),
+    cityName: Schema.String.pipe(
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName', pii: 'address' }),
+      Schema.optional
+    ),
 
     /**
      * @description The identifier for an addressable group of properties according to the relevant postal service.
@@ -114,7 +122,10 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:PostalZone`
      */
-    postalZone: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone' }), Schema.optional),
+    postalZone: Schema.String.pipe(
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone', pii: 'address' }),
+      Schema.optional
+    ),
 
     /**
      * @description The subdivision of a country.
@@ -127,7 +138,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:CountrySubentity`
      */
     countrySubentity: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity' }),
+      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity', pii: 'address' }),
       Schema.optional
     ),
 
