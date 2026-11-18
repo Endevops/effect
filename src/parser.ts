@@ -2,7 +2,7 @@ import type { SchemaAST } from 'effect';
 
 import { Array, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
 
-import type { CodaAccountStructure, CodaSign, CodaDocument } from './schema.ts';
+import type { CodaAccountStructure, CodaSign } from './schema.ts';
 
 import {
   AccountStructure,
@@ -22,6 +22,7 @@ import {
   CodaAccount,
   CodaAmount,
   CodaCommunication,
+  CodaDocument,
   CodaFreeCommunication,
   CodaHeader,
   CodaInformation,
@@ -860,14 +861,14 @@ const reportMissingRecords = (context: StatementContext): void => {
 };
 
 const finishStatement = (context: StatementContext): StatementParseResult => {
-  const document = {
+  const document = new CodaDocument({
     header: context.header,
     oldBalance: context.oldBalance,
     movements: buildMovements(context),
     newBalance: context.newBalance,
     freeCommunications: buildFreeCommunications(context),
     trailer: context.trailer,
-  };
+  });
 
   reportMissingRecords(context);
 

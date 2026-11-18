@@ -25,7 +25,7 @@ import {
   CodaUnknownStructured,
 } from './schema.ts';
 
-export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('StructuredFieldIssue')({
+export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue, { readonly brand: unique symbol }>('StructuredFieldIssue')({
   field: Schema.String,
   value: Schema.String,
   expected: Schema.String,
@@ -33,7 +33,7 @@ export class StructuredFieldIssue extends Schema.Class<StructuredFieldIssue>('St
 
 export type StructuredDecodeResult = Result.Result<CodaStructuredCommunication, ReadonlyArray<StructuredFieldIssue>>;
 
-export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOptions>('StructuredDecodeOptions')({
+export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOptions, { readonly brand: unique symbol }>('StructuredDecodeOptions')({
   /**
    * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to
    * {@link DEFAULT_YEAR_BASE}.
@@ -41,7 +41,7 @@ export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOption
   yearBase: Schema.optionalKey(Schema.Int),
 }) {}
 
-class Reader extends Schema.Class<Reader>('Reader')({
+class Reader extends Schema.Class<Reader, { readonly brand: unique symbol }>('Reader')({
   issues: Schema.mutable(Schema.Array(StructuredFieldIssue)),
   payload: Schema.String,
   yearBase: Schema.Int,

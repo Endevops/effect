@@ -50,10 +50,10 @@
   },
   "scripts": {
     "build": "vp pack",
-    "check": "vp check",
+    "check": "effect-tsgo vp check",
     "dev": "vp pack --watch",
     "fmt": "vp fmt",
-    "lint": "vp lint",
+    "lint": "effect-tsgo vp lint",
     "prepare": "effect-tsgo patch --oxlint && vp config --no-agent",
     "prepublishOnly": "vp pack",
     "release": "semantic-release",
@@ -63,21 +63,22 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.67.3",
-    "@effect/vitest": "4.1.2",
+    "@effect/tsgo": "0.70.0",
+    "@effect/vitest": "4.1.4",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^11.0.1",
-    "@semantic-release/github": "^12.0.10",
+    "@semantic-release/github": "^12.0.11",
     "@semantic-release/npm": "^13.2.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "5.1.0",
-    "effect": "4.1.2",
-    "fallow": "^3.39.0",
-    "semantic-release": "25.0.9",
+    "effect": "4.1.4",
+    "fallow": "^3.43.2",
+    "oxlint-tsgolint": "^7.0.2007",
+    "semantic-release": "26.0.1",
     "typescript": "^7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
-    "vite-plus": "1.5.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
   },
   "peerDependencies": {
     "effect": "^4.1.2"
@@ -85,5 +86,5 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.16.1"
+  "packageManager": "pnpm@12.21.0"
 }

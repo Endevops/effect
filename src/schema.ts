@@ -6,12 +6,15 @@ export type CodaSign = typeof CodaSign.Type;
 /**
  * @description Amount in the account currency. `amount` is always positive; `sign` carries direction.
  */
-export class CodaAmount extends Schema.Class<CodaAmount>('CodaAmount')({ sign: CodaSign, amount: Schema.Finite }) {}
+export class CodaAmount extends Schema.Class<CodaAmount, { readonly brand: unique symbol }>('CodaAmount')({
+  sign: CodaSign,
+  amount: Schema.Finite,
+}) {}
 
 export const CodaAccountStructure = Schema.Literals([0, 1, 2, 3]);
 export type CodaAccountStructure = typeof CodaAccountStructure.Type;
 
-export class CodaAccount extends Schema.Class<CodaAccount>('CodaAccount')({
+export class CodaAccount extends Schema.Class<CodaAccount, { readonly brand: unique symbol }>('CodaAccount')({
   structure: CodaAccountStructure,
   number: Schema.String,
   currency: Schema.NullOr(Schema.String),
@@ -22,24 +25,26 @@ const OptionalNumber = Schema.NullOr(Schema.Finite);
 const OptionalInt = Schema.NullOr(Schema.Int);
 const OptionalBoolean = Schema.NullOr(Schema.Boolean);
 
-export class CodaCreditorReference extends Schema.TaggedClass<CodaCreditorReference>()('creditorReference', {
+export class CodaCreditorReference extends Schema.TaggedClass<CodaCreditorReference, { readonly brand: unique symbol }>()('creditorReference', {
   reference: Schema.String,
   valid: Schema.Boolean,
 }) {}
 
-export class CodaStructuredCommunicationReference extends Schema.TaggedClass<CodaStructuredCommunicationReference>()('structuredCommunication', {
+export class CodaStructuredCommunicationReference extends Schema.TaggedClass<
+  CodaStructuredCommunicationReference,
+  { readonly brand: unique symbol }
+>()('structuredCommunication', { reference: Schema.String, valid: Schema.Boolean }) {}
+
+export class CodaReconstitutedStructuredCommunication extends Schema.TaggedClass<
+  CodaReconstitutedStructuredCommunication,
+  { readonly brand: unique symbol }
+>()('reconstitutedStructuredCommunication', { reference: Schema.String, valid: Schema.Boolean }) {}
+
+export class CodaReferenceNumber extends Schema.TaggedClass<CodaReferenceNumber, { readonly brand: unique symbol }>()('referenceNumber', {
   reference: Schema.String,
-  valid: Schema.Boolean,
 }) {}
 
-export class CodaReconstitutedStructuredCommunication extends Schema.TaggedClass<CodaReconstitutedStructuredCommunication>()(
-  'reconstitutedStructuredCommunication',
-  { reference: Schema.String, valid: Schema.Boolean }
-) {}
-
-export class CodaReferenceNumber extends Schema.TaggedClass<CodaReferenceNumber>()('referenceNumber', { reference: Schema.String }) {}
-
-export class CodaOriginalAmount extends Schema.TaggedClass<CodaOriginalAmount>()('originalAmount', {
+export class CodaOriginalAmount extends Schema.TaggedClass<CodaOriginalAmount, { readonly brand: unique symbol }>()('originalAmount', {
   amount: OptionalNumber,
   originalAmount: OptionalNumber,
   rate: OptionalNumber,
@@ -49,7 +54,7 @@ export class CodaOriginalAmount extends Schema.TaggedClass<CodaOriginalAmount>()
   eurAmount: OptionalNumber,
 }) {}
 
-export class CodaCalculation extends Schema.TaggedClass<CodaCalculation>()('calculation', {
+export class CodaCalculation extends Schema.TaggedClass<CodaCalculation, { readonly brand: unique symbol }>()('calculation', {
   amount: OptionalNumber,
   baseAmount: OptionalNumber,
   percentage: OptionalNumber,
@@ -57,7 +62,7 @@ export class CodaCalculation extends Schema.TaggedClass<CodaCalculation>()('calc
   eurAmount: OptionalNumber,
 }) {}
 
-export class CodaClosing extends Schema.TaggedClass<CodaClosing>()('closing', {
+export class CodaClosing extends Schema.TaggedClass<CodaClosing, { readonly brand: unique symbol }>()('closing', {
   amount: OptionalNumber,
   interestBasis: OptionalNumber,
   interestRate: OptionalNumber,
@@ -65,7 +70,7 @@ export class CodaClosing extends Schema.TaggedClass<CodaClosing>()('closing', {
   to: OptionalText,
 }) {}
 
-export class CodaPosGlobalisation extends Schema.TaggedClass<CodaPosGlobalisation>()('posGlobalisation', {
+export class CodaPosGlobalisation extends Schema.TaggedClass<CodaPosGlobalisation, { readonly brand: unique symbol }>()('posGlobalisation', {
   cardScheme: OptionalInt,
   posNumber: OptionalText,
   periodNumber: OptionalInt,
@@ -78,7 +83,7 @@ export class CodaPosGlobalisation extends Schema.TaggedClass<CodaPosGlobalisatio
   terminalCity: OptionalText,
 }) {}
 
-export class CodaAtmPosDebit extends Schema.TaggedClass<CodaAtmPosDebit>()('atmPosDebit', {
+export class CodaAtmPosDebit extends Schema.TaggedClass<CodaAtmPosDebit, { readonly brand: unique symbol }>()('atmPosDebit', {
   pan: OptionalText,
   cardScheme: OptionalInt,
   terminalNumber: OptionalText,
@@ -96,7 +101,7 @@ export class CodaAtmPosDebit extends Schema.TaggedClass<CodaAtmPosDebit>()('atmP
   unitPrice: OptionalNumber,
 }) {}
 
-export class CodaPosCredit extends Schema.TaggedClass<CodaPosCredit>()('posCredit', {
+export class CodaPosCredit extends Schema.TaggedClass<CodaPosCredit, { readonly brand: unique symbol }>()('posCredit', {
   cardScheme: OptionalInt,
   posNumber: OptionalText,
   periodNumber: OptionalInt,
@@ -109,7 +114,7 @@ export class CodaPosCredit extends Schema.TaggedClass<CodaPosCredit>()('posCredi
   reference: Schema.String,
 }) {}
 
-export class CodaTerminalCashDeposit extends Schema.TaggedClass<CodaTerminalCashDeposit>()('terminalCashDeposit', {
+export class CodaTerminalCashDeposit extends Schema.TaggedClass<CodaTerminalCashDeposit, { readonly brand: unique symbol }>()('terminalCashDeposit', {
   pan: OptionalText,
   cardScheme: OptionalInt,
   terminalNumber: OptionalText,
@@ -125,7 +130,7 @@ export class CodaTerminalCashDeposit extends Schema.TaggedClass<CodaTerminalCash
   message: Schema.String,
 }) {}
 
-export class CodaCommercialBill extends Schema.TaggedClass<CodaCommercialBill>()('commercialBill', {
+export class CodaCommercialBill extends Schema.TaggedClass<CodaCommercialBill, { readonly brand: unique symbol }>()('commercialBill', {
   amount: OptionalNumber,
   maturityDate: OptionalText,
   conventionalMaturityDate: OptionalText,
@@ -136,7 +141,7 @@ export class CodaCommercialBill extends Schema.TaggedClass<CodaCommercialBill>()
   exchangeRate: OptionalNumber,
 }) {}
 
-export class CodaBillInterest extends Schema.TaggedClass<CodaBillInterest>()('billInterest', {
+export class CodaBillInterest extends Schema.TaggedClass<CodaBillInterest, { readonly brand: unique symbol }>()('billInterest', {
   days: OptionalInt,
   interestRate: OptionalNumber,
   baseAmount: OptionalNumber,
@@ -145,7 +150,7 @@ export class CodaBillInterest extends Schema.TaggedClass<CodaBillInterest>()('bi
   maturityDate: OptionalText,
 }) {}
 
-export class CodaFeesAndCommissions extends Schema.TaggedClass<CodaFeesAndCommissions>()('feesAndCommissions', {
+export class CodaFeesAndCommissions extends Schema.TaggedClass<CodaFeesAndCommissions, { readonly brand: unique symbol }>()('feesAndCommissions', {
   startDate: OptionalText,
   maturityDate: OptionalText,
   baseAmount: OptionalNumber,
@@ -155,7 +160,7 @@ export class CodaFeesAndCommissions extends Schema.TaggedClass<CodaFeesAndCommis
   guaranteeNumber: OptionalText,
 }) {}
 
-export class CodaCreditCard extends Schema.TaggedClass<CodaCreditCard>()('creditCard', {
+export class CodaCreditCard extends Schema.TaggedClass<CodaCreditCard, { readonly brand: unique symbol }>()('creditCard', {
   pan: OptionalText,
   issuingInstitution: OptionalInt,
   invoiceNumber: OptionalText,
@@ -163,7 +168,7 @@ export class CodaCreditCard extends Schema.TaggedClass<CodaCreditCard>()('credit
   date: OptionalText,
 }) {}
 
-export class CodaCredit extends Schema.TaggedClass<CodaCredit>()('credit', {
+export class CodaCredit extends Schema.TaggedClass<CodaCredit, { readonly brand: unique symbol }>()('credit', {
   accountNumber: OptionalText,
   extension: OptionalText,
   oldBalance: OptionalNumber,
@@ -176,7 +181,7 @@ export class CodaCredit extends Schema.TaggedClass<CodaCredit>()('credit', {
   transactionReference: OptionalText,
 }) {}
 
-export class CodaTermInvestment extends Schema.TaggedClass<CodaTermInvestment>()('termInvestment', {
+export class CodaTermInvestment extends Schema.TaggedClass<CodaTermInvestment, { readonly brand: unique symbol }>()('termInvestment', {
   depositNumber: OptionalText,
   depositAmount: OptionalNumber,
   accountCurrencyAmount: OptionalNumber,
@@ -188,7 +193,7 @@ export class CodaTermInvestment extends Schema.TaggedClass<CodaTermInvestment>()
   rate: OptionalNumber,
 }) {}
 
-export class CodaSepaDirectDebit extends Schema.TaggedClass<CodaSepaDirectDebit>()('sepaDirectDebit', {
+export class CodaSepaDirectDebit extends Schema.TaggedClass<CodaSepaDirectDebit, { readonly brand: unique symbol }>()('sepaDirectDebit', {
   settlementDate: OptionalText,
   directDebitType: OptionalInt,
   scheme: OptionalInt,
@@ -200,7 +205,7 @@ export class CodaSepaDirectDebit extends Schema.TaggedClass<CodaSepaDirectDebit>
   reason: OptionalText,
 }) {}
 
-export class CodaUnknownStructured extends Schema.TaggedClass<CodaUnknownStructured>()('unknownStructured', {
+export class CodaUnknownStructured extends Schema.TaggedClass<CodaUnknownStructured, { readonly brand: unique symbol }>()('unknownStructured', {
   format: Schema.String,
   raw: Schema.String,
 }) {}
@@ -236,14 +241,14 @@ export type CodaStructuredCommunication = typeof CodaStructuredCommunication.Typ
  * when the communication is free text. `parsed` is null for free text, the decoded payload for a known format, or `unknownStructured` for a newer
  * format code.
  */
-export class CodaCommunication extends Schema.Class<CodaCommunication>('CodaCommunication')({
+export class CodaCommunication extends Schema.Class<CodaCommunication, { readonly brand: unique symbol }>('CodaCommunication')({
   type: Schema.Literals(['unstructured', 'structured']),
   format: Schema.NullOr(Schema.String),
   text: Schema.String,
   parsed: Schema.NullOr(CodaStructuredCommunication),
 }) {}
 
-export class CodaHeader extends Schema.Class<CodaHeader>('CodaHeader')({
+export class CodaHeader extends Schema.Class<CodaHeader, { readonly brand: unique symbol }>('CodaHeader')({
   lineNumber: Schema.Int,
   creationDate: Schema.String,
   bankIdentification: Schema.String,
@@ -259,7 +264,7 @@ export class CodaHeader extends Schema.Class<CodaHeader>('CodaHeader')({
   version: Schema.Int,
 }) {}
 
-export class CodaOldBalance extends Schema.Class<CodaOldBalance>('CodaOldBalance')({
+export class CodaOldBalance extends Schema.Class<CodaOldBalance, { readonly brand: unique symbol }>('CodaOldBalance')({
   lineNumber: Schema.Int,
   statementNumber: Schema.String,
   account: CodaAccount,
@@ -269,7 +274,7 @@ export class CodaOldBalance extends Schema.Class<CodaOldBalance>('CodaOldBalance
   accountDescription: Schema.String,
 }) {}
 
-export class CodaInformation extends Schema.Class<CodaInformation>('CodaInformation')({
+export class CodaInformation extends Schema.Class<CodaInformation, { readonly brand: unique symbol }>('CodaInformation')({
   lineNumber: Schema.Int,
   sequenceNumber: Schema.Int,
   detailNumber: Schema.Int,
@@ -278,7 +283,7 @@ export class CodaInformation extends Schema.Class<CodaInformation>('CodaInformat
   communication: CodaCommunication,
 }) {}
 
-export class CodaMovement extends Schema.Class<CodaMovement>('CodaMovement')({
+export class CodaMovement extends Schema.Class<CodaMovement, { readonly brand: unique symbol }>('CodaMovement')({
   lineNumber: Schema.Int,
   sequenceNumber: Schema.Int,
   detailNumber: Schema.Int,
@@ -302,7 +307,7 @@ export class CodaMovement extends Schema.Class<CodaMovement>('CodaMovement')({
   information: Schema.Array(CodaInformation),
 }) {}
 
-export class CodaNewBalance extends Schema.Class<CodaNewBalance>('CodaNewBalance')({
+export class CodaNewBalance extends Schema.Class<CodaNewBalance, { readonly brand: unique symbol }>('CodaNewBalance')({
   lineNumber: Schema.Int,
   statementNumber: Schema.String,
   account: CodaAccount,
@@ -310,12 +315,12 @@ export class CodaNewBalance extends Schema.Class<CodaNewBalance>('CodaNewBalance
   date: Schema.String,
 }) {}
 
-export class CodaFreeCommunication extends Schema.Class<CodaFreeCommunication>('CodaFreeCommunication')({
+export class CodaFreeCommunication extends Schema.Class<CodaFreeCommunication, { readonly brand: unique symbol }>('CodaFreeCommunication')({
   sequenceNumber: Schema.Int,
   text: Schema.String,
 }) {}
 
-export class CodaTrailer extends Schema.Class<CodaTrailer>('CodaTrailer')({
+export class CodaTrailer extends Schema.Class<CodaTrailer, { readonly brand: unique symbol }>('CodaTrailer')({
   lineNumber: Schema.Int,
   recordCount: Schema.Int,
   debitTotal: Schema.Finite,
@@ -323,7 +328,7 @@ export class CodaTrailer extends Schema.Class<CodaTrailer>('CodaTrailer')({
   multipleFileCode: Schema.Int,
 }) {}
 
-export class CodaDocument extends Schema.Class<CodaDocument>('CodaDocument')({
+export class CodaDocument extends Schema.Class<CodaDocument, { readonly brand: unique symbol }>('CodaDocument')({
   header: Schema.NullOr(CodaHeader),
   oldBalance: Schema.NullOr(CodaOldBalance),
   movements: Schema.Array(CodaMovement),

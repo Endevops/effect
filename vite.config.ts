@@ -1,4 +1,4 @@
-import { effectNative, recommended } from '@effect/tsgo/oxlint-presets';
+import { effectNative, recommended, strict } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
 
 // Workspace toolchain configuration.
@@ -52,7 +52,7 @@ export default defineConfig({
   lint: {
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
-    extends: [recommended, effectNative],
+    extends: [recommended, strict, effectNative],
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
@@ -63,32 +63,7 @@ export default defineConfig({
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
       'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: false }],
-      'effecttsgo/any-unknown-in-error-context': 'warn',
-      'effecttsgo/async-function': 'off',
-      'effecttsgo/catch-to-or-else-succeed': 'warn',
-      'effecttsgo/crypto-random-uuid': 'off',
-      'effecttsgo/crypto-random-uuid-in-effect': 'warn',
-      'effecttsgo/extends-native-error': 'warn',
-      'effecttsgo/global-console': 'off',
-      'effecttsgo/global-console-in-effect': 'warn',
-      'effecttsgo/global-date-in-effect': 'warn',
-      'effecttsgo/global-fetch': 'off',
-      'effecttsgo/global-fetch-in-effect': 'warn',
-      'effecttsgo/global-random': 'off',
-      'effecttsgo/global-random-in-effect': 'warn',
-      'effecttsgo/global-timers': 'off',
-      'effecttsgo/global-timers-in-effect': 'warn',
-      'effecttsgo/instance-of-schema': 'off',
-      'effecttsgo/leaking-requirements': 'error',
-      'effecttsgo/new-promise': 'off',
-      'effecttsgo/node-builtin-import': 'warn',
       'effecttsgo/prefer-schema-over-json': 'warn',
-      'effecttsgo/process-env': 'off',
-      'effecttsgo/process-env-in-effect': 'warn',
-      'effecttsgo/redundant-schema-tag-identifier': 'allow',
-      'effecttsgo/schema-class-missing-brand': 'off',
-      'effecttsgo/unnecessary-fail-yieldable-error': 'warn',
-      'effecttsgo/unsafe-effect-type-assertion': 'warn',
       'import/consistent-type-specifier-style': 'error',
       'import/newline-after-import': 'warn',
       'import/no-relative-parent-imports': 'error',
