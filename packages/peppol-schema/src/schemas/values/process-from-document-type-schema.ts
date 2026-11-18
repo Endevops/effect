@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Array, Schema } from 'effect';
 
 import type { PeppolDocumentType } from '#/schemas/values/peppol-document-type-schema.ts';
 
@@ -21,6 +21,6 @@ export function processFromDocumentTypeSchema(documentType: PeppolDocumentType, 
   if (allowed === undefined) {
     return PeppolProcess;
   }
-  const values = allowed.map(p => `${p.scheme}::${p.value}`);
+  const values = Array.map(allowed, p => `${p.scheme}::${p.value}`);
   return Schema.String.check(Schema.makeFilter((val: string) => values.includes(val as never))).annotate({ message: error });
 }

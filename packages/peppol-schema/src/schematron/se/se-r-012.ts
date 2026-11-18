@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateSeR012(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'SE' || getCustomerCountry(document) !== 'SE') {
     return true;
   }
-  const passed = (document.paymentMeans ?? []).every(payment => payment.paymentMeansCode.code !== '31');
+  const passed = Array.every(document.paymentMeans ?? [], payment => payment.paymentMeansCode.code !== '31');
   return passed;
 }
 

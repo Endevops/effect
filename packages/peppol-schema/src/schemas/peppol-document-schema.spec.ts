@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from '@effect/vitest';
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { Effect, Predicate, Record, Result, Schema } from 'effect';
+import { Array, Effect, Predicate, Record, Result, Schema } from 'effect';
 import path from 'node:path';
 
 import { PeppolCreditNote } from '#/schemas/peppol-credit-note-schema.ts';
@@ -23,6 +23,14 @@ describe('effect/document-parser', () => {
     concurrency: 'unbounded',
   });
 
+  // JSON round-trip: normalises `DateTime` instances so the snapshot is stable.
+  const jsonString = Schema.fromJsonString(Schema.Unknown);
+  const toJsonValue = Schema.encodeEffect(jsonString);
+  const fromJsonValue = Schema.decodeEffect(jsonString);
+
+  const logInput = (value: unknown) =>
+    Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(value).pipe(Effect.flatMap(text => Effect.log(text)));
+
   const decodeDocument = Schema.decodeEffect(PeppolDocumentSchema, { reportInput: true, errors: 'all', concurrency: 'unbounded' });
   const encodeDocument = Schema.encodeEffect(PeppolDocumentSchema, { reportInput: true, errors: 'all', concurrency: 'unbounded' });
 
@@ -40,10 +48,7 @@ describe('effect/document-parser', () => {
         assert(Predicate.isString(xml));
 
         const doc = yield* Schema.decodeEffect(schema.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(xml).pipe(
-          Effect.tapError(err => {
-            console.log(JSON.stringify(err.issue.input, undefined, 2));
-            return Effect.void;
-          })
+          Effect.tapError(err => logInput(err.issue.input))
         );
 
         assert(Schema.is(schema)(doc));
@@ -57,12 +62,7 @@ describe('effect/document-parser', () => {
 
         assert(Predicate.isString(xml));
 
-        const doc = yield* decodeDocument(xml).pipe(
-          Effect.tapError(err => {
-            console.log(JSON.stringify(err.issue.input, undefined, 2));
-            return Effect.void;
-          })
-        );
+        const doc = yield* decodeDocument(xml).pipe(Effect.tapError(err => logInput(err.issue.input)));
 
         assert(Schema.is(schema)(doc));
       })
@@ -107,12 +107,7 @@ describe('effect/document-parser', () => {
       Effect.fn(function* () {
         const value = yield* Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(
           fileContent
-        ).pipe(
-          Effect.tapError(err => {
-            console.log(JSON.stringify(err.issue.input, undefined, 2));
-            return Effect.void;
-          })
-        );
+        ).pipe(Effect.tapError(err => logInput(err.issue.input)));
         assert(isPeppolInvoice(value));
         expect(value.accountingSupplierParty.party.endpointId?.id).toEqual('0833629678');
       })
@@ -129,12 +124,7 @@ describe('effect/document-parser', () => {
       Effect.fn(function* () {
         const value = yield* Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(
           fileContent
-        ).pipe(
-          Effect.tapError(err => {
-            console.log(JSON.stringify(err.issue.input, undefined, 2));
-            return Effect.void;
-          })
-        );
+        ).pipe(Effect.tapError(err => logInput(err.issue.input)));
         assert(isPeppolInvoice(value));
       })
     );
@@ -142,8 +132,8 @@ describe('effect/document-parser', () => {
     it.effect(
       'should parse the document from the filesystem',
       Effect.fn(function* () {
-        // oxlint-disable-next-line effecttsgo/prefer-schema-over-json -- JSON round-trip normalises DateTime instances for a stable snapshot
-        expect(JSON.parse(JSON.stringify(yield* decodeDocument(fileContent)))).toMatchSnapshot('decoded');
+        const decoded = yield* decodeDocument(fileContent);
+        expect(yield* fromJsonValue(yield* toJsonValue(decoded))).toMatchSnapshot('decoded');
       })
     );
 
@@ -151,8 +141,7 @@ describe('effect/document-parser', () => {
       `should match the defined xml ${basename}`,
       Effect.fn(function* () {
         const content = yield* encodeDocument(yield* decodeDocument(fileContent));
-        // oxlint-disable-next-line effecttsgo/prefer-schema-over-json -- JSON round-trip normalises DateTime instances for a stable snapshot
-        expect(JSON.parse(JSON.stringify(content))).toMatchSnapshot('encoded');
+        expect(yield* fromJsonValue(yield* toJsonValue(content))).toMatchSnapshot('encoded');
       })
     );
 
@@ -161,7 +150,7 @@ describe('effect/document-parser', () => {
       Effect.fn(function* () {
         const value = yield* decodeDocument(fileContent);
         assert(isPeppolInvoice(value));
-        expect(value.invoiceLines.map(line => line.id)).toEqual(['1', '2']);
+        expect(Array.map(value.invoiceLines, line => line.id)).toEqual(['1', '2']);
       })
     );
 
@@ -172,7 +161,7 @@ describe('effect/document-parser', () => {
           fileContent
         );
         assert(isPeppolInvoice(value));
-        expect(value.invoiceLines.map(line => line.id)).toEqual(['1', '2']);
+        expect(Array.map(value.invoiceLines, line => line.id)).toEqual(['1', '2']);
       })
     );
   });

@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluateItR002(document: PeppolDocument): boolean {
     return true;
   }
   const streetName = document.accountingSupplierParty.party.postalAddress.streetName;
-  return typeof streetName === 'string' && streetName.trim() !== '';
+  return typeof streetName === 'string' && String.trim(streetName) !== '';
 }
 
 export const validateItR002 = schematronRule(rule, evaluateItR002);

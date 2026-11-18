@@ -65,7 +65,7 @@ export class PeppolProjectReference extends opaque<PeppolProjectReference>()(
  * @see {@link PeppolBillingBase}
  * @see {@link PeppolCreditNote}
  */
-export class PeppolInvoice extends Schema.Opaque<PeppolInvoice>()(
+export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand: unique symbol }>()(
   Schema.Struct({
     /**
      * @description An identification of the specification containing the total set of rules regarding semantic content, cardinalities, and business

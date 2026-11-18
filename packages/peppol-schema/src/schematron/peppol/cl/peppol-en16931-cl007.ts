@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,31 +16,34 @@ const isValidCurrency = (code: string): boolean => (currencyCodesKeys as Readonl
 
 const collectCurrencies = (document: PeppolDocument): Array<string> => {
   const total = document.legalMonetaryTotal;
-  const optionalTotalCurrencies = [
-    total.allowanceTotalAmount?.currencyId,
-    total.chargeTotalAmount?.currencyId,
-    total.prepaidAmount?.currencyId,
-    total.payableRoundingAmount?.currencyId,
-  ].filter((code): code is NonNullable<typeof code> => code !== undefined);
+  const optionalTotalCurrencies = Array.filter(
+    [
+      total.allowanceTotalAmount?.currencyId,
+      total.chargeTotalAmount?.currencyId,
+      total.prepaidAmount?.currencyId,
+      total.payableRoundingAmount?.currencyId,
+    ],
+    (code): code is NonNullable<typeof code> => code !== undefined
+  );
 
   return [
     document.documentCurrencyCode,
     ...(document.taxCurrencyCode ? [document.taxCurrencyCode] : []),
-    ...getLines(document).flatMap(line => [line.lineExtensionAmount.currencyId, line.price.priceAmount.currencyId]),
+    ...Array.flatMap(getLines(document), line => [line.lineExtensionAmount.currencyId, line.price.priceAmount.currencyId]),
     total.lineExtensionAmount.currencyId,
     total.taxExclusiveAmount.currencyId,
     total.taxInclusiveAmount.currencyId,
     total.payableAmount.currencyId,
     ...optionalTotalCurrencies,
-    ...document.taxTotals.flatMap(taxTotal => [
+    ...Array.flatMap(document.taxTotals, taxTotal => [
       taxTotal.taxAmount.currencyId,
-      ...(taxTotal.taxSubtotals ?? []).flatMap(subtotal => [subtotal.taxAmount.currencyId, subtotal.taxableAmount.currencyId]),
+      ...Array.flatMap(taxTotal.taxSubtotals ?? [], subtotal => [subtotal.taxAmount.currencyId, subtotal.taxableAmount.currencyId]),
     ]),
   ];
 };
 
 function evaluatePeppolEn16931CL007(document: PeppolDocument): boolean {
-  return collectCurrencies(document).every(isValidCurrency);
+  return Array.every(collectCurrencies(document), isValidCurrency);
 }
 
 export const validatePeppolEn16931CL007 = schematronRule(rule, evaluatePeppolEn16931CL007);

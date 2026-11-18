@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -12,12 +14,12 @@ const rule = {
 const DIRECT_DEBIT_CODES = new Set(['49', '59']);
 
 function evaluatePeppolEn16931R061(document: PeppolDocument): boolean {
-  const passed = (document.paymentMeans ?? []).every(payment => {
+  const passed = Array.every(document.paymentMeans ?? [], payment => {
     if (!DIRECT_DEBIT_CODES.has(payment.paymentMeansCode.code)) {
       return true;
     }
     const mandateId = payment.paymentMandate?.id;
-    return typeof mandateId === 'string' && mandateId.trim() !== '';
+    return typeof mandateId === 'string' && String.trim(mandateId) !== '';
   });
   return passed;
 }

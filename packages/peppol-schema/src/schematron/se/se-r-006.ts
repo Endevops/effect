@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,7 +17,7 @@ function evaluateSeR006(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'SE') {
     return true;
   }
-  const passed = getLines(document).every(line => {
+  const passed = Array.every(getLines(document), line => {
     const percent = line.item.classifiedTaxCategory.percent;
     return percent === undefined || ALLOWED_RATES.has(percent);
   });

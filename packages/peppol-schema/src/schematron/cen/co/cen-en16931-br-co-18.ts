@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrCo18(document: PeppolDocument): boolean {
-  const passed = document.taxTotals.some(total => (total.taxSubtotals?.length ?? 0) > 0);
+  const passed = Array.some(document.taxTotals, total => (total.taxSubtotals?.length ?? 0) > 0);
   return passed;
 }
 

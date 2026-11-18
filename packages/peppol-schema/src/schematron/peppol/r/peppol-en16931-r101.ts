@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,9 +12,9 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931R101(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(line => {
+  const passed = Array.every(getLines(document), line => {
     const references = line.documentReference ?? [];
-    return references.every(ref => ref.documentTypeCode === '130');
+    return Array.every(references, ref => ref.documentTypeCode === '130');
   });
   return passed;
 }

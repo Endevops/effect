@@ -1,7 +1,24 @@
-import { String } from 'effect';
+import { Array, Effect, Schema, String } from 'effect';
+
+const jsonString = Schema.fromJsonString(Schema.Unknown);
 
 function formatStringLiteral(value: string | number): string {
-  return JSON.stringify(value);
+  return Effect.runSync(Schema.encodeEffect(jsonString)(value));
+}
+
+/**
+ * @description The file-wide `oxlint-disable` header is only needed when the generated keys trip a rule themselves: `array-type` on the `[string,
+ * ...string[]]` tuple past ten keys, or `sort-keys` on an unsorted record of five or more keys.
+ */
+export function oxlintDisableHeader(keys: ReadonlyArray<string | number>): string {
+  const values = Array.map(keys, key => String.String(key));
+  const sorted = Array.every(
+    values,
+    (value, index) => index === 0 || String.localeCompare(value, ['en'], { numeric: true })(values[index - 1]!) <= 0
+  );
+
+  // shortcut: only mirrors the array-type and sort-keys rules; a code name with irregular whitespace or a hand-escaped regex needs the header again
+  return values.length > 10 || (values.length >= 5 && !sorted) ? '// oxlint-disable\n' : '';
 }
 
 export function generateKeyDeclarations({
@@ -13,8 +30,14 @@ export function generateKeyDeclarations({
   keysName: string;
   keys: ReadonlyArray<string | number>;
 }): string {
-  const union = keys.map(key => formatStringLiteral(String.String(key))).join(' | ');
-  const tuple = keys.map(key => `  ${formatStringLiteral(String.String(key))},`).join('\n');
+  const union = Array.join(
+    Array.map(keys, key => formatStringLiteral(String.String(key))),
+    ' | '
+  );
+  const tuple = Array.join(
+    Array.map(keys, key => `  ${formatStringLiteral(String.String(key))},`),
+    '\n'
+  );
   const asConst = keys.length <= 10 ? 'as const' : 'as [string, ...string[]]';
 
   return `/**

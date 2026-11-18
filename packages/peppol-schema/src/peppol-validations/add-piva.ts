@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 // NOTE: check and add valid values for the tests in `add-piva.spec.ts`
 
 /**
@@ -20,5 +22,5 @@ export function addPIVA(arg: string, pari: number): number {
   const first = Number(arg[0]);
   const mapper = pari === 1 ? Number('0246813579'[first]) : first;
   if (arg.length === 1) return mapper;
-  return mapper + addPIVA(arg.slice(1), pari === 0 ? 1 : 0);
+  return mapper + addPIVA(String.slice(1)(arg), pari === 0 ? 1 : 0);
 }

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 import type { SchematronFieldIssue } from '#/schematron/types.ts';
@@ -37,11 +39,11 @@ function evaluatePeppolEn16931R040(document: PeppolDocument): ReadonlyArray<Sche
     );
   };
 
-  (document.allowanceCharges ?? []).forEach((allowanceCharge, allowanceChargeIndex) => {
+  Array.forEach(document.allowanceCharges ?? [], (allowanceCharge, allowanceChargeIndex) => {
     collect(allowanceCharge, `allowanceCharges[${allowanceChargeIndex}]`);
   });
-  getLines(document).forEach((line, lineIndex) => {
-    (line.allowanceCharges ?? []).forEach((allowanceCharge, allowanceChargeIndex) => {
+  Array.forEach(getLines(document), (line, lineIndex) => {
+    Array.forEach(line.allowanceCharges ?? [], (allowanceCharge, allowanceChargeIndex) => {
       collect(allowanceCharge, `${linesName}[${lineIndex}].allowanceCharges[${allowanceChargeIndex}]`);
     });
   });

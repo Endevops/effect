@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -12,8 +14,8 @@ const rule = {
 const CUSTOMIZATION_ID_PREFIX = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
 
 function evaluatePeppolEn16931R004(document: PeppolDocument): boolean {
-  const customizationId = typeof document.customizationId === 'string' ? document.customizationId.trim() : '';
-  return customizationId.startsWith(CUSTOMIZATION_ID_PREFIX);
+  const customizationId = typeof document.customizationId === 'string' ? String.trim(document.customizationId) : '';
+  return String.startsWith(CUSTOMIZATION_ID_PREFIX)(customizationId);
 }
 
 export const validatePeppolEn16931R004 = schematronRule(rule, evaluatePeppolEn16931R004);

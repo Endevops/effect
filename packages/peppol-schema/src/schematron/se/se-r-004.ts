@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ function evaluateSeR004(document: PeppolDocument): boolean {
     return true;
   }
   const companyId = document.accountingSupplierParty.party.partyLegalEntity.companyId;
-  return companyId === undefined || companyId.id.trim().length === 10;
+  return companyId === undefined || String.trim(companyId.id).length === 10;
 }
 
 export const validateSeR004 = schematronRule(rule, evaluateSeR004);

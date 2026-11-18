@@ -1,5 +1,5 @@
 import { XMLParser } from '@nodable/flexible-xml-parser';
-import { Predicate } from 'effect';
+import { Array, Predicate, Record, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 const parseXML = function (content: string | Buffer) {
@@ -21,7 +21,7 @@ declare module 'vitest' {
 }
 
 function removeUncesessaryAttributes(obj: Record<string, unknown>) {
-  for (const key of Object.keys(obj).filter(key => key.startsWith('@'))) {
+  for (const key of Array.filter(Record.keys(obj), key => String.startsWith('@')(key))) {
     delete obj[key];
   }
 }

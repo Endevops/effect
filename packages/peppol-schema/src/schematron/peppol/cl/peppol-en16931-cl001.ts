@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -11,11 +13,11 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931CL001(document: PeppolDocument): boolean {
-  const mimeCodes = (document.additionalDocumentReferences ?? []).flatMap(ref => {
+  const mimeCodes = Array.flatMap(document.additionalDocumentReferences ?? [], ref => {
     const binary = ref.attachment?.embeddedDocumentBinaryObject;
     return binary ? [binary.mimeCode] : [];
   });
-  const passed = mimeCodes.every(code => (mimeCodesKeys as ReadonlyArray<string>).includes(code));
+  const passed = Array.every(mimeCodes, code => (mimeCodesKeys as ReadonlyArray<string>).includes(code));
   return passed;
 }
 

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,9 +12,10 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br38(document: PeppolDocument): boolean {
-  const passed = (document.allowanceCharges ?? [])
-    .filter(ac => ac.chargeIndicator)
-    .every(ac => typeof ac.allowanceChargeReason === 'string' || typeof ac.allowanceChargeReasonCode === 'string');
+  const passed = Array.every(
+    Array.filter(document.allowanceCharges ?? [], ac => Boolean(ac.chargeIndicator)),
+    ac => typeof ac.allowanceChargeReason === 'string' || typeof ac.allowanceChargeReasonCode === 'string'
+  );
   return passed;
 }
 

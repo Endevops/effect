@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,12 +16,12 @@ function evaluateDkR009(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {
     return true;
   }
-  const passed = (document.paymentMeans ?? []).every(payment => {
+  const passed = Array.every(document.paymentMeans ?? [], payment => {
     if (payment.paymentMeansCode.code !== '50' || !payment.paymentId) {
       return true;
     }
     const paymentId = payment.paymentId;
-    if (paymentId.startsWith('04#') || paymentId.startsWith('15#')) {
+    if (String.startsWith('04#')(paymentId) || String.startsWith('15#')(paymentId)) {
       return paymentId.length === 19;
     }
     return true;

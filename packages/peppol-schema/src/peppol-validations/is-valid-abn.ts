@@ -1,3 +1,5 @@
+import { Option, String } from 'effect';
+
 import { normalizeSpace } from './normalize-space.ts';
 
 /**
@@ -16,9 +18,9 @@ export function isValidABN(val: string): boolean {
   const s = normalizeSpace(val);
   if (!/^\d{11}$/.test(s)) return false;
   const weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
-  let sum = (s.charCodeAt(0) - 49) * 10; // (first digit -1)*10
+  let sum = (Option.getOrElse(String.charCodeAt(s, 0), () => NaN) - 49) * 10; // (first digit -1)*10
   for (let i = 1; i < 11; i += 1) {
-    sum += (s.charCodeAt(i) - 48) * weights[i]!;
+    sum += (Option.getOrElse(String.charCodeAt(s, i), () => NaN) - 48) * weights[i]!;
   }
   return sum % 89 === 0;
 }

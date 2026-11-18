@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,13 +12,13 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrCo14(document: PeppolDocument) {
-  return document.taxTotals.flatMap((taxTotal, taxTotalIndex) => {
+  return Array.flatMap(document.taxTotals, (taxTotal, taxTotalIndex) => {
     if ((taxTotal.taxSubtotals?.length ?? 0) === 0) {
       return [];
     }
     return sumFieldIssues({
       aggregate: { actual: taxTotal.taxAmount.value, path: `taxTotals[${taxTotalIndex}].taxAmount.value` },
-      components: (taxTotal.taxSubtotals ?? []).map((subtotal, subtotalIndex) => ({
+      components: Array.map(taxTotal.taxSubtotals ?? [], (subtotal, subtotalIndex) => ({
         actual: subtotal.taxAmount.value,
         contribution: subtotal.taxAmount.value,
         path: `taxTotals[${taxTotalIndex}].taxSubtotals[${subtotalIndex}].taxAmount.value`,

@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,13 +15,15 @@ function evaluateGrS011(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const vatSchemes =
-    document.accountingSupplierParty.party.partyTaxSchemes?.filter(scheme => scheme.taxSchemeId.id.trim().toUpperCase() === 'VAT') ?? [];
+  const vatSchemes = Array.filter(
+    document.accountingSupplierParty.party.partyTaxSchemes ?? [],
+    scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
+  );
   if (vatSchemes.length !== 1) {
     return false;
   }
   const companyId = vatSchemes[0]?.companyId ?? '';
-  return companyId.startsWith('EL');
+  return String.startsWith('EL')(companyId);
 }
 
 export const validateGrS011 = schematronRule(rule, evaluateGrS011);

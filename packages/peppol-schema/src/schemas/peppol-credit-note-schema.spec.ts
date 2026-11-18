@@ -1,5 +1,5 @@
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Schema } from 'effect';
+import { DateTime, Effect, Schema } from 'effect';
 // oxlint-disable vitest/expect-expect
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -243,21 +243,18 @@ describe('PeppolCreditNote', () => {
   });
 
   it('should not contains invalid nodes', () => {
-    const encoded = Schema.decodeSync(PeppolCreditNote)(validCreditNote);
-    const result = Schema.encodeSync(PeppolCreditNote.pipe(toCodecXml()))(encoded);
+    const encoded = Effect.runSync(Schema.decodeEffect(PeppolCreditNote)(validCreditNote));
+    const result = Effect.runSync(Schema.encodeEffect(PeppolCreditNote.pipe(toCodecXml()))(encoded));
     expect(result).not.toContain('ubl:customizationId');
     expect(result).not.toContain('ubl:profileId');
   });
 
   describe('xsd sequence', () => {
     it('renders the root children in UBL CreditNote sequence order', () => {
-      const decoded = Schema.decodeSync(PeppolCreditNote)({
-        ...validCreditNote,
-        note: 'A note',
-        orderReference: { id: 'PO-001' },
-        taxPointDate: '2024-01-10',
-      });
-      const xml = Schema.encodeSync(PeppolCreditNote.pipe(toCodecXml()))(decoded);
+      const decoded = Effect.runSync(
+        Schema.decodeEffect(PeppolCreditNote)({ ...validCreditNote, note: 'A note', orderReference: { id: 'PO-001' }, taxPointDate: '2024-01-10' })
+      );
+      const xml = Effect.runSync(Schema.encodeEffect(PeppolCreditNote.pipe(toCodecXml()))(decoded));
 
       expect(rootChildElementNames(xml)).toEqual([
         'cbc:CustomizationID',

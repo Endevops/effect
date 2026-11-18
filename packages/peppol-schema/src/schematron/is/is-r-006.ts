@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,13 +15,13 @@ function evaluateIsR006(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'IS') {
     return true;
   }
-  const code9Payments = (document.paymentMeans ?? []).filter(payment => payment.paymentMeansCode.code === '9');
+  const code9Payments = Array.filter(document.paymentMeans ?? [], payment => payment.paymentMeansCode.code === '9');
   if (code9Payments.length === 0) {
     return true;
   }
-  const passed = code9Payments.every(payment => {
+  const passed = Array.every(code9Payments, payment => {
     const accountId = payment.payeeFinancialAccount?.id;
-    return typeof accountId === 'string' && accountId.trim().length === 12;
+    return typeof accountId === 'string' && String.trim(accountId).length === 12;
   });
   return passed;
 }

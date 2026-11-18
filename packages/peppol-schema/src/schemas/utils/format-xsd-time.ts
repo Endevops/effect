@@ -1,4 +1,4 @@
-import { DateTime } from 'effect';
+import { DateTime, String } from 'effect';
 
 /**
  * @description Pads a number with leading zeros, preserving a leading `-` for negative values. Extracted from date-fns
@@ -11,13 +11,13 @@ import { DateTime } from 'effect';
  */
 const addLeadingZeros = (value: number, targetLength: number): string => {
   const sign = value < 0 ? '-' : '';
-  return sign + Math.abs(value).toString().padStart(targetLength, '0');
+  return sign + String.padStart(targetLength, '0')(Math.abs(value).toString());
 };
 
 /**
- * @description The `HH`, `mm` and `ss` tokens extracted from the date-fns `lightFormatters` (`pkgs/core/src/_lib/format/lightFormatters/index.ts`). The date-fns
- * implementation reads the local components of a `Date`; this port reads the UTC components because the caller hands it a `Date` whose UTC fields
- * already hold the wall-clock time of the target time zone.
+ * @description The `HH`, `mm` and `ss` tokens extracted from the date-fns `lightFormatters` (`pkgs/core/src/_lib/format/lightFormatters/index.ts`).
+ * The date-fns implementation reads the local components of a `Date`; this port reads the UTC components because the caller hands it a `Date` whose
+ * UTC fields already hold the wall-clock time of the target time zone.
  *
  * @param date - A `Date` whose UTC fields hold the wall-clock time to format.
  *
@@ -35,8 +35,8 @@ const formatHours = (date: Date): string => addLeadingZeros(date.getUTCHours(), 
 const formatMinutes = (date: Date): string => addLeadingZeros(date.getUTCMinutes(), 2);
 
 /**
- * @description See {@link formatHours}. Formats the `ss` token. Fractional seconds are dropped because XSD `time` values produced by this library carry second
- * precision.
+ * @description See {@link formatHours}. Formats the `ss` token. Fractional seconds are dropped because XSD `time` values produced by this library
+ * carry second precision.
  *
  * @param date - A `Date` whose UTC fields hold the wall-clock time to format.
  *
@@ -65,9 +65,9 @@ export const formatTimeZoneOffset = (offsetInMinutes: number): string => {
 };
 
 /**
- * @description Formats a `DateTime` as an XSD `time` lexical value: `HH:mm:ss` followed by an optional `±HH:MM` offset. The offset is omitted for UTC, so a UTC
- * value encodes as bare `HH:mm:ss` while a zoned value encodes as `HH:mm:ss±HH:MM`. Fractional seconds are intentionally dropped to match the second
- * precision the schema round-trips.
+ * @description Formats a `DateTime` as an XSD `time` lexical value: `HH:mm:ss` followed by an optional `±HH:MM` offset. The offset is omitted for
+ * UTC, so a UTC value encodes as bare `HH:mm:ss` while a zoned value encodes as `HH:mm:ss±HH:MM`. Fractional seconds are intentionally dropped to
+ * match the second precision the schema round-trips.
  *
  * @param date - The `DateTime` to format. It is rendered in its own time zone, not normalised to UTC.
  *

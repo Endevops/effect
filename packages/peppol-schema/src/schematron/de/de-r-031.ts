@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateDeR031(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {
     return true;
   }
-  const passed = (document.paymentMeans ?? []).every(payment => {
+  const passed = Array.every(document.paymentMeans ?? [], payment => {
     if (!payment.paymentMandate) {
       return true;
     }

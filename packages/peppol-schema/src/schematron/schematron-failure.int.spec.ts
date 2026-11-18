@@ -1,9 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Result, Schema } from 'effect';
+import { Array, Effect, Result, Schema, String } from 'effect';
 /**
- * @description Failure cases for the `Schematron` service: every fixture under `test/files/schematron` (generated from the OpenPEPPOL `peppol-bis-invoice-3` and
- * CEN `eInvoicing-EN16931` unit-test suites) and `test/files/v3/invoice/custom` is named after the rule it must trigger. Each file is decoded into a
- * `PeppolDocument` and the service must report at least that rule.
+ * @description Failure cases for the `Schematron` service: every fixture under `test/files/schematron` (generated from the OpenPEPPOL
+ * `peppol-bis-invoice-3` and CEN `eInvoicing-EN16931` unit-test suites) and `test/files/v3/invoice/custom` is named after the rule it must trigger.
+ * Each file is decoded into a `PeppolDocument` and the service must report at least that rule.
  *
  * @see {@link Schematron}
  */
@@ -21,8 +21,8 @@ const FIXTURE_DIR = fileURLToPath(new URL('../../test/files/schematron', import.
 
 const cases = new Map<string, string>();
 for (const file of readdirSync(FIXTURE_DIR)) {
-  if (file.endsWith('.xml')) {
-    cases.set(file.replace(/\.xml$/, ''), join(FIXTURE_DIR, file));
+  if (String.endsWith('.xml')(file)) {
+    cases.set(String.replace(/\.xml$/, '')(file), join(FIXTURE_DIR, file));
   }
 }
 
@@ -44,8 +44,11 @@ layer(Schematron.layer)('Schematron failure cases', it => {
         if (Result.isFailure(result)) {
           assert(result.failure instanceof SchematronValidationError);
           assert(
-            result.failure.errors.some(error => error.id === id),
-            `expected ${id} in [${result.failure.errors.map(error => error.id).join(', ')}]`
+            Array.some(result.failure.errors, error => error.id === id),
+            `expected ${id} in [${Array.join(
+              Array.map(result.failure.errors, error => error.id),
+              ', '
+            )}]`
           );
         }
       })

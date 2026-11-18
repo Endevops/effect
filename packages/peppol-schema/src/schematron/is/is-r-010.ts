@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateIsR010(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'IS') {
     return true;
   }
-  const eindagiReferences = (document.additionalDocumentReferences ?? []).filter(ref => ref.documentDescription === 'EINDAGI');
+  const eindagiReferences = Array.filter(document.additionalDocumentReferences ?? [], ref => ref.documentDescription === 'EINDAGI');
   if (eindagiReferences.length === 0) {
     return true;
   }
@@ -24,7 +26,7 @@ function evaluateIsR010(document: PeppolDocument): boolean {
   if (!dueDate) {
     return false;
   }
-  const passed = eindagiReferences.every(ref => {
+  const passed = Array.every(eindagiReferences, ref => {
     const id = ref.id.id;
     return id >= String(dueDate);
   });

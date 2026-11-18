@@ -1,4 +1,4 @@
-import { SchemaAST } from 'effect';
+import { Array, Order, SchemaAST, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PeppolContact } from '#/schemas/fields/peppol-contact-schema.ts';
@@ -13,7 +13,7 @@ const walk = (ast: SchemaAST.AST, path: string, out: Array<Annotated>) => {
   const pii = SchemaAST.resolve(ast)?.['pii'] as unknown;
   if (pii !== undefined) out.push({ path, pii, leaf: !SchemaAST.isObjects(ast) && !SchemaAST.isArrays(ast) });
   if (SchemaAST.isObjects(ast)) {
-    for (const property of ast.propertySignatures) walk(property.type, `${path}.${String(property.name)}`, out);
+    for (const property of ast.propertySignatures) walk(property.type, `${path}.${property.name.toString()}`, out);
   } else if (SchemaAST.isArrays(ast)) {
     for (const element of [...ast.elements, ...ast.rest]) walk(element, `${path}[]`, out);
   } else if (SchemaAST.isUnion(ast)) {
@@ -33,24 +33,27 @@ describe('pii annotations', () => {
   const found = annotate(PeppolContact.ast, PeppolInvoice.ast, PeppolCreditNote.ast, PeppolInvoiceResponse.ast, PeppolMessageLevelResponse.ast);
 
   it('marks only leaf value fields, never objects or arrays', () => {
-    expect(found.filter(entry => !entry.leaf)).toEqual([]);
+    expect(Array.filter(found, entry => !entry.leaf)).toEqual([]);
   });
 
   it('classifies contact, address, identifier and financial leaves', () => {
-    expect(found.filter(entry => entry.pii === 'contact').map(entry => entry.path)).toEqual(
-      expect.arrayContaining(['.name', '.telephone', '.electronicMail'])
-    );
-    expect(found.some(entry => entry.path.endsWith('.postalAddress.streetName') && entry.pii === 'address')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.partyLegalEntity.companyId.id') && entry.pii === 'identifier')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.endpointId.id') && entry.pii === 'identifier')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.buyerReference') && entry.pii === 'identifier')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.item.name') && entry.pii === 'identifier')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.documentCurrencyCode') && entry.pii === 'financial')).toBe(true);
-    expect(found.some(entry => entry.path.endsWith('.percent') && entry.pii === 'financial')).toBe(true);
+    expect(
+      Array.map(
+        Array.filter(found, entry => entry.pii === 'contact'),
+        entry => entry.path
+      )
+    ).toEqual(expect.arrayContaining(['.name', '.telephone', '.electronicMail']));
+    expect(Array.some(found, entry => String.endsWith('.postalAddress.streetName')(entry.path) && entry.pii === 'address')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.partyLegalEntity.companyId.id')(entry.path) && entry.pii === 'identifier')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.endpointId.id')(entry.path) && entry.pii === 'identifier')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.buyerReference')(entry.path) && entry.pii === 'identifier')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.item.name')(entry.path) && entry.pii === 'identifier')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.documentCurrencyCode')(entry.path) && entry.pii === 'financial')).toBe(true);
+    expect(Array.some(found, entry => String.endsWith('.percent')(entry.path) && entry.pii === 'financial')).toBe(true);
   });
 
   it('keeps the allowed categories only', () => {
-    expect([...new Set(found.map(entry => entry.pii))].sort((a, b) => String(a).localeCompare(String(b)))).toEqual([
+    expect(Array.sort(Array.dedupe(Array.map(found, entry => globalThis.String(entry.pii))), Order.String)).toEqual([
       'address',
       'contact',
       'financial',

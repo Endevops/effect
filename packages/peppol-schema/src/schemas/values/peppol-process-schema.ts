@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Array, Schema, String } from 'effect';
 
 import type { ProcessesKeys } from '#/values/processes.generated';
 
@@ -17,10 +17,11 @@ import { processes, processesKeys } from '#/values/processes.generated';
 export const PeppolProcess = Schema.TemplateLiteral([Schema.Literals(processesKeys), Schema.Literal('::'), Schema.String])
   .check(
     Schema.makeFilter((val: string) => {
-      const [prefix, suffix] = val.split('::');
+      const parts: ReadonlyArray<string | undefined> = String.split(val, '::');
+      const [prefix, suffix] = parts;
       if (prefix === undefined || suffix === undefined) return false;
       const info = processes[prefix as ProcessesKeys];
-      return info !== undefined && info.some(v => v === suffix);
+      return info !== undefined && Array.some(info, v => v === suffix);
     })
   )
   .pipe(Schema.toStandardSchemaV1);

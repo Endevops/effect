@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,9 +17,9 @@ function evaluateDkR013(document: PeppolDocument): boolean {
     return true;
   }
   const parties = [document.accountingSupplierParty.party, document.accountingCustomerParty.party];
-  const passed = parties.every(party => {
+  const passed = Array.every(parties, party => {
     const id = party.partyIdentification?.id;
-    return !id?.id || (typeof id.schemeId === 'string' && id.schemeId.trim() !== '');
+    return !id?.id || (typeof id.schemeId === 'string' && String.trim(id.schemeId) !== '');
   });
   return passed;
 }

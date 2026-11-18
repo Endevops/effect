@@ -3,7 +3,7 @@
 // Offline CLI script: destination path is provided by the developer invoking it,
 // so filesystem targets are operator-controlled, not untrusted input.
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Console, Effect, FileSystem, Path, Schema, Stream, String } from 'effect';
+import { Array, Console, Effect, FileSystem, Path, Record, Schema, Stream, String } from 'effect';
 import { Argument, Command } from 'effect/cli';
 import pc from 'picocolors';
 
@@ -42,7 +42,9 @@ const TranslationFile = Schema.Struct({ content: Schema.String, destination: Sch
 /**
  * @description Raised when the translations asset does not match the expected shape.
  */
-class TranslationsDecodeError extends Schema.TaggedError<TranslationsDecodeError>()('TranslationsDecodeError', { message: Schema.String }) {}
+class TranslationsDecodeError extends Schema.TaggedError<TranslationsDecodeError, { readonly brand: unique symbol }>()('TranslationsDecodeError', {
+  message: Schema.String,
+}) {}
 
 const renderTranslationFile = (file: string, value: (typeof Translations)['Type'][string]): string => {
   const translationVariable = `${file}Translations`;
@@ -53,16 +55,18 @@ const renderTranslationFile = (file: string, value: (typeof Translations)['Type'
 import { m } from '~/paraglide/messages';
 
 export const ${translationVariable}: Record<string, { text: m.LocalizedString; description: m.LocalizedString }>  = {
-${Object.entries(value)
-  .map(
+${Array.join(
+  Array.map(
+    Record.toEntries(value),
     ([key, { text, description }]) => `get ["${key}"]() {
     return {
       text: m.${text}(),
       description: m.${description}(),
     }
   }`
-  )
-  .join(',\n')}
+  ),
+  ',\n'
+)}
 };`;
 };
 
@@ -79,15 +83,16 @@ const renderFiles = Effect.fnUntraced(function* (destination: string) {
   const path = yield* Path.Path;
   const decoded = yield* decodeTranslations();
 
-  return Object.entries(decoded)
-    .filter(([file]) => !ignored.includes(file))
-    .map(([file, value]) => {
+  return Array.map(
+    Array.filter(Record.toEntries(decoded), ([file]) => !ignored.includes(file)),
+    ([file, value]) => {
       const filename = String.kebabCase(String.capitalize(file));
       return {
         content: renderTranslationFile(file, value),
         destination: path.join(destination, `${filename}.translations.ts`),
       } satisfies typeof TranslationFile.Type;
-    });
+    }
+  );
 });
 
 const writeFile = Effect.fn('generateTranslations.writeFile')(function* (file: typeof TranslationFile.Type) {

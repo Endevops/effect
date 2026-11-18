@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,12 +17,14 @@ function evaluateNoR001(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NO') {
     return true;
   }
-  const vatCompanyId = document.accountingSupplierParty.party.partyTaxSchemes?.find(scheme => scheme.taxSchemeId.id === 'VAT')?.companyId;
-  if (!vatCompanyId || vatCompanyId.slice(0, 2) !== 'NO') {
+  const vatCompanyId = Option.getOrUndefined(
+    Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id === 'VAT')
+  )?.companyId;
+  if (!vatCompanyId || String.slice(0, 2)(vatCompanyId) !== 'NO') {
     return true;
   }
-  const orgNumber = vatCompanyId.slice(2);
-  const passed = /^[0-9]{9}MVA$/.test(orgNumber) && isValidMod11(orgNumber.slice(0, 9));
+  const orgNumber = String.slice(2)(vatCompanyId);
+  const passed = /^[0-9]{9}MVA$/.test(orgNumber) && isValidMod11(String.slice(0, 9)(orgNumber));
   return passed;
 }
 

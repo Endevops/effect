@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -16,16 +18,18 @@ function evaluateDeR016(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {
     return true;
   }
-  const lineCodes = getLines(document).map(line => line.item.classifiedTaxCategory.id);
-  const allowanceCodes = getAllAllowanceCharges(document)
-    .map(ac => ac.taxCategoryId)
-    .filter((code): code is string => code !== undefined);
-  const usesSupportedCode = [...lineCodes, ...allowanceCodes].some(code => SUPPORTED_VAT_CODES.has(code));
+  const lineCodes = Array.map(getLines(document), line => line.item.classifiedTaxCategory.id);
+  const allowanceCodes = Array.filter(
+    Array.map(getAllAllowanceCharges(document), ac => ac.taxCategoryId),
+    (code): code is string => code !== undefined
+  );
+  const usesSupportedCode = Array.some([...lineCodes, ...allowanceCodes], code => SUPPORTED_VAT_CODES.has(code));
   if (!usesSupportedCode) {
     return true;
   }
   const hasTaxRepresentative = Boolean(document.taxRepresentativeParty);
-  const hasSellerTaxId = document.accountingSupplierParty.party.partyTaxSchemes?.some(scheme => scheme.companyId.trim() !== '') ?? false;
+  const hasSellerTaxId =
+    Array.some(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => String.trim(scheme.companyId) !== '') ?? false;
   return hasTaxRepresentative || hasSellerTaxId;
 }
 

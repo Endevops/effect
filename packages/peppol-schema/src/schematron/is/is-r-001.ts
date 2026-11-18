@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -16,7 +18,7 @@ function evaluateIsR001(document: PeppolDocument): boolean {
     return true;
   }
   const code = 'invoiceTypeCode' in document ? document.invoiceTypeCode : 'creditNoteTypeCode' in document ? document.creditNoteTypeCode : undefined;
-  return code !== undefined && !code.includes(' ') && ALLOWED_CODES.has(code);
+  return code !== undefined && !String.includes(' ')(code) && ALLOWED_CODES.has(code);
 }
 
 export const validateIsR001 = schematronRule(rule, evaluateIsR001);

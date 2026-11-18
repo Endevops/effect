@@ -1,4 +1,4 @@
-import { Predicate, Schema } from 'effect';
+import { Array, Predicate, Schema, String } from 'effect';
 
 import type { DocumentTypesTableKeys } from '#/values/document-type.generated';
 
@@ -12,10 +12,10 @@ import { documentTypesTable, documentTypesTableKeys } from '#/values/document-ty
 export const PeppolDocumentType = Schema.TemplateLiteral([Schema.Literals(documentTypesTableKeys), Schema.Literal('::'), Schema.String])
   .check(
     Schema.makeFilter((val: string) => {
-      const [prefix, ...suffix] = val.split('::');
+      const [prefix, ...suffix] = String.split(val, '::');
       if (Predicate.isNullish(prefix) || !documentTypesTableKeys.includes(prefix as never)) return false;
       const info = documentTypesTable[prefix as DocumentTypesTableKeys];
-      return Predicate.isNotNullish(info) && info.some(v => v === suffix.join('::'));
+      return Predicate.isNotNullish(info) && Array.some(info, v => v === Array.join(suffix, '::'));
     })
   )
   .pipe(Schema.toStandardSchemaV1);

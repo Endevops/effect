@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluateDkR004(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {
     return true;
   }
-  const passed = getAllAllowanceCharges(document).every(ac => {
+  const passed = Array.every(getAllAllowanceCharges(document), ac => {
     if (ac.reasonCode !== 'ZZZ') {
       return true;
     }
@@ -23,7 +25,7 @@ function evaluateDkR004(document: PeppolDocument): boolean {
       return false;
     }
     const is4DigitTaxCategory = /^\d{4}$/.test(reason) && Number(reason) >= 0 && Number(reason) <= 9999;
-    const hasHashInside = reason.includes('#') && !reason.startsWith('#') && !reason.endsWith('#');
+    const hasHashInside = String.includes('#')(reason) && !String.startsWith('#')(reason) && !String.endsWith('#')(reason);
     return is4DigitTaxCategory || hasHashInside;
   });
   return passed;

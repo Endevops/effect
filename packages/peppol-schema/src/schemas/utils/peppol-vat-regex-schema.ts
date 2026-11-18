@@ -1,16 +1,16 @@
-import { Schema } from 'effect';
+import { Schema, String } from 'effect';
 
 import { isValidMod97_0208 } from '#/peppol-validations/is-valid-mod97-0208.ts';
 
 /**
- * @description Belgian VAT number (`BE` + 10 digits with mod 97-0208 check digits). Effect port of the `BE` member of `vatRegexSchema`: prefix, exact length,
- * pattern, and mod 97 check-digit validation share the original `'Invalid belgian vat number'` message.
+ * @description Belgian VAT number (`BE` + 10 digits with mod 97-0208 check digits). Effect port of the `BE` member of `vatRegexSchema`: prefix, exact
+ * length, pattern, and mod 97 check-digit validation share the original `'Invalid belgian vat number'` message.
  */
 const belgianVat = Schema.String.check(
   Schema.isStartingWith('BE'),
   Schema.isBetweenLength(12, 12),
   Schema.isPattern(/^BE[01]\d{9}$/),
-  Schema.makeFilter((value: string) => isValidMod97_0208(value.substring(2)).success)
+  Schema.makeFilter((value: string) => isValidMod97_0208(String.substring(2)(value)).success)
 ).annotate({ message: 'Invalid belgian vat number' });
 
 /**

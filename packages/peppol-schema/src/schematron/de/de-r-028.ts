@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -18,7 +20,7 @@ function evaluateDeR028(document: PeppolDocument): boolean {
     return true;
   }
   const email = document.accountingSupplierParty.party.contact?.electronicMail;
-  return email === undefined || EMAIL_REGEX.test(email.trim());
+  return email === undefined || EMAIL_REGEX.test(String.trim(email));
 }
 
 export const validateDeR028 = schematronRule(rule, evaluateDeR028);

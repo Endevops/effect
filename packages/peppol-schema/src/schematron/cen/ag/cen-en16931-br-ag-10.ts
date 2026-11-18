@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -11,7 +13,8 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrAg10(document: PeppolDocument): boolean {
-  const passed = getTaxSubtotalsWithCode(document, 'M').every(
+  const passed = Array.every(
+    getTaxSubtotalsWithCode(document, 'M'),
     st => st.taxCategory.taxExemptionReason === undefined && st.taxCategory.taxExemptionReasonCode === undefined
   );
   return passed;

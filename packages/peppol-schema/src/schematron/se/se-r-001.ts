@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,8 +15,10 @@ function evaluateSeR001(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'SE') {
     return true;
   }
-  const vatCompanyId = document.accountingSupplierParty.party.partyTaxSchemes?.find(scheme => scheme.taxSchemeId.id === 'VAT')?.companyId;
-  return vatCompanyId?.trim().length === 14;
+  const vatCompanyId = Option.getOrUndefined(
+    Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id === 'VAT')
+  )?.companyId;
+  return Option.exists(Option.map(Option.fromNullishOr(vatCompanyId), String.trim), trimmed => trimmed.length === 14);
 }
 
 export const validateSeR001 = schematronRule(rule, evaluateSeR001);

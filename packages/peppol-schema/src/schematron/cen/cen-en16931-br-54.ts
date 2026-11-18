@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,9 +12,10 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br54(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(line =>
-    (line.item.additionalItemProperties ?? []).every(
-      prop => typeof prop.name === 'string' && prop.name.trim() !== '' && typeof prop.value === 'string' && prop.value.trim() !== ''
+  const passed = Array.every(getLines(document), line =>
+    Array.every(
+      line.item.additionalItemProperties ?? [],
+      prop => typeof prop.name === 'string' && String.trim(prop.name) !== '' && typeof prop.value === 'string' && String.trim(prop.value) !== ''
     )
   );
   return passed;

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -12,7 +14,7 @@ const rule = {
 function evaluateCenEn16931BrDec15(document: PeppolDocument): boolean {
   const passed =
     !document.taxCurrencyCode ||
-    document.taxTotals.every(total => total.taxAmount.currencyId !== document.taxCurrencyCode || hasMaxTwoDecimals(total.taxAmount.value));
+    Array.every(document.taxTotals, total => total.taxAmount.currencyId !== document.taxCurrencyCode || hasMaxTwoDecimals(total.taxAmount.value));
   return passed;
 }
 

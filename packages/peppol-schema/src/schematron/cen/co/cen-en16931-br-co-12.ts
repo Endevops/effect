@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -11,7 +13,7 @@ const rule = {
 
 function evaluateCenEn16931BrCo12(document: PeppolDocument) {
   const chargeTotalAmount = document.legalMonetaryTotal.chargeTotalAmount;
-  const components = (document.allowanceCharges ?? []).flatMap((allowanceCharge, index) => {
+  const components = Array.flatMap(document.allowanceCharges ?? [], (allowanceCharge, index) => {
     if (!allowanceCharge.chargeIndicator) {
       return [];
     }
@@ -21,10 +23,10 @@ function evaluateCenEn16931BrCo12(document: PeppolDocument) {
     if (components.length === 0) {
       return [];
     }
-    const expected = components.reduce((sum, component) => sum + component.actual, 0);
+    const expected = Array.reduce(components, 0, (sum, component) => sum + component.actual);
     return [
       fieldIssue('legalMonetaryTotal.chargeTotalAmount.value', expected, null),
-      ...components.map(component => fieldIssue(component.path, null, component.actual)),
+      ...Array.map(components, component => fieldIssue(component.path, null, component.actual)),
     ];
   }
   return sumFieldIssues({

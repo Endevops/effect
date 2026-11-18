@@ -1,11 +1,18 @@
-import { Schema, SchemaAST } from 'effect';
-import { createHash } from 'node:crypto';
+import { Array, Effect, Option, Schema, SchemaAST, String as EffectString } from 'effect';
+import { Digest } from 'effect/crypto';
 
 import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
 
 const PII = 'pii';
 
-const digest = (value: string, salt: string): string => createHash('sha256').update(salt).update(value).digest('hex').slice(0, 12);
+const encoder = new TextEncoder();
+
+const digest = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.gen(function* () {
+    const service = yield* Digest.Digest;
+    const hex = yield* service.digestHex(Digest.sha256, encoder.encode(salt + value));
+    return EffectString.slice(0, 12)(hex);
+  });
 
 /**
  * @description Salted, deterministic pseudonym for a redacted value: with the same salt the same input always maps to the same token, so references
@@ -13,10 +20,11 @@ const digest = (value: string, salt: string): string => createHash('sha256').upd
  *
  * @example
  *   ```ts
- *   piiToken('lj@buyer.se', 'my-secret-salt'); // 'pii_4f2c1a9d2b6e'
+ *   const token = await Effect.runPromise(piiToken('lj@buyer.se', 'my-secret-salt').pipe(Effect.provide(Digest.layerWebCrypto))); // 'pii_4f2c1a9d2b6e'
  *   ```;
  */
-export const piiToken = (value: string, salt: string): string => `pii_${digest(value, salt)}`;
+export const piiToken = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.map(digest(value, salt), hex => `pii_${hex}`);
 
 const isLeaf = (ast: SchemaAST.AST) => !SchemaAST.isObjects(ast) && !SchemaAST.isArrays(ast) && !SchemaAST.isUnion(ast) && !SchemaAST.isSuspend(ast);
 
@@ -26,54 +34,66 @@ const isLeaf = (ast: SchemaAST.AST) => !SchemaAST.isObjects(ast) && !SchemaAST.i
 const literalsOf = (ast: SchemaAST.AST): ReadonlyArray<string> | undefined => {
   if (SchemaAST.isLiteral(ast)) return typeof ast.literal === 'string' ? [ast.literal] : undefined;
   if (SchemaAST.isUnion(ast)) {
-    const members = ast.types.map(literalsOf);
-    return members.every((member): member is ReadonlyArray<string> => member !== undefined) ? members.flat() : undefined;
+    const members = Array.map(ast.types, literalsOf);
+    return Array.every(members, (member): member is ReadonlyArray<string> => member !== undefined) ? members.flat() : undefined;
   }
   return undefined;
 };
 
-const redactLeaf = (ast: SchemaAST.AST, value: unknown, salt: string) => {
+const redactLeaf = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (typeof value === 'string') {
     const literals = literalsOf(ast);
     // A code list only accepts its own values: pick a valid one from the hash instead of an arbitrary token.
-    return literals === undefined ? piiToken(value, salt) : literals[parseInt(digest(value, salt), 16) % literals.length];
+    return literals === undefined ? piiToken(value, salt) : Effect.map(digest(value, salt), hex => literals[parseInt(hex, 16) % literals.length]);
   }
-  if (typeof value === 'number') return 0;
-  return value;
+  return Effect.succeed(typeof value === 'number' ? 0 : value);
 };
 
-const redactObject = (ast: SchemaAST.Objects, value: Record<string, unknown>, salt: string) => {
-  const redacted: Record<string, unknown> = { ...value };
-  for (const property of ast.propertySignatures) {
-    const name = String(property.name);
-    if (name in value) redacted[name] = redact(property.type, value[name], salt);
-  }
-  return redacted;
-};
+const redactObject = (
+  ast: SchemaAST.Objects,
+  value: Record<string, unknown>,
+  salt: string
+): Effect.Effect<Record<string, unknown>, never, Digest.Digest> =>
+  Effect.gen(function* () {
+    const redacted: Record<string, unknown> = { ...value };
+    for (const property of ast.propertySignatures) {
+      const name = property.name.toString();
+      if (name in value) redacted[name] = yield* redact(property.type, value[name], salt);
+    }
+    return redacted;
+  });
 
-const redactArray = (ast: SchemaAST.Arrays, value: ReadonlyArray<unknown>, salt: string) =>
-  value.map((item, index) => redact(ast.elements[index] ?? ast.rest[0]!, item, salt));
+const redactArray = (
+  ast: SchemaAST.Arrays,
+  value: ReadonlyArray<unknown>,
+  salt: string
+): Effect.Effect<ReadonlyArray<unknown>, never, Digest.Digest> =>
+  Effect.forEach(value, (item, index) => redact(ast.elements[index] ?? ast.rest[0]!, item, salt));
 
-const unionBranch = (ast: SchemaAST.Union, value: unknown) =>
-  ast.types.find(type => (Array.isArray(value) ? SchemaAST.isArrays(type) : typeof value === 'object' ? SchemaAST.isObjects(type) : isLeaf(type)));
+const unionBranch = (ast: SchemaAST.Union, value: unknown): SchemaAST.AST | undefined =>
+  Option.getOrUndefined(
+    Array.findFirst(ast.types, type =>
+      Array.isArray(value) ? SchemaAST.isArrays(type) : typeof value === 'object' ? SchemaAST.isObjects(type) : isLeaf(type)
+    )
+  );
 
-const redactScalar = (ast: SchemaAST.AST, value: unknown, salt: string): unknown => {
+const redactScalar = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (SchemaAST.isUnion(ast)) {
     const branch = unionBranch(ast, value);
-    return branch === undefined ? value : redact(branch, value, salt);
+    return branch === undefined ? Effect.succeed(value) : redact(branch, value, salt);
   }
   if (SchemaAST.isSuspend(ast)) return redact(ast.thunk(), value, salt);
-  return value;
+  return Effect.succeed(value);
 };
 
-const redactStructured = (ast: SchemaAST.AST, value: object, salt: string): unknown => {
+const redactStructured = (ast: SchemaAST.AST, value: object, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (SchemaAST.isArrays(ast) && Array.isArray(value)) return redactArray(ast, value, salt);
   if (SchemaAST.isObjects(ast)) return redactObject(ast, value as Record<string, unknown>, salt);
   return redactScalar(ast, value, salt);
 };
 
-const redact = (ast: SchemaAST.AST, value: unknown, salt: string): unknown => {
-  if (value === undefined || value === null) return value;
+const redact = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
+  if (value === undefined || value === null) return Effect.succeed(value);
   if (typeof value === 'object') return redactStructured(ast, value, salt);
   return SchemaAST.resolve(ast)?.[PII] === undefined ? redactScalar(ast, value, salt) : redactLeaf(ast, value, salt);
 };
@@ -85,19 +105,28 @@ const redact = (ast: SchemaAST.AST, value: unknown, salt: string): unknown => {
  *
  * @example
  *   ```ts
- *   const safe = redactPii(PeppolInvoice, invoice, process.env.PII_SALT!); // contact email, names, amounts… replaced
+ *   const safe = await Effect.runPromise(
+ *     redactPii(PeppolInvoice, invoice, process.env.PII_SALT!).pipe(Effect.provide(Digest.layerWebCrypto))
+ *   ); // contact email, names, amounts… replaced
  *   ```;
  */
-export const redactPii = <S extends Schema.Constraint>(schema: S, value: Schema.Schema.Type<S>, salt: string): Schema.Schema.Type<S> =>
-  redact(schema.ast, value, salt) as Schema.Schema.Type<S>;
+export const redactPii = <S extends Schema.Constraint>(
+  schema: S,
+  value: Schema.Schema.Type<S>,
+  salt: string
+): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
+  Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>);
 
 /**
  * @description Decodes a PEPPOL XML document, applies {@link redactPii} and encodes it back to XML.
  *
  * @example
  *   ```ts
- *   const safeXml = redactPiiXml(xml, process.env.PII_SALT!);
+ *   const safeXml = await Effect.runPromise(redactPiiXml(xml, process.env.PII_SALT!).pipe(Effect.provide(Digest.layerWebCrypto)));
  *   ```;
  */
-export const redactPiiXml = (xml: string, salt: string): string =>
-  Schema.encodeSync(PeppolDocumentSchema)(redactPii(PeppolDocumentSchema, Schema.decodeUnknownSync(PeppolDocumentSchema)(xml), salt));
+export const redactPiiXml = (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
+  Effect.gen(function* () {
+    const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
+    return yield* Schema.encodeEffect(PeppolDocumentSchema)(yield* redactPii(PeppolDocumentSchema, document, salt));
+  });

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,8 +16,8 @@ function evaluateNlR001(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NL' || !('creditNoteTypeCode' in document)) {
     return true;
   }
-  const invoiceReference = document.billingReferences?.some(ref => Boolean(ref.invoiceDocumentReference.id));
-  return Boolean(invoiceReference);
+  const invoiceReference = Array.some(document.billingReferences ?? [], ref => Boolean(ref.invoiceDocumentReference.id));
+  return invoiceReference;
 }
 
 export const validateNlR001 = schematronRule(rule, evaluateNlR001);

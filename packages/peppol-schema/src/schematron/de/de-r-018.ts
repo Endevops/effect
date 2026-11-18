@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -20,11 +22,11 @@ function evaluateDeR018(document: PeppolDocument): boolean {
   if (note === undefined) {
     return true;
   }
-  const lines = note.split(/\r?\n/).filter(line => line.startsWith('#'));
+  const lines = Array.filter(String.split(/\r?\n/)(note), line => String.startsWith('#')(line));
   if (lines.length === 0) {
     return true;
   }
-  const passed = lines.every(line => SKONTO_REGEX.test(line.trim()));
+  const passed = Array.every(lines, line => SKONTO_REGEX.test(String.trim(line)));
   return passed;
 }
 

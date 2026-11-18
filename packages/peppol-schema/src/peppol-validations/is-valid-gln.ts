@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 /**
  * @description [GLN](https://en.wikipedia.org/wiki/Global_Location_Number) check (GS1)
  *
@@ -12,16 +14,15 @@
  *   computed and supplied check digits.
  */
 export function isValidGLN(val: string): { success: true } | { success: false; expected: number; actual: number } {
-  const value = (val ?? '').replace(/\s+/g, '');
+  const value = String.replace(/\s+/g, '')(val ?? '');
   const len = value.length - 1;
 
-  const digits = value
-    .slice(0, len)
-    .split('')
-    .map(c => c.charCodeAt(0) - 48)
-    .reverse();
+  const body = String.slice(0, len)(value);
+  // `String.split('')` yields `['']` for an empty string where native `split('')` yields `[]`
+  const chars = String.isEmpty(body) ? [] : String.split(body, '');
+  const digits = Array.reverse(Array.map(chars, c => Option.getOrElse(String.charCodeAt(c, 0), () => NaN) - 48));
 
-  const weightedSum = digits.reduce((sum, d, i) => sum + d * (1 + ((i + 1) % 2) * 2), 0);
+  const weightedSum = Array.reduce(digits, 0, (sum, d, i) => sum + d * (1 + ((i + 1) % 2) * 2));
   const check = (10 - (weightedSum % 10)) % 10;
   const success = check === Number(value[len]);
   if (success) {

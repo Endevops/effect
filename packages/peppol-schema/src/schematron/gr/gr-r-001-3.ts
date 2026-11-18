@@ -1,4 +1,4 @@
-import { DateTime } from 'effect';
+import { DateTime, Option, String } from 'effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -19,25 +19,25 @@ const formatIssueDate = (value: unknown): string => {
   if (DateTime.isDateTime(value)) {
     return DateTime.formatIsoDate(value);
   }
-  return String(value);
+  return globalThis.String(value);
 };
 
 function evaluateGrR001_3(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const segments = document.id.split('|');
+  const segments = String.split('|')(document.id);
   const secondSegment = segments[1];
-  if (!secondSegment || secondSegment.trim().length === 0) {
+  if (!secondSegment || String.trim(secondSegment).length === 0) {
     return false;
   }
-  const dateMatch = secondSegment.match(DATE_REGEX);
+  const dateMatch = Option.getOrUndefined(String.match(DATE_REGEX)(secondSegment));
   if (!dateMatch) {
     return false;
   }
   const [, day, month, year] = dateMatch;
   const issueDate = formatIssueDate(document.issueDate);
-  const issueDateSegments = issueDate.split('-');
+  const issueDateSegments = String.split('-')(issueDate);
   return day === issueDateSegments[2] && month === issueDateSegments[1] && year === issueDateSegments[0];
 }
 

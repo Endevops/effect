@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br22(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(line => ('invoicedQuantity' in line ? line.invoicedQuantity : line.creditedQuantity) !== undefined);
+  const passed = Array.every(getLines(document), line => ('invoicedQuantity' in line ? line.invoicedQuantity : line.creditedQuantity) !== undefined);
   return passed;
 }
 

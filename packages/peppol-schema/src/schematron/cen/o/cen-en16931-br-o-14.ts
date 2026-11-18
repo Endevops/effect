@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ const rule = {
 function evaluateCenEn16931BrO14(document: PeppolDocument): boolean {
   const passed =
     !hasVatBreakdownCode(document, 'O') ||
-    (document.allowanceCharges ?? []).every(ac => !ac.chargeIndicator || ac.taxCategory?.id === undefined || ac.taxCategory.id === 'O');
+    Array.every(document.allowanceCharges ?? [], ac => !ac.chargeIndicator || ac.taxCategory?.id === undefined || ac.taxCategory.id === 'O');
   return passed;
 }
 

@@ -1,3 +1,4 @@
+import { String as EffectString } from 'effect';
 import { execFileSync } from 'node:child_process';
 
 // Sanitizes a `feature/*` branch name into a valid semver prerelease identifier
@@ -36,7 +37,7 @@ const removeGitTagOnFeature = {
 // In CI the release job runs on push, so GITHUB_REF_NAME holds the branch name.
 // Feature branches publish to npm only, with no GitHub Release (which requires
 // a git tag).
-const isFeatureBranch = (process.env.GITHUB_REF_NAME ?? '').startsWith('feature/');
+const isFeatureBranch = EffectString.startsWith('feature/')(process.env.GITHUB_REF_NAME ?? '');
 
 /**
  * @type {import('semantic-release').GlobalConfig}

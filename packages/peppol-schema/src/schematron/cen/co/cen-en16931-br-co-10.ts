@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateCenEn16931BrCo10(document: PeppolDocument) {
   const linesArrayName = getLinesArrayName(document);
   return sumFieldIssues({
     aggregate: { actual: document.legalMonetaryTotal.lineExtensionAmount.value, path: 'legalMonetaryTotal.lineExtensionAmount.value' },
-    components: getLines(document).map((line, index) => ({
+    components: Array.map(getLines(document), (line, index) => ({
       actual: line.lineExtensionAmount.value,
       contribution: line.lineExtensionAmount.value,
       path: `${linesArrayName}[${index}].lineExtensionAmount.value`,

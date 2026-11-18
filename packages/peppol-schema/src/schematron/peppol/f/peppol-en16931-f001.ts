@@ -1,4 +1,4 @@
-import { DateTime, Predicate, Schema } from 'effect';
+import { Array, DateTime, Predicate, Schema } from 'effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -21,15 +21,18 @@ const formatDate = (value: PeppolIsoDateString | string): string => {
 const isDate = Schema.is(PeppolIsoDateString);
 
 const collectDates = (document: PeppolDocument): Array<string> => {
-  const optionalDates = [
-    document.taxPointDate,
-    document.invoicePeriod?.startDate,
-    document.invoicePeriod?.endDate,
-    document.delivery?.actualDeliveryDate,
-    ...getLines(document).flatMap(line => [line.invoicePeriod?.startDate, line.invoicePeriod?.endDate]),
-  ].filter((date): date is NonNullable<typeof date> => date !== undefined);
+  const optionalDates = Array.filter(
+    [
+      document.taxPointDate,
+      document.invoicePeriod?.startDate,
+      document.invoicePeriod?.endDate,
+      document.delivery?.actualDeliveryDate,
+      ...Array.flatMap(getLines(document), line => [line.invoicePeriod?.startDate, line.invoicePeriod?.endDate]),
+    ],
+    (date): date is NonNullable<typeof date> => date !== undefined
+  );
 
-  const dates = [document.issueDate, ...optionalDates].map(date => formatDate(date));
+  const dates = Array.map([document.issueDate, ...optionalDates], date => formatDate(date));
   if (Predicate.hasProperty(document, 'dueDate') && isDate(document.dueDate)) {
     dates.push(formatDate(document.dueDate));
   }
@@ -37,7 +40,7 @@ const collectDates = (document: PeppolDocument): Array<string> => {
 };
 
 function evaluatePeppolEn16931F001(document: PeppolDocument): boolean {
-  return collectDates(document).every(isValidDate);
+  return Array.every(collectDates(document), isValidDate);
 }
 
 export const validatePeppolEn16931F001 = schematronRule(rule, evaluatePeppolEn16931F001);

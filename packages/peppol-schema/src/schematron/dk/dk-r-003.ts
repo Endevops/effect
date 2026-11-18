@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,8 +17,8 @@ function evaluateDkR003(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {
     return true;
   }
-  const passed = getLines(document).every(line =>
-    (line.item.commodityClassifications ?? []).every(classification => {
+  const passed = Array.every(getLines(document), line =>
+    Array.every(line.item.commodityClassifications ?? [], classification => {
       const classificationCode = classification.itemClassification;
       return (
         classificationCode.listId !== 'TST' ||

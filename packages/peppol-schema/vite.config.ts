@@ -1,7 +1,7 @@
 import type { TestProjectConfiguration, ViteUserConfig } from 'vite-plus';
 import type { AttwOptions, ExportsOptions, PublintOptions, WithEnabled } from 'vite-plus/pack';
 
-import { recommended } from '@effect/tsgo/oxlint-presets';
+import { recommended, strict, effectNative } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
 
 const define: Record<string, string> = {
@@ -111,7 +111,7 @@ export default defineConfig({
   lint: {
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
-    extends: [recommended],
+    extends: [recommended, strict, effectNative],
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },

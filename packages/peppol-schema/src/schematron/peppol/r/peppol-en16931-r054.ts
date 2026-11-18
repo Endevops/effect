@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931R054(document: PeppolDocument): boolean {
-  const withoutSubtotals = document.taxTotals.filter(total => (total.taxSubtotals?.length ?? 0) === 0);
+  const withoutSubtotals = Array.filter(document.taxTotals, total => (total.taxSubtotals?.length ?? 0) === 0);
   const expected = document.taxCurrencyCode ? 1 : 0;
   return withoutSubtotals.length === expected;
 }

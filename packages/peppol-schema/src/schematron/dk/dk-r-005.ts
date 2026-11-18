@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,7 +17,7 @@ function evaluateDkR005(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {
     return true;
   }
-  const passed = (document.paymentMeans ?? []).every(payment => ALLOWED_CODES.has(payment.paymentMeansCode.code));
+  const passed = Array.every(document.paymentMeans ?? [], payment => ALLOWED_CODES.has(payment.paymentMeansCode.code));
   return passed;
 }
 

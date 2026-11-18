@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluateCenEn16931BrIc12(document: PeppolDocument): boolean {
   const passed =
     !hasVatBreakdownCode(document, 'K') ||
     (typeof document.delivery?.deliveryLocation?.address?.countryCode.identificationCode === 'string' &&
-      document.delivery.deliveryLocation.address.countryCode.identificationCode.trim() !== '');
+      String.trim(document.delivery.deliveryLocation.address.countryCode.identificationCode) !== '');
   return passed;
 }
 

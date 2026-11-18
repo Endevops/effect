@@ -33,7 +33,7 @@ export const SchematronFieldIssueSchema = Schema.Struct({
  *
  * @see {@link SchematronValidationError}
  */
-export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError>()('SchematronRuleError', {
+export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError, { readonly brand: unique symbol }>()('SchematronRuleError', {
   id: Schema.String,
   level: Schema.Literals(['fatal', 'warning']),
   message: Schema.String,
@@ -53,6 +53,7 @@ export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError>
  *
  * @see {@link SchematronRuleError}
  */
-export class SchematronValidationError extends Schema.TaggedError<SchematronValidationError>()('SchematronValidationError', {
-  errors: Schema.Array(SchematronRuleError),
-}) {}
+export class SchematronValidationError extends Schema.TaggedError<SchematronValidationError, { readonly brand: unique symbol }>()(
+  'SchematronValidationError',
+  { errors: Schema.Array(SchematronRuleError) }
+) {}

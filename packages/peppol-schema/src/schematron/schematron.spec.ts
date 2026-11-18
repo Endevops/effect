@@ -2,7 +2,7 @@
  * @description Unit tests for the `Schematron` service.
  */
 import { assert, layer } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import { Array, Effect, Option, Result } from 'effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -29,7 +29,7 @@ layer(Schematron.layer)('Schematron', it => {
       assert(Result.isFailure(result));
       assert(result.failure instanceof SchematronValidationError);
 
-      const ids = result.failure.errors.map(error => error.id);
+      const ids = Array.map(result.failure.errors, error => error.id);
       const br01 = ids.indexOf('CEN-EN16931-BR-01');
       const r001 = ids.indexOf('PEPPOL-EN16931-R001');
 
@@ -52,20 +52,22 @@ layer(Schematron.layer)('Schematron', it => {
       if (Result.isFailure(result)) {
         assert(result.failure instanceof SchematronValidationError);
 
-        const error = result.failure.errors.find(rule => rule.id === 'CEN-EN16931-BR-S-08');
+        const error = Option.getOrUndefined(Array.findFirst(result.failure.errors, rule => rule.id === 'CEN-EN16931-BR-S-08'));
         assert(error !== undefined);
         assert(error.fields.length > 0);
 
-        const aggregate = error.fields.find(field => field.path === 'taxTotals[0].taxSubtotals[0].taxableAmount.value');
+        const aggregate = Option.getOrUndefined(
+          Array.findFirst(error.fields, field => field.path === 'taxTotals[0].taxSubtotals[0].taxableAmount.value')
+        );
         assert(aggregate !== undefined);
         assert(typeof aggregate.expected === 'number');
         assert(typeof aggregate.actual === 'number');
         assert(aggregate.expected === 1325);
         assert(aggregate.actual === 50);
 
-        const operands = error.fields.filter(field => field.expected === null);
+        const operands = Array.filter(error.fields, field => field.expected === null);
         assert(operands.length > 0);
-        assert(operands.some(field => field.path === 'invoiceLines[0].lineExtensionAmount.value'));
+        assert(Array.some(operands, field => field.path === 'invoiceLines[0].lineExtensionAmount.value'));
       }
     })
   );
@@ -80,11 +82,13 @@ layer(Schematron.layer)('Schematron', it => {
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {
-        const error = result.failure.errors.find(rule => rule.id === 'CEN-EN16931-BR-CO-10');
+        const error = Option.getOrUndefined(Array.findFirst(result.failure.errors, rule => rule.id === 'CEN-EN16931-BR-CO-10'));
         assert(error !== undefined);
         assert(error.fields.length > 0);
 
-        const aggregate = error.fields.find(field => field.path === 'legalMonetaryTotal.lineExtensionAmount.value');
+        const aggregate = Option.getOrUndefined(
+          Array.findFirst(error.fields, field => field.path === 'legalMonetaryTotal.lineExtensionAmount.value')
+        );
         assert(aggregate !== undefined);
         assert(typeof aggregate.expected === 'number');
         assert(typeof aggregate.actual === 'number');
@@ -92,7 +96,7 @@ layer(Schematron.layer)('Schematron', it => {
         assert(aggregate.actual === 1);
 
         const lineAmountPath = /^invoiceLines\[\d+\]\.lineExtensionAmount\.value$/;
-        const operands = error.fields.filter(field => field.expected === null && lineAmountPath.test(field.path));
+        const operands = Array.filter(error.fields, field => field.expected === null && lineAmountPath.test(field.path));
         assert(operands.length > 0);
       }
     })
@@ -107,7 +111,7 @@ layer(Schematron.layer)('Schematron', it => {
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {
-        const error = result.failure.errors.find(rule => rule.id === 'CEN-EN16931-BR-01');
+        const error = Option.getOrUndefined(Array.findFirst(result.failure.errors, rule => rule.id === 'CEN-EN16931-BR-01'));
         assert(error !== undefined);
         assert(error.fields.length === 0);
       }

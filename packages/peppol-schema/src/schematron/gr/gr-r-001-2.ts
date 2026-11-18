@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,15 +17,27 @@ function evaluateGrR001_2(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const segments = document.id.split('|');
+  const segments = String.split('|')(document.id);
   const firstSegment = segments[0];
-  if (!firstSegment || firstSegment.trim().length !== 9) {
+  if (!firstSegment || String.trim(firstSegment).length !== 9) {
     return false;
   }
-  const supplierTin = document.accountingSupplierParty.party.partyTaxSchemes
-    ?.find(scheme => scheme.taxSchemeId.id.trim().toUpperCase() === 'VAT')
-    ?.companyId.slice(2);
-  const taxRepTin = document.taxRepresentativeParty?.partyTaxScheme.companyId.slice(2);
+  const supplierTin = Option.getOrUndefined(
+    Option.map(
+      Option.fromNullishOr(
+        Option.getOrUndefined(
+          Array.findFirst(
+            document.accountingSupplierParty.party.partyTaxSchemes ?? [],
+            scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
+          )
+        )?.companyId
+      ),
+      String.slice(2)
+    )
+  );
+  const taxRepTin = Option.getOrUndefined(
+    Option.map(Option.fromNullishOr(document.taxRepresentativeParty?.partyTaxScheme.companyId), String.slice(2))
+  );
   const matchesTin = firstSegment === supplierTin || firstSegment === taxRepTin;
   return greekTinVerification(firstSegment) && matchesTin;
 }

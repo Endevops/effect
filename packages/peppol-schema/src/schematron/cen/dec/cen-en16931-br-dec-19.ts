@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrDec19(document: PeppolDocument): boolean {
-  const passed = document.taxTotals.every(total => (total.taxSubtotals ?? []).every(st => hasMaxTwoDecimals(st.taxableAmount.value)));
+  const passed = Array.every(document.taxTotals, total => Array.every(total.taxSubtotals ?? [], st => hasMaxTwoDecimals(st.taxableAmount.value)));
   return passed;
 }
 

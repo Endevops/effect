@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -30,23 +32,29 @@ const allowanceChargeMatchesCurrency = (allowanceCharge: AllowanceChargeAmounts,
 function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
   const currency = document.documentCurrencyCode;
 
-  const documentAllowancesOk = (document.allowanceCharges ?? []).every(allowanceCharge => allowanceChargeMatchesCurrency(allowanceCharge, currency));
+  const documentAllowancesOk = Array.every(document.allowanceCharges ?? [], allowanceCharge =>
+    allowanceChargeMatchesCurrency(allowanceCharge, currency)
+  );
 
-  const linesOk = getLines(document).every(
+  const linesOk = Array.every(
+    getLines(document),
     line =>
       matchesCurrency(line.price.priceAmount, currency) &&
       matchesCurrency(line.lineExtensionAmount, currency) &&
-      (line.allowanceCharges ?? []).every(allowanceCharge => allowanceChargeMatchesCurrency(allowanceCharge, currency))
+      Array.every(line.allowanceCharges ?? [], allowanceCharge => allowanceChargeMatchesCurrency(allowanceCharge, currency))
   );
 
-  const taxTotalsOk = document.taxTotals.every(total => {
+  const taxTotalsOk = Array.every(document.taxTotals, total => {
     // Only tax totals with subtotals are in scope for BT-110; the accounting currency total (BT-111) is excluded.
     if ((total.taxSubtotals?.length ?? 0) === 0) {
       return true;
     }
     return (
       matchesCurrency(total.taxAmount, currency) &&
-      (total.taxSubtotals ?? []).every(subtotal => matchesCurrency(subtotal.taxAmount, currency) && matchesCurrency(subtotal.taxableAmount, currency))
+      Array.every(
+        total.taxSubtotals ?? [],
+        subtotal => matchesCurrency(subtotal.taxAmount, currency) && matchesCurrency(subtotal.taxableAmount, currency)
+      )
     );
   });
 
@@ -65,7 +73,8 @@ function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
   ];
 
   const totalsOk =
-    requiredTotals.every(amount => matchesCurrency(amount, currency)) && optionalTotals.every(amount => optionalMatchesCurrency(amount, currency));
+    Array.every(requiredTotals, amount => matchesCurrency(amount, currency)) &&
+    Array.every(optionalTotals, amount => optionalMatchesCurrency(amount, currency));
 
   return documentAllowancesOk && linesOk && taxTotalsOk && totalsOk;
 }

@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -11,8 +13,10 @@ const rule = {
 
 function evaluateCenEn16931Br04(document: PeppolDocument): boolean {
   const passed =
-    ('invoiceTypeCode' in document && typeof document.invoiceTypeCode === 'string' && document.invoiceTypeCode.trim() !== '') ||
-    ('creditNoteTypeCode' in document && typeof document.creditNoteTypeCode === 'string' && document.creditNoteTypeCode.trim() !== '');
+    ('invoiceTypeCode' in document && typeof document.invoiceTypeCode === 'string' && String.isNonEmpty(String.trim(document.invoiceTypeCode))) ||
+    ('creditNoteTypeCode' in document &&
+      typeof document.creditNoteTypeCode === 'string' &&
+      String.isNonEmpty(String.trim(document.creditNoteTypeCode)));
   return passed;
 }
 

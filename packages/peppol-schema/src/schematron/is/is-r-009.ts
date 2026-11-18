@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateIsR009(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'IS') {
     return true;
   }
-  const hasEindagi = (document.additionalDocumentReferences ?? []).some(ref => ref.documentDescription === 'EINDAGI');
+  const hasEindagi = Array.some(document.additionalDocumentReferences ?? [], ref => ref.documentDescription === 'EINDAGI');
   if (!hasEindagi) {
     return true;
   }

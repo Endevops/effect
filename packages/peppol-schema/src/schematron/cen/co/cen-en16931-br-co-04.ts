@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,8 +12,9 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrCo04(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(
-    line => typeof line.item.classifiedTaxCategory?.id === 'string' && line.item.classifiedTaxCategory.taxSchemeId.id.toUpperCase() === 'VAT'
+  const passed = Array.every(
+    getLines(document),
+    line => typeof line.item.classifiedTaxCategory?.id === 'string' && String.toUpperCase(line.item.classifiedTaxCategory.taxSchemeId.id) === 'VAT'
   );
   return passed;
 }

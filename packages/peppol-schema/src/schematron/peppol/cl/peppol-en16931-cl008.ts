@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,7 +17,10 @@ function evaluatePeppolEn16931CL008(document: PeppolDocument): boolean {
     document.accountingSupplierParty.party.endpointId?.schemeId,
     document.accountingCustomerParty.party.endpointId?.schemeId,
   ];
-  const passed = schemeIds.every(schemeId => schemeId === undefined || (electronicAddressCodesKeys as ReadonlyArray<string>).includes(schemeId));
+  const passed = Array.every(
+    schemeIds,
+    schemeId => schemeId === undefined || (electronicAddressCodesKeys as ReadonlyArray<string>).includes(schemeId)
+  );
   return passed;
 }
 

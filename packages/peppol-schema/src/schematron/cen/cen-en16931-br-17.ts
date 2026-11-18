@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ function evaluateCenEn16931Br17(document: PeppolDocument): boolean {
   const passed =
     !document.payeeParty ||
     (typeof document.payeeParty.partyName.name === 'string' &&
-      document.payeeParty.partyName.name.trim() !== '' &&
+      String.trim(document.payeeParty.partyName.name) !== '' &&
       document.payeeParty.partyName.name !== document.accountingSupplierParty.party.partyLegalEntity.registrationName &&
       (document.payeeParty.partyIdentification?.id?.id === undefined ||
         document.payeeParty.partyIdentification.id.id !== document.accountingSupplierParty.party.partyIdentification?.id?.id));

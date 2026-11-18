@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluatePeppolEn16931R110(document: PeppolDocument): boolean {
   if (!invoicePeriodStart) {
     return true;
   }
-  const passed = getLines(document).every(line => {
+  const passed = Array.every(getLines(document), line => {
     const lineStart = line.invoicePeriod?.startDate;
     return !lineStart || lineStart >= invoicePeriodStart;
   });

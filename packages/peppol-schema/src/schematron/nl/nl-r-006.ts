@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -15,7 +17,7 @@ function evaluateNlR006(document: PeppolDocument): boolean {
     return true;
   }
   const taxRep = document.taxRepresentativeParty;
-  if (!taxRep || taxRep.postalAddress.countryCode.identificationCode.toUpperCase() !== 'NL') {
+  if (!taxRep || String.toUpperCase(taxRep.postalAddress.countryCode.identificationCode) !== 'NL') {
     return true;
   }
   const address = taxRep.postalAddress;

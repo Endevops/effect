@@ -1,5 +1,5 @@
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Schema } from 'effect';
+import { DateTime, Effect, Schema } from 'effect';
 // oxlint-disable vitest/expect-expect
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -105,8 +105,8 @@ describe('PeppolInvoice', () => {
   });
 
   it('should not contains invalid nodes', () => {
-    const encoded = Schema.decodeSync(PeppolInvoice)(validInvoice);
-    const result = Schema.encodeSync(PeppolInvoice.pipe(toCodecXml()))(encoded);
+    const encoded = Effect.runSync(Schema.decodeEffect(PeppolInvoice)(validInvoice));
+    const result = Effect.runSync(Schema.encodeEffect(PeppolInvoice.pipe(toCodecXml()))(encoded));
     expect(result).not.toContain('ubl:customizationId');
     expect(result).not.toContain('ubl:profileId');
   });
@@ -232,14 +232,16 @@ describe('PeppolInvoice', () => {
 
   describe('xsd sequence', () => {
     it('renders the root children in UBL Invoice sequence order', () => {
-      const decoded = Schema.decodeSync(PeppolInvoice)({
-        ...validInvoice,
-        dueDate: '2024-02-15',
-        note: 'A note',
-        projectReference: { id: 'PRJ-1' },
-        taxPointDate: '2024-01-10',
-      });
-      const xml = Schema.encodeSync(PeppolInvoice.pipe(toCodecXml()))(decoded);
+      const decoded = Effect.runSync(
+        Schema.decodeEffect(PeppolInvoice)({
+          ...validInvoice,
+          dueDate: '2024-02-15',
+          note: 'A note',
+          projectReference: { id: 'PRJ-1' },
+          taxPointDate: '2024-01-10',
+        })
+      );
+      const xml = Effect.runSync(Schema.encodeEffect(PeppolInvoice.pipe(toCodecXml()))(decoded));
 
       expect(rootChildElementNames(xml)).toEqual([
         'cbc:CustomizationID',

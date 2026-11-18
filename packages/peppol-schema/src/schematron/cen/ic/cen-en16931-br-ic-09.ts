@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 import type { SchematronFieldIssue } from '#/schematron/types.ts';
@@ -14,8 +16,8 @@ const rule = {
 function evaluateCenEn16931BrIc09(document: PeppolDocument): ReadonlyArray<SchematronFieldIssue> {
   const issues: Array<SchematronFieldIssue> = [];
 
-  document.taxTotals.forEach((total, taxTotalIndex) => {
-    (total.taxSubtotals ?? []).forEach((subtotal, taxSubtotalIndex) => {
+  Array.forEach(document.taxTotals, (total, taxTotalIndex) => {
+    Array.forEach(total.taxSubtotals ?? [], (subtotal, taxSubtotalIndex) => {
       if (subtotal.taxCategory.id !== 'K' || subtotal.taxAmount.value === 0) {
         return;
       }

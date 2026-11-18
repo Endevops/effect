@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,8 +12,11 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrDec24(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(line =>
-    (line.allowanceCharges ?? []).filter(ac => !ac.chargeIndicator).every(ac => !ac.amount || hasMaxTwoDecimals(ac.amount.value))
+  const passed = Array.every(getLines(document), line =>
+    Array.every(
+      Array.filter(line.allowanceCharges ?? [], ac => !ac.chargeIndicator),
+      ac => !ac.amount || hasMaxTwoDecimals(ac.amount.value)
+    )
   );
   return passed;
 }

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluateNlR009(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NL') {
     return true;
   }
-  const hasOrderLineReference = getLines(document).some(line => Boolean(line.orderLineReference?.lineId));
+  const hasOrderLineReference = Array.some(getLines(document), line => Boolean(line.orderLineReference?.lineId));
   if (!hasOrderLineReference) {
     return true;
   }

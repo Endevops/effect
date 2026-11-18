@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 import type { SchematronFieldIssue } from '#/schematron/types.ts';
@@ -14,7 +16,7 @@ function evaluatePeppolEn16931R046(document: PeppolDocument): ReadonlyArray<Sche
   const linesName = getLinesArrayName(document);
   const issues: Array<SchematronFieldIssue> = [];
 
-  getLines(document).forEach((line, lineIndex) => {
+  Array.forEach(getLines(document), (line, lineIndex) => {
     const allowanceCharge = line.price.allowanceCharge;
     if (!allowanceCharge || allowanceCharge.baseAmount === undefined) {
       return;

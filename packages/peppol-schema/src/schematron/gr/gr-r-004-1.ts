@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,7 +16,7 @@ function evaluateGrR004_1(document: PeppolDocument): boolean {
   if (!isGreek) {
     return true;
   }
-  const markCount = (document.additionalDocumentReferences ?? []).filter(ref => ref.documentDescription === '##M.AR.K##').length;
+  const markCount = Array.filter(document.additionalDocumentReferences ?? [], ref => ref.documentDescription === '##M.AR.K##').length;
   return markCount === 1;
 }
 

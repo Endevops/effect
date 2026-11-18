@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,13 +16,16 @@ function evaluateGrR003(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const vatCompanyId = document.accountingSupplierParty.party.partyTaxSchemes?.find(
-    scheme => scheme.taxSchemeId.id.trim().toUpperCase() === 'VAT'
+  const vatCompanyId = Option.getOrUndefined(
+    Array.findFirst(
+      document.accountingSupplierParty.party.partyTaxSchemes ?? [],
+      scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
+    )
   )?.companyId;
   if (!vatCompanyId) {
     return false;
   }
-  return vatCompanyId.startsWith('EL') && greekTinVerification(vatCompanyId.slice(2));
+  return String.startsWith('EL')(vatCompanyId) && greekTinVerification(String.slice(2)(vatCompanyId));
 }
 
 export const validateGrR003 = schematronRule(rule, evaluateGrR003);

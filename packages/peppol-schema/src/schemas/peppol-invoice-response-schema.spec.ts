@@ -1,6 +1,6 @@
 // oxlint-disable vitest/expect-expect
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Schema } from 'effect';
+import { DateTime, Effect, Schema } from 'effect';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { decoding } from '#/test/schema-asserts.ts';
@@ -160,8 +160,8 @@ describe('PeppolInvoiceResponse', () => {
 
   describe('xsd sequence', () => {
     it('renders the root children in UBL ApplicationResponse sequence order', () => {
-      const decoded = Schema.decodeSync(PeppolInvoiceResponse)(validInvoiceResponse);
-      const xml = Schema.encodeSync(PeppolInvoiceResponse.pipe(toCodecXml()))(decoded);
+      const decoded = Effect.runSync(Schema.decodeEffect(PeppolInvoiceResponse)(validInvoiceResponse));
+      const xml = Effect.runSync(Schema.encodeEffect(PeppolInvoiceResponse.pipe(toCodecXml()))(decoded));
 
       expect(rootChildElementNames(xml)).toEqual([
         'cbc:CustomizationID',

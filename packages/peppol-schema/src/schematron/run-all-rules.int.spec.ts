@@ -21,7 +21,7 @@ describe.todo('schematron.run-all-rules', () => {
       await using container = await new GenericContainer('theyoxy/peppol-validation:develop').withExposedPorts(8080).start();
       console.log('Container started');
       const baseDocument = await decodeBaseExample();
-      const baseDocumentXml = Schema.encodeSync(PeppolDocumentSchema)(baseDocument);
+      const baseDocumentXml = await Effect.runPromise(Schema.encodeEffect(PeppolDocumentSchema)(baseDocument));
 
       console.log('Sending validation request to', `http://${container.getHost()}:${container.getMappedPort(8080)}/validate/invoice`);
       const result = await fetch(`http://${container.getHost()}:${container.getMappedPort(8080)}/validate/invoice`, {

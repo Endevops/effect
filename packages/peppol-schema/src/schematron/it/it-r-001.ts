@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,9 +15,11 @@ function evaluateItR001(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'IT') {
     return true;
   }
-  const companyIds =
-    document.accountingSupplierParty.party.partyTaxSchemes?.filter(scheme => scheme.taxSchemeId.id !== 'VAT').map(scheme => scheme.companyId) ?? [];
-  const passed = companyIds.every(id => /^[A-Z0-9]{11,16}$/.test(id));
+  const companyIds = Array.map(
+    Array.filter(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id !== 'VAT'),
+    scheme => scheme.companyId
+  );
+  const passed = Array.every(companyIds, id => /^[A-Z0-9]{11,16}$/.test(id));
   return passed;
 }
 

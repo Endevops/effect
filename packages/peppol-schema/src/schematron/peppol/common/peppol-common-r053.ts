@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -12,8 +14,11 @@ const rule = {
 const SCHEME_ID = '0198';
 
 function evaluatePeppolCommonR053(document: PeppolDocument): boolean {
-  const identifiers = getIdentifiersWithSchemeId(document).filter(i => i.schemeId === SCHEME_ID);
-  const passed = identifiers.every(i => i.id.length === 10 && i.id.startsWith('DK') && i.id.slice(2).replace(/[0-9]/g, '').length === 0);
+  const identifiers = Array.filter(getIdentifiersWithSchemeId(document), i => i.schemeId === SCHEME_ID);
+  const passed = Array.every(
+    identifiers,
+    i => i.id.length === 10 && String.startsWith('DK')(i.id) && String.replace(/[0-9]/g, '')(String.slice(2)(i.id)).length === 0
+  );
   return passed;
 }
 

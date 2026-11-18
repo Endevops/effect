@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931R130(document: PeppolDocument): boolean {
-  const passed = getLines(document).every(line => {
+  const passed = Array.every(getLines(document), line => {
     const baseQuantity = line.price.baseQuantity;
     if (!baseQuantity?.unitCode) {
       return true;

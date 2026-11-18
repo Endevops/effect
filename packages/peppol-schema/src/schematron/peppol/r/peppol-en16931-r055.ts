@@ -1,3 +1,5 @@
+import { Array, Option } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,8 +16,11 @@ function evaluatePeppolEn16931R055(document: PeppolDocument): boolean {
   if (!taxCurrency) {
     return true;
   }
-  const documentCurrencyAmount = document.taxTotals.find(total => total.taxAmount.currencyId === document.documentCurrencyCode)?.taxAmount.value;
-  const taxCurrencyAmount = document.taxTotals.find(total => total.taxAmount.currencyId === taxCurrency)?.taxAmount.value;
+  const documentCurrencyAmount = Option.getOrUndefined(
+    Array.findFirst(document.taxTotals, total => total.taxAmount.currencyId === document.documentCurrencyCode)
+  )?.taxAmount.value;
+  const taxCurrencyAmount = Option.getOrUndefined(Array.findFirst(document.taxTotals, total => total.taxAmount.currencyId === taxCurrency))?.taxAmount
+    .value;
   if (typeof documentCurrencyAmount !== 'number' || typeof taxCurrencyAmount !== 'number') {
     return false;
   }

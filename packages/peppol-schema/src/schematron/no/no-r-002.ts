@@ -1,3 +1,5 @@
+import { Array, Option } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,9 @@ function evaluateNoR002(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NO') {
     return true;
   }
-  const taxCompanyId = document.accountingSupplierParty.party.partyTaxSchemes?.find(scheme => scheme.taxSchemeId.id === 'TAX')?.companyId;
+  const taxCompanyId = Option.getOrUndefined(
+    Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id === 'TAX')
+  )?.companyId;
   return taxCompanyId === 'Foretaksregisteret';
 }
 

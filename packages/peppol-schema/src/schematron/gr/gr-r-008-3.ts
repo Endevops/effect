@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,10 +15,10 @@ function evaluateGrR008_3(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const urlReferences = (document.additionalDocumentReferences ?? []).filter(ref => ref.documentDescription === '##INVOICE|URL##');
-  const passed = urlReferences.every(ref => {
+  const urlReferences = Array.filter(document.additionalDocumentReferences ?? [], ref => ref.documentDescription === '##INVOICE|URL##');
+  const passed = Array.every(urlReferences, ref => {
     const uri = ref.attachment?.externalReference?.uri;
-    return typeof uri === 'string' && uri.trim() !== '';
+    return typeof uri === 'string' && String.trim(uri) !== '';
   });
   return passed;
 }

@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,9 +15,9 @@ function evaluateGrR001_4(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
-  const segments = document.id.split('|');
+  const segments = String.split('|')(document.id);
   const thirdSegment = segments[2];
-  if (!thirdSegment || thirdSegment.trim().length === 0) {
+  if (!thirdSegment || String.trim(thirdSegment).length === 0) {
     return false;
   }
   return /^\d+$/.test(thirdSegment) && Number(thirdSegment) >= 0;

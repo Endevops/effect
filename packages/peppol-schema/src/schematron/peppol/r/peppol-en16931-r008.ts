@@ -1,3 +1,5 @@
+import { Array, Record, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,13 +12,13 @@ function containsEmptyElement(value: unknown): boolean {
     return false;
   }
   if (typeof value === 'string') {
-    return value.trim() === '';
+    return String.trim(value) === '';
   }
   if (Array.isArray(value)) {
-    return value.some(containsEmptyElement);
+    return Array.some(value, containsEmptyElement);
   }
   if (typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>).some(containsEmptyElement);
+    return Array.some(Record.values(value as Record<string, unknown>), containsEmptyElement);
   }
   return false;
 }

@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -14,10 +16,13 @@ function evaluateDeR022(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {
     return true;
   }
-  const filenames = (document.additionalDocumentReferences ?? [])
-    .map(ref => ref.attachment?.embeddedDocumentBinaryObject?.filename)
-    .filter((filename): filename is string => filename !== undefined)
-    .map(filename => filename.toLowerCase());
+  const filenames = Array.map(
+    Array.filter(
+      Array.map(document.additionalDocumentReferences ?? [], ref => ref.attachment?.embeddedDocumentBinaryObject?.filename),
+      (filename): filename is string => filename !== undefined
+    ),
+    filename => String.toLowerCase(filename)
+  );
   return new Set(filenames).size === filenames.length;
 }
 

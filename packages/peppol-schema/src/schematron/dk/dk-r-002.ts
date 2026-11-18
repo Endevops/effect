@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,7 +12,7 @@ function evaluateDkR002(document: PeppolDocument): boolean {
     return true;
   }
   const companyId = document.accountingSupplierParty.party.partyLegalEntity.companyId?.id;
-  return typeof companyId === 'string' && companyId.trim() !== '';
+  return typeof companyId === 'string' && String.trim(companyId) !== '';
 }
 
 export const validateDkR002 = schematronRule(rule, evaluateDkR002);

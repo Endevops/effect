@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -13,7 +15,7 @@ const rule = {
 function evaluateCenEn16931Br18(document: PeppolDocument): boolean {
   const passed =
     !document.taxRepresentativeParty ||
-    (typeof document.taxRepresentativeParty.partyName?.name === 'string' && document.taxRepresentativeParty.partyName.name.trim() !== '');
+    (typeof document.taxRepresentativeParty.partyName?.name === 'string' && String.trim(document.taxRepresentativeParty.partyName.name) !== '');
   return passed;
 }
 

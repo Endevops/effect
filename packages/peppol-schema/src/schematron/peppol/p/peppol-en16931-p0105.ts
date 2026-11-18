@@ -1,3 +1,5 @@
+import { Array, Option, String } from 'effect';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -10,8 +12,13 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931P0105(document: PeppolDocument): boolean {
-  const taxCategories = document.taxTotals.flatMap(total => (total.taxSubtotals ?? []).map(subtotal => subtotal.taxCategory));
-  const passed = taxCategories.every(category => category.taxExemptionReasonCode?.toUpperCase() !== 'VATEX-EU-O' || category.id === 'O');
+  const taxCategories = Array.flatMap(document.taxTotals, total => Array.map(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory));
+  const passed = Array.every(
+    taxCategories,
+    category =>
+      Option.getOrUndefined(Option.map(Option.fromNullishOr(category.taxExemptionReasonCode), String.toUpperCase)) !== 'VATEX-EU-O' ||
+      category.id === 'O'
+  );
   return passed;
 }
 

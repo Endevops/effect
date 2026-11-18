@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import type { PeppolTaxSubTotal } from '#/schemas/fields/peppol-tax-subtotal-schema.ts';
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -55,8 +57,8 @@ function subtotalFieldIssues(taxTotalIndex: number, subtotalIndex: number, subto
 }
 
 function evaluateCenEn16931BrCo17(document: PeppolDocument): Array<SchematronFieldIssue> {
-  return document.taxTotals.flatMap((taxTotal, taxTotalIndex) =>
-    (taxTotal.taxSubtotals ?? []).flatMap((subtotal, subtotalIndex) => subtotalFieldIssues(taxTotalIndex, subtotalIndex, subtotal))
+  return Array.flatMap(document.taxTotals, (taxTotal, taxTotalIndex) =>
+    Array.flatMap(taxTotal.taxSubtotals ?? [], (subtotal, subtotalIndex) => subtotalFieldIssues(taxTotalIndex, subtotalIndex, subtotal))
   );
 }
 
