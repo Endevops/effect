@@ -1,8 +1,6 @@
 {
   "lsp": {
-    "oxlint": {
-      "initialization_options": { "settings": { "run": "onType", "fixKind": "safe_fix", "typeAware": true, "unusedDisableDirectives": "deny" } }
-    },
+    "oxlint": { "initialization_options": { "settings": { "run": "onSave", "fixKind": "safe_fix", "typeAware": true } } },
     "oxfmt": { "initialization_options": { "settings": { "fmt.configPath": "./vite.config.ts", "run": "onSave" } } }
   },
   "languages": {

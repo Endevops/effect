@@ -69,7 +69,7 @@ export default defineConfig({
       },
       { files: ['**/*.bench.ts'], rules: { 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
-      { files: ['**/*.{spec,bench}.ts'], rules: { 'effecttsgo/schema-sync': 'off', 'effecttsgo/unstable-api-usage': 'off' } },
+      { files: ['**/*.{spec,bench}.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off', 'effecttsgo/yield-in-call-argument': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {

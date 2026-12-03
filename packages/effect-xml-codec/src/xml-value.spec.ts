@@ -1,5 +1,5 @@
-import { Predicate, Result, Schema } from 'effect';
-import { assert, describe, expect, it } from 'vite-plus/test';
+import { assert, describe, expect, it, layer } from '@effect/vitest';
+import { Effect, Layer, Predicate, Result, Schema } from 'effect';
 
 import type { XmlRecord } from '#/xml-value.ts';
 
@@ -59,15 +59,19 @@ describe('isXmlValue()', () => {
   });
 });
 
-describe('the XmlValue schema', () => {
-  it('accepts a value that is one', () => {
-    expect(Schema.decodeSync(XmlValue)({ book: { '@id': '1', title: 'Dune' } })).toEqual({ book: { '@id': '1', title: 'Dune' } });
-  });
+layer(Layer.empty)('the XmlValue schema', it => {
+  it.effect('accepts a value that is one', () =>
+    Effect.gen(function* () {
+      expect(yield* Schema.decodeEffect(XmlValue)({ book: { '@id': '1', title: 'Dune' } })).toEqual({ book: { '@id': '1', title: 'Dune' } });
+    })
+  );
 
-  it('rejects a value that is not one', () => {
-    const result = Schema.decodeUnknownResult(XmlValue)({ book: 42 });
-    assert(Result.isFailure(result));
-  });
+  it.effect('rejects a value that is not one', () =>
+    Effect.gen(function* () {
+      const result = yield* Schema.decodeUnknownEffect(XmlValue)({ book: 42 }).pipe(Effect.result);
+      assert(Result.isFailure(result));
+    })
+  );
 });
 
 describe('the XmlRecord type', () => {

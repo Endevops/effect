@@ -4,12 +4,12 @@ packages:
 allowBuilds:
   esbuild: true
 catalog:
-  '@types/node': ^26.6.6
-  effect: ^4.1.4
-  '@effect/vitest': ^4.1.4
+  '@types/node': ^26.6.11
+  effect: ^4.1.7
+  '@effect/vitest': ^4.1.7
   typescript: ^7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@^8.3.8000
-  vite-plus: ^1.7.0
+  vite: npm:@voidzero-dev/vite-plus-core@^8.4.0
+  vite-plus: ^1.9.0
   publint: ^0.3.25
   '@arethetypeswrong/core': ^0.18.5
 minimumReleaseAgeExclude:

@@ -28,22 +28,22 @@
     "fmt": "vp fmt",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepack": "pnpm build",
-    "prepare": "vp config",
+    "prepare": "effect-tsgo patch --oxlint --tsrs && vp config",
     "release": "semantic-release",
     "release:dry": "semantic-release --dry-run",
     "test": "vp test",
     "version:sync": "node scripts/release/sync-versions.mjs"
   },
   "devDependencies": {
-    "@effect/tsgo": "^0.70.0",
+    "@effect/tsgo": "^0.74.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "5.1.0",
-    "fallow": "^3.43.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "fallow": "^3.51.0",
     "semantic-release": "26.0.1",
     "typescript": "catalog:",
     "vite": "catalog:",
@@ -52,5 +52,5 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.25.1"
 }
