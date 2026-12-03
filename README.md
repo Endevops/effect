@@ -130,6 +130,7 @@ pnpm check      # format + lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm fallow     # dead code, duplication, complexity, dependencies
 ```
 
 Tests are colocated as `src/*.spec.ts`. See [AGENTS.md](./AGENTS.md) for contributor notes.
