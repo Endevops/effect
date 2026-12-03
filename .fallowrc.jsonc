@@ -1,0 +1,38 @@
+{
+  // This file is JSONC: fallow reads these comments; generic JSON tools may not.
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  // Upstream codegen vendored as a submodule; it is analyzed by its own repository.
+  "ignorePatterns": ["vendor/**"],
+  // `rolldown` is imported by the vendored codegen, not by this package's own sources.
+  "ignoreDependencies": ["oxlint-tsgolint", "rolldown"],
+  // `src/errors.ts` is a public entry point (`./Errors`), so its re-exports have no in-repo consumer.
+  "ignoreExports": [{ "file": "src/errors.ts", "exports": ["*"] }],
+  "ignoreExportsUsedInFile": true,
+  "duplicates": {
+    // Pair-only clones are common in the wire and credential helpers; report widespread
+    // copy-paste instead.
+    "minOccurrences": 3,
+    "minTokens": 100,
+    "minLines": 5,
+  },
+  "rules": {
+    "boundary-violation": "off",
+    "circular-dependencies": "error",
+    "policy-violation": "off",
+    "private-type-leaks": "error",
+    // `vendor/distilled` carries its own workspace catalog, which this package does not consume.
+    "unused-catalog-entry": "off",
+    "unused-dependencies": "error",
+  },
+  "health": {
+    // Test files, tooling, and generated output have no meaningful complexity budget here.
+    "ignore": ["**/*.spec.ts", "scripts/**", "src/services/**", "vendor/**"],
+    "thresholdOverrides": [
+      {
+        "files": ["src/protocol.ts"],
+        "maxCrap": 40,
+        "reason": "The JSON:API error-envelope adapter is branchy by nature and covered by src/credentials.spec.ts; static CRAP has no coverage input in the pre-commit gate.",
+      },
+    ],
+  },
+}

@@ -1,0 +1,13 @@
+minimumReleaseAge: 0
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: '*'
+permissions:
+  fallow:
+    skills: true
+
+skills:
+  dirs:
+    - .opencode/skills

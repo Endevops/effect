@@ -1,0 +1,8 @@
+{
+  "description": "The outbound invoice, credit-note and zoomit invoice operations take a preserialized Peppol XML document (the spec's `application/xml` string body). `scripts/convert.ts` normalizes the media type so the body is modeled, which leaves it going out JSON-encoded; bodyMediaType sends the string verbatim as application/xml.",
+  "patches": [
+    { "op": "add", "path": "/shapes/com.flowin.api#CreatePeppolOutboundInvoice/traits/smithy.api#http/bodyMediaType", "value": "application/xml" },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreatePeppolOutboundCreditNote/traits/smithy.api#http/bodyMediaType", "value": "application/xml" },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateZoomitInvoice/traits/smithy.api#http/bodyMediaType", "value": "application/xml" }
+  ]
+}

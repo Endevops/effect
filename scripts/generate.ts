@@ -1,0 +1,68 @@
+#!/usr/bin/env -S node
+/**
+ * @description Generates the Effect SDK in `src/services` from the Smithy model that `scripts/convert.ts` writes to `.generated-specs`.
+ *
+ * The smithy→SDK compiler and CLI pipeline are shared with the other distilled SDKs (vendored in `vendor/distilled`); this script is only Flowin's
+ * provider spec: the trait vocabulary the converter emits, the union style, and the protocol/retry/error names.
+ */
+import type { SdkSpec } from '../vendor/distilled/packages/dev/src/codegen/generator.ts';
+
+import { runGeneratorCli } from '../vendor/distilled/packages/dev/src/codegen/cli.ts';
+
+const NULLABLE_TRAIT = 'com.distilled.openapi#nullable';
+const ERROR_MATCHERS_TRAIT = 'com.distilled.openapi#errorMatchers';
+const RAW_RESPONSE_TRAIT = 'com.distilled.openapi#rawResponse';
+
+/**
+ * @description Flowin's provider spec for the shared smithy→SDK compiler.
+ */
+const spec: SdkSpec = {
+  nullableTrait: NULLABLE_TRAIT,
+  errorMatchersTrait: ERROR_MATCHERS_TRAIT,
+
+  extraBindings: [
+    {
+      // Sole member of a synthesized wrapper for bare JSON/XML document responses: as a response's only member, the response IS the payload.
+      trait: RAW_RESPONSE_TRAIT,
+      binding: 'rawResponse',
+      pipe: 'T.RawResponse()',
+      rootPipe: 'T.RawResponseRoot()',
+    },
+  ],
+
+  // JSON:API `oneOf` branches (resource variants) are decoded passthrough: the TS type is the case union, the schema stays opaque.
+  union: ({ name, caseTargets, tsRef }) => [
+    `export type ${name} = ${caseTargets.map(tsRef).join(' | ') || 'unknown'};`,
+    `export const ${name} = S.Unknown as any as S.Schema<${name}>;\n`,
+  ],
+
+  sourceNote: '.generated-specs (see scripts/convert.ts)',
+
+  operationDecl: {
+    contextType: 'FlowinOpContext',
+    commonErrorType: 'FlowinOpError',
+    commonErrorClasses: [],
+    serviceErrors: 'FlowinServiceErrors',
+    protocol: 'FlowinProtocol',
+    retry: 'Retry.Retry',
+  },
+
+  // Only modules with sensitive members reference Redacted; with no common error classes the default errors import is dead weight.
+  postProcess: code => {
+    const out = code.replace(/import \{\s*\} from "\.\.\/errors\.ts";\n/, '');
+    return out.includes('Redacted.Redacted<')
+      ? out.replace(
+          `import * as S from "@distilled.cloud/core/schema-lite";`,
+          `import * as S from "@distilled.cloud/core/schema-lite";\nimport * as Redacted from "effect/Redacted";`
+        )
+      : out;
+  },
+};
+
+runGeneratorCli({
+  description: 'Generate the Flowin Effect SDK from the Smithy model',
+  convert: () => import('./convert.ts'),
+  root: `${import.meta.dirname}/..`,
+  patchesDir: false,
+  spec: () => spec,
+});

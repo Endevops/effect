@@ -1,0 +1,18 @@
+{
+  "description": "The sync document download answers `application/xml` or `application/pdf` by default (JSON:API only when the caller asks for it), so the document is the raw response body, not the JSON:API envelope the spec's first-listed schema describes. The op returns the downloaded document as a string.",
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/shapes/com.flowin.api#GetPeppolInboundDocument/output",
+      "value": { "target": "com.flowin.api#GetPeppolInboundDocumentDocument" }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#GetPeppolInboundDocumentDocument",
+      "value": {
+        "type": "structure",
+        "members": { "body": { "target": "smithy.api#String", "traits": { "com.distilled.openapi#rawResponse": {}, "smithy.api#required": {} } } }
+      }
+    }
+  ]
+}
