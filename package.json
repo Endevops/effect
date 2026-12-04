@@ -68,11 +68,12 @@
   },
   "dependencies": {
     "@distilled.cloud/core": "1.0.0-rc.23",
-    "@effect/platform-node": "4.1.7"
+    "@effect/platform-node": "4.2.0",
+    "effect": "4.2.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.74.4",
-    "@effect/vitest": "4.1.7",
+    "@effect/vitest": "4.2.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/github": "^12.0.11",
@@ -80,7 +81,6 @@
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "5.1.1",
-    "effect": "4.1.7",
     "fallow": "^3.53.0",
     "fallow-type-aware": "3.53.0",
     "oxlint-tsgolint": "^7.0.2009",
@@ -91,7 +91,7 @@
     "vite-plus": "1.8.0"
   },
   "peerDependencies": {
-    "effect": "~4.1.7"
+    "effect": "^4.2.0"
   },
   "engines": {
     "node": ">=26"

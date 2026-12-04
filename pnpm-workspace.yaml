@@ -4,6 +4,7 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: '*'
+    effect: '4.2.0'
 permissions:
   fallow:
     skills: true
