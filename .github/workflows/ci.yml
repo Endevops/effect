@@ -1,25 +1,52 @@
-name: Release
+name: CI
 
-# Disabled on purpose until npm publishing is set up: trusted publishing (or an
-# NPM_TOKEN secret), @endevops package access, and a first manual release.
-# Run it by hand from the Actions tab when that is ready. To release on merge,
-# replace the trigger below with:
-#
-#   push:
-#     branches: [master, develop, 'feature/*', 'hotfix/*']
 on:
-  workflow_dispatch:
+  push:
+    branches: [master, develop, 'feature/*', 'hotfix/*']
+  pull_request:
+    branches: [master, develop, 'feature/*', 'hotfix/*']
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  build-test:
+    name: Install, lint, test, build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: 0
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+      - name: Lint
+        run: pnpm lint
+
   release:
     name: Version, tag, and publish
+    needs: build-test
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write # create git tags and GitHub releases
@@ -42,12 +69,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: 0
 
       - name: Build
         run: pnpm build
-
-      - name: Test
-        run: pnpm test
 
       - name: Semantic release
         env:
