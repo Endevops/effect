@@ -2594,8 +2594,8 @@ export const searchPeppolOutboundDocuments: API.OperationMethod<
   SearchPeppolOutboundDocumentsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(514, __c32, 2) as any as S.Schema<SearchPeppolOutboundDocumentsRequest>,
-  output: __S(519, __c32, 7) as any as S.Schema<PeppolDocumentSearchResponse>,
+  input: __S(515, __c32, 3) as any as S.Schema<SearchPeppolOutboundDocumentsRequest>,
+  output: __S(520, __c32, 8) as any as S.Schema<PeppolDocumentSearchResponse>,
   errors: [BadRequest],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2691,7 +2691,10 @@ function __c2(j: number): any {
           supplierId: S.String.pipe(T.Label()),
           body: S.optional(S.String.pipe(T.HttpBody())),
           integratorDocumentReference: S.optional(
-            S.String.pipe(T.Header("Flowin-Integrator-Document-Reference")),
+            S.String.pipe(
+              T.Header("Flowin-Integrator-Document-Reference"),
+              T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
+            ),
           ),
         }).pipe(
           T.Http({
@@ -2814,15 +2817,17 @@ function __c8(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          reportIdentifier: S.optional(S.String),
+          reportIdentifier: S.optional(
+            S.String.pipe(T.Validate("reportIdentifier", { length: { max: 36 } })),
+          ),
           status: S.String,
           errorCode: S.optional(S.String),
           errorMessage: S.optional(S.String),
           createdAt: S.String,
-          invoiceId: S.String,
+          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
           invoiceDate: S.String,
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1),
+          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2bPaymentAttributes" });
     case 2:
@@ -2859,12 +2864,14 @@ function __c9(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          reportIdentifier: S.optional(S.String),
+          reportIdentifier: S.optional(
+            S.String.pipe(T.Validate("reportIdentifier", { length: { max: 36 } })),
+          ),
           status: S.String,
           errorCode: S.optional(S.String),
           errorMessage: S.optional(S.String),
           createdAt: S.String,
-          invoiceId: S.String,
+          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
           invoiceDate: S.String,
           type: S.String,
           processType: S.String,
@@ -2873,13 +2880,13 @@ function __c9(j: number): any {
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
           taxTotalAmountCurrency: S.String,
-          taxDetails: __S(561, __c35, 1),
+          taxDetails: __S(561, __c35, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           buyerVatNumber: S.optional(S.String),
-          buyerCountry: S.String,
+          buyerCountry: S.String.pipe(T.Validate("buyerCountry", { pattern: "^[a-z]{2}$" })),
           buyerIdentifierScheme: S.String,
           buyerIdentifierValue: S.String,
           sellerVatNumber: S.optional(S.String),
-          sellerCountry: S.String,
+          sellerCountry: S.String.pipe(T.Validate("sellerCountry", { pattern: "^[a-z]{2}$" })),
           sellerIdentifierScheme: S.String,
           sellerIdentifierValue: S.String,
           taxPaymentOptionCodeExtension: S.optional(S.String),
@@ -2920,13 +2927,15 @@ function __c10(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          reportIdentifier: S.optional(S.String),
+          reportIdentifier: S.optional(
+            S.String.pipe(T.Validate("reportIdentifier", { length: { max: 36 } })),
+          ),
           status: S.String,
           errorCode: S.optional(S.String),
           errorMessage: S.optional(S.String),
           createdAt: S.String,
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1),
+          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentAttributes" });
     case 2:
@@ -2963,13 +2972,15 @@ function __c11(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          reportIdentifier: S.optional(S.String),
+          reportIdentifier: S.optional(
+            S.String.pipe(T.Validate("reportIdentifier", { length: { max: 36 } })),
+          ),
           status: S.String,
           errorCode: S.optional(S.String),
           errorMessage: S.optional(S.String),
           createdAt: S.String,
           transactionDate: S.String,
-          transactions: __S(611, __c38, 3),
+          transactions: __S(611, __c38, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionAttributes" });
     case 2:
@@ -3045,7 +3056,10 @@ function __c15(j: number): any {
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          invoiceId: S.String.pipe(T.Label()),
+          invoiceId: S.String.pipe(
+            T.Label(),
+            T.Validate("invoiceId", { length: { min: 1, max: 20 } }),
+          ),
         }).pipe(
           T.Http({
             method: "GET",
@@ -3197,7 +3211,10 @@ function __c22(j: number): any {
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          invoiceId: S.String.pipe(T.Label()),
+          invoiceId: S.String.pipe(
+            T.Label(),
+            T.Validate("invoiceId", { length: { min: 1, max: 20 } }),
+          ),
         }).pipe(
           T.Http({
             method: "GET",
@@ -3213,10 +3230,10 @@ function __c23(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          invoiceId: S.String,
+          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
           invoiceDate: S.String,
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1),
+          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2bPaymentCreationAttributes" });
     case 1:
@@ -3353,9 +3370,9 @@ function __c28(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          number: S.Number,
-          size: S.Number,
-          total: S.Number,
+          number: S.Number.pipe(T.Validate("number", { range: { min: 0 } })),
+          size: S.Number.pipe(T.Validate("size", { range: { min: 0, max: 2000 } })),
+          total: S.Number.pipe(T.Validate("total", { range: { min: 0 } })),
         }),
       ).annotate({ identifier: "Paging" });
     case 1:
@@ -3437,25 +3454,33 @@ function __c31(j: number): any {
 function __c32(j: number): any {
   switch (j) {
     case 0:
-      return S.suspend(() =>
-        S.Struct({
-          integratorDocumentReferences: __S(272, __c17, 0),
-        }),
-      ).annotate({ identifier: "PeppolDocumentSearchAttributes" });
+      return S.Array(
+        /*@__PURE__*/ S.String.pipe(
+          /*@__PURE__*/ T.Validate("member", { length: { min: 1, max: 255 }, pattern: "\\S" }),
+        ),
+      );
     case 1:
       return S.suspend(() =>
         S.Struct({
-          type: S.String,
-          attributes: __S(512, __c32, 0),
+          integratorDocumentReferences: __S(512, __c32, 0).pipe(
+            T.Validate("integratorDocumentReferences", { length: { min: 1, max: 2000 } }),
+          ),
         }),
-      ).annotate({ identifier: "PeppolDocumentSearchData" });
+      ).annotate({ identifier: "PeppolDocumentSearchAttributes" });
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(513, __c32, 1),
+          type: S.String,
+          attributes: __S(513, __c32, 1),
+        }),
+      ).annotate({ identifier: "PeppolDocumentSearchData" });
+    case 3:
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(514, __c32, 2),
         }).pipe(T.Http({ method: "POST", uri: "/peppol/documents", code: 200 })),
       ).annotate({ identifier: "SearchPeppolOutboundDocumentsRequest" });
-    case 3:
+    case 4:
       return S.suspend(() =>
         S.Struct({
           createdAt: S.optional(S.String),
@@ -3465,31 +3490,33 @@ function __c32(j: number): any {
           format: S.optional(S.String),
           transmissionId: S.optional(S.String),
           errors: S.optional(__S(785, __c49, 1)),
-          integratorDocumentReference: S.String,
+          integratorDocumentReference: S.String.pipe(
+            T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
+          ),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponseDataItemAttributes" });
-    case 4:
+    case 5:
       return S.suspend(() =>
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(515, __c32, 3),
+          attributes: __S(516, __c32, 4),
           relationships: S.optional(__S(768, __c48, 0)),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponseDataItem" });
-    case 5:
-      return S.Array(__S(516, __c32, 4));
     case 6:
+      return S.Array(__S(517, __c32, 5));
+    case 7:
       return S.suspend(() =>
         S.Struct({
           unmatchedIntegratorDocumentReferences: __S(272, __c17, 0),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponseMeta" });
-    case 7:
+    case 8:
       return S.suspend(() =>
         S.Struct({
-          data: __S(517, __c32, 5),
-          meta: __S(518, __c32, 6),
+          data: __S(518, __c32, 6),
+          meta: __S(519, __c32, 7),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponse" });
   }
@@ -3514,7 +3541,7 @@ function __c34(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          invoiceId: S.String,
+          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
           invoiceDate: S.String,
           type: S.String,
           processType: S.String,
@@ -3523,13 +3550,13 @@ function __c34(j: number): any {
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
           taxTotalAmountCurrency: S.String,
-          taxDetails: __S(561, __c35, 1),
+          taxDetails: __S(561, __c35, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           buyerVatNumber: S.optional(S.String),
-          buyerCountry: S.String,
+          buyerCountry: S.String.pipe(T.Validate("buyerCountry", { pattern: "^[a-z]{2}$" })),
           buyerIdentifierScheme: S.String,
           buyerIdentifierValue: S.String,
           sellerVatNumber: S.optional(S.String),
-          sellerCountry: S.String,
+          sellerCountry: S.String.pipe(T.Validate("sellerCountry", { pattern: "^[a-z]{2}$" })),
           sellerIdentifierScheme: S.String,
           sellerIdentifierValue: S.String,
           taxPaymentOptionCodeExtension: S.optional(S.String),
@@ -3579,7 +3606,7 @@ function __c36(j: number): any {
       return S.suspend(() =>
         S.Struct({
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1),
+          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentCreationAttributes" });
     case 1:
@@ -3610,7 +3637,7 @@ function __c37(j: number): any {
       return S.suspend(() =>
         S.Struct({
           transactionDate: S.String,
-          transactions: __S(611, __c38, 3),
+          transactions: __S(611, __c38, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionCreationAttributes" });
     case 1:
@@ -3654,7 +3681,7 @@ function __c38(j: number): any {
           currency: S.String,
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
-          taxDetails: __S(609, __c38, 1),
+          taxDetails: __S(609, __c38, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           taxPaymentOptionCodeExtension: S.optional(S.String),
           taxPaymentOptionDebitTaxPaymentActive: S.optional(S.Boolean),
         }),
@@ -3811,7 +3838,10 @@ function __c45(j: number): any {
           supplierId: S.String.pipe(T.Label()),
           body: S.optional(S.String.pipe(T.HttpBody())),
           integratorDocumentReference: S.optional(
-            S.String.pipe(T.Header("Flowin-Integrator-Document-Reference")),
+            S.String.pipe(
+              T.Header("Flowin-Integrator-Document-Reference"),
+              T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
+            ),
           ),
         }).pipe(
           T.Http({
@@ -3836,7 +3866,11 @@ function __c46(j: number): any {
           format: S.optional(S.String),
           transmissionId: S.optional(S.String),
           errors: S.optional(__S(785, __c49, 1)),
-          integratorDocumentReference: S.optional(S.String),
+          integratorDocumentReference: S.optional(
+            S.String.pipe(
+              T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
+            ),
+          ),
         }),
       ).annotate({ identifier: "PeppolOutboundDocumentResponseAttributes" });
     case 1:

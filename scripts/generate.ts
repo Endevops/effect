@@ -36,6 +36,14 @@ const spec: SdkSpec = {
     `export const ${name} = S.Unknown as any as S.Schema<${name}>;\n`,
   ],
 
+  // OpenAPI field constraints survive conversion as Smithy's standard validation traits; emit a lite check for each.
+  memberExtraPipes: m => {
+    const constraints = { length: m.traits['smithy.api#length'], pattern: m.traits['smithy.api#pattern'], range: m.traits['smithy.api#range'] };
+    return Object.values(constraints).some(value => value !== undefined)
+      ? [`T.Validate(${JSON.stringify(m.tsName)}, ${JSON.stringify(constraints)})`]
+      : [];
+  },
+
   sourceNote: '.generated-specs (see scripts/convert.ts)',
 
   operationDecl: {

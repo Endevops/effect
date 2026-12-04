@@ -2,8 +2,13 @@
  * @description Flowin SDK trait surface -- hand-written.
  *
  * Re-exports the generic protocol traits from core so the generated service module imports everything from one place. Flowin's wire needs nothing
- * bespoke: bearer auth, JSON:API documents and raw XML payloads, so the generic REST vocabulary covers the whole surface.
+ * bespoke: bearer auth, JSON:API documents and raw XML payloads, so the generic REST vocabulary covers the whole surface. It also supplies
+ * {@link Validate}, which turns the OpenAPI field constraints carried as Smithy traits into runtime schema checks.
  */
+import type { Lite, Node } from '@distilled.cloud/core/schema-lite-impl';
+
+import { fromNode } from '@distilled.cloud/core/schema-lite-impl';
+
 export {
   Body,
   Header,
@@ -42,3 +47,53 @@ export {
   rawResponseSymbol,
   rawResponseRootSymbol,
 } from '@distilled.cloud/core/protocol-rest';
+
+const within = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: number): boolean =>
+  bounds === undefined || ((bounds.min === undefined || value >= bounds.min) && (bounds.max === undefined || value <= bounds.max));
+
+const hasBaseType = (tag: string, value: unknown): boolean => {
+  switch (tag) {
+    case 'String':
+      return typeof value === 'string';
+    case 'Number':
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'Arrays':
+      return Array.isArray(value);
+    default:
+      return true;
+  }
+};
+
+const hasLength = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean => {
+  if (typeof value === 'string' || Array.isArray(value)) return within(bounds, value.length);
+  return true;
+};
+
+const matchesPattern = (pattern: string | undefined, value: unknown): boolean =>
+  pattern === undefined || typeof value !== 'string' || new RegExp(pattern).test(value);
+
+const withinRange = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean =>
+  typeof value !== 'number' || within(bounds, value);
+
+/**
+ * @description Appends a runtime check to a lite schema. Core's strict response checker reads `check` on lite declarations; the declaration keeps the
+ * original node as a type parameter so `toEffect` and request encoding still see the underlying wire type.
+ */
+export const Validate =
+  (
+    name: string,
+    constraints: {
+      readonly length?: { readonly min?: number; readonly max?: number };
+      readonly pattern?: string;
+      readonly range?: { readonly min?: number; readonly max?: number };
+    }
+  ) =>
+  (schema: { readonly ast: Node }): Lite => {
+    const check = (value: unknown): boolean =>
+      hasBaseType(schema.ast._tag, value) &&
+      hasLength(constraints.length, value) &&
+      matchesPattern(constraints.pattern, value) &&
+      withinRange(constraints.range, value);
+
+    return fromNode({ _tag: 'Declaration', typeParameters: [schema.ast], annotations: { ...schema.ast.annotations, identifier: name }, check });
+  };

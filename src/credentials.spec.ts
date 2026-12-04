@@ -1,5 +1,6 @@
 import type { HttpClientRequest } from 'effect/http';
 
+import { ResponseValidation } from '@distilled.cloud/core';
 import { vi, expect, layer } from '@effect/vitest';
 import { Array as Arr, ConfigProvider, DateTime, Effect, Layer, Redacted, Schema } from 'effect';
 import { HttpClient, HttpClientResponse, UrlParams } from 'effect/http';
@@ -161,6 +162,19 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       );
 
       expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
+    })
+  );
+
+  it.effect('rejects a response outside the spec paging bounds under strict validation', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        isTokenRequest(request) ? tokenReply : json({ meta: { paging: { number: 0, size: 2001, total: 0 } }, data: [] })
+      );
+
+      const error = yield* Effect.flip(Flowin.listSuppliers({}).pipe(Effect.provide(ResponseValidation.strict)));
+
+      expect(error).toBeInstanceOf(Flowin.FlowinParseError);
+      expect(error).toMatchObject({ cause: expect.objectContaining({ expected: 'size' }) });
     })
   );
 
