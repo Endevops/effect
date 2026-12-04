@@ -1,6 +1,6 @@
 {
   "name": "@endevops/effect-flowin",
-  "version": "0.0.1-1",
+  "version": "1.0.0",
   "description": "Effect SDK for the Wolters Kluwer Flowin e-invoicing API: typed operations, OAuth2 credentials and mutual-TLS transport.",
   "keywords": [
     "e-invoicing",
