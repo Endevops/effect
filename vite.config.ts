@@ -93,7 +93,14 @@ export default defineConfig({
       yoda: 'warn',
     },
   },
-  pack: { dts: { sourcemap: true }, exports: { devExports: 'development', packageJson: true }, platform: 'neutral', sourcemap: true, unbundle: true },
+  pack: {
+    define: { 'import.meta.env.DEV': 'undefined' },
+    dts: { sourcemap: true },
+    exports: { devExports: 'development', packageJson: true },
+    platform: 'neutral',
+    sourcemap: true,
+    unbundle: true,
+  },
   run: { cache: { scripts: true } },
   staged: {
     '*': 'vp check --fix',

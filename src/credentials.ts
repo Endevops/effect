@@ -140,7 +140,7 @@ export interface ClientCredentialsConfig {
 const removeTrailingSlash = /*@__PURE__*/ Str.replace(/\/+$/, '');
 const decodeTokenResponse = Schema.decodeEffect(Schema.Json.pipe(Schema.decodeTo(TokenResponse)), {
   errors: 'all',
-  reportInput: import.meta.env.DEV,
+  ...(import.meta.env.DEV ? { reportInput: true } : undefined),
 });
 
 const flowinTokenRequestCount = Metric.counter('flowin_token_request_count', {
