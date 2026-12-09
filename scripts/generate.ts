@@ -94,14 +94,27 @@ const webhookEventsSpec = (model: any): SdkSpec => {
     '/** A Flowin webhook event name. */',
     'export type WebhookEventType = keyof WebhookEvents;',
     '',
+    // Naming the payload constants is what keeps their runtime schemas: a module with no operations drops every schema nothing references.
+    'const payloadSchemas = {',
+    ...events.map(([event, name]) => `  ${JSON.stringify(event)}: ${name},`),
+    '};',
+    '',
+    '/** The runtime schema of an event, for decoding a delivery body. */',
+    'export function webhookPayloadSchema(event: WebhookEventType) {',
+    '  return payloadSchemas[event];',
+    '}',
+    '',
   ].join('\n');
   return {
     ...spec,
     extraRoots: () => events.map(([, name]) => `com.flowin.webhooks#${name}`),
-    postProcess: code =>
-      spec.postProcess!(code)
-        // A types-only module never reaches the schema, protocol or retry helpers the generator imports by default.
-        .replace(/^import (?:type )?\* as (?:S|API|T|Retry) from "[^"]+";\n/gm, '') + tail,
+    postProcess: code => {
+      const out = spec.postProcess!(code) + tail;
+      // The generator imports the schema, protocol, trait and retry helpers every module may need; drop the ones this one never reaches.
+      return out.replace(/^import (?:type )?\* as (\w+) from "[^"]+";\n/gm, (line, name: string) =>
+        new RegExp(`\\b${name}\\.`).test(out) ? line : ''
+      );
+    },
   };
 };
 

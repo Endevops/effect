@@ -21,7 +21,7 @@ export type { FlowinOpError, FlowinOpContext } from './protocol.ts';
 export * as Retry from './retry.ts';
 export * as Webhooks from './webhooks.ts';
 export type { ConstructEventOptions, RsaJwk, VerifySignatureOptions, WebhookCrypto, WebhookPayload } from './webhooks.ts';
-export type * from './services/webhook_events.ts';
+export * from './services/webhook_events.ts';
 export * as Services from './services/index.ts';
 // Flowin has one service, so its operations (and their request/response types) are importable straight off the package root.
 export * from './services/flowin.ts';

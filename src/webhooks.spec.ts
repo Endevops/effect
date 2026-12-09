@@ -1,6 +1,9 @@
+import type { Node } from '@distilled.cloud/core/schema-lite-impl';
 import type { HttpClientRequest } from 'effect/http';
+import type { AST } from 'effect/SchemaAST';
 
-import { vi, expect, layer } from '@effect/vitest';
+import { decoderFor as decoderForAst } from '@distilled.cloud/core/response-validation-strict';
+import { vi, expect, it, layer } from '@effect/vitest';
 import { Effect, Layer, Result } from 'effect';
 import { Digest, SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient, HttpClientResponse } from 'effect/http';
@@ -156,4 +159,34 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
       expect(error.message).toContain('503');
     })
   );
+});
+
+const eventNames: ReadonlyArray<Flowin.WebhookEventType> = [
+  'eInvoicing.inbound.document.business.status.new',
+  'eInvoicing.inbound.document.business.status.technical.status.new',
+  'eInvoicing.inbound.document.rejected',
+  'eInvoicing.inbound.documents.new',
+  'eInvoicing.outbound.document.business.status.new',
+  'eInvoicing.outbound.document.technical.status.new',
+  'eInvoicing.peppol.registrations.updated',
+  'eInvoicing.reporting.status.new',
+  'eInvoicing.supplier.enrollment.updated',
+  'eInvoicing.supplier.kyc.rejected',
+  'eInvoicing.supplier.onboarded',
+];
+
+// Lite schemas carry the same AST the strict decoder reads; the cast is the one `validation.spec.ts` uses.
+const decoderFor = (event: Flowin.WebhookEventType) =>
+  decoderForAst((Flowin.webhookPayloadSchema(event) as { readonly ast: Node }).ast as unknown as AST, false);
+
+it('generates a runtime schema for every webhook event', () => {
+  for (const event of eventNames) {
+    expect(Flowin.webhookPayloadSchema(event)).toBeDefined();
+  }
+});
+
+it('decodes a delivery body with the event schema', () => {
+  const decode = decoderFor('eInvoicing.inbound.documents.new');
+  expect(decode({ data: { id: 'event-1', type: 'eInvoicing.inbound.documents.new' } })).toBeUndefined();
+  expect(decode('not an event')).toBeDefined();
 });
