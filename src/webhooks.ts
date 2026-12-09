@@ -8,6 +8,9 @@ import { Base64 } from 'effect/encoding';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
 import * as Jwk from 'effect/jose/Jwk';
 import * as Jwt from 'effect/jose/Jwt';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 
 /**
@@ -23,8 +26,7 @@ import * as Schema from 'effect/Schema';
  *
  * @example
  *   ```ts
- *   import { Signature, SecureRandom } from 'effect/crypto';
- *   import { Digest } from 'effect/crypto';
+ *   import { Digest, SecureRandom, Signature } from 'effect/crypto';
  *   import * as Flowin from '@endevops/effect-flowin';
  *
  *   const crypto = Layer.mergeAll(Signature.layerWebCrypto, Digest.layerWebCrypto).pipe(Layer.provide(SecureRandom.layerWebCrypto));
@@ -96,66 +98,80 @@ export interface ConstructEventOptions extends VerifySignatureOptions {}
 const payloadBytes = (payload: WebhookPayload): Uint8Array =>
   typeof payload === 'string' ? encoder.encode(payload) : payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const signatureError = (message: string, cause?: unknown) => new FlowinWebhookSignatureError({ message, ...(cause === undefined ? {} : { cause }) });
+/**
+ * @description A field of a JSON object, or `undefined` when the value is not one or lacks the key. `Record.get` keeps the read total.
+ */
+const readField = (value: unknown, key: string): unknown => (Predicate.isObject(value) ? Option.getOrUndefined(Record.get(value, key)) : undefined);
 
 export type RsaJwk = { readonly kty: 'RSA'; readonly n: string; readonly e: string };
 
 const isRsaJwk = (value: unknown): value is RsaJwk =>
-  isRecord(value) && value['kty'] === 'RSA' && typeof value['n'] === 'string' && typeof value['e'] === 'string';
+  readField(value, 'kty') === 'RSA' && typeof readField(value, 'n') === 'string' && typeof readField(value, 'e') === 'string';
 
 /**
  * @description The RSA key with the requested `kid` from a plain JWKS array or a JSON:API `{ data: [...] }` envelope.
  */
 const readRsaJwk = (json: unknown, kid: string): RsaJwk | undefined => {
-  const data = isRecord(json) ? json['data'] : undefined;
+  const data = readField(json, 'data');
   const entries = Array.isArray(json) ? json : Array.isArray(data) ? data : [];
-  return entries.find((entry): entry is RsaJwk => isRecord(entry) && entry['kid'] === kid && isRsaJwk(entry));
+  return entries.find((entry): entry is RsaJwk => readField(entry, 'kid') === kid && isRsaJwk(entry));
 };
 
 /**
  * @description The public key named by the JWT `kid`, read through the mutual-TLS client so the keys endpoint presents the same certificate as the
  * API.
  */
-const fetchSigningKey: (keysUrl: string, kid: string) => Effect.Effect<Jwk.PublicKey, FlowinWebhookSignatureError, FlowinHttpClient> = Effect.fn(
-  'FlowinWebhooks.fetchSigningKey'
-)(function* (keysUrl: string, kid: string) {
+const fetchSigningKey = Effect.fn('FlowinWebhooks.fetchSigningKey')(function* (
+  keysUrl: string,
+  kid: string
+): Effect.fn.Return<Jwk.PublicKey, FlowinWebhookSignatureError, FlowinHttpClient> {
   const client = yield* FlowinHttpClient;
   const request = HttpClientRequest.get(keysUrl).pipe(HttpClientRequest.setHeader('accept', 'application/vnd.api+json'));
   const response = yield* client
     .execute(request)
-    .pipe(Effect.mapError(cause => signatureError(`Unable to fetch Flowin webhook signing keys: ${cause.message}`, cause)));
+    .pipe(
+      Effect.mapError(cause => new FlowinWebhookSignatureError({ message: `Unable to fetch Flowin webhook signing keys: ${cause.message}`, cause }))
+    );
   if (response.status < 200 || response.status >= 300) {
-    return yield* signatureError(`Flowin rejected the webhook signing keys request (${response.status})`);
+    return yield* new FlowinWebhookSignatureError({ message: `Flowin rejected the webhook signing keys request (${response.status})` });
   }
-  const json = yield* response.json.pipe(Effect.mapError(cause => signatureError('Unable to read the Flowin webhook signing keys response', cause)));
+  const json = yield* response.json.pipe(
+    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'Unable to read the Flowin webhook signing keys response', cause }))
+  );
   const jwk = readRsaJwk(json, kid);
-  if (jwk === undefined) return yield* signatureError(`No RSA Flowin signing key has the kid ${kid}`);
+  if (jwk === undefined) {
+    return yield* new FlowinWebhookSignatureError({ message: `No RSA Flowin signing key has the kid ${kid}` });
+  }
   return yield* Jwk.importPublic(jwk, 'RS512').pipe(
-    Effect.mapError(cause => signatureError('The Flowin signing key is not a valid RSA public key', cause))
+    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'The Flowin signing key is not a valid RSA public key', cause }))
   );
 });
 
 /**
  * @description The key id from the protected header. Reading it is only for key selection; `Jwt.verify` authenticates the header below.
  */
-const readKeyId: (token: string) => Effect.Effect<string, FlowinWebhookSignatureError> = Effect.fn('FlowinWebhooks.readKeyId')(function* (
-  token: string
-) {
+const readKeyId = Effect.fn('FlowinWebhooks.readKeyId')(function* (token: string): Effect.fn.Return<string, FlowinWebhookSignatureError> {
   const unverified = yield* Jwt.decodeUnverified(token).pipe(
-    Effect.mapError(cause => signatureError('Signature header is not a compact JWT', cause))
+    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'Signature header is not a compact JWT', cause }))
   );
-  if (unverified.protectedHeader.alg !== 'RS512') return yield* signatureError('Flowin webhook JWT must use RS512');
+  if (unverified.protectedHeader.alg !== 'RS512') {
+    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook JWT must use RS512' });
+  }
   const kid = unverified.protectedHeader.kid;
-  if (kid === undefined || kid === '') return yield* signatureError('Flowin webhook JWT has no key id');
+  if (kid === undefined || kid === '') {
+    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook JWT has no key id' });
+  }
   return kid;
 });
 
-const checkOptions = (options: VerifySignatureOptions): FlowinWebhookSignatureError | undefined => {
+const invalidOptions = (options: VerifySignatureOptions): FlowinWebhookSignatureError | undefined => {
   const { signature, toleranceSeconds = DEFAULT_WEBHOOK_TOLERANCE_SECONDS } = options;
-  if (signature === null || signature === undefined || signature.trim() === '') return signatureError('Signature header is required');
-  if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) return signatureError('Webhook tolerance must be a non-negative number');
+  if (signature === null || signature === undefined || signature.trim() === '') {
+    return new FlowinWebhookSignatureError({ message: 'Signature header is required' });
+  }
+  if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) {
+    return new FlowinWebhookSignatureError({ message: 'Webhook tolerance must be a non-negative number' });
+  }
   return undefined;
 };
 
@@ -168,7 +184,7 @@ export const verifySignature: (
 ) => Effect.Effect<void, FlowinWebhookSignatureError, FlowinHttpClient | WebhookCrypto> = Effect.fn('FlowinWebhooks.verifySignature')(function* (
   options: VerifySignatureOptions
 ) {
-  const invalid = checkOptions(options);
+  const invalid = invalidOptions(options);
   if (invalid !== undefined) return yield* invalid;
   const { signature, applicationId, issuer, keysUrl = DEFAULT_WEBHOOK_KEYS_URL, toleranceSeconds = DEFAULT_WEBHOOK_TOLERANCE_SECONDS } = options;
   const token = String(signature ?? '').trim();
@@ -180,16 +196,16 @@ export const verifySignature: (
     audience: applicationId,
     clockTolerance: Duration.seconds(toleranceSeconds),
     requiredClaims: ['iat', 'exp', 'jti'],
-  }).pipe(Effect.mapError(cause => signatureError(`Flowin webhook JWT verification failed: ${cause.message}`, cause)));
+  }).pipe(Effect.mapError(cause => new FlowinWebhookSignatureError({ message: `Flowin webhook JWT verification failed: ${cause.message}`, cause })));
 
   const issuedAt = verified.registeredClaims.iat;
   if (issuedAt !== undefined && issuedAt > Math.floor(Date.now() / 1000) + toleranceSeconds) {
-    return yield* signatureError('Flowin webhook was issued in the future');
+    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook was issued in the future' });
   }
 
   const digest = yield* Effect.flatMap(Digest.Digest, service => service.digest(Digest.sha512, payloadBytes(options.payload)));
   if (!Mac.timingSafeEqual(encoder.encode(Base64.encode(digest)), encoder.encode(verified.claims.digest))) {
-    return yield* signatureError('Flowin webhook body digest does not match the payload');
+    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook body digest does not match the payload' });
   }
 });
 
@@ -207,8 +223,7 @@ export const constructEvent: (
     try: () => JSON.parse(decoder.decode(payloadBytes(options.payload))),
     catch: cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }),
   });
-  const data = isRecord(json) ? json['data'] : undefined;
-  if (!isRecord(data) || typeof data['type'] !== 'string') {
+  if (typeof readField(readField(json, 'data'), 'type') !== 'string') {
     return yield* new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload must be an object with a string data.type' });
   }
   return json as WebhookEvent;
