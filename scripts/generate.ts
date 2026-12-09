@@ -12,6 +12,7 @@ import { runGeneratorCli } from '../vendor/distilled/packages/dev/src/codegen/cl
 const NULLABLE_TRAIT = 'com.distilled.openapi#nullable';
 const ERROR_MATCHERS_TRAIT = 'com.distilled.openapi#errorMatchers';
 const RAW_RESPONSE_TRAIT = 'com.distilled.openapi#rawResponse';
+const WEBHOOK_EVENT_TRAIT = 'com.flowin.webhookEvent';
 
 /**
  * @description Flowin's provider spec for the shared smithy→SDK compiler.
@@ -67,10 +68,47 @@ const spec: SdkSpec = {
   },
 };
 
+/**
+ * @description The webhooks model has no operations: its payload shapes, tagged with their event name, are the roots. The module closes with a
+ * `WebhookEvent` union a receiver narrows on `data.type`, and a `WebhookEvents` map from event name to payload.
+ */
+const webhookEventsSpec = (model: any): SdkSpec => {
+  const events: Array<[event: string, name: string]> = [];
+  for (const [id, shape] of Object.entries<any>(model.shapes)) {
+    const meta = shape.traits?.[WEBHOOK_EVENT_TRAIT];
+    if (meta) events.push([meta.event, id.slice(id.indexOf('#') + 1)]);
+  }
+  events.sort(([a], [b]) => a.localeCompare(b));
+  const tail = [
+    '',
+    '/** Every event Flowin delivers to a webhook endpoint, discriminated on `data.type`. */',
+    'export type WebhookEvent =',
+    ...events.map(([, name]) => `  | ${name}`),
+    ';',
+    '',
+    '/** Every webhook payload, keyed by its event name (the payload `data.type`). */',
+    'export interface WebhookEvents {',
+    ...events.map(([event, name]) => `  ${JSON.stringify(event)}: ${name};`),
+    '}',
+    '',
+    '/** A Flowin webhook event name. */',
+    'export type WebhookEventType = keyof WebhookEvents;',
+    '',
+  ].join('\n');
+  return {
+    ...spec,
+    extraRoots: () => events.map(([, name]) => `com.flowin.webhooks#${name}`),
+    postProcess: code =>
+      spec.postProcess!(code)
+        // A types-only module never reaches the schema, protocol or retry helpers the generator imports by default.
+        .replace(/^import (?:type )?\* as (?:S|API|T|Retry) from "[^"]+";\n/gm, '') + tail,
+  };
+};
+
 runGeneratorCli({
   description: 'Generate the Flowin Effect SDK from the Smithy model',
   convert: () => import('./convert.ts'),
   root: `${import.meta.dirname}/..`,
   patchesDir: false,
-  spec: () => spec,
+  spec: model => (Object.values<any>(model.shapes).some(shape => shape.traits?.[WEBHOOK_EVENT_TRAIT]) ? webhookEventsSpec(model) : spec),
 });

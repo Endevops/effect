@@ -57,6 +57,24 @@ export class TokenRequestFailed
 }
 
 /**
+ * @description A webhook delivery failed signature verification, or its signing keys could not be fetched.
+ */
+export class FlowinWebhookSignatureError
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookSignatureError>()('FlowinWebhookSignatureError', {
+    message: Schema.String,
+    cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
+  }).pipe(Category.withAuthError) {}
+
+/**
+ * @description A verified webhook body is not a JSON object with a string `data.type`.
+ */
+export class FlowinWebhookPayloadParseError
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookPayloadParseError>()('FlowinWebhookPayloadParseError', {
+    message: Schema.String,
+    cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
+  }).pipe(Category.withParseError) {}
+
+/**
  * @description The errors declared on the Flowin service: any operation can return them, and every generated operation lists them as its
  * `serviceErrors`.
  */
