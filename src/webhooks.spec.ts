@@ -2,6 +2,7 @@ import type { HttpClientRequest } from 'effect/http';
 
 import { vi, expect, layer } from '@effect/vitest';
 import { Effect, Layer, Result } from 'effect';
+import { Digest, SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 import { TestClock } from 'effect/testing';
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
@@ -50,6 +51,11 @@ const TestHttp = Layer.succeed(
 
 const TestFlowinClient = Layer.effect(FlowinHttpClient, HttpClient.HttpClient).pipe(Layer.provide(TestHttp));
 
+// The module ships no crypto implementation, so the test supplies the real WebCrypto services.
+const TestCrypto = Layer.mergeAll(Signature.layerWebCrypto, Digest.layerWebCrypto).pipe(Layer.provide(SecureRandom.layerWebCrypto));
+
+const TestFlowin = Layer.mergeAll(TestFlowinClient, TestCrypto);
+
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 const signature = (
@@ -78,7 +84,7 @@ const verify = (overrides: Partial<Flowin.Webhooks.ConstructEventOptions> = {}) 
     return yield* Flowin.Webhooks.constructEvent({ payload: body, signature: signature(), applicationId, issuer, keysUrl, ...overrides });
   });
 
-layer(TestFlowinClient, { buildPerTest: true })('flowin webhooks', it => {
+layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.beforeEach(() => {
     calls = [];
     vi.resetAllMocks();
