@@ -100,11 +100,10 @@ export class FlowinWebhookSignatureKeysUnavailable
   extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookSignatureKeysUnavailable>()('FlowinWebhookSignatureKeysUnavailable', {
     message: Schema.String,
     keysUrl: Schema.String,
-    status: /*@__PURE__*/ Schema.optional(Schema.Number),
     cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
   }).pipe(Category.withNetworkError)
 {
-  override readonly [ErrorReporter.attributes] = { keysUrl: this.keysUrl, status: this.status };
+  override readonly [ErrorReporter.attributes] = { keysUrl: this.keysUrl };
 }
 
 /**
@@ -121,43 +120,16 @@ export class FlowinWebhookSigningKeyNotFound
 }
 
 /**
- * @description The key with the requested `kid` is not a usable RSA public key.
- */
-export class FlowinWebhookSigningKeyInvalid
-  extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookSigningKeyInvalid>()('FlowinWebhookSigningKeyInvalid', {
-    message: Schema.String,
-    kid: Schema.String,
-    cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
-  }).pipe(Category.withParseError)
-{
-  override readonly [ErrorReporter.attributes] = { kid: this.kid };
-}
-
-/**
  * @description The JWT failed verification: its signature, audience or issuer does not match, or it expired.
  */
 export class FlowinWebhookSignatureRejected
   extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookSignatureRejected>()('FlowinWebhookSignatureRejected', {
     message: Schema.String,
     issuer: Schema.String,
-    applicationId: Schema.String,
     cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
   }).pipe(Category.withAuthError)
 {
-  override readonly [ErrorReporter.attributes] = { issuer: this.issuer, applicationId: this.applicationId };
-}
-
-/**
- * @description The JWT was issued further in the future than the tolerance allows.
- */
-export class FlowinWebhookSignatureIssuedInFuture
-  extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookSignatureIssuedInFuture>()('FlowinWebhookSignatureIssuedInFuture', {
-    message: Schema.String,
-    issuedAt: Schema.Number,
-    toleranceSeconds: Schema.Number,
-  }).pipe(Category.withAuthError)
-{
-  override readonly [ErrorReporter.attributes] = { issuedAt: this.issuedAt, toleranceSeconds: this.toleranceSeconds };
+  override readonly [ErrorReporter.attributes] = { issuer: this.issuer };
 }
 
 /**
@@ -173,18 +145,6 @@ export class FlowinWebhookBodyDigestMismatch
 }
 
 /**
- * @description The caller's clock tolerance is not a non-negative number.
- */
-export class FlowinWebhookToleranceInvalid
-  extends /*@__PURE__*/ Schema.TaggedError<FlowinWebhookToleranceInvalid>()('FlowinWebhookToleranceInvalid', {
-    message: Schema.String,
-    toleranceSeconds: Schema.Number,
-  }).pipe(Category.withConfigurationError)
-{
-  override readonly [ErrorReporter.attributes] = { toleranceSeconds: this.toleranceSeconds };
-}
-
-/**
  * @description Everything verifying a delivery's signature can fail with. Narrow with `catchTag` on the `_tag` of the class you handle.
  */
 export type FlowinWebhookSignatureError =
@@ -194,11 +154,8 @@ export type FlowinWebhookSignatureError =
   | FlowinWebhookSignatureKeyIdMissing
   | FlowinWebhookSignatureKeysUnavailable
   | FlowinWebhookSigningKeyNotFound
-  | FlowinWebhookSigningKeyInvalid
   | FlowinWebhookSignatureRejected
-  | FlowinWebhookSignatureIssuedInFuture
-  | FlowinWebhookBodyDigestMismatch
-  | FlowinWebhookToleranceInvalid;
+  | FlowinWebhookBodyDigestMismatch;
 
 /**
  * @description A verified webhook body is not a JSON object with a string `data.type`.

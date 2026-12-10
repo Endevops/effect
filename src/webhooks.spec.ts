@@ -1,14 +1,14 @@
 import type { HttpClientRequest } from 'effect/http';
 
 import { vi, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Result, Schema } from 'effect';
+import { Duration, Effect, Layer, Result, Schema } from 'effect';
 import { Digest, SecureRandom, Signature } from 'effect/crypto';
 import * as ErrorReporter from 'effect/ErrorReporter';
 import { HttpClient, HttpClientResponse } from 'effect/http';
+import * as Jwks from 'effect/jose/Jwks';
 import { TestClock } from 'effect/testing';
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 
-import { FlowinHttpClient } from './credentials.ts';
 import * as Flowin from './index.ts';
 
 interface Recorded {
@@ -18,7 +18,6 @@ interface Recorded {
 }
 
 const keysUrl = 'https://keys.test/webhooks/keys';
-const applicationId = 'app-1';
 const issuer = 'https://keys.test';
 // A fixed instant: `beforeEach` pins the system time and `TestClock` to it, so no fixture reads the wall clock.
 const now = 1_800_000_000;
@@ -36,7 +35,7 @@ interface Reply {
   readonly body: string;
 }
 
-const respond = vi.fn<() => Reply>(() => ({ status: 200, body: toJson({ data: [jwk] }) }));
+const respond = vi.fn<() => Reply>(() => ({ status: 200, body: toJson({ keys: [jwk] }) }));
 
 const TestHttp = Layer.succeed(
   HttpClient.HttpClient,
@@ -44,20 +43,17 @@ const TestHttp = Layer.succeed(
     Effect.sync(() => {
       calls.push({ url: request.url, method: request.method, headers: request.headers });
       const reply = respond();
-      return HttpClientResponse.fromWeb(
-        request,
-        new Response(reply.body, { status: reply.status, headers: { 'content-type': 'application/vnd.api+json' } })
-      );
+      return HttpClientResponse.fromWeb(request, new Response(reply.body, { status: reply.status, headers: { 'content-type': 'application/json' } }));
     })
   )
 );
 
-const TestFlowinClient = Layer.effect(FlowinHttpClient, HttpClient.HttpClient).pipe(Layer.provide(TestHttp));
+// The SDK ships neither the key set nor the crypto: the test builds both from the real implementations.
+const TestKeys = Layer.effect(Jwks.Jwks)(Jwks.makeRemote({ cooldown: Duration.zero, url: keysUrl })).pipe(Layer.provide(TestHttp));
 
-// The module ships no crypto implementation, so the test supplies the real WebCrypto services.
 const TestCrypto = Layer.mergeAll(Signature.layerWebCrypto, Digest.layerWebCrypto).pipe(Layer.provide(SecureRandom.layerWebCrypto));
 
-const TestFlowin = Layer.mergeAll(TestFlowinClient, TestCrypto);
+const TestWebhooks = Layer.mergeAll(TestKeys, TestCrypto);
 
 const encode = (value: unknown) => Buffer.from(toJson(value)).toString('base64url');
 
@@ -67,7 +63,7 @@ const signature = (
 ) => {
   const header = encode({ alg: 'RS512', kid: 'key-1', ...options.header });
   const claims = encode({
-    aud: applicationId,
+    aud: 'application-1',
     iss: issuer,
     iat: now,
     exp: now + 60,
@@ -84,15 +80,15 @@ const verify = (overrides: Partial<Flowin.Webhooks.ConstructEventOptions> = {}) 
   Effect.gen(function* () {
     // `@effect/vitest` starts a TestClock at epoch 0; JWT expiry checks need the real timestamp.
     yield* TestClock.setTime(now * 1000);
-    return yield* Flowin.Webhooks.constructEvent({ payload: body, signature: signature(), applicationId, issuer, keysUrl, ...overrides });
+    return yield* Flowin.Webhooks.constructEvent({ payload: body, signature: signature(), issuer, keysUrl, ...overrides });
   });
 
-layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
+layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
   it.beforeEach(() => {
     calls = [];
     vi.resetAllMocks();
     vi.setSystemTime(now * 1000);
-    respond.mockImplementation(() => ({ status: 200, body: toJson({ data: [jwk] }) }));
+    respond.mockImplementation(() => ({ status: 200, body: toJson({ keys: [jwk] }) }));
   });
 
   it.effect('verifies the JWT against the signing key and returns the typed event', () =>
@@ -101,7 +97,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
       expect(event.data?.type).toBe('eInvoicing.inbound.documents.new');
       expect(calls).toHaveLength(1);
       expect(calls[0]?.url).toBe(keysUrl);
-      expect(calls[0]?.headers['accept']).toBe('application/vnd.api+json');
+      expect(calls[0]?.headers['accept']).toBe('application/json');
     })
   );
 
@@ -117,22 +113,26 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: signature(body, { key: other.privateKey }) }));
       expect(error._tag).toBe('FlowinWebhookSignatureRejected');
-      expect(ErrorReporter.getAttributes(error)).toEqual({ issuer, applicationId });
+      expect(ErrorReporter.getAttributes(error)).toEqual({ issuer });
     })
   );
 
-  it.effect('rejects a wrong audience, issuer or expired delivery', () =>
+  it.effect('rejects a wrong issuer or an expired delivery', () =>
     Effect.gen(function* () {
-      const bad = [
-        signature(body, { claims: { aud: 'someone-else' } }),
-        signature(body, { claims: { iss: 'somewhere-else' } }),
-        signature(body, { claims: { exp: 1 } }),
-      ];
+      const bad = [signature(body, { claims: { iss: 'somewhere-else' } }), signature(body, { claims: { exp: 1 } })];
       for (const value of bad) {
         const result = yield* Effect.result(verify({ signature: value }));
         expect(Result.isFailure(result)).toBe(true);
         if (Result.isFailure(result)) expect(result.failure._tag).toBe('FlowinWebhookSignatureRejected');
       }
+    })
+  );
+
+  // Flowin's rules check `iss`, `exp` and `digest`; the audience is not part of them.
+  it.effect('ignores the audience claim', () =>
+    Effect.gen(function* () {
+      const event = yield* verify({ signature: signature(body, { claims: { aud: 'another-application' } }) });
+      expect(event.data?.id).toBe('event-1');
     })
   );
 
@@ -165,15 +165,8 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
       const error = yield* Effect.flip(verify({ signature: signature(body, { header: { kid: 'other' } }) }));
       expect(error._tag).toBe('FlowinWebhookSigningKeyNotFound');
       expect(ErrorReporter.getAttributes(error)).toEqual({ kid: 'other', keysUrl });
+      // The first resolve fetches the set; a key it lacks refetches at once when the set was already cached.
       expect(calls).toHaveLength(1);
-    })
-  );
-
-  it.effect('reports when the delivery is dated in the future', () =>
-    Effect.gen(function* () {
-      const error = yield* Effect.flip(verify({ signature: signature(body, { claims: { iat: now + 600 } }) }));
-      expect(error._tag).toBe('FlowinWebhookSignatureIssuedInFuture');
-      expect(ErrorReporter.getAttributes(error)).toEqual({ issuedAt: now + 600, toleranceSeconds: 30 });
     })
   );
 
@@ -182,7 +175,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
       respond.mockImplementation(() => ({ status: 503, body: '' }));
       const error = yield* Effect.flip(verify());
       expect(error._tag).toBe('FlowinWebhookSignatureKeysUnavailable');
-      expect(ErrorReporter.getAttributes(error)).toEqual({ keysUrl, status: 503 });
+      expect(ErrorReporter.getAttributes(error)).toEqual({ keysUrl });
     })
   );
 });
