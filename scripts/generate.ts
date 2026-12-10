@@ -115,11 +115,16 @@ const renderWebhookModule = (model: any): string => {
     return name;
   };
 
-  const memberSchema = (member: any): string => {
+  /**
+   * @description A member as Effect Schema. Two members are required even though the spec marks them optional: `type`, the enum-typed member every
+   * webhook object carries, and the payload's `data`. Without them any JSON object would decode as the first event of the union.
+   */
+  const memberSchema = (key: string, member: any, isPayload: boolean): string => {
     const traits = member.traits ?? {};
     const base = shapeSchema(member.target);
     const value = 'com.distilled.openapi#nullable' in traits ? `Schema.NullOr(${base})` : base;
-    return 'smithy.api#required' in traits ? value : `Schema.optional(${value})`;
+    const required = 'smithy.api#required' in traits || shapes[member.target]?.type === 'enum' || (isPayload && key === 'data');
+    return required ? value : `Schema.optional(${value})`;
   };
 
   const renderShape = (id: string): string => {
@@ -129,7 +134,8 @@ const renderWebhookModule = (model: any): string => {
     if (shape.type !== 'structure') {
       throw new Error(`renderWebhookModule: ${name} is a ${shape.type}; the emitter only handles structures and enums`);
     }
-    const fields = Object.entries<any>(shape.members ?? {}).map(([key, member]) => `    ${key}: ${memberSchema(member)},`);
+    const isPayload = shape.traits?.[WEBHOOK_EVENT_TRAIT] !== undefined;
+    const fields = Object.entries<any>(shape.members ?? {}).map(([key, member]) => `    ${key}: ${memberSchema(key, member, isPayload)},`);
     return [...documentation(shape), `export class ${name} extends Schema.Opaque<${name}>()(`, '  Schema.Struct({', ...fields, '  })', ') {}'].join(
       '\n'
     );
@@ -162,6 +168,14 @@ const renderWebhookModule = (model: any): string => {
     'import * as Schema from "effect/Schema";',
     '',
     ...declared.flatMap(declaration => [declaration, '']),
+    // The shared compiler un-exports every `export const` schema in a module with no operations, so the union is a private const that is
+    // re-exported by name; the export specifier is a root, which keeps the const alive and keeps its name.
+    'const payloadSchema = Schema.Union([',
+    ...payloads.map(([, name]) => `  ${name},`),
+    ']);',
+    '',
+    'export { payloadSchema as WebhookEventSchema };',
+    '',
     '/** Every event Flowin delivers to a webhook endpoint, discriminated on `data.type`. */',
     'export type WebhookEvent =',
     ...payloads.map(([, name]) => `  | ${name}`),

@@ -14,6 +14,19 @@ import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
 import type { FlowinWebhookSignatureError } from './errors.ts';
+import type { WebhookEvent } from './services/webhook_events.ts';
+
+import {
+  FlowinWebhookPayloadParseError,
+  FlowinWebhookSignatureAlgorithmUnsupported,
+  FlowinWebhookSignatureKeyIdMissing,
+  FlowinWebhookSignatureKeysUnavailable,
+  FlowinWebhookSignatureMalformed,
+  FlowinWebhookSignatureMissing,
+  FlowinWebhookSignatureRejected,
+  FlowinWebhookBodyDigestMismatch,
+  FlowinWebhookSigningKeyNotFound,
+} from './errors.ts';
 /**
  * @description Flowin webhook verification -- hand-written.
  *
@@ -39,19 +52,7 @@ import type { FlowinWebhookSignatureError } from './errors.ts';
  *   if (event.data?.type === 'eInvoicing.inbound.documents.new') event.data.id;
  *   ```;
  */
-import type { WebhookEvent } from './services/webhook_events.ts';
-
-import {
-  FlowinWebhookPayloadParseError,
-  FlowinWebhookSignatureAlgorithmUnsupported,
-  FlowinWebhookSignatureKeyIdMissing,
-  FlowinWebhookSignatureKeysUnavailable,
-  FlowinWebhookSignatureMalformed,
-  FlowinWebhookSignatureMissing,
-  FlowinWebhookSignatureRejected,
-  FlowinWebhookBodyDigestMismatch,
-  FlowinWebhookSigningKeyNotFound,
-} from './errors.ts';
+import { WebhookEventSchema } from './services/webhook_events.ts';
 
 /**
  * @description Where Flowin publishes the public keys that sign webhook deliveries.
@@ -203,19 +204,14 @@ export const verifySignature = Effect.fn('FlowinWebhooks.verifySignature')(funct
 });
 
 /**
- * @description Verifies the delivery, then parses its body as a webhook event. The payload is typed from the spec, not decoded against it: the
- * envelope check is the only runtime check on the body itself.
+ * @description Verifies the delivery, then decodes its body against {@link WebhookEventSchema}, the union of every event Flowin delivers, so an
+ * unknown or malformed payload fails here instead of reaching the handler as a cast.
  */
 export const constructEvent = Effect.fn('FlowinWebhooks.constructEvent')(function* (
   options: ConstructEventOptions
 ): Effect.fn.Return<WebhookEvent, FlowinWebhookSignatureError | FlowinWebhookPayloadParseError, Jwks.Jwks | WebhookCrypto> {
   yield* verifySignature(options);
-  const json = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(decoder.decode(payloadBytes(options.payload))).pipe(
-    Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }))
+  return yield* Schema.decodeEffect(Schema.fromJsonString(WebhookEventSchema))(decoder.decode(payloadBytes(options.payload))).pipe(
+    Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload does not match a webhook event schema', cause }))
   );
-  const data = Predicate.isObject(json) ? json['data'] : undefined;
-  if (!Predicate.isObject(data) || !Predicate.isString(data['type'])) {
-    return yield* new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload must be an object with a string data.type' });
-  }
-  return json as WebhookEvent;
 });

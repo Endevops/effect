@@ -9,7 +9,7 @@ export class InboundDocumentWebhookRelationshipData
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentWebhookRelationshipData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(/*@__PURE__*/ Schema.Literals(["peppolInboundDocument"])),
+      type: /*@__PURE__*/ Schema.Literals(["peppolInboundDocument"]),
     }),
   ) {}
 
@@ -26,7 +26,7 @@ export class SupplierRelationshipWebhookData
   extends /*@__PURE__*/ Schema.Opaque<SupplierRelationshipWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(/*@__PURE__*/ Schema.Literals(["supplier"])),
+      type: /*@__PURE__*/ Schema.Literals(["supplier"]),
     }),
   ) {}
 
@@ -56,9 +56,7 @@ export class InboundDocumentNewWebhookData
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentNewWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.new"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.new"]),
       relationships: /*@__PURE__*/ Schema.optional(InboundDocumentNewWebhookRelationships),
       attributes: /*@__PURE__*/ Schema.optional(InboundDocumentNewAttributesWebhook),
     }),
@@ -67,7 +65,7 @@ export class InboundDocumentNewWebhookData
 export class InboundDocumentNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(InboundDocumentNewWebhookData),
+      data: InboundDocumentNewWebhookData,
     }),
   ) {}
 
@@ -77,9 +75,7 @@ export class InboundDocumentRejectedWebhookData
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentRejectedWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.rejected"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.rejected"]),
       relationships: /*@__PURE__*/ Schema.optional(InboundDocumentNewWebhookRelationships),
       attributes: /*@__PURE__*/ Schema.optional(InboundDocumentNewAttributesWebhook),
     }),
@@ -88,7 +84,7 @@ export class InboundDocumentRejectedWebhookData
 export class InboundDocumentRejectedWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentRejectedWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(InboundDocumentRejectedWebhookData),
+      data: InboundDocumentRejectedWebhookData,
     }),
   ) {}
 
@@ -113,9 +109,7 @@ export class PeppolRegistrationsUpdatedWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(PeppolRegistrationsUpdatedAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.peppol.registrations.updated"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.peppol.registrations.updated"]),
       relationships: /*@__PURE__*/ Schema.optional(PeppolRegistrationsUpdatedRelationships),
     }),
   ) {}
@@ -123,7 +117,7 @@ export class PeppolRegistrationsUpdatedWebhookData
 export class PeppolRegistrationsUpdatedWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<PeppolRegistrationsUpdatedWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(PeppolRegistrationsUpdatedWebhookData),
+      data: PeppolRegistrationsUpdatedWebhookData,
     }),
   ) {}
 
@@ -148,9 +142,7 @@ export class SupplierEnrollmentUpdatedWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(SupplierEnrollmentUpdatedAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.enrollment.updated"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.enrollment.updated"]),
       relationships: /*@__PURE__*/ Schema.optional(SupplierEnrollmentUpdatedRelationships),
     }),
   ) {}
@@ -158,7 +150,7 @@ export class SupplierEnrollmentUpdatedWebhookData
 export class SupplierEnrollmentUpdatedWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<SupplierEnrollmentUpdatedWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(SupplierEnrollmentUpdatedWebhookData),
+      data: SupplierEnrollmentUpdatedWebhookData,
     }),
   ) {}
 
@@ -183,9 +175,7 @@ export class SupplierKycRejectedWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(SupplierKycRejectedAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.kyc.rejected"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.kyc.rejected"]),
       relationships: /*@__PURE__*/ Schema.optional(SupplierKycRejectedRelationships),
     }),
   ) {}
@@ -193,7 +183,7 @@ export class SupplierKycRejectedWebhookData
 export class SupplierKycRejectedWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<SupplierKycRejectedWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(SupplierKycRejectedWebhookData),
+      data: SupplierKycRejectedWebhookData,
     }),
   ) {}
 
@@ -211,9 +201,7 @@ export class SupplierOnboardedWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(SupplierKycRejectedAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.onboarded"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.supplier.onboarded"]),
       relationships: /*@__PURE__*/ Schema.optional(SupplierOnboardedRelationships),
     }),
   ) {}
@@ -221,7 +209,7 @@ export class SupplierOnboardedWebhookData
 export class SupplierOnboardedWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<SupplierOnboardedWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(SupplierOnboardedWebhookData),
+      data: SupplierOnboardedWebhookData,
     }),
   ) {}
 
@@ -234,9 +222,7 @@ export class BusinessDocumentStatusRelationshipWebhookData
   extends /*@__PURE__*/ Schema.Opaque<BusinessDocumentStatusRelationshipWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["peppolInboundDocumentBusinessStatus"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["peppolInboundDocumentBusinessStatus"]),
     }),
   ) {}
 
@@ -267,9 +253,7 @@ export class InboundDocumentBusinessStatusNewWebhookData
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentBusinessStatusNewWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.business.status.new"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.inbound.document.business.status.new"]),
       relationships: /*@__PURE__*/ Schema.optional(InboundDocumentBusinessStatusNewRelationships),
       attributes: /*@__PURE__*/ Schema.optional(InboundDocumentBusinessStatusNewAttributes),
     }),
@@ -278,7 +262,7 @@ export class InboundDocumentBusinessStatusNewWebhookData
 export class InboundDocumentBusinessStatusNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentBusinessStatusNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(InboundDocumentBusinessStatusNewWebhookData),
+      data: InboundDocumentBusinessStatusNewWebhookData,
     }),
   ) {}
 
@@ -291,9 +275,7 @@ export class DocumentWebhookRelationshipData
   extends /*@__PURE__*/ Schema.Opaque<DocumentWebhookRelationshipData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["peppolInvoice", "peppolCreditNote"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["peppolInvoice", "peppolCreditNote"]),
     }),
   ) {}
 
@@ -324,11 +306,9 @@ export class InboundDocumentBusinessStatusTechnicalStatusNewWebhookData
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentBusinessStatusTechnicalStatusNewWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals([
-          "eInvoicing.inbound.document.business.status.technical.status.new",
-        ]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals([
+        "eInvoicing.inbound.document.business.status.technical.status.new",
+      ]),
       relationships: /*@__PURE__*/ Schema.optional(
         InboundDocumentBusinessStatusTechnicalStatusNewRelationships,
       ),
@@ -341,9 +321,7 @@ export class InboundDocumentBusinessStatusTechnicalStatusNewWebhookData
 export class InboundDocumentBusinessStatusTechnicalStatusNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<InboundDocumentBusinessStatusTechnicalStatusNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(
-        InboundDocumentBusinessStatusTechnicalStatusNewWebhookData,
-      ),
+      data: InboundDocumentBusinessStatusTechnicalStatusNewWebhookData,
     }),
   ) {}
 
@@ -370,9 +348,7 @@ export class OutboundDocumentBusinessStatusNewWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(OutboundDocumentWebhookAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.outbound.document.business.status.new"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.outbound.document.business.status.new"]),
       relationships: /*@__PURE__*/ Schema.optional(OutboundDocumentWebhookRelationships),
     }),
   ) {}
@@ -380,7 +356,7 @@ export class OutboundDocumentBusinessStatusNewWebhookData
 export class OutboundDocumentBusinessStatusNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<OutboundDocumentBusinessStatusNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(OutboundDocumentBusinessStatusNewWebhookData),
+      data: OutboundDocumentBusinessStatusNewWebhookData,
     }),
   ) {}
 
@@ -392,9 +368,7 @@ export class OutboundDocumentTechnicalStatusNewWebhookData
     /*@__PURE__*/ Schema.Struct({
       attributes: /*@__PURE__*/ Schema.optional(OutboundDocumentWebhookAttributes),
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.outbound.document.technical.status.new"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.outbound.document.technical.status.new"]),
       relationships: /*@__PURE__*/ Schema.optional(OutboundDocumentWebhookRelationships),
     }),
   ) {}
@@ -402,7 +376,7 @@ export class OutboundDocumentTechnicalStatusNewWebhookData
 export class OutboundDocumentTechnicalStatusNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<OutboundDocumentTechnicalStatusNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(OutboundDocumentTechnicalStatusNewWebhookData),
+      data: OutboundDocumentTechnicalStatusNewWebhookData,
     }),
   ) {}
 
@@ -426,14 +400,12 @@ export class ReportingWebhookRelationshipData
   extends /*@__PURE__*/ Schema.Opaque<ReportingWebhookRelationshipData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals([
-          "reportingB2bTransaction",
-          "reportingB2bPayment",
-          "reportingB2cTransaction",
-          "reportingB2cPayment",
-        ]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals([
+        "reportingB2bTransaction",
+        "reportingB2bPayment",
+        "reportingB2cTransaction",
+        "reportingB2cPayment",
+      ]),
     }),
   ) {}
 
@@ -456,9 +428,7 @@ export class ReportingStatusNewWebhookData
   extends /*@__PURE__*/ Schema.Opaque<ReportingStatusNewWebhookData>()(
     /*@__PURE__*/ Schema.Struct({
       id: /*@__PURE__*/ Schema.optional(Schema.String),
-      type: /*@__PURE__*/ Schema.optional(
-        /*@__PURE__*/ Schema.Literals(["eInvoicing.reporting.status.new"]),
-      ),
+      type: /*@__PURE__*/ Schema.Literals(["eInvoicing.reporting.status.new"]),
       attributes: /*@__PURE__*/ Schema.optional(ReportingStatusNewWebhookAttributes),
       relationships: /*@__PURE__*/ Schema.optional(ReportingStatusNewWebhookRelationships),
     }),
@@ -467,9 +437,25 @@ export class ReportingStatusNewWebhookData
 export class ReportingStatusNewWebhookPayload
   extends /*@__PURE__*/ Schema.Opaque<ReportingStatusNewWebhookPayload>()(
     /*@__PURE__*/ Schema.Struct({
-      data: /*@__PURE__*/ Schema.optional(ReportingStatusNewWebhookData),
+      data: ReportingStatusNewWebhookData,
     }),
   ) {}
+
+const payloadSchema = /*@__PURE__*/ Schema.Union([
+  InboundDocumentBusinessStatusNewWebhookPayload,
+  InboundDocumentBusinessStatusTechnicalStatusNewWebhookPayload,
+  InboundDocumentRejectedWebhookPayload,
+  InboundDocumentNewWebhookPayload,
+  OutboundDocumentBusinessStatusNewWebhookPayload,
+  OutboundDocumentTechnicalStatusNewWebhookPayload,
+  PeppolRegistrationsUpdatedWebhookPayload,
+  ReportingStatusNewWebhookPayload,
+  SupplierEnrollmentUpdatedWebhookPayload,
+  SupplierKycRejectedWebhookPayload,
+  SupplierOnboardedWebhookPayload,
+]);
+
+export { payloadSchema as WebhookEventSchema };
 
 /** Every event Flowin delivers to a webhook endpoint, discriminated on `data.type`. */
 export type WebhookEvent =

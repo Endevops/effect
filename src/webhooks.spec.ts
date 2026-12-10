@@ -23,7 +23,8 @@ const issuer = 'https://keys.test';
 // A fixed instant: `beforeEach` pins the system time and `TestClock` to it, so no fixture reads the wall clock.
 const now = 1_800_000_000;
 const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
-const body = toJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.documents.new' } });
+// The spec keys the webhook as `...documents.new` but its payload enum, and its example, say `...document.new`.
+const body = toJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } });
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -105,7 +106,7 @@ layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('verifies the JWT against the signing key and returns the typed event', () =>
     Effect.gen(function* () {
       const event = yield* verify();
-      expect(event.data?.type).toBe('eInvoicing.inbound.documents.new');
+      expect(event.data?.type).toBe('eInvoicing.inbound.document.new');
       expect(calls).toHaveLength(1);
       expect(calls[0]?.url).toBe(keysUrl);
       expect(calls[0]?.headers['accept']).toBe('application/json');
@@ -153,6 +154,14 @@ layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
       expect(isAlgorithmUnsupported(error)).toBe(true);
       expect(ErrorReporter.getAttributes(error)).toEqual({ alg: 'RS256' });
       expect(calls).toHaveLength(0);
+    })
+  );
+
+  it.effect('rejects a payload that matches no event schema', () =>
+    Effect.gen(function* () {
+      const payload = toJson({ data: { id: 'event-1', type: 'eInvoicing.unknown.event' } });
+      const error = yield* Effect.flip(verify({ payload, signature: signature(payload) }));
+      expect(isPayloadParseError(error)).toBe(true);
     })
   );
 
