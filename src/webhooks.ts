@@ -129,6 +129,9 @@ export const webhookKeys = (
 const payloadBytes = (payload: WebhookPayload): Uint8Array =>
   Predicate.isString(payload) ? encoder.encode(payload) : payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;
 
+const isKeyNotFoundReason = /*@__PURE__*/ Predicate.isTagged('KeyNotFound');
+const isKeySetUnavailableReason = /*@__PURE__*/ Predicate.isTagged('KeySetUnavailable');
+
 /**
  * @description Maps a `Jwt.verifyWithKeySet` failure onto the delivery error it represents.
  */
@@ -137,14 +140,14 @@ const verifyError = (
   context: { readonly issuer: string; readonly keysUrl: string; readonly kid: string }
 ): FlowinWebhookSignatureError => {
   const reason = JoseError.isJoseError(cause) ? cause.reason : undefined;
-  if (Predicate.isTagged('KeyNotFound')(reason)) {
+  if (isKeyNotFoundReason(reason)) {
     return new FlowinWebhookSigningKeyNotFound({
       message: `No Flowin signing key has the kid ${context.kid}`,
       kid: context.kid,
       keysUrl: context.keysUrl,
     });
   }
-  if (Predicate.isTagged('KeySetUnavailable')(reason)) {
+  if (isKeySetUnavailableReason(reason)) {
     return new FlowinWebhookSignatureKeysUnavailable({
       message: `Unable to read the Flowin webhook signing keys: ${cause.message}`,
       keysUrl: context.keysUrl,
