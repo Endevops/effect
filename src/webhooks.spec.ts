@@ -108,7 +108,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('rejects a body whose digest does not match the signed one', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ payload: `${body} ` }));
-      expect(error._tag).toBe('WebhookBodyDigestMismatch');
+      expect(error._tag).toBe('FlowinWebhookBodyDigestMismatch');
       expect(ErrorReporter.getAttributes(error)).toEqual({ eventId: 'delivery-1' });
     })
   );
@@ -116,7 +116,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('rejects a JWT signed by another key', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: signature(body, { key: other.privateKey }) }));
-      expect(error._tag).toBe('WebhookSignatureRejected');
+      expect(error._tag).toBe('FlowinWebhookSignatureRejected');
       expect(ErrorReporter.getAttributes(error)).toEqual({ issuer, applicationId });
     })
   );
@@ -131,7 +131,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
       for (const value of bad) {
         const result = yield* Effect.result(verify({ signature: value }));
         expect(Result.isFailure(result)).toBe(true);
-        if (Result.isFailure(result)) expect(result.failure._tag).toBe('WebhookSignatureRejected');
+        if (Result.isFailure(result)) expect(result.failure._tag).toBe('FlowinWebhookSignatureRejected');
       }
     })
   );
@@ -139,7 +139,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('rejects an algorithm other than RS512 without fetching keys', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: signature(body, { header: { alg: 'RS256' } }) }));
-      expect(error._tag).toBe('WebhookSignatureAlgorithmUnsupported');
+      expect(error._tag).toBe('FlowinWebhookSignatureAlgorithmUnsupported');
       expect(ErrorReporter.getAttributes(error)).toEqual({ alg: 'RS256' });
       expect(calls).toHaveLength(0);
     })
@@ -156,14 +156,14 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('names a missing signature header', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: undefined }));
-      expect(error._tag).toBe('WebhookSignatureMissing');
+      expect(error._tag).toBe('FlowinWebhookSignatureMissing');
     })
   );
 
   it.effect('reports the kid when no signing key matches it', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: signature(body, { header: { kid: 'other' } }) }));
-      expect(error._tag).toBe('WebhookSigningKeyNotFound');
+      expect(error._tag).toBe('FlowinWebhookSigningKeyNotFound');
       expect(ErrorReporter.getAttributes(error)).toEqual({ kid: 'other', keysUrl });
       expect(calls).toHaveLength(1);
     })
@@ -172,7 +172,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
   it.effect('reports when the delivery is dated in the future', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(verify({ signature: signature(body, { claims: { iat: now + 600 } }) }));
-      expect(error._tag).toBe('WebhookSignatureIssuedInFuture');
+      expect(error._tag).toBe('FlowinWebhookSignatureIssuedInFuture');
       expect(ErrorReporter.getAttributes(error)).toEqual({ issuedAt: now + 600, toleranceSeconds: 30 });
     })
   );
@@ -181,7 +181,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
     Effect.gen(function* () {
       respond.mockImplementation(() => ({ status: 503, body: '' }));
       const error = yield* Effect.flip(verify());
-      expect(error._tag).toBe('WebhookSignatureKeysUnavailable');
+      expect(error._tag).toBe('FlowinWebhookSignatureKeysUnavailable');
       expect(ErrorReporter.getAttributes(error)).toEqual({ keysUrl, status: 503 });
     })
   );
