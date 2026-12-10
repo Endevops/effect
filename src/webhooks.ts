@@ -158,55 +158,54 @@ const verifyError = (
  * @description Fails unless the delivery carries a valid RS512 JWT, signed by Flowin's current key, for Flowin, with a `digest` claim that matches
  * the raw payload. Replay protection is left to the caller through the JWT `jti` claim, which this module does not require.
  */
-export const verifySignature: (options: VerifySignatureOptions) => Effect.Effect<void, FlowinWebhookSignatureError, Jwks.Jwks | WebhookCrypto> =
-  Effect.fn('FlowinWebhooks.verifySignature')(function* (options: VerifySignatureOptions) {
-    const { signature, issuer = DEFAULT_WEBHOOK_ISSUER, keysUrl = DEFAULT_WEBHOOK_KEYS_URL } = options;
-    if (Predicate.isNullish(signature) || Str.isEmpty(Str.trim(signature))) {
-      return yield* new FlowinWebhookSignatureMissing({ message: 'Flowin webhook signature header is missing' });
-    }
-    const token = Str.trim(signature);
+export const verifySignature = Effect.fn('FlowinWebhooks.verifySignature')(function* (
+  options: VerifySignatureOptions
+): Effect.fn.Return<void, FlowinWebhookSignatureError, Jwks.Jwks | WebhookCrypto> {
+  const { signature, issuer = DEFAULT_WEBHOOK_ISSUER, keysUrl = DEFAULT_WEBHOOK_KEYS_URL } = options;
+  if (Predicate.isNullish(signature) || Str.isEmpty(Str.trim(signature))) {
+    return yield* new FlowinWebhookSignatureMissing({ message: 'Flowin webhook signature header is missing' });
+  }
+  const token = Str.trim(signature);
 
-    // Only key selection reads the unauthenticated header; `Jwt.verifyWithKeySet` authenticates it below.
-    const unverified = yield* Jwt.decodeUnverified(token).pipe(
-      Effect.mapError(cause => new FlowinWebhookSignatureMalformed({ message: 'Flowin webhook signature is not a valid JWT', cause }))
-    );
-    const alg = unverified.protectedHeader.alg;
-    if (alg !== WEBHOOK_SIGNING_ALGORITHM) {
-      return yield* new FlowinWebhookSignatureAlgorithmUnsupported({
-        message: `Flowin webhook signature uses ${alg}, not ${WEBHOOK_SIGNING_ALGORITHM}`,
-        alg,
-      });
-    }
-    const kid = unverified.protectedHeader.kid;
-    if (Predicate.isUndefined(kid) || Str.isEmpty(kid)) {
-      return yield* new FlowinWebhookSignatureKeyIdMissing({ message: 'Flowin webhook signature is missing its key id' });
-    }
+  // Only key selection reads the unauthenticated header; `Jwt.verifyWithKeySet` authenticates it below.
+  const unverified = yield* Jwt.decodeUnverified(token).pipe(
+    Effect.mapError(cause => new FlowinWebhookSignatureMalformed({ message: 'Flowin webhook signature is not a valid JWT', cause }))
+  );
+  const alg = unverified.protectedHeader.alg;
+  if (alg !== WEBHOOK_SIGNING_ALGORITHM) {
+    return yield* new FlowinWebhookSignatureAlgorithmUnsupported({
+      message: `Flowin webhook signature uses ${alg}, not ${WEBHOOK_SIGNING_ALGORITHM}`,
+      alg,
+    });
+  }
+  const kid = unverified.protectedHeader.kid;
+  if (Predicate.isUndefined(kid) || Str.isEmpty(kid)) {
+    return yield* new FlowinWebhookSignatureKeyIdMissing({ message: 'Flowin webhook signature is missing its key id' });
+  }
 
-    const verified = yield* Jwt.verifyWithKeySet(Claims, token, {
-      algorithms: [WEBHOOK_SIGNING_ALGORITHM],
-      issuer,
-      requiredClaims: ['exp', 'iss'],
-    }).pipe(Effect.mapError(cause => verifyError(cause, { issuer, keysUrl, kid })));
+  const verified = yield* Jwt.verifyWithKeySet(Claims, token, {
+    algorithms: [WEBHOOK_SIGNING_ALGORITHM],
+    issuer,
+    requiredClaims: ['exp', 'iss'],
+  }).pipe(Effect.mapError(cause => verifyError(cause, { issuer, keysUrl, kid })));
 
-    const digest = yield* Effect.flatMap(Digest.Digest, service => service.digest(Digest.sha512, payloadBytes(options.payload)));
-    if (verified.claims.digest !== Base64.encode(digest)) {
-      const eventId = verified.registeredClaims.jti;
-      return yield* new FlowinWebhookBodyDigestMismatch({
-        message: 'Flowin webhook digest does not match the request body',
-        ...(Predicate.isUndefined(eventId) ? {} : { eventId }),
-      });
-    }
-  });
+  const digest = yield* Effect.flatMap(Digest.Digest, service => service.digest(Digest.sha512, payloadBytes(options.payload)));
+  if (verified.claims.digest !== Base64.encode(digest)) {
+    const eventId = verified.registeredClaims.jti;
+    return yield* new FlowinWebhookBodyDigestMismatch({
+      message: 'Flowin webhook digest does not match the request body',
+      ...(Predicate.isUndefined(eventId) ? {} : { eventId }),
+    });
+  }
+});
 
 /**
  * @description Verifies the delivery, then parses its body as a webhook event. The payload is typed from the spec, not decoded against it: the
  * envelope check is the only runtime check on the body itself.
  */
-export const constructEvent: (
+export const constructEvent = Effect.fn('FlowinWebhooks.constructEvent')(function* (
   options: ConstructEventOptions
-) => Effect.Effect<WebhookEvent, FlowinWebhookSignatureError | FlowinWebhookPayloadParseError, Jwks.Jwks | WebhookCrypto> = Effect.fn(
-  'FlowinWebhooks.constructEvent'
-)(function* (options: ConstructEventOptions) {
+): Effect.fn.Return<WebhookEvent, FlowinWebhookSignatureError | FlowinWebhookPayloadParseError, Jwks.Jwks | WebhookCrypto> {
   yield* verifySignature(options);
   const json = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(decoder.decode(payloadBytes(options.payload))).pipe(
     Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }))
