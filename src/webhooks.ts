@@ -16,6 +16,7 @@ import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
+import type { FlowinWebhookSignatureError } from './errors.ts';
 /**
  * @description Flowin webhook verification -- hand-written.
  *
@@ -46,7 +47,20 @@ import * as Str from 'effect/String';
 import type { WebhookEvent } from './services/webhook_events.ts';
 
 import { FlowinHttpClient } from './credentials.ts';
-import { FlowinWebhookPayloadParseError, FlowinWebhookSignatureError } from './errors.ts';
+import {
+  FlowinWebhookPayloadParseError,
+  WebhookBodyDigestMismatch,
+  WebhookSignatureAlgorithmUnsupported,
+  WebhookSignatureIssuedInFuture,
+  WebhookSignatureKeyIdMissing,
+  WebhookSignatureKeysUnavailable,
+  WebhookSignatureMalformed,
+  WebhookSignatureMissing,
+  WebhookSignatureRejected,
+  WebhookSigningKeyInvalid,
+  WebhookSigningKeyNotFound,
+  WebhookToleranceInvalid,
+} from './errors.ts';
 
 /**
  * @description Where Flowin publishes the public keys that sign webhook deliveries.
@@ -133,20 +147,34 @@ const fetchSigningKey = Effect.fn('FlowinWebhooks.fetchSigningKey')(function* (
   const response = yield* client
     .execute(request)
     .pipe(
-      Effect.mapError(cause => new FlowinWebhookSignatureError({ message: `Unable to fetch Flowin webhook signing keys: ${cause.message}`, cause }))
+      Effect.mapError(
+        cause => new WebhookSignatureKeysUnavailable({ message: `Unable to fetch Flowin webhook signing keys: ${cause.message}`, keysUrl, cause })
+      )
     );
   if (response.status < 200 || response.status >= 300) {
-    return yield* new FlowinWebhookSignatureError({ message: `Flowin rejected the webhook signing keys request (${response.status})` });
+    return yield* new WebhookSignatureKeysUnavailable({
+      message: `Flowin rejected the webhook signing keys request (${response.status})`,
+      keysUrl,
+      status: response.status,
+    });
   }
   const json = yield* response.json.pipe(
-    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'Unable to read the Flowin webhook signing keys response', cause }))
+    Effect.mapError(
+      cause =>
+        new WebhookSignatureKeysUnavailable({
+          message: 'Unable to read the Flowin webhook signing keys response',
+          keysUrl,
+          status: response.status,
+          cause,
+        })
+    )
   );
   const jwk = readRsaJwk(json, kid);
   if (jwk === undefined) {
-    return yield* new FlowinWebhookSignatureError({ message: `No RSA Flowin signing key has the kid ${kid}` });
+    return yield* new WebhookSigningKeyNotFound({ message: `No RSA Flowin signing key has the kid ${kid}`, kid, keysUrl });
   }
   return yield* Jwk.importPublic(jwk, 'RS512').pipe(
-    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'The Flowin signing key is not a valid RSA public key', cause }))
+    Effect.mapError(cause => new WebhookSigningKeyInvalid({ message: 'The Flowin signing key is not a valid RSA public key', kid, cause }))
   );
 });
 
@@ -155,14 +183,15 @@ const fetchSigningKey = Effect.fn('FlowinWebhooks.fetchSigningKey')(function* (
  */
 const readKeyId = Effect.fn('FlowinWebhooks.readKeyId')(function* (token: string): Effect.fn.Return<string, FlowinWebhookSignatureError> {
   const unverified = yield* Jwt.decodeUnverified(token).pipe(
-    Effect.mapError(cause => new FlowinWebhookSignatureError({ message: 'Signature header is not a compact JWT', cause }))
+    Effect.mapError(cause => new WebhookSignatureMalformed({ message: 'Signature header is not a compact JWT', cause }))
   );
-  if (unverified.protectedHeader.alg !== 'RS512') {
-    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook JWT must use RS512' });
+  const alg = unverified.protectedHeader.alg;
+  if (alg !== 'RS512') {
+    return yield* new WebhookSignatureAlgorithmUnsupported({ message: `Flowin webhook JWT must use RS512, got ${alg}`, alg });
   }
   const kid = unverified.protectedHeader.kid;
   if (kid === undefined || kid === '') {
-    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook JWT has no key id' });
+    return yield* new WebhookSignatureKeyIdMissing({ message: 'Flowin webhook JWT has no key id' });
   }
   return kid;
 });
@@ -170,10 +199,10 @@ const readKeyId = Effect.fn('FlowinWebhooks.readKeyId')(function* (token: string
 const invalidOptions = (options: VerifySignatureOptions): FlowinWebhookSignatureError | undefined => {
   const { signature, toleranceSeconds = DEFAULT_WEBHOOK_TOLERANCE_SECONDS } = options;
   if (signature === null || signature === undefined || Str.trim(signature) === '') {
-    return new FlowinWebhookSignatureError({ message: 'Signature header is required' });
+    return new WebhookSignatureMissing({ message: 'Signature header is required' });
   }
   if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) {
-    return new FlowinWebhookSignatureError({ message: 'Webhook tolerance must be a non-negative number' });
+    return new WebhookToleranceInvalid({ message: 'Webhook tolerance must be a non-negative number', toleranceSeconds });
   }
   return undefined;
 };
@@ -199,17 +228,25 @@ export const verifySignature: (
     audience: applicationId,
     clockTolerance: Duration.seconds(toleranceSeconds),
     requiredClaims: ['iat', 'exp', 'jti'],
-  }).pipe(Effect.mapError(cause => new FlowinWebhookSignatureError({ message: `Flowin webhook JWT verification failed: ${cause.message}`, cause })));
+  }).pipe(
+    Effect.mapError(
+      cause => new WebhookSignatureRejected({ message: `Flowin webhook JWT verification failed: ${cause.message}`, issuer, applicationId, cause })
+    )
+  );
 
   const issuedAt = verified.registeredClaims.iat;
   const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
   if (issuedAt !== undefined && issuedAt > now + toleranceSeconds) {
-    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook was issued in the future' });
+    return yield* new WebhookSignatureIssuedInFuture({ message: 'Flowin webhook was issued in the future', issuedAt, toleranceSeconds });
   }
 
   const digest = yield* Effect.flatMap(Digest.Digest, service => service.digest(Digest.sha512, payloadBytes(options.payload)));
   if (!Mac.timingSafeEqual(encoder.encode(Base64.encode(digest)), encoder.encode(verified.claims.digest))) {
-    return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook body digest does not match the payload' });
+    const eventId = verified.registeredClaims.jti;
+    return yield* new WebhookBodyDigestMismatch({
+      message: 'Flowin webhook body digest does not match the payload',
+      ...(eventId === undefined ? {} : { eventId }),
+    });
   }
 });
 
