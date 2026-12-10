@@ -68,35 +68,116 @@ const spec: SdkSpec = {
   },
 };
 
+const WEBHOOK_NAMESPACE = 'com.flowin.webhooks#';
+
 /**
- * @description The webhooks model has no operations: its payload shapes, tagged with their event name, are the roots. The module closes with a
- * `WebhookEvent` union a receiver narrows on `data.type`, and a `WebhookEvents` map from event name to payload.
+ * @description The Smithy scalars Flowin's webhooks use, as Effect `Schema`. A scalar not listed here fails the run instead of emitting a guess.
  */
-const webhookEventsSpec = (model: any): SdkSpec => {
-  const events: Array<[event: string, name: string]> = [];
-  for (const [id, shape] of Object.entries<any>(model.shapes)) {
-    const meta = shape.traits?.[WEBHOOK_EVENT_TRAIT];
-    if (meta) events.push([meta.event, id.slice(id.indexOf('#') + 1)]);
-  }
-  events.sort(([a], [b]) => a.localeCompare(b));
-  const tail = [
+const SCALAR_SCHEMAS: Record<string, string> = {
+  'smithy.api#String': 'Schema.String',
+  'smithy.api#Boolean': 'Schema.Boolean',
+  'smithy.api#Byte': 'Schema.Number',
+  'smithy.api#Short': 'Schema.Number',
+  'smithy.api#Integer': 'Schema.Number',
+  'smithy.api#Long': 'Schema.Number',
+  'smithy.api#Float': 'Schema.Number',
+  'smithy.api#Double': 'Schema.Number',
+};
+
+const enumValues = (shape: any): ReadonlyArray<string> =>
+  Object.values<any>(shape.members ?? {}).map(member => JSON.stringify(member.traits?.['smithy.api#enumValue']));
+
+const enumSchema = (shape: any): string => `Schema.Literals([${enumValues(shape).join(', ')}])`;
+
+/**
+ * @description The webhook module expressed in plain Effect `Schema`. Every structure is a class extending `Schema.Opaque`, so a decoded payload is a
+ * nominal type rather than an object literal, and the enum literals are inlined where they are used.
+ *
+ * The shared compiler only emits distilled's bundle-friendly `schema-lite`; this model has no operations, so Flowin renders its own module instead.
+ */
+const renderWebhookModule = (model: any): string => {
+  const shapes = model.shapes as Record<string, any>;
+  const localName = (id: string): string | undefined => (id.startsWith(WEBHOOK_NAMESPACE) ? id.slice(WEBHOOK_NAMESPACE.length) : undefined);
+  const documentation = (shape: any): Array<string> => {
+    const doc: unknown = shape.traits?.['smithy.api#documentation'];
+    return typeof doc === 'string' ? [`/** ${doc.replace(/\*\//g, '*\\/')} */`] : [];
+  };
+
+  const shapeSchema = (target: string): string => {
+    const scalar = SCALAR_SCHEMAS[target];
+    if (scalar !== undefined) return scalar;
+    const shape = shapes[target];
+    if (shape?.type === 'enum') return enumSchema(shape);
+    const name = localName(target);
+    if (name === undefined || shape === undefined) {
+      throw new Error(`renderWebhookModule: no Effect Schema for ${target}; extend SCALAR_SCHEMAS or the emitter`);
+    }
+    return name;
+  };
+
+  const memberSchema = (member: any): string => {
+    const traits = member.traits ?? {};
+    const base = shapeSchema(member.target);
+    const value = 'com.distilled.openapi#nullable' in traits ? `Schema.NullOr(${base})` : base;
+    return 'smithy.api#required' in traits ? value : `Schema.optional(${value})`;
+  };
+
+  const renderShape = (id: string): string => {
+    const shape = shapes[id];
+    const name = localName(id)!;
+    if (shape.type === 'enum') return [...documentation(shape), `export type ${name} = ${enumValues(shape).join(' | ')};`].join('\n');
+    if (shape.type !== 'structure') {
+      throw new Error(`renderWebhookModule: ${name} is a ${shape.type}; the emitter only handles structures and enums`);
+    }
+    const fields = Object.entries<any>(shape.members ?? {}).map(([key, member]) => `    ${key}: ${memberSchema(member)},`);
+    return [...documentation(shape), `export class ${name} extends Schema.Opaque<${name}>()(`, '  Schema.Struct({', ...fields, '  })', ') {}'].join(
+      '\n'
+    );
+  };
+
+  // Dependency-first, so every class name a `Schema.Struct` reads is already defined.
+  const declared: Array<string> = [];
+  const done = new Set<string>();
+  const visiting = new Set<string>();
+  const visit = (id: string): void => {
+    if (done.has(id) || localName(id) === undefined) return;
+    if (visiting.has(id)) {
+      throw new Error(`renderWebhookModule: ${localName(id)} references itself; wrap that member in Schema.suspend`);
+    }
+    visiting.add(id);
+    for (const member of Object.values<any>(shapes[id]?.members ?? {})) visit(member.target);
+    visiting.delete(id);
+    done.add(id);
+    declared.push(renderShape(id));
+  };
+  for (const id of Object.keys(shapes)) visit(id);
+
+  const payloads = Object.entries<any>(shapes)
+    .filter(([, shape]) => shape.traits?.[WEBHOOK_EVENT_TRAIT] !== undefined)
+    .map(([id, shape]) => [shape.traits[WEBHOOK_EVENT_TRAIT].event as string, localName(id)!] as const)
+    .sort(([a], [b]) => a.localeCompare(b));
+
+  return [
+    '// AUTO-GENERATED by scripts/generate.ts from .generated-specs (see scripts/convert.ts). Do not edit.',
+    'import * as Schema from "effect/Schema";',
     '',
+    ...declared.flatMap(declaration => [declaration, '']),
     '/** Every event Flowin delivers to a webhook endpoint, discriminated on `data.type`. */',
     'export type WebhookEvent =',
-    ...events.map(([, name]) => `  | ${name}`),
+    ...payloads.map(([, name]) => `  | ${name}`),
     ';',
     '',
     '/** Every webhook payload, keyed by its event name (the payload `data.type`). */',
     'export interface WebhookEvents {',
-    ...events.map(([event, name]) => `  ${JSON.stringify(event)}: ${name};`),
+    ...payloads.map(([event, name]) => `  ${JSON.stringify(event)}: ${name};`),
     '}',
     '',
     '/** A Flowin webhook event name. */',
     'export type WebhookEventType = keyof WebhookEvents;',
     '',
-    // Naming the payload constants is what keeps their runtime schemas: a module with no operations drops every schema nothing references.
+    '/** Every webhook payload schema, keyed by its event name. */',
     'const payloadSchemas = {',
-    ...events.map(([event, name]) => `  ${JSON.stringify(event)}: ${name},`),
+    ...payloads.map(([event, name]) => `  ${JSON.stringify(event)}: ${name},`),
     '};',
     '',
     '/** The runtime schema of an event, for decoding a delivery body. */',
@@ -105,18 +186,20 @@ const webhookEventsSpec = (model: any): SdkSpec => {
     '}',
     '',
   ].join('\n');
-  return {
-    ...spec,
-    extraRoots: () => events.map(([, name]) => `com.flowin.webhooks#${name}`),
-    postProcess: code => {
-      const out = spec.postProcess!(code) + tail;
-      // The generator imports the schema, protocol, trait and retry helpers every module may need; drop the ones this one never reaches.
-      return out.replace(/^import (?:type )?\* as (\w+) from "[^"]+";\n/gm, (line, name: string) =>
-        new RegExp(`\\b${name}\\.`).test(out) ? line : ''
-      );
-    },
-  };
 };
+
+/**
+ * @description The webhooks model has no operations: its payload shapes, tagged with their event name, are the roots. The emitted module is Flowin's
+ * own, so `postProcess` replaces the shared compiler's output wholesale.
+ */
+const webhookEventsSpec = (model: any): SdkSpec => ({
+  ...spec,
+  extraRoots: () =>
+    Object.entries<any>(model.shapes)
+      .filter(([, shape]) => shape.traits?.[WEBHOOK_EVENT_TRAIT] !== undefined)
+      .map(([id]) => id),
+  postProcess: () => renderWebhookModule(model),
+});
 
 runGeneratorCli({
   description: 'Generate the Flowin Effect SDK from the Smithy model',

@@ -1,10 +1,7 @@
-import type { Node } from '@distilled.cloud/core/schema-lite-impl';
 import type { HttpClientRequest } from 'effect/http';
-import type { AST } from 'effect/SchemaAST';
 
-import { decoderFor as decoderForAst } from '@distilled.cloud/core/response-validation-strict';
 import { vi, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Result } from 'effect';
+import { Effect, Layer, Result, Schema } from 'effect';
 import { Digest, SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 import { TestClock } from 'effect/testing';
@@ -175,18 +172,17 @@ const eventNames: ReadonlyArray<Flowin.WebhookEventType> = [
   'eInvoicing.supplier.onboarded',
 ];
 
-// Lite schemas carry the same AST the strict decoder reads; the cast is the one `validation.spec.ts` uses.
-const decoderFor = (event: Flowin.WebhookEventType) =>
-  decoderForAst((Flowin.webhookPayloadSchema(event) as { readonly ast: Node }).ast as unknown as AST, false);
-
 it('generates a runtime schema for every webhook event', () => {
   for (const event of eventNames) {
     expect(Flowin.webhookPayloadSchema(event)).toBeDefined();
   }
 });
 
-it('decodes a delivery body with the event schema', () => {
-  const decode = decoderFor('eInvoicing.inbound.documents.new');
-  expect(decode({ data: { id: 'event-1', type: 'eInvoicing.inbound.documents.new' } })).toBeUndefined();
-  expect(decode('not an event')).toBeDefined();
+it('decodes a delivery body with the event schema', async () => {
+  const decode = Schema.decodeUnknownEffect(Flowin.webhookPayloadSchema('eInvoicing.inbound.documents.new'));
+  // The spec keys the webhook as `...documents.new` but its payload enum says `...document.new`; the schema follows the payload.
+  const event = await Effect.runPromise(decode({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } }));
+  expect(event.data?.id).toBe('event-1');
+  expect(event.data?.type).toBe('eInvoicing.inbound.document.new');
+  await expect(Effect.runPromise(decode('not an event'))).rejects.toBeDefined();
 });
