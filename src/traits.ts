@@ -8,6 +8,7 @@
 import type { Lite, Node } from '@distilled.cloud/core/schema-lite-impl';
 
 import { fromNode } from '@distilled.cloud/core/schema-lite-impl';
+import * as Array from 'effect/Array';
 
 export {
   Body,

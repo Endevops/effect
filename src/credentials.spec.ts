@@ -28,9 +28,12 @@ type Handler = (request: Recorded) => Reply;
 const apiBaseUrl = 'https://flowin.test/einvoicing';
 const isTokenRequest = (request: Recorded) => request.url === `${apiBaseUrl}/oauth2/token`;
 
-const tokenReply: Reply = { status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'token-1', expires_in: 3600 }) };
+// The one JSON encoder the fixtures use; `Schema` writes the text the scripted client sends, and fixtures are built before the runtime starts.
+const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
 
-const json = (body: unknown, status = 200): Reply => ({ status, contentType: 'application/vnd.api+json', body: JSON.stringify(body) });
+const tokenReply: Reply = { status: 200, contentType: 'application/json', body: toJson({ access_token: 'token-1', expires_in: 3600 }) };
+
+const json = (body: unknown, status = 200): Reply => ({ status, contentType: 'application/vnd.api+json', body: toJson(body) });
 
 /**
  * @description Requests recorded by the scripted `HttpClient`, cleared before each test.

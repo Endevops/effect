@@ -19,8 +19,10 @@ interface Recorded {
 const keysUrl = 'https://keys.test/webhooks/keys';
 const applicationId = 'app-1';
 const issuer = 'https://keys.test';
-const now = Math.floor(Date.now() / 1000);
-const body = JSON.stringify({ data: { id: 'event-1', type: 'eInvoicing.inbound.documents.new' } });
+// A fixed instant: `beforeEach` pins the system time and `TestClock` to it, so no fixture reads the wall clock.
+const now = 1_800_000_000;
+const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
+const body = toJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.documents.new' } });
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -33,7 +35,7 @@ interface Reply {
   readonly body: string;
 }
 
-const respond = vi.fn<() => Reply>(() => ({ status: 200, body: JSON.stringify({ data: [jwk] }) }));
+const respond = vi.fn<() => Reply>(() => ({ status: 200, body: toJson({ data: [jwk] }) }));
 
 const TestHttp = Layer.succeed(
   HttpClient.HttpClient,
@@ -56,7 +58,7 @@ const TestCrypto = Layer.mergeAll(Signature.layerWebCrypto, Digest.layerWebCrypt
 
 const TestFlowin = Layer.mergeAll(TestFlowinClient, TestCrypto);
 
-const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const encode = (value: unknown) => Buffer.from(toJson(value)).toString('base64url');
 
 const signature = (
   payload = body,
@@ -89,7 +91,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
     calls = [];
     vi.resetAllMocks();
     vi.setSystemTime(now * 1000);
-    respond.mockImplementation(() => ({ status: 200, body: JSON.stringify({ data: [jwk] }) }));
+    respond.mockImplementation(() => ({ status: 200, body: toJson({ data: [jwk] }) }));
   });
 
   it.effect('verifies the JWT against the signing key and returns the typed event', () =>
@@ -143,7 +145,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin webhooks', it => {
 
   it.effect('rejects a verified body that has no data.type', () =>
     Effect.gen(function* () {
-      const payload = JSON.stringify({ data: {} });
+      const payload = toJson({ data: {} });
       const error = yield* Effect.flip(verify({ payload, signature: signature(payload) }));
       expect(error._tag).toBe('FlowinWebhookPayloadParseError');
     })
@@ -178,11 +180,14 @@ it('generates a runtime schema for every webhook event', () => {
   }
 });
 
-it('decodes a delivery body with the event schema', async () => {
-  const decode = Schema.decodeUnknownEffect(Flowin.webhookPayloadSchema('eInvoicing.inbound.documents.new'));
-  // The spec keys the webhook as `...documents.new` but its payload enum says `...document.new`; the schema follows the payload.
-  const event = await Effect.runPromise(decode({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } }));
-  expect(event.data?.id).toBe('event-1');
-  expect(event.data?.type).toBe('eInvoicing.inbound.document.new');
-  await expect(Effect.runPromise(decode('not an event'))).rejects.toBeDefined();
-});
+it.effect('decodes a delivery body with the event schema', () =>
+  Effect.gen(function* () {
+    const decode = Schema.decodeUnknownEffect(Flowin.webhookPayloadSchema('eInvoicing.inbound.documents.new'));
+    // The spec keys the webhook as `...documents.new` but its payload enum says `...document.new`; the schema follows the payload.
+    const event = yield* decode({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } });
+    expect(event.data?.id).toBe('event-1');
+    expect(event.data?.type).toBe('eInvoicing.inbound.document.new');
+    const error = yield* Effect.flip(decode('not an event'));
+    expect(error._tag).toBe('SchemaError');
+  })
+);

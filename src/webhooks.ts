@@ -1,5 +1,7 @@
 import type * as Signature from 'effect/crypto/Signature';
 
+import * as Array from 'effect/Array';
+import * as Clock from 'effect/Clock';
 import * as Digest from 'effect/crypto/Digest';
 import * as Mac from 'effect/crypto/Mac';
 import * as Duration from 'effect/Duration';
@@ -12,6 +14,7 @@ import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
+import * as Str from 'effect/String';
 
 /**
  * @description Flowin webhook verification -- hand-written.
@@ -113,8 +116,8 @@ const isRsaJwk = (value: unknown): value is RsaJwk =>
  */
 const readRsaJwk = (json: unknown, kid: string): RsaJwk | undefined => {
   const data = readField(json, 'data');
-  const entries = Array.isArray(json) ? json : Array.isArray(data) ? data : [];
-  return entries.find((entry): entry is RsaJwk => readField(entry, 'kid') === kid && isRsaJwk(entry));
+  const entries: ReadonlyArray<unknown> = Array.isArray(json) ? json : Array.isArray(data) ? data : [];
+  return Option.getOrUndefined(Array.findFirst(entries, (entry): entry is RsaJwk => readField(entry, 'kid') === kid && isRsaJwk(entry)));
 };
 
 /**
@@ -166,7 +169,7 @@ const readKeyId = Effect.fn('FlowinWebhooks.readKeyId')(function* (token: string
 
 const invalidOptions = (options: VerifySignatureOptions): FlowinWebhookSignatureError | undefined => {
   const { signature, toleranceSeconds = DEFAULT_WEBHOOK_TOLERANCE_SECONDS } = options;
-  if (signature === null || signature === undefined || signature.trim() === '') {
+  if (signature === null || signature === undefined || Str.trim(signature) === '') {
     return new FlowinWebhookSignatureError({ message: 'Signature header is required' });
   }
   if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) {
@@ -187,7 +190,7 @@ export const verifySignature: (
   const invalid = invalidOptions(options);
   if (invalid !== undefined) return yield* invalid;
   const { signature, applicationId, issuer, keysUrl = DEFAULT_WEBHOOK_KEYS_URL, toleranceSeconds = DEFAULT_WEBHOOK_TOLERANCE_SECONDS } = options;
-  const token = String(signature ?? '').trim();
+  const token = Str.trim(signature ?? '');
   const kid = yield* readKeyId(token);
 
   const key = yield* fetchSigningKey(keysUrl, kid);
@@ -199,7 +202,8 @@ export const verifySignature: (
   }).pipe(Effect.mapError(cause => new FlowinWebhookSignatureError({ message: `Flowin webhook JWT verification failed: ${cause.message}`, cause })));
 
   const issuedAt = verified.registeredClaims.iat;
-  if (issuedAt !== undefined && issuedAt > Math.floor(Date.now() / 1000) + toleranceSeconds) {
+  const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+  if (issuedAt !== undefined && issuedAt > now + toleranceSeconds) {
     return yield* new FlowinWebhookSignatureError({ message: 'Flowin webhook was issued in the future' });
   }
 
@@ -219,10 +223,9 @@ export const constructEvent: (
   'FlowinWebhooks.constructEvent'
 )(function* (options: ConstructEventOptions) {
   yield* verifySignature(options);
-  const json = yield* Effect.try({
-    try: () => JSON.parse(decoder.decode(payloadBytes(options.payload))),
-    catch: cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }),
-  });
+  const json = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(decoder.decode(payloadBytes(options.payload))).pipe(
+    Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }))
+  );
   if (typeof readField(readField(json, 'data'), 'type') !== 'string') {
     return yield* new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload must be an object with a string data.type' });
   }

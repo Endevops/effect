@@ -4,6 +4,7 @@ import type { AST } from 'effect/SchemaAST';
 import { decoderFor } from '@distilled.cloud/core/response-validation-strict';
 import * as S from '@distilled.cloud/core/schema-lite';
 import { expect, it } from '@effect/vitest';
+import * as Str from 'effect/String';
 
 import { Validate } from './traits.ts';
 
@@ -17,7 +18,7 @@ it('accepts strings inside the spec length bounds and rejects those outside', ()
   const decode = check(S.String, { length: { min: 1, max: 20 } });
   expect(decode('INV-1')).toBeUndefined();
   expect(decode('')).toBeDefined();
-  expect(decode('x'.repeat(21))).toBeDefined();
+  expect(decode(Str.repeat('x', 21))).toBeDefined();
   expect(decode(42)).toBeDefined();
 });
 

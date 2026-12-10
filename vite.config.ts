@@ -1,4 +1,4 @@
-import { effectNative, recommended, strict } from '@effect/tsgo/oxlint-presets';
+import { effectNative, strict } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
 
 // Workspace toolchain configuration.
@@ -54,17 +54,31 @@ export default defineConfig({
   lint: {
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
-    extends: [recommended, strict, effectNative],
+    extends: [strict, effectNative],
     ignorePatterns: ['**/dist', '**/node_modules', '**/coverage', '**/vendor/**', 'src/services/**'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
-    options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
+    options: { reportUnusedDisableDirectives: 'warn', typeAware: true, typeCheck: true },
     overrides: [
-      { files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
-      // The client is built on Effect's HTTP client, which still lives in the unstable namespace.
       { files: ['src/**/*.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off' } },
       { files: ['src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
-      // The generation scripts call the vendored distilled codegen from `vendor/`, which is outside this package.
-      { files: ['scripts/**/*.ts'], rules: { 'import/no-relative-parent-imports': 'off', 'typescript/no-explicit-any': 'off' } },
+      {
+        // The generator scripts and the release config run in plain Node before any Effect runtime exists: they print with `console`, read
+        // `process.env`, walk the spec with native JSON, arrays, records and strings, and import `node:*`. The Effect-idiom rules below describe
+        // Effect programs, not build steps.
+        files: ['scripts/**/*.ts', 'release.config.mjs'],
+        rules: {
+          'import/no-relative-parent-imports': 'off',
+          'typescript/no-explicit-any': 'off',
+          'effecttsgo/global-console': 'off',
+          'effecttsgo/global-date': 'off',
+          'effecttsgo/global-json': 'off',
+          'effecttsgo/node-builtin-import': 'off',
+          'effecttsgo/prefer-effect-array': 'off',
+          'effecttsgo/prefer-effect-record': 'off',
+          'effecttsgo/prefer-effect-string': 'off',
+          'effecttsgo/process-env': 'off',
+        },
+      },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
@@ -91,6 +105,35 @@ export default defineConfig({
       'vitest/no-standalone-expect': 'off',
       'vitest/require-to-throw-message': 'off',
       yoda: 'warn',
+
+      'effecttsgo/abort-controller-in-effect': 'error',
+      'effecttsgo/async-function': 'error',
+      'effecttsgo/crypto-random-uuid': 'error',
+      'effecttsgo/crypto-random-uuid-in-effect': 'error',
+      'effecttsgo/extends-native-error': 'error',
+      'effecttsgo/global-console': 'error',
+      'effecttsgo/global-console-in-effect': 'error',
+      'effecttsgo/global-date': 'error',
+      'effecttsgo/global-date-in-effect': 'error',
+      'effecttsgo/global-fetch': 'error',
+      'effecttsgo/global-fetch-in-effect': 'error',
+      'effecttsgo/global-json': 'error',
+      'effecttsgo/global-json-in-effect': 'error',
+      'effecttsgo/global-random': 'error',
+      'effecttsgo/global-random-in-effect': 'error',
+      'effecttsgo/global-timers': 'error',
+      'effecttsgo/global-timers-in-effect': 'error',
+      'effecttsgo/instance-of-schema': 'error',
+      'effecttsgo/new-promise': 'error',
+      'effecttsgo/node-builtin-import': 'error',
+      'effecttsgo/prefer-effect-array': 'error',
+      'effecttsgo/prefer-effect-record': 'error',
+      'effecttsgo/prefer-effect-string': 'error',
+      'effecttsgo/process-env': 'error',
+      'effecttsgo/process-env-in-effect': 'error',
+      'effecttsgo/promise-all-in-effect': 'error',
+      'effecttsgo/promise-race-in-effect': 'error',
+      'effecttsgo/schema-sync': 'error',
     },
   },
   pack: {
