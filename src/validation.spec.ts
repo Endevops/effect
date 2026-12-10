@@ -18,7 +18,7 @@ it('accepts strings inside the spec length bounds and rejects those outside', ()
   const decode = check(S.String, { length: { min: 1, max: 20 } });
   expect(decode('INV-1')).toBeUndefined();
   expect(decode('')).toBeDefined();
-  expect(decode(Str.repeat('x', 21))).toBeDefined();
+  expect(decode(Str.repeat(21)('x'))).toBeDefined();
   expect(decode(42)).toBeDefined();
 });
 

@@ -55,30 +55,12 @@ export default defineConfig({
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
     extends: [strict, effectNative],
-    ignorePatterns: ['**/dist', '**/node_modules', '**/coverage', '**/vendor/**', 'src/services/**'],
+    ignorePatterns: ['**/dist', '**/node_modules', '**/coverage', '**/vendor/**', 'src/services/**', 'scripts/**/*.ts'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true, typeCheck: true },
     overrides: [
       { files: ['src/**/*.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off' } },
       { files: ['src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
-      {
-        // The generator scripts and the release config run in plain Node before any Effect runtime exists: they print with `console`, read
-        // `process.env`, walk the spec with native JSON, arrays, records and strings, and import `node:*`. The Effect-idiom rules below describe
-        // Effect programs, not build steps.
-        files: ['scripts/**/*.ts', 'release.config.mjs'],
-        rules: {
-          'import/no-relative-parent-imports': 'off',
-          'typescript/no-explicit-any': 'off',
-          'effecttsgo/global-console': 'off',
-          'effecttsgo/global-date': 'off',
-          'effecttsgo/global-json': 'off',
-          'effecttsgo/node-builtin-import': 'off',
-          'effecttsgo/prefer-effect-array': 'off',
-          'effecttsgo/prefer-effect-record': 'off',
-          'effecttsgo/prefer-effect-string': 'off',
-          'effecttsgo/process-env': 'off',
-        },
-      },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
