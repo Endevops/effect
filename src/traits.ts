@@ -9,6 +9,7 @@ import type { Lite, Node } from '@distilled.cloud/core/schema-lite-impl';
 
 import { fromNode } from '@distilled.cloud/core/schema-lite-impl';
 import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
 
 export {
   Body,
@@ -50,14 +51,15 @@ export {
 } from '@distilled.cloud/core/protocol-rest';
 
 const within = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: number): boolean =>
-  bounds === undefined || ((bounds.min === undefined || value >= bounds.min) && (bounds.max === undefined || value <= bounds.max));
+  Predicate.isUndefined(bounds) ||
+  ((Predicate.isUndefined(bounds.min) || value >= bounds.min) && (Predicate.isUndefined(bounds.max) || value <= bounds.max));
 
 const hasBaseType = (tag: string, value: unknown): boolean => {
   switch (tag) {
     case 'String':
-      return typeof value === 'string';
+      return Predicate.isString(value);
     case 'Number':
-      return typeof value === 'number' && Number.isFinite(value);
+      return Predicate.isNumber(value) && Number.isFinite(value);
     case 'Arrays':
       return Array.isArray(value);
     default:
@@ -66,15 +68,15 @@ const hasBaseType = (tag: string, value: unknown): boolean => {
 };
 
 const hasLength = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean => {
-  if (typeof value === 'string' || Array.isArray(value)) return within(bounds, value.length);
+  if (Predicate.isString(value) || Array.isArray(value)) return within(bounds, value.length);
   return true;
 };
 
 const matchesPattern = (pattern: string | undefined, value: unknown): boolean =>
-  pattern === undefined || typeof value !== 'string' || new RegExp(pattern).test(value);
+  Predicate.isUndefined(pattern) || !Predicate.isString(value) || new RegExp(pattern).test(value);
 
 const withinRange = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean =>
-  typeof value !== 'number' || within(bounds, value);
+  !Predicate.isNumber(value) || within(bounds, value);
 
 /**
  * @description Appends a runtime check to a lite schema. Core's strict response checker reads `check` on lite declarations; the declaration keeps the

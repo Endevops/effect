@@ -9,6 +9,7 @@ import * as JoseError from 'effect/jose/JoseError';
 import * as Jwks from 'effect/jose/Jwks';
 import * as Jwt from 'effect/jose/Jwt';
 import * as Layer from 'effect/Layer';
+import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
@@ -126,7 +127,7 @@ export const webhookKeys = (
   );
 
 const payloadBytes = (payload: WebhookPayload): Uint8Array =>
-  typeof payload === 'string' ? encoder.encode(payload) : payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;
+  Predicate.isString(payload) ? encoder.encode(payload) : payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;
 
 /**
  * @description Maps a `Jwt.verifyWithKeySet` failure onto the delivery error it represents.
@@ -160,7 +161,7 @@ const verifyError = (
 export const verifySignature: (options: VerifySignatureOptions) => Effect.Effect<void, FlowinWebhookSignatureError, Jwks.Jwks | WebhookCrypto> =
   Effect.fn('FlowinWebhooks.verifySignature')(function* (options: VerifySignatureOptions) {
     const { signature, issuer = DEFAULT_WEBHOOK_ISSUER, keysUrl = DEFAULT_WEBHOOK_KEYS_URL } = options;
-    if (signature === null || signature === undefined || Str.trim(signature) === '') {
+    if (Predicate.isNullish(signature) || Str.isEmpty(Str.trim(signature))) {
       return yield* new FlowinWebhookSignatureMissing({ message: 'Flowin webhook signature header is missing' });
     }
     const token = Str.trim(signature);
@@ -177,7 +178,7 @@ export const verifySignature: (options: VerifySignatureOptions) => Effect.Effect
       });
     }
     const kid = unverified.protectedHeader.kid;
-    if (kid === undefined || kid === '') {
+    if (Predicate.isUndefined(kid) || Str.isEmpty(kid)) {
       return yield* new FlowinWebhookSignatureKeyIdMissing({ message: 'Flowin webhook signature is missing its key id' });
     }
 
@@ -192,7 +193,7 @@ export const verifySignature: (options: VerifySignatureOptions) => Effect.Effect
       const eventId = verified.registeredClaims.jti;
       return yield* new FlowinWebhookBodyDigestMismatch({
         message: 'Flowin webhook digest does not match the request body',
-        ...(eventId === undefined ? {} : { eventId }),
+        ...(Predicate.isUndefined(eventId) ? {} : { eventId }),
       });
     }
   });
@@ -210,8 +211,8 @@ export const constructEvent: (
   const json = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(decoder.decode(payloadBytes(options.payload))).pipe(
     Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Unable to parse the Flowin webhook payload as JSON', cause }))
   );
-  const data = (json as { readonly data?: unknown } | null)?.data;
-  if (typeof (data as { readonly type?: unknown } | undefined)?.type !== 'string') {
+  const data = Predicate.isObject(json) ? json['data'] : undefined;
+  if (!Predicate.isObject(data) || !Predicate.isString(data['type'])) {
     return yield* new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload must be an object with a string data.type' });
   }
   return json as WebhookEvent;
