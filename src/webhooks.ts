@@ -136,15 +136,15 @@ const verifyError = (
   cause: Jwt.JwtError,
   context: { readonly issuer: string; readonly keysUrl: string; readonly kid: string }
 ): FlowinWebhookSignatureError => {
-  const reason = JoseError.isJoseError(cause) ? cause.reason._tag : undefined;
-  if (reason === 'KeyNotFound') {
+  const reason = JoseError.isJoseError(cause) ? cause.reason : undefined;
+  if (Predicate.isTagged('KeyNotFound')(reason)) {
     return new FlowinWebhookSigningKeyNotFound({
       message: `No Flowin signing key has the kid ${context.kid}`,
       kid: context.kid,
       keysUrl: context.keysUrl,
     });
   }
-  if (reason === 'KeySetUnavailable') {
+  if (Predicate.isTagged('KeySetUnavailable')(reason)) {
     return new FlowinWebhookSignatureKeysUnavailable({
       message: `Unable to read the Flowin webhook signing keys: ${cause.message}`,
       keysUrl: context.keysUrl,
