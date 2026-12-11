@@ -5,7 +5,8 @@
   "description": "Standalone benchmark project for the Endevops Effect packages. It holds the suites that drive a package public entry point and is never built or published: its only job is to run the *.bench.ts files.",
   "type": "module",
   "scripts": {
-    "bench": "vp test bench"
+    "bench": "vp test bench",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@endevops/effect-codec-xml": "workspace:^",
@@ -13,6 +14,7 @@
     "effect": "catalog:",
     "fast-xml-builder": "^1.3.2",
     "fast-xml-parser": "^5.12.1",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
