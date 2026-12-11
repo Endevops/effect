@@ -19,14 +19,16 @@ const validate = Command.make(
   ({ iban, noQRIBAN }) =>
     Effect.gen(function* () {
       const issue = yield* validateIBAN(Option.some(iban), { allowQRIBAN: !noQRIBAN });
-      yield* Console.log(yield* encodeJson({ valid: Option.isNone(issue), issue: Option.match(issue, { onNone: () => null, onSome: format }) }));
+      const output = yield* encodeJson({ valid: Option.isNone(issue), issue: Option.match(issue, { onNone: () => null, onSome: format }) });
+      yield* Console.log(output);
     })
 );
 
 const extract = Command.make('extract', { iban: Argument.String('iban') }, ({ iban }) =>
   Effect.gen(function* () {
     const result = yield* extractIBAN(Option.some(iban));
-    yield* Console.log(yield* encodeJson({ ...result, iban: Option.getOrNull(result.iban) }));
+    const output = yield* encodeJson({ ...result, iban: Option.getOrNull(result.iban) });
+    yield* Console.log(output);
   })
 );
 
@@ -51,20 +53,12 @@ const formatCommand = Command.make(
 );
 
 const parse = Command.make('parse', { iban: Argument.String('iban') }, ({ iban }) =>
-  Effect.gen(function* () {
-    yield* parseIBAN(iban).pipe(
-      Effect.matchEffect({
-        onFailure: error =>
-          Effect.gen(function* () {
-            yield* Console.error(yield* encodeJson({ _tag: error._tag, issue: format(error.issue) }));
-          }),
-        onSuccess: value =>
-          Effect.gen(function* () {
-            yield* Console.log(yield* encodeJson(value));
-          }),
-      })
-    );
-  })
+  parseIBAN(iban).pipe(
+    Effect.matchEffect({
+      onFailure: error => encodeJson({ _tag: error._tag, issue: format(error.issue) }).pipe(Effect.flatMap(text => Console.error(text))),
+      onSuccess: value => encodeJson(value).pipe(Effect.flatMap(text => Console.log(text))),
+    })
+  )
 );
 
 /**

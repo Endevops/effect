@@ -72,7 +72,7 @@ export const BICString = Schema.NonEmptyString.check(BICChecks);
 export const BICFromString = BICString.pipe(
   Schema.decodeTo(
     BIC,
-    SchemaTransformation.transform<Schema.Codec.Encoded<typeof BIC>, string>({
+    SchemaTransformation.transform<typeof BIC.Encoded, string>({
       decode: input => {
         const value = Str.toUpperCase(input);
         const branchCode = Str.slice(8)(value);

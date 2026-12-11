@@ -20,26 +20,61 @@ export const defaultCountryRegistry: CountryRegistry = { countries: countrySpecs
 /**
  * @description Add or replace one country's definition, returning a new registry.
  */
-export const withCountry = (registry: CountryRegistry, code: string, definition: CountryDefinition): CountryRegistry => ({
-  countries: { ...registry.countries, [code]: definition },
-});
+export function withCountry(code: string, definition: CountryDefinition): (registry: CountryRegistry) => CountryRegistry;
+export function withCountry(registry: CountryRegistry, code: string, definition: CountryDefinition): CountryRegistry;
+export function withCountry(
+  registryOrCode: CountryRegistry | string,
+  codeOrDefinition: string | CountryDefinition,
+  maybeDefinition?: CountryDefinition
+): CountryRegistry | ((registry: CountryRegistry) => CountryRegistry) {
+  if (typeof registryOrCode === 'string') {
+    const code = registryOrCode;
+    const definition = codeOrDefinition as CountryDefinition;
+    return registry => ({ countries: { ...registry.countries, [code]: definition } });
+  }
+  return { countries: { ...registryOrCode.countries, [codeOrDefinition as string]: maybeDefinition! } };
+}
 
 /**
  * @description Attach a national BBAN checksum to a known country, returning a new registry. `Option.none()` when the country is unknown, mirroring
  * the original `false` return without a global side effect.
  */
-export const withBBANValidation = (registry: CountryRegistry, code: string, validate: BBANValidator): Option.Option<CountryRegistry> =>
-  Record_.has(registry.countries, code)
-    ? Option.some(withCountry(registry, code, { ...registry.countries[code]!, bbanValidation: validate }))
+export function withBBANValidation(code: string, validate: BBANValidator): (registry: CountryRegistry) => Option.Option<CountryRegistry>;
+export function withBBANValidation(registry: CountryRegistry, code: string, validate: BBANValidator): Option.Option<CountryRegistry>;
+export function withBBANValidation(
+  registryOrCode: CountryRegistry | string,
+  codeOrValidate: string | BBANValidator,
+  maybeValidate?: BBANValidator
+): Option.Option<CountryRegistry> | ((registry: CountryRegistry) => Option.Option<CountryRegistry>) {
+  if (typeof registryOrCode === 'string') {
+    const code = registryOrCode;
+    const validate = codeOrValidate as BBANValidator;
+    return registry => withBBANValidation(registry, code, validate);
+  }
+  const code = codeOrValidate as string;
+  const validate = maybeValidate as BBANValidator;
+  return Record_.has(registryOrCode.countries, code)
+    ? Option.some(withCountry(registryOrCode, code, { ...registryOrCode.countries[code]!, bbanValidation: validate }))
     : Option.none();
+}
 
 /**
  * @description Remove a national BBAN checksum from a country, returning a new registry.
  */
-export const withoutBBANValidation = (registry: CountryRegistry, code: string): CountryRegistry => {
-  const { bbanValidation: _, ...rest } = registry.countries[code] ?? {};
-  return Record_.has(registry.countries, code) ? withCountry(registry, code, rest) : registry;
-};
+export function withoutBBANValidation(code: string): (registry: CountryRegistry) => CountryRegistry;
+export function withoutBBANValidation(registry: CountryRegistry, code: string): CountryRegistry;
+export function withoutBBANValidation(
+  registryOrCode: CountryRegistry | string,
+  maybeCode?: string
+): CountryRegistry | ((registry: CountryRegistry) => CountryRegistry) {
+  if (typeof registryOrCode === 'string') {
+    const code = registryOrCode;
+    return registry => withoutBBANValidation(registry, code);
+  }
+  const code = maybeCode as string;
+  const { bbanValidation: _, ...rest } = registryOrCode.countries[code] ?? {};
+  return Record_.has(registryOrCode.countries, code) ? withCountry(registryOrCode, code, rest) : registryOrCode;
+}
 
 /**
  * @description The data-only view of every country, with nullable fields as `Option`.
@@ -61,10 +96,18 @@ export const getCountrySpecifications = (registry: CountryRegistry = defaultCoun
 /**
  * @description Split a `"from-to"` identifier range and slice the matching part of `value`. Both ends are inclusive, as in the IBAN registry.
  */
-export const sliceIdentifierRange = (value: string, range: string): Option.Option<string> => {
+export function sliceIdentifierRange(range: string): (value: string) => Option.Option<string>;
+export function sliceIdentifierRange(value: string, range: string): Option.Option<string>;
+export function sliceIdentifierRange(valueOrRange: string, maybeRange?: string): Option.Option<string> | ((value: string) => Option.Option<string>) {
+  if (maybeRange === undefined) {
+    const range = valueOrRange;
+    return value => sliceIdentifierRange(value, range);
+  }
+  const value = valueOrRange;
+  const range = maybeRange;
   const [from, to] = Str.split('-')(range);
   return Option.all([
     Option.fromNullishOr(from).pipe(Option.flatMap(Schema.decodeOption(IntFromDigits))),
     Option.fromNullishOr(to).pipe(Option.flatMap(Schema.decodeOption(IntFromDigits))),
   ]).pipe(Option.map(([start, end]) => Str.slice(start, end + 1)(value)));
-};
+}

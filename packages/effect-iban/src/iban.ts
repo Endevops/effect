@@ -170,7 +170,7 @@ const normalizeIBAN = SchemaTransformation.transform<string, string>({
 });
 
 const toIBAN = (registry: CountryRegistry) =>
-  SchemaTransformation.transform<Schema.Codec.Encoded<typeof IBAN>, string>({
+  SchemaTransformation.transform<typeof IBAN.Encoded, string>({
     decode: value => {
       const countryCode = Str.slice(0, 2)(value);
       const bban = Str.slice(4)(value);
@@ -238,27 +238,61 @@ const BBANChecks = (countryCode: string, registry: CountryRegistry) =>
  * @description Whether `iban` is fully valid. Spaces and dashes are not accepted here; use {@link electronicFormatIBAN} first. `Option.none()` is
  * simply invalid.
  */
-export const isValidIBAN = (iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<boolean> =>
-  Effect.isSuccess(Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(options)))(Option.getOrUndefined(iban), allErrors));
+export function isValidIBAN(options?: IBANOptions): (iban: Option.Option<string>) => Effect.Effect<boolean>;
+export function isValidIBAN(iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<boolean>;
+export function isValidIBAN(
+  ibanOrOptions?: Option.Option<string> | IBANOptions,
+  maybeOptions?: IBANOptions
+): Effect.Effect<boolean> | ((iban: Option.Option<string>) => Effect.Effect<boolean>) {
+  if (!Option.isOption(ibanOrOptions)) {
+    const options = ibanOrOptions;
+    return iban => isValidIBAN(iban, options);
+  }
+  return Effect.isSuccess(
+    Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(Option.getOrUndefined(ibanOrOptions), allErrors)
+  );
+}
 
 /**
  * @description Validate an IBAN and return the Schema issue tree when it is not valid. The result is always a value, never a failure.
  */
-export const validateIBAN = (iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<Option.Option<SchemaIssue.Issue>> =>
-  Effect.match(Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(options)))(Option.getOrUndefined(iban), allErrors), {
+export function validateIBAN(options?: IBANOptions): (iban: Option.Option<string>) => Effect.Effect<Option.Option<SchemaIssue.Issue>>;
+export function validateIBAN(iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<Option.Option<SchemaIssue.Issue>>;
+export function validateIBAN(
+  ibanOrOptions?: Option.Option<string> | IBANOptions,
+  maybeOptions?: IBANOptions
+): Effect.Effect<Option.Option<SchemaIssue.Issue>> | ((iban: Option.Option<string>) => Effect.Effect<Option.Option<SchemaIssue.Issue>>) {
+  if (!Option.isOption(ibanOrOptions)) {
+    const options = ibanOrOptions;
+    return iban => validateIBAN(iban, options);
+  }
+  return Effect.match(Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(Option.getOrUndefined(ibanOrOptions), allErrors), {
     onFailure: error => Option.some(error.issue),
     onSuccess: () => Option.none(),
   });
+}
 
 /**
  * @description Whether `bban` is a valid BBAN for `countryCode`.
  */
-export const isValidBBAN = (bban: Option.Option<string>, countryCode: Option.Option<string>, registry?: CountryRegistry): Effect.Effect<boolean> =>
-  Option.isNone(bban) || Option.isNone(countryCode)
-    ? Effect.succeed(false)
-    : Effect.isSuccess(
-        Schema.decodeEffect(Schema.String.check(BBANChecks(countryCode.value, registry ?? defaultCountryRegistry)))(bban.value, allErrors)
-      );
+export function isValidBBAN(countryCode: Option.Option<string>, registry?: CountryRegistry): (bban: Option.Option<string>) => Effect.Effect<boolean>;
+export function isValidBBAN(bban: Option.Option<string>, countryCode: Option.Option<string>, registry?: CountryRegistry): Effect.Effect<boolean>;
+export function isValidBBAN(
+  bbanOrCountryCode?: Option.Option<string>,
+  countryCodeOrRegistry?: Option.Option<string> | CountryRegistry,
+  maybeRegistry?: CountryRegistry
+): Effect.Effect<boolean> | ((bban: Option.Option<string>) => Effect.Effect<boolean>) {
+  if (!Option.isOption(countryCodeOrRegistry)) {
+    const countryCode = bbanOrCountryCode;
+    const registry = countryCodeOrRegistry;
+    return bban => isValidBBAN(bban, countryCode as Option.Option<string>, registry);
+  }
+  const bban = bbanOrCountryCode;
+  if (bban === undefined || Option.isNone(bban) || Option.isNone(countryCodeOrRegistry)) return Effect.succeed(false);
+  return Effect.isSuccess(
+    Schema.decodeEffect(Schema.String.check(BBANChecks(countryCodeOrRegistry.value, maybeRegistry ?? defaultCountryRegistry)))(bban.value, allErrors)
+  );
+}
 
 /**
  * @description Whether the country participates in SEPA.
@@ -283,8 +317,19 @@ export interface ComposeIBANParams {
  * @description Build an IBAN from a country code and BBAN, computing the check digits. Returns `Option.none()` when the country is unknown, the BBAN
  * is invalid, or the length does not match the country's specification.
  */
-export const composeIBAN = (params: ComposeIBANParams, registry: CountryRegistry = defaultCountryRegistry): Effect.Effect<Option.Option<string>> =>
-  Effect.sync(() => {
+export function composeIBAN(registry?: CountryRegistry): (params: ComposeIBANParams) => Effect.Effect<Option.Option<string>>;
+export function composeIBAN(params: ComposeIBANParams, registry?: CountryRegistry): Effect.Effect<Option.Option<string>>;
+export function composeIBAN(
+  paramsOrRegistry?: ComposeIBANParams | CountryRegistry,
+  maybeRegistry?: CountryRegistry
+): Effect.Effect<Option.Option<string>> | ((params: ComposeIBANParams) => Effect.Effect<Option.Option<string>>) {
+  if (paramsOrRegistry !== undefined && 'countries' in paramsOrRegistry) {
+    const registry = paramsOrRegistry;
+    return params => composeIBAN(params, registry);
+  }
+  const params = paramsOrRegistry ?? {};
+  const registry = maybeRegistry ?? defaultCountryRegistry;
+  return Effect.sync(() => {
     const countryCode = params.countryCode;
     if (countryCode === undefined || countryCode === null) return Option.none();
     const formattedBBAN = Option.getOrElse(electronicFormat(Option.fromNullishOr(params.bban)), () => '');
@@ -292,14 +337,15 @@ export const composeIBAN = (params: ComposeIBANParams, registry: CountryRegistry
     if (
       formattedBBAN === '' ||
       spec === undefined ||
-      !spec.chars ||
+      spec.chars === undefined ||
       spec.chars !== formattedBBAN.length + 4 ||
-      !spec.bbanRegexp ||
+      spec.bbanRegexp === undefined ||
       !new RegExp(spec.bbanRegexp).test(formattedBBAN)
     )
       return Option.none();
     return Option.map(mod9710Iban(`${countryCode}00${formattedBBAN}`), checksum => countryCode + Str.slice(-2)(`0${98 - checksum}`) + formattedBBAN);
   });
+}
 
 /**
  * @description The electronic (unspaced, uppercase) form of an IBAN. `Option.none()` when the input is not a string. IBAN validation is not
@@ -310,17 +356,39 @@ export const electronicFormatIBAN = (iban: Option.Option<string>): Effect.Effect
 /**
  * @description Group an IBAN in blocks of four, separated by `separator` (default a space). `Option.none()` when the input is absent.
  */
-export const friendlyFormatIBAN = (iban: Option.Option<string>, separator?: string): Effect.Effect<Option.Option<string>> =>
-  Effect.sync(() => Option.map(electronicFormat(iban), electronic => Str.replaceAll(/(.{4})(?!$)/g, `$1${separator ?? ' '}`)(electronic)));
+export function friendlyFormatIBAN(separator?: string): (iban: Option.Option<string>) => Effect.Effect<Option.Option<string>>;
+export function friendlyFormatIBAN(iban: Option.Option<string>, separator?: string): Effect.Effect<Option.Option<string>>;
+export function friendlyFormatIBAN(
+  ibanOrSeparator?: Option.Option<string> | string,
+  maybeSeparator?: string
+): Effect.Effect<Option.Option<string>> | ((iban: Option.Option<string>) => Effect.Effect<Option.Option<string>>) {
+  if (!Option.isOption(ibanOrSeparator)) {
+    const separator = ibanOrSeparator;
+    return iban => friendlyFormatIBAN(iban, separator);
+  }
+  return Effect.sync(() =>
+    Option.map(electronicFormat(ibanOrSeparator), electronic => Str.replaceAll(/(.{4})(?!$)/g, `$1${maybeSeparator ?? ' '}`)(electronic))
+  );
+}
 
 /**
  * @description Split an IBAN into country code, BBAN and the country's bank/branch/account identifiers. Spaces and dashes are removed first. Invalid
  * IBANs come back with `valid: false` and no identifiers.
  */
-export const extractIBAN = (input: Option.Option<string>, options?: IBANOptions): Effect.Effect<ExtractIBANResult> =>
-  Effect.match(Schema.decodeUnknownEffect(IBANFromString(options))(Option.getOrUndefined(input), allErrors), {
+export function extractIBAN(options?: IBANOptions): (input: Option.Option<string>) => Effect.Effect<ExtractIBANResult>;
+export function extractIBAN(input: Option.Option<string>, options?: IBANOptions): Effect.Effect<ExtractIBANResult>;
+export function extractIBAN(
+  inputOrOptions?: Option.Option<string> | IBANOptions,
+  maybeOptions?: IBANOptions
+): Effect.Effect<ExtractIBANResult> | ((input: Option.Option<string>) => Effect.Effect<ExtractIBANResult>) {
+  if (!Option.isOption(inputOrOptions)) {
+    const options = inputOrOptions;
+    return input => extractIBAN(input, options);
+  }
+  const input = inputOrOptions;
+  return Effect.match(Schema.decodeUnknownEffect(IBANFromString(maybeOptions))(Option.getOrUndefined(input), allErrors), {
     onFailure: () =>
-      new ExtractIBANResult({
+      ExtractIBANResult.make({
         iban: electronicFormat(input),
         bban: Option.none(),
         countryCode: Option.none(),
@@ -330,7 +398,7 @@ export const extractIBAN = (input: Option.Option<string>, options?: IBANOptions)
         valid: false,
       }),
     onSuccess: iban =>
-      new ExtractIBANResult({
+      ExtractIBANResult.make({
         iban: Option.some(iban.value),
         bban: Option.some(iban.bban),
         countryCode: Option.some(iban.countryCode),
@@ -340,9 +408,23 @@ export const extractIBAN = (input: Option.Option<string>, options?: IBANOptions)
         valid: true,
       }),
   });
+}
 
 /**
  * @description Validate an IBAN and return it as an {@link IBAN}, or fail with {@link InvalidIBAN} carrying the Schema issue tree.
  */
-export const parseIBAN = (input: string, options?: IBANOptions): Effect.Effect<IBAN, InvalidIBAN> =>
-  Effect.mapError(Schema.decodeEffect(IBANFromString(options))(input, allErrors), error => new InvalidIBAN({ input, issue: error.issue }));
+export function parseIBAN(options?: IBANOptions): (input: string) => Effect.Effect<IBAN, InvalidIBAN>;
+export function parseIBAN(input: string, options?: IBANOptions): Effect.Effect<IBAN, InvalidIBAN>;
+export function parseIBAN(
+  inputOrOptions?: string | IBANOptions,
+  maybeOptions?: IBANOptions
+): Effect.Effect<IBAN, InvalidIBAN> | ((input: string) => Effect.Effect<IBAN, InvalidIBAN>) {
+  if (typeof inputOrOptions !== 'string') {
+    const options = inputOrOptions;
+    return input => parseIBAN(input, options);
+  }
+  const input = inputOrOptions;
+  return Effect.mapError(Schema.decodeEffect(IBANFromString(maybeOptions))(input, allErrors), error =>
+    InvalidIBAN.make({ input, issue: error.issue })
+  );
+}

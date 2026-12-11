@@ -16,18 +16,16 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 const validate = Command.make('validate', { bic: Argument.String('bic') }, ({ bic }) =>
   Effect.gen(function* () {
     const result = yield* Effect.result(decodeBICString(bic));
-    yield* Console.log(
-      yield* encodeJson(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) })
-    );
+    const output = yield* encodeJson(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) });
+    yield* Console.log(output);
   })
 );
 
 const decode = (bic: string) =>
   Effect.gen(function* () {
     const result = yield* Effect.result(decodeBIC(bic));
-    yield* Console.log(
-      yield* encodeJson(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) })
-    );
+    const output = yield* encodeJson(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) });
+    yield* Console.log(output);
   });
 
 const extract = Command.make('extract', { bic: Argument.String('bic') }, ({ bic }) => decode(bic));

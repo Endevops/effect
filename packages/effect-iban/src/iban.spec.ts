@@ -215,7 +215,7 @@ describe('IBAN', () => {
           if (expected.length === 0) {
             expect(issue).toEqual(Option.none());
           } else {
-            const message = format(Option.getOrThrow(issue));
+            const message = issue.pipe(Option.getOrThrow, format);
             for (const part of expected) expect(message).toContain(part);
           }
         }
