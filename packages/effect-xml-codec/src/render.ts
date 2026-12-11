@@ -25,7 +25,7 @@
 // the same five characters that encoder escaped, and the explicit expectations
 // in `test/render.spec.ts` pin the fast path.
 
-import { Array, Effect, Option, Predicate, Record, Result, String } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Result, Schema, String } from 'effect';
 
 import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
@@ -33,6 +33,8 @@ import type { XmlRecord, XmlValue } from './xml-value.ts';
 
 import { attributeName, DEFAULT_ITEM_NAME, DEFAULT_ROOT_NAME, isAttributeKey, isTextKey, resolveNameSync, TEXT_KEY } from './conventions.ts';
 import { XmlRenderError } from './errors.ts';
+
+const isXmlRenderError = Schema.is(XmlRenderError);
 
 /**
  * @description The five characters XML predefines an entity for, and the names to write for them. Written out rather than referenced from the entity
@@ -346,7 +348,7 @@ const renderResult = (value: XmlValue, options: XmlRenderOptions): Result.Result
  * @returns The failure to report.
  */
 const toRenderError = (cause: unknown): XmlRenderError => {
-  if (cause instanceof XmlRenderError) return cause;
+  if (isXmlRenderError(cause)) return cause;
   if (Predicate.isError(cause)) return XmlRenderError.make({ message: cause.message });
   return XmlRenderError.make({ message: globalThis.String(cause) });
 };

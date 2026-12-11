@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Predicate, Result, String } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Result, Schema, String } from 'effect';
 
 import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
@@ -7,6 +7,8 @@ import type { XmlValue } from './xml-value.ts';
 import { ATTRIBUTE_PREFIX, resolveNameSync, TEXT_KEY } from './conventions.ts';
 import { EntityDecoder } from './entities/entity-decoder.ts';
 import { XmlParseError } from './errors.ts';
+
+const isXmlParseError = Schema.is(XmlParseError);
 
 const decoder = EntityDecoder.make().pipe(Effect.runSync);
 
@@ -596,7 +598,7 @@ const parseDocumentResult = (text: string, options: XmlParseOptions): Result.Res
   try {
     return Result.succeed(parseDocument(text, options));
   } catch (cause) {
-    if (cause instanceof XmlParseError) {
+    if (isXmlParseError(cause)) {
       return Result.fail(cause);
     }
     return Result.fail(

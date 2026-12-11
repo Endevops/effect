@@ -1,9 +1,11 @@
-import { Effect, Function, Predicate, Result, String } from 'effect';
+import { Effect, Function, Predicate, Result, Schema, String } from 'effect';
 
 import type { XmlVersion } from './naming.ts';
 
 import { XmlParseError } from './errors.ts';
 import { isQName, sanitize, validate } from './naming.ts';
+
+const isXmlParseError = Schema.is(XmlParseError);
 
 /**
  * @description The key prefix that marks a field as an XML attribute. `@xmlns` is written as `xmlns="…"`.
@@ -129,7 +131,7 @@ const resolveNameResult = (name: string, options: ResolveNameOptions): Result.Re
   try {
     return Result.succeed(resolveNameSync(name, options));
   } catch (cause) {
-    if (cause instanceof XmlParseError) {
+    if (isXmlParseError(cause)) {
       return Result.fail(cause);
     }
     return Result.fail(
