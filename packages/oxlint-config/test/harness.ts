@@ -11,6 +11,33 @@ const oxlintBin = join(dirname(vitePlusRequire.resolve('oxlint/package.json')), 
 const pluginPath = join(import.meta.dirname, '..', 'src', 'plugin.ts');
 
 /**
+ * @description Run oxlint with a TypeScript config file, so a test can exercise the presets through `extends` exactly as a consumer would.
+ *
+ * @param configSource - The `oxlint.config.ts` contents.
+ * @param source - The TypeScript source to lint.
+ *
+ * @returns Oxlint's output and exit status.
+ */
+export const lintWith = (configSource: string, source: string) => {
+  // Inside the package so `@endevops/oxlint-config` resolves through the workspace.
+  const fixtureDir = mkdtempSync(join(import.meta.dirname, '.tmp-'));
+  try {
+    const configPath = join(fixtureDir, 'oxlint.config.ts');
+    const filePath = join(fixtureDir, 'fixture.ts');
+    writeFileSync(configPath, configSource);
+    writeFileSync(filePath, source);
+
+    const { status, stdout, stderr } = spawnSync(process.execPath, [oxlintBin, '--config', configPath, filePath], {
+      cwd: import.meta.dirname,
+      encoding: 'utf8',
+    });
+    return { output: `${stdout}${stderr}`, status };
+  } finally {
+    rmSync(fixtureDir, { force: true, recursive: true });
+  }
+};
+
+/**
  * @description Run one `endevops` rule over a fixture and report what oxlint said.
  *
  * @param name - The rule name without its namespace.

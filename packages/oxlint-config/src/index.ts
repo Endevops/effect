@@ -1,6 +1,6 @@
 import type { OxlintConfig } from 'oxlint';
 
-import { effectNative, recommended, strict, style } from '@effect/tsgo/oxlint-presets';
+import { effectNative, recommended as effectRecommended, strict as effectStrict, style } from '@effect/tsgo/oxlint-presets';
 
 /**
  * @description Shared Oxlint configuration for Endevops Effect packages.
@@ -16,14 +16,25 @@ import { effectNative, recommended, strict, style } from '@effect/tsgo/oxlint-pr
  *
  * export default defineConfig({ lint: endevops });
  * ```
+ *
+ * `recommended` and `strict` are the same rule set at one level throughout, for a consumer that wants every rule reported rather than a curated mix:
+ *
+ * ```ts
+ * import { recommended } from '@endevops/oxlint-config';
+ * export default defineConfig({ lint: { extends: [recommended] } });
+ * ```
  */
-export const endevops: OxlintConfig = {
-  categories: { correctness: 'error' },
+const shared = {
   env: { builtin: true, node: true, vitest: true },
-  extends: [recommended, strict, style, effectNative],
   jsPlugins: [{ name: 'endevops', specifier: '@endevops/oxlint-config/plugin' }],
   options: { typeAware: true },
   plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
+} satisfies OxlintConfig;
+
+export const endevops: OxlintConfig = {
+  ...shared,
+  categories: { correctness: 'error' },
+  extends: [effectRecommended, effectStrict, style, effectNative],
   rules: {
     // The Effect-native rules, ported from Invoicify's plugin.
     'endevops/no-em-dash-copy': 'error',
@@ -113,4 +124,37 @@ export const endevops: OxlintConfig = {
     'unicorn/prefer-structured-clone': 'error',
     'unicorn/text-encoding-identifier-case': 'error',
   },
+};
+
+// Every rule the package knows about: the four `@effect/tsgo` presets plus the
+// rules this package configures itself. The shared pieces below reuse this list
+// so `recommended` and `strict` cover exactly the same rule set.
+const allRules = [
+  ...new Set(
+    [effectRecommended, effectStrict, style, effectNative]
+      .flatMap(preset => Object.keys(preset.rules ?? {}))
+      .concat(Object.keys(endevops.rules ?? {}))
+  ),
+];
+
+const atLevel = (level: 'warn' | 'error'): Record<string, 'warn' | 'error'> => Object.fromEntries(allRules.map(rule => [rule, level]));
+
+/**
+ * @description The full rule set reported at `warn`. Every rule is a warning, so a consumer can adopt the config without a failing build.
+ */
+export const recommended: OxlintConfig = {
+  ...shared,
+  categories: { correctness: 'warn' },
+  extends: [effectRecommended, style, effectNative],
+  rules: atLevel('warn'),
+};
+
+/**
+ * @description The full rule set reported at `error`. Same rules as {@link recommended}, so tightening a project is one word in `extends`.
+ */
+export const strict: OxlintConfig = {
+  ...shared,
+  categories: { correctness: 'error' },
+  extends: [effectStrict, style, effectNative],
+  rules: atLevel('error'),
 };
