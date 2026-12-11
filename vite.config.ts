@@ -1,5 +1,9 @@
-import { endevops } from '@endevops/oxlint-config';
+import { effectNative, recommended as effectRecommended, strict as effectStrict, style } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
+
+import { workspaceRules } from './lint-rules.ts';
+
+const effectPresets = [effectRecommended, effectStrict, style, effectNative];
 
 // Workspace-root toolchain configuration.
 //
@@ -13,9 +17,7 @@ import { defineConfig } from 'vite-plus';
 // The config package is build-time tooling, not Effect code: its sources cannot
 // use the Effect APIs the effecttsgo rules ask for, so switch those rules off
 // for it. The names come from the presets the shared config extends.
-const effectRulesOff = Object.fromEntries(
-  (endevops.extends ?? []).flatMap(preset => Object.keys(preset.rules ?? {})).map(rule => [rule, 'off' as const])
-);
+const effectRulesOff = Object.fromEntries(effectPresets.flatMap(preset => Object.keys(preset.rules ?? {})).map(rule => [rule, 'off' as const]));
 
 export default defineConfig({
   fmt: {
@@ -62,8 +64,9 @@ export default defineConfig({
     trailingComma: 'es5',
   },
   lint: {
-    ...endevops,
-    env: { ...endevops.env, browser: true },
+    categories: { correctness: 'error' },
+    env: { browser: true, builtin: true, node: true, vitest: true },
+    extends: effectPresets,
     ignorePatterns: [
       '**/dist',
       '**/node_modules',
@@ -76,7 +79,10 @@ export default defineConfig({
       // Effect code, so the Effect-native rules do not apply to their sources.
       'packages/oxlint-config/src/rules/**',
     ],
-    jsPlugins: [...endevops.jsPlugins, { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+    jsPlugins: [
+      { name: 'endevops', specifier: '@endevops/oxlint-config/plugin' },
+      { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+    ],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
     overrides: [
       // The Oxlint config package is build-time tooling; the Effect-native rules
@@ -139,7 +145,7 @@ export default defineConfig({
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
-      ...endevops.rules,
+      ...workspaceRules,
       'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: false }],
       'effecttsgo/any-unknown-in-error-context': 'warn',
       'effecttsgo/async-function': 'off',

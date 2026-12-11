@@ -8,42 +8,29 @@ to that application.
 
 ## Usage
 
-`recommended` and `strict` are the same full rule set, reported at `warn` and
-`error` respectively. Extend the one that matches how you want the rules to
-land:
+The package configures only its own `endevops/*` rules. Compose it with the base
+presets the project already uses:
 
 ```ts
+import { recommended as effectRecommended, style, effectNative } from '@effect/tsgo/oxlint-presets';
 import { recommended } from '@endevops/oxlint-config';
 import { defineConfig } from 'vite-plus';
 
-export default defineConfig({ lint: { extends: [recommended] } });
+export default defineConfig({ lint: { extends: [effectRecommended, style, effectNative, recommended] } });
 ```
+
+`recommended` reports every `endevops/*` rule as a warning; `strict` reports the
+same rules as errors:
 
 ```ts
 import { strict } from '@endevops/oxlint-config';
-
-export default defineConfig({ lint: { extends: [strict] } });
-```
-
-`endevops` is the curated preset this repository uses: the same rules with their
-own levels, plus the full `@effect/tsgo` preset chain. It can also be used
-directly:
-
-```ts
-import { endevops } from '@endevops/oxlint-config';
-
-export default defineConfig({ lint: endevops });
 ```
 
 The package exports two entry points:
 
-- `@endevops/oxlint-config` — `recommended`, `strict` and `endevops`.
-- `@endevops/oxlint-config/plugin` — the `endevops/*` Oxlint JS plugin that each
-  config registers.
-
-All three extend `@effect/tsgo`'s presets; `recommended` and `strict` use
-`recommended` + `style` + `effectNative` and `strict` + `style` + `effectNative`
-respectively.
+- `@endevops/oxlint-config` — `recommended` and `strict`, which set only this
+  package's rules and register its plugin.
+- `@endevops/oxlint-config/plugin` — the `endevops/*` Oxlint JS plugin.
 
 ## Rules
 

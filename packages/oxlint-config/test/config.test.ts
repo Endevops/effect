@@ -1,10 +1,9 @@
-import { endevops, recommended, strict } from '@endevops/oxlint-config';
+import { recommended, strict } from '@endevops/oxlint-config';
 import plugin from '@endevops/oxlint-config/plugin';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { lintWith } from './harness.ts';
 
-const configured = Object.keys(endevops.rules ?? {});
 const pluginRules = Object.keys(plugin.rules).map(rule => `endevops/${rule}`);
 
 const violation = "export const isTagged = (value: { _tag: string }) => value._tag === 'A';";
@@ -14,26 +13,20 @@ const extendsConfig = (config: 'recommended' | 'strict') =>
   `import { ${config} } from '@endevops/oxlint-config';\nexport default { lint: { extends: [${config}], options: { typeAware: false } } };\n`;
 
 describe('config presets', () => {
-  it('recommended reports every rule as a warning', () => {
-    expect(Object.values(recommended.rules ?? {})).not.toHaveLength(0);
-    for (const level of Object.values(recommended.rules ?? {})) expect(level).toBe('warn');
-    expect(recommended.categories).toEqual({ correctness: 'warn' });
+  it('recommended reports this package’s rules as warnings', () => {
+    expect(Object.keys(recommended.rules).toSorted()).toEqual(pluginRules.toSorted());
+    for (const level of Object.values(recommended.rules)) expect(level).toBe('warn');
   });
 
-  it('strict reports every rule as an error', () => {
-    expect(Object.values(strict.rules ?? {})).not.toHaveLength(0);
-    for (const level of Object.values(strict.rules ?? {})) expect(level).toBe('error');
-    expect(strict.categories).toEqual({ correctness: 'error' });
+  it('strict reports this package’s rules as errors', () => {
+    expect(Object.keys(strict.rules).toSorted()).toEqual(pluginRules.toSorted());
+    for (const level of Object.values(strict.rules)) expect(level).toBe('error');
   });
 
-  it('recommended and strict cover the same rules', () => {
-    expect(Object.keys(recommended.rules ?? {}).toSorted()).toEqual(Object.keys(strict.rules ?? {}).toSorted());
-  });
-
-  it('includes every rule the package configures, at both levels', () => {
-    const rules = Object.keys(recommended.rules ?? {});
-    expect(rules).toEqual(expect.arrayContaining(configured));
-    expect(rules).toEqual(expect.arrayContaining(pluginRules));
+  it('configures only rules from this package', () => {
+    for (const rule of [...Object.keys(recommended.rules), ...Object.keys(strict.rules)]) {
+      expect(rule.startsWith('endevops/')).toBe(true);
+    }
   });
 });
 
