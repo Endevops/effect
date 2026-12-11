@@ -68,9 +68,9 @@ const Report = toCodecXml(Schema.Struct({ row: Schema.Array(Row) }), { rootName:
  * @description The decode rows' inputs: the documents this codec produces, encoded once here so every decode iteration reads byte-identical bytes and
  * the row measures the decoder rather than the encoder.
  */
-const rowsDocument = Schema.encodeSync(Report)(rows);
+const rowsDocument = Effect.runSync(Schema.encodeEffect(Report)(rows));
 
-const orderDocument = Schema.encodeSync(Order)(order);
+const orderDocument = Effect.runSync(Schema.encodeEffect(Order)(order));
 
 /**
  * @description A record of plain character data, for isolating the renderer from the escaping it normally does.
