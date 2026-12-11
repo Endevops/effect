@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "plugins": ["node-workspace"],
+  "packages": {
+    "packages/effect-coda": { "component": "effect-coda" },
+    "packages/effect-flowin": { "component": "effect-flowin" },
+    "packages/effect-xml-codec": { "component": "effect-codec-xml" }
+  }
+}

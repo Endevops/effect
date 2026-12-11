@@ -1,21 +1,23 @@
-import { recommended, strict, style, effectNative } from '@effect/tsgo/oxlint-presets';
+import { effectNative, recommended, strict, style } from '@effect/tsgo/oxlint-presets';
 import { defineConfig } from 'vite-plus';
 
 // Workspace-root toolchain configuration.
 //
 // Oxlint and Oxfmt are configured here and only here. `vp lint`, `vp fmt`, and
-// `vp check` read the root `lint` and `fmt` blocks even when invoked from a
-// package directory, and Oxlint/Oxfmt ignore nested configs in Vite+ mode, so a
-// package cannot drift from this file. Package-level `vite.config.ts` files
-// are for per-package concerns only (currently just `pack`); anything a second
-// package would also need belongs here, as a `lint.overrides` or `fmt.overrides`
-// entry keyed on workspace globs such as `packages/<name>/**`.
+// `vp check` read this root file even when invoked from a package directory,
+// and Oxlint/Oxfmt ignore nested configs in Vite+ mode, so a package cannot
+// drift from it. Package-level `vite.config.ts` files are for per-package
+// concerns only (currently just `pack`); anything a second package would also
+// need belongs here, as a `lint.overrides` or `fmt.overrides` entry keyed on
+// the workspace glob `packages/<name>/**`.
 export default defineConfig({
   fmt: {
     arrowParens: 'avoid',
     bracketSameLine: true,
     bracketSpacing: true,
     htmlWhitespaceSensitivity: 'css',
+    // effect-flowin vendors the distilled codegen as a submodule and generates `src/services`; neither follows this repo's formatting.
+    ignorePatterns: ['packages/effect-flowin/vendor/**', 'packages/effect-flowin/src/services/**'],
     importOrderCaseSensitive: false,
     jsdoc: {
       capitalizeDescriptions: true,
@@ -56,20 +58,69 @@ export default defineConfig({
     categories: { correctness: 'error' },
     env: { browser: true, builtin: true, node: true, vitest: true },
     extends: [recommended, strict, style, effectNative],
-    ignorePatterns: ['**/dist', '**/node_modules', '**/coverage'],
+    ignorePatterns: [
+      '**/dist',
+      '**/node_modules',
+      '**/coverage',
+      'packages/effect-flowin/vendor/**',
+      'packages/effect-flowin/src/services/**',
+      // Flowin's codegen scripts drive the vendored pipeline and are not published.
+      'packages/effect-flowin/scripts/**',
+    ],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
     overrides: [
-      { files: ['vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
-      // The release scripts are plain Node and must not import Effect, so the rules that ask for
-      // an Effect API over a native one do not apply to them.
+      { files: ['**/vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
+      // The release scripts are plain Node and must not import Effect, so the rules that ask for an
+      // Effect API over a native one do not apply to them.
       {
-        files: ['scripts/**/*.{mjs,js,ts,mts}', '*.mjs'],
+        files: ['scripts/**/*.{mjs,js,ts,mts}', '**/scripts/**/*.ts', '*.mjs'],
         rules: { 'effecttsgo/global-json': 'off', 'effecttsgo/node-builtin-import': 'off', 'effecttsgo/prefer-effect-string': 'off' },
       },
       { files: ['**/*.bench.ts'], rules: { 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
-      { files: ['**/*.{spec,bench}.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off', 'effecttsgo/yield-in-call-argument': 'off' } },
+      {
+        files: ['**/*.{spec,test}.ts'],
+        rules: { 'effecttsgo/unstable-api-usage': 'off', 'effecttsgo/yield-in-call-argument': 'off', 'effecttsgo/node-builtin-import': 'off' },
+      },
+      // effect-flowin ships a strict, Effect-native surface and holds every effecttsgo rule at error.
+      {
+        files: ['packages/effect-flowin/src/**/*.ts'],
+        rules: {
+          'effecttsgo/abort-controller-in-effect': 'error',
+          'effecttsgo/async-function': 'error',
+          'effecttsgo/crypto-random-uuid': 'error',
+          'effecttsgo/crypto-random-uuid-in-effect': 'error',
+          'effecttsgo/extends-native-error': 'error',
+          'effecttsgo/global-console': 'error',
+          'effecttsgo/global-console-in-effect': 'error',
+          'effecttsgo/global-date': 'error',
+          'effecttsgo/global-date-in-effect': 'error',
+          'effecttsgo/global-fetch': 'error',
+          'effecttsgo/global-fetch-in-effect': 'error',
+          'effecttsgo/global-json': 'error',
+          'effecttsgo/global-json-in-effect': 'error',
+          'effecttsgo/global-random': 'error',
+          'effecttsgo/global-random-in-effect': 'error',
+          'effecttsgo/global-timers': 'error',
+          'effecttsgo/global-timers-in-effect': 'error',
+          'effecttsgo/instance-of-schema': 'error',
+          'effecttsgo/new-promise': 'error',
+          'effecttsgo/node-builtin-import': 'error',
+          'effecttsgo/prefer-effect-array': 'error',
+          'effecttsgo/prefer-effect-record': 'error',
+          'effecttsgo/prefer-effect-string': 'error',
+          'effecttsgo/process-env': 'error',
+          'effecttsgo/process-env-in-effect': 'error',
+          'effecttsgo/promise-all-in-effect': 'error',
+          'effecttsgo/promise-race-in-effect': 'error',
+          'effecttsgo/schema-sync': 'error',
+          // The SDK targets Effect's unstable HTTP, jose and crypto modules on purpose.
+          'effecttsgo/unstable-api-usage': 'off',
+        },
+      },
+      // Flowin specs may reach for Node built-ins to compare against the Effect layer.
+      { files: ['packages/effect-flowin/src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {

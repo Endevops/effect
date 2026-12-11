@@ -1,0 +1,25 @@
+name: Release
+
+# Opens one release PR per package whose path changed since its last tag.
+# Merging the PR writes the version bump, the changelog, and a
+# `<component>-v<version>` tag. Publishing to npm is not wired yet: add a job
+# that runs `pnpm --filter <name> publish` when the registries are ready.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    name: Release PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

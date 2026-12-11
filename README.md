@@ -1,0 +1,51 @@
+# Endevops Effect
+
+Monorepo for the Endevops [Effect](https://effect.website) packages. Every
+library shares one pnpm workspace, one TypeScript and Vite+ toolchain, and one
+CI pipeline.
+
+| Package                                                  | Name                         | Version | What it is                                                                |
+| -------------------------------------------------------- | ---------------------------- | ------- | ------------------------------------------------------------------------- |
+| [`packages/effect-coda`](packages/effect-coda)           | `@endevops/effect-coda`      | 0.1.0   | CODA parser for Belgian bank statement files, decoded through one Schema. |
+| [`packages/effect-flowin`](packages/effect-flowin)       | `@endevops/effect-flowin`    | 1.1.0   | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                  |
+| [`packages/effect-xml-codec`](packages/effect-xml-codec) | `@endevops/effect-codec-xml` | 0.1.3   | Round-trip Effect Schema codec for XML, with entity and name validators.  |
+| [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | private | Vitest benchmarks that drive the packages' public entry points.           |
+
+`effect-iban` is intentionally not part of this workspace.
+
+## Getting started
+
+```sh
+mise install          # node + pnpm at the versions in mise.toml
+pnpm install          # installs every workspace package
+pnpm build            # builds every package with `vp pack`
+pnpm test             # runs every test suite
+pnpm lint             # oxlint across the workspace
+```
+
+`pnpm bench` runs the benchmark project. `pnpm typecheck` type-checks each
+package under its own tsconfig.
+
+## Layout
+
+- `packages/*` — the publishable libraries and the private benchmark project.
+- `vite.config.ts` — the single lint, format, staged and test configuration for
+  the whole workspace. Package-level `vite.config.ts` files hold only `pack`
+  settings.
+- `tsconfig.shared.json` — compiler options every package extends.
+- `pnpm-workspace.yaml` — workspace globs, the dependency `catalog`, and the
+  shared pnpm settings.
+- `release-please-config.json` + `.release-please-manifest.json` — independent
+  versioning per package. Tags are `<component>-v<version>`.
+- `AGENTS.md` — conventions for agents and humans working in this repo.
+
+Each package keeps its own `README.md`, `LICENSE`, and (where the original repo
+had one) `AGENTS.md` with package-specific guidance.
+
+## History
+
+The packages were imported from `Endevops/effect-coda`, `Endevops/effect-flowin`
+and `Endevops/effect-xml` with their full commit history, via subtree imports
+under `_import/` and a single path-move commit. `git log --follow` reaches back
+across that boundary. Those repositories stay on disk and on GitHub; this repo
+is the new home.

@@ -1,0 +1,64 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+
+# One version per dependency for the whole workspace. Packages reference these
+# with `catalog:` so a library can never resolve a different Effect or
+# toolchain build than its siblings.
+catalog:
+  '@arethetypeswrong/core': ^0.18.5
+  '@effect/platform-node': 4.1.7
+  '@effect/tsgo': 0.74.3
+  '@effect/vitest': 4.1.7
+  '@types/node': ^26.6.11
+  '@vitest/coverage-v8': ^5.1.2
+  effect: 4.1.7
+  fallow: ^3.55.0
+  fallow-type-aware: ^3.55.0
+  publint: ^0.3.25
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
+
+minimumReleaseAgeExclude:
+  - effect@4.0.0
+  - '@effect/vitest@4.0.0'
+  # The Vite+ 1.9 / tsgo 0.74 line ships faster than the default release-age gate.
+  - vite-plus
+  - '@voidzero-dev/vite-plus-core'
+  - '@voidzero-dev/vite-plus-darwin-arm64'
+  - '@voidzero-dev/vite-plus-darwin-x64'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu'
+  - '@voidzero-dev/vite-plus-linux-x64-musl'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc'
+  - '@effect/tsgo'
+  - '@effect/tsgo-darwin-arm64'
+  - '@effect/tsgo-darwin-x64'
+  - '@effect/tsgo-linux-arm64'
+  - '@effect/tsgo-linux-arm'
+  - '@effect/tsgo-linux-x64'
+  - '@effect/tsgo-win32-arm64'
+  - '@effect/tsgo-win32-x64'
+  - tsrs
+
+overrides:
+  vite@*: 'catalog:'
+
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: '*'
+
+permissions:
+  fallow:
+    skills: true
+
+skills:
+  dirs:
+    - .opencode/skills

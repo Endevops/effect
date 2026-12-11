@@ -55,6 +55,32 @@ top of it, both found the hard way while building
   composing two genuine codecs through it silently needs casts. `test/`
   behaviour, not the types, is what to trust here.
 
+# Packages
+
+This is a pnpm workspace. Each library under `packages/` was its own repository
+before the monorepo and keeps its own `README.md`, `LICENSE`, `CHANGELOG.md`,
+and, where it had one, `AGENTS.md` with package-specific rules:
+
+- `packages/effect-coda` — `@endevops/effect-coda`, the CODA parser.
+- `packages/effect-flowin` — `@endevops/effect-flowin`, the Flowin SDK. It vendors
+  the distilled codegen as a git submodule at `vendor/distilled`; run
+  `git submodule update --init` after cloning.
+- `packages/effect-xml-codec` — `@endevops/effect-codec-xml`, the XML codec.
+- `packages/benchmarks` — private benchmark project, never published.
+
+Reach for the workspace root for anything shared: dependencies belong in the
+`catalog` in `pnpm-workspace.yaml`, lint/format/test settings in the root
+`vite.config.ts`, compiler options in `tsconfig.shared.json`. A package-level
+`vite.config.ts` holds only `pack` settings. Never add a relative import across
+package boundaries — depend on the package name instead.
+
+# Versioning
+
+Packages version independently through release-please: see
+`docs/versioning.md`. A commit touching one package releases only that package,
+with a `<component>-v<version>` tag. Never edit a released `version` field or
+create release tags by hand.
+
 # Benchmarks
 
 Benchmarks are Vitest benchmarks, not scripts. A file named `*.bench.ts` is

@@ -1,130 +1,88 @@
 # Versioning strategy
 
-Semantic versioning driven by **Conventional Commits**, executed automatically
-by [**semantic-release**](https://semantic-release.gitbook.io/semantic-release)
-in CI. There is no manual version bumping.
+Semantic versioning driven by **Conventional Commits**, executed by
+[**release-please**](https://github.com/googleapis/release-please) in CI. There
+is no manual version bumping.
 
 ## Model
 
-- **One version for the whole workspace.** The root is the only release unit;
-  every publishable package under `packages/` is stamped with the same version
-  and published together. A change in any package releases all of them. The
-  workspace publishes one package, `effect-xml-codec`, and
-  consumes it as a single unit; `packages/benchmarks` is private and never
-  released.
-- **Version numbers** follow [SemVer 2.0.0](https://semver.org/):
-  `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`.
-- **Version selection** is derived from commit messages. A commit that does not
-  match a release rule triggers no release.
-- **Tags** are created automatically as `vMAJOR.MINOR.PATCH` (e.g. `v1.2.3`) and
-  are the only tags the repository uses. They are also the version ledger
-  semantic-release reads on the next run, so they are never deleted.
+- **One version per package, independently.** Each publishable package under
+  `packages/` is its own release unit, configured in
+  `release-please-config.json` and seeded in `.release-please-manifest.json`.
+  A change confined to `packages/effect-coda` releases only
+  `@endevops/effect-coda`.
+- **Tags** are `<component>-vMAJOR.MINOR.PATCH` (e.g. `effect-flowin-v1.2.0`),
+  where `<component>` is the package's entry in the config, and are the version
+  ledger release-please reads on the next run. They are never deleted by hand.
+- **`node` release type.** release-please rewrites the package's `package.json`
+  version, writes `packages/<pkg>/CHANGELOG.md`, and the `node-workspace`
+  plugin bumps dependent packages when an internal dependency changes.
+- **Versions carried over.** The manifest starts at the versions the packages
+  had in their original repositories (`effect-coda` 0.1.0, `effect-flowin`
+  1.1.0, `effect-codec-xml` 0.1.3), so existing published versions are never
+  re-issued.
+
+## Bump rules
+
+| Commit message                                                                | Bump       |
+| ----------------------------------------------------------------------------- | ---------- |
+| `feat!:` / `fix!:` / `BREAKING CHANGE:` footer                                | MAJOR      |
+| `feat:`                                                                       | MINOR      |
+| `fix:`, `perf:`                                                               | PATCH      |
+| `build:`, `chore:`, `ci:`, `docs:`, `refactor:`, `revert:`, `style:`, `test:` | no release |
+
+Below `1.0.0`, a `feat:` bumps the minor version (release-please's default).
+Breaking changes are expressed with `!` after the type or a `BREAKING CHANGE:`
+trailer.
+
+Scopes identify the package a commit touches (`fix(parser): ...`) but do not
+route releases: release-please decides from the changed file paths.
 
 ## Branch -> channel mapping
 
-| Branch      | Version channel                                       | Example              | npm dist-tag     |
-| ----------- | ----------------------------------------------------- | -------------------- | ---------------- |
-| `master`    | Stable release                                        | `1.2.3`              | `latest`         |
-| `develop`   | Beta prerelease                                       | `1.2.3-beta.1`       | `beta`           |
-| `feature/*` | Feature-name prerelease (npm-only, no GitHub Release) | `1.2.3-my-feature.1` | `<feature-name>` |
-| `hotfix/*`  | Release-candidate prerelease                          | `1.2.3-rc.1`         | `rc`             |
-
-The prerelease identifier (and npm dist-tag) for a `feature/*` branch is the
-sanitized branch name after `feature/`: lowercased, with runs of characters
-outside `[a-z0-9-]` collapsed to a single `-` and leading/trailing `-` stripped
-(e.g. `feature/My_Cool thing` -> `my-cool-thing`). Keep feature branch names to
-lowercase alphanumerics and dashes. Two branches that sanitize to the same
-identifier will conflict. If sanitization yields an empty string it falls back to
-`alpha`.
-
-Stable releases happen **only** on `master`. Prerelease channels never touch
-`latest`. Work that lands on a prerelease branch is re-analyzed when merged into
-`master`, so the same commits can produce `1.2.3-beta.1` on `develop` and then
-`1.2.3` on `master`.
-
-## Version bump rules
-
-Applied from the **most significant** commit since the last release.
-
-| Commit message                                                                | Bump       | Example result     |
-| ----------------------------------------------------------------------------- | ---------- | ------------------ |
-| `feat!:` / `fix!:` / `BREAKING CHANGE:` footer                                | MAJOR      | `1.2.3` -> `2.0.0` |
-| `feat:`                                                                       | MINOR      | `1.2.3` -> `1.3.0` |
-| `fix:`, `perf:`                                                               | PATCH      | `1.2.3` -> `1.2.4` |
-| `build:`, `chore:`, `ci:`, `docs:`, `refactor:`, `revert:`, `style:`, `test:` | no release | -                  |
-
-`refactor:`, `style:` and `docs: README` are configured as patch releases in
-`release.config.mjs`.
-
-Breaking changes are expressed either with an `!` after the type (`feat!:`) or
-with a `BREAKING CHANGE:` trailer in the commit body.
-
-**First release:** the repository has no tags yet and the packages are at
-`0.0.0`. The first release is computed from existing history and lands as
-`1.0.0`, which is above the currently published versions.
+| Branch          | Release behaviour                                    |
+| --------------- | ---------------------------------------------------- |
+| `master`        | Stable releases and GitHub Releases per package      |
+| everything else | release-please only opens the release PR on `master` |
 
 ## What CI does
 
-`.github/workflows/ci.yml`:
+`.github/workflows/ci.yml` runs `pnpm install --frozen-lockfile`, `pnpm build`,
+`pnpm test`, and `pnpm lint` on every push and pull request.
 
-1. **`build-test`** runs on every push and pull request, in order:
-   `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm test`, `pnpm lint`.
-2. **`release`** runs after a successful `build-test`, on pushes only. It runs
-   `semantic-release`, which:
-   - analyzes commits since the last tag,
-   - computes the next version per the rules above,
-   - writes that version into the root `package.json` and every publishable
-     `packages/*/package.json` (`scripts/release/sync-versions.mjs`), commits
-     the bump with `@semantic-release/git`, and tags it `vX.Y.Z`,
-   - publishes every public package at that version with `pnpm -r publish`,
-     which resolves `workspace:` and `catalog:` ranges and honors
-     `publishConfig`,
-   - publishes with OIDC **trusted publishing** and **provenance** (no
-     `NPM_TOKEN` secret; the job carries `id-token: write`),
-   - opens a GitHub Release with the generated changelog, except on `feature/*`,
-     where only the npm dist-tag is updated.
+`.github/workflows/release.yml` runs `release-please` on `master`. It maintains
+one open release PR that accumulates the pending bumps and changelogs; merging
+it writes the version, commits the changelog, and creates the
+`<component>-v<version>` tag and GitHub Release.
 
-If no release-worthy commit exists, `semantic-release` exits without releasing.
+Publishing to npm is **not wired yet**. The release workflow stops at the tag
+and release. To publish, add a job that runs
+`pnpm --filter <package> publish --access public --provenance` for each released
+package (or trigger from `release: published`).
 
 ## Manual operations
 
-| Goal                      | How                                                                                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cut a patch release       | Commit `fix:` on `master` (or merge a PR with one) and push.                                                                                                          |
-| Cut a minor release       | Commit `feat:` on `master` and push.                                                                                                                                  |
-| Cut a major release       | Commit with `BREAKING CHANGE:` / `feat!:` on `master` and push.                                                                                                       |
-| Release a beta            | Push to `develop`.                                                                                                                                                    |
-| Release a feature preview | Push to a `feature/*` branch. Publishes `x.y.z-<feature-name>.n` to npm under the `<feature-name>` dist-tag and tags the release commit, but opens no GitHub Release. |
-| Publish no version        | Use `chore:`, `ci:`, `test:`, etc.                                                                                                                                    |
+| Goal                        | How                                                     |
+| --------------------------- | ------------------------------------------------------- |
+| Cut a patch for one package | Merge a `fix:` commit that touches that package's paths |
+| Cut a feature release       | Merge a `feat:` commit for that package                 |
+| Cut a breaking release      | Merge a commit with `BREAKING CHANGE:` / `feat!:`       |
+| Force a version             | Set `"release-as"` on that package in the config        |
+| Release no version          | Use `chore:`, `ci:`, `test:`, etc.                      |
 
-Do **not** tag releases by hand. `v*` tags created manually bypass the changelog
-and provenance flow and confuse the next analysis.
+Do **not** tag releases by hand: a hand-made tag desynchronises the manifest,
+the changelog and the next release PR.
 
 ## Configuration files
 
-| File                                | Purpose                                             |
-| ----------------------------------- | --------------------------------------------------- |
-| `release.config.mjs`                | Branch -> channel mapping and plugin list           |
-| `scripts/release/sync-versions.mjs` | Stamps the shared version into every manifest       |
-| `.github/workflows/ci.yml`          | Build/test gate + `release` job                     |
-| `package.json`                      | `semantic-release` and plugins in `devDependencies` |
-
-## Prerequisites
-
-- **Trusted publishing.** Each package must be configured for npm trusted
-  publishing: on npmjs.com, add this repository and the `CI` workflow to the
-  package's trusted publisher list. Until that is done, the publish step fails
-  to authenticate.
-- **Bot push access.** The release job commits the version bump back to the
-  release branch (the `@semantic-release/git` plugin). On `master`, let
-  `github-actions` bypass any "require a pull request" branch protection rule.
-  Otherwise the push fails and the release aborts before anything is published.
-  To skip the commit entirely, drop the `@semantic-release/git` entry from
-  `release.config.mjs`; version numbers then live only in the published
-  artifacts.
+| File                            | Purpose                                 |
+| ------------------------------- | --------------------------------------- |
+| `release-please-config.json`    | Per-package components and release type |
+| `.release-please-manifest.json` | Last released version per package       |
+| `.github/workflows/release.yml` | Runs the release PR on `master`         |
 
 ## Related
 
 - [Conventional Commits specification](https://www.conventionalcommits.org)
-- [semantic-release docs](https://semantic-release.gitbook.io/semantic-release)
+- [release-please docs](https://github.com/googleapis/release-please/blob/main/docs/manifest-releaser.md)
 - [npm trusted publishing](https://docs.npmjs.com/trusted-publishers)

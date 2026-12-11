@@ -1,0 +1,49 @@
+{
+  "name": "@endevops/effect",
+  "private": true,
+  "description": "Monorepo for the Endevops Effect packages: a CODA bank-statement parser, an XML codec, and a Flowin e-invoicing SDK. Holds the workspace toolchain; every publishable package lives in packages/.",
+  "keywords": [
+    "coda",
+    "e-invoicing",
+    "effect",
+    "monorepo",
+    "xml"
+  ],
+  "homepage": "https://github.com/Endevops/effect#readme",
+  "bugs": {
+    "url": "https://github.com/Endevops/effect/issues"
+  },
+  "license": "MIT",
+  "author": "Endevops",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Endevops/effect.git"
+  },
+  "type": "module",
+  "scripts": {
+    "bench": "vp run -r bench",
+    "build": "vp run -r build",
+    "check": "effect-tsgo --tsrs-lint vp check",
+    "dev": "vp run -r --parallel dev",
+    "fmt": "vp fmt",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "prepare": "effect-tsgo patch --oxlint --tsrs && vp config",
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage",
+    "typecheck": "vp run -r typecheck"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "fallow": "catalog:",
+    "fallow-type-aware": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

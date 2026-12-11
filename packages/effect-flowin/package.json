@@ -11,15 +11,16 @@
     "sdk",
     "wolterskluwer"
   ],
-  "homepage": "https://github.com/Endevops/effect-flowin#readme",
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/effect-flowin#readme",
   "bugs": {
-    "url": "https://github.com/Endevops/effect-flowin/issues"
+    "url": "https://github.com/Endevops/effect/issues"
   },
   "license": "MIT",
   "author": "Endevops",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Endevops/effect-flowin.git"
+    "url": "git+https://github.com/Endevops/effect.git",
+    "directory": "packages/effect-flowin"
   },
   "files": [
     "dist",
@@ -49,19 +50,12 @@
   },
   "scripts": {
     "build": "vp pack",
-    "check": "effect-tsgo vp check",
-    "check:fix": "effect-tsgo vp check --fix",
     "convert": "node --conditions=bun ./scripts/convert.ts",
     "dev": "vp pack --watch",
     "fallow": "fallow",
     "fallow:audit": "fallow audit",
-    "fmt": "vp fmt",
     "generate": "node --conditions=bun ./scripts/generate.ts",
-    "lint": "effect-tsgo vp lint",
-    "prepare": "effect-tsgo patch --oxlint --tsrs && vp config --no-agent",
     "prepublishOnly": "vp pack",
-    "release": "semantic-release",
-    "release:dry": "semantic-release --dry-run",
     "test": "vp test",
     "test:coverage": "vp test run --coverage",
     "typecheck": "tsc -p tsconfig.json"
@@ -70,33 +64,26 @@
     "@distilled.cloud/core": "1.0.0-rc.23"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.7",
-    "@effect/tsgo": "0.74.4",
-    "@effect/vitest": "4.1.7",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/git": "^11.0.1",
-    "@semantic-release/github": "^12.0.11",
-    "@semantic-release/npm": "^13.2.0",
-    "@semantic-release/release-notes-generator": "^14.1.1",
-    "@types/node": "^26.6.11",
-    "@vitest/coverage-v8": "5.1.1",
-    "effect": "4.1.7",
-    "fallow": "^3.53.0",
-    "fallow-type-aware": "3.53.0",
+    "@effect/platform-node": "catalog:",
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "effect": "catalog:",
+    "fallow": "catalog:",
+    "fallow-type-aware": "catalog:",
     "oxlint-tsgolint": "^7.0.2009",
-    "semantic-release": "26.0.1",
-    "typescript": "^7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vite-plus": "1.8.0"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@effect/platform-node": "4.1.7",
-    "effect": "4.1.7"
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
   },
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.26.0",
   "distilled": {
     "generatedAt": "2026-12-10"
   }

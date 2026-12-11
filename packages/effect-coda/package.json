@@ -12,15 +12,16 @@
     "febelfin",
     "parser"
   ],
-  "homepage": "https://github.com/Endevops/effect-coda#readme",
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/effect-coda#readme",
   "bugs": {
-    "url": "https://github.com/Endevops/effect-coda/issues"
+    "url": "https://github.com/Endevops/effect/issues"
   },
   "license": "MIT",
   "author": "Endevops",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Endevops/effect-coda.git"
+    "url": "git+https://github.com/Endevops/effect.git",
+    "directory": "packages/effect-coda"
   },
   "files": [
     "dist",
@@ -50,41 +51,28 @@
   },
   "scripts": {
     "build": "vp pack",
-    "check": "effect-tsgo vp check",
     "dev": "vp pack --watch",
-    "fmt": "vp fmt",
-    "lint": "effect-tsgo vp lint",
-    "prepare": "effect-tsgo patch --oxlint && vp config --no-agent",
     "prepublishOnly": "vp pack",
-    "release": "semantic-release",
-    "release:dry": "semantic-release --dry-run",
     "test": "vp test",
     "test:coverage": "vp test run --coverage",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.70.0",
-    "@effect/vitest": "4.1.4",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/git": "^11.0.1",
-    "@semantic-release/github": "^12.0.11",
-    "@semantic-release/npm": "^13.2.0",
-    "@semantic-release/release-notes-generator": "^14.1.1",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "5.1.0",
-    "effect": "4.1.4",
-    "fallow": "^3.43.2",
-    "oxlint-tsgolint": "^7.0.2007",
-    "semantic-release": "26.0.1",
-    "typescript": "^7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vite-plus": "1.7.0"
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "effect": "catalog:",
+    "fallow": "catalog:",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "effect": "^4.1.2"
   },
   "engines": {
     "node": ">=26"
-  },
-  "packageManager": "pnpm@12.21.0"
+  }
 }

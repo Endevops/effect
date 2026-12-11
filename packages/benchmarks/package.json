@@ -2,7 +2,7 @@
   "name": "@endevops/benchmarks",
   "version": "0.0.1",
   "private": true,
-  "description": "Standalone benchmark project for the effect-xml packages. It holds the suites that drive a package's public entry point and is never built or published: its only job is to run the *.bench.ts files.",
+  "description": "Standalone benchmark project for the Endevops Effect packages. It holds the suites that drive a package public entry point and is never built or published: its only job is to run the *.bench.ts files.",
   "type": "module",
   "scripts": {
     "bench": "vp test bench"

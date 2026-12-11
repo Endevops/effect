@@ -18,15 +18,15 @@
     "xml-parser",
     "xml-serialization"
   ],
-  "homepage": "https://github.com/Endevops/effect-xml/tree/master/packages/effect-xml-codec#readme",
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/effect-xml-codec#readme",
   "bugs": {
-    "url": "https://github.com/Endevops/effect-xml/issues"
+    "url": "https://github.com/Endevops/effect/issues"
   },
   "license": "MIT",
   "author": "Endevops",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Endevops/effect-xml.git",
+    "url": "git+https://github.com/Endevops/effect.git",
     "directory": "packages/effect-xml-codec"
   },
   "files": [
@@ -58,7 +58,9 @@
   "scripts": {
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "prepublishOnly": "vp pack"
+    "prepublishOnly": "vp pack",
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",
