@@ -1,0 +1,50 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+catalog:
+  '@types/node': ^26.6.11
+  effect: ^4.1.7
+  '@effect/vitest': ^4.1.7
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@^8.4.0
+  vite-plus: ^1.9.0
+  publint: ^0.3.25
+  '@arethetypeswrong/core': ^0.18.5
+minimumReleaseAgeExclude:
+  - effect@4.0.0
+  - '@effect/vitest@4.0.0'
+  # tsrs evaluation: the Vite+ 1.7 / tsgo 0.70 line is under a day old.
+  - vite-plus
+  - '@voidzero-dev/vite-plus-core'
+  - '@voidzero-dev/vite-plus-darwin-arm64'
+  - '@voidzero-dev/vite-plus-darwin-x64'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu'
+  - '@voidzero-dev/vite-plus-linux-x64-musl'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc'
+  - '@effect/tsgo'
+  - '@effect/tsgo-darwin-arm64'
+  - '@effect/tsgo-darwin-x64'
+  - '@effect/tsgo-linux-arm64'
+  - '@effect/tsgo-linux-arm'
+  - '@effect/tsgo-linux-x64'
+  - '@effect/tsgo-win32-arm64'
+  - '@effect/tsgo-win32-x64'
+  - tsrs
+overrides:
+  vite@*: 'catalog:'
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: '*'
+permissions:
+  fallow:
+    skills: true
+skills:
+  dirs:
+    - .opencode/skills
