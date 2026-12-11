@@ -15,9 +15,11 @@ import {
   isQRIBAN,
   isSEPACountry,
   parseIBAN,
+  sliceIdentifierRange,
   validateIBAN,
   withBBANValidation,
   withCountry,
+  withoutBBANValidation,
   defaultCountryRegistry,
 } from './index.ts';
 
@@ -392,6 +394,27 @@ describe('IBAN', () => {
         expect(SchemaIssue.makeFormatterDefault()(error.issue)).toContain('Wrong IBAN checksum');
       })
     );
+  });
+
+  describe('pipeable overloads', () => {
+    it.effect('accepts the data-last call form', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN({ allowQRIBAN: false })(Option.some('CH4431999123000889012'))).toBe(false);
+        expect(Option.isSome(yield* validateIBAN()(Option.some('NL91ABNA0517164300')))).toBe(true);
+        expect(yield* isValidBBAN(Option.some('NL'))(Option.some('ABNA0417164300'))).toBe(true);
+        expect(yield* friendlyFormatIBAN('-')(Option.some('NL91ABNA0417164300'))).toEqual(Option.some('NL91-ABNA-0417-1643-00'));
+        expect((yield* extractIBAN()(Option.some('NL91ABNA0417164300'))).valid).toBe(true);
+        expect((yield* parseIBAN()('NL91ABNA0417164300')).value).toBe('NL91ABNA0417164300');
+        expect(yield* composeIBAN(defaultCountryRegistry)({ countryCode: 'NL', bban: 'ABNA0417164300' })).toEqual(Option.some('NL91ABNA0417164300'));
+      })
+    );
+
+    it('curries the registry helpers', () => {
+      expect(withCountry('XX', {})(defaultCountryRegistry).countries['XX']).toEqual({});
+      expect(Option.isSome(withBBANValidation('DE', () => false)(defaultCountryRegistry))).toBe(true);
+      expect(withoutBBANValidation('DE')(defaultCountryRegistry).countries['DE']?.bbanValidation).toBeUndefined();
+      expect(sliceIdentifierRange('4-7')('ABNA0417164300')).toEqual(sliceIdentifierRange('ABNA0417164300', '4-7'));
+    });
   });
 
   describe('country registry', () => {

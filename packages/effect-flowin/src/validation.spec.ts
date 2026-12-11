@@ -43,3 +43,13 @@ it('applies array length bounds to lite arrays', () => {
   expect(decode([])).toBeDefined();
   expect(decode('a')).toBeDefined();
 });
+
+it('supports the data-last Validate form', () => {
+  const constraint = { pattern: '^[a-z]{2}$' } as const;
+  const dataLast = decoderFor(asAst(Validate('field')(constraint)(S.String).ast), false);
+  const dataFirst = check(S.String, constraint);
+  expect(dataLast('fr')).toBeUndefined();
+  expect(dataFirst('fr')).toBeUndefined();
+  expect(dataLast('FR')).toBeDefined();
+  expect(dataFirst('FR')).toBeDefined();
+});

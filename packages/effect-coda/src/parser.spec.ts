@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { CodaDocumentsFromString } from '#/index.ts';
 
-import { AccountStructure, CodaDate, CodaSignDigit, MinimumFlag, Time } from './fields.ts';
+import { AccountStructure, at, CodaDate, CodaSignDigit, decodeField, MinimumFlag, parseCodaDate, text, Time } from './fields.ts';
 import { decodeCodaResult } from './parser.ts';
 import { decodeStructuredCommunication } from './structured.ts';
 
@@ -955,5 +955,17 @@ describe('field codecs', () => {
   it('forbids encoding times and dates', () => {
     expect(Result.isFailure(encodeTime('14:30'))).toBe(true);
     expect(Result.isFailure(encodeCodaDate('2026-11-03'))).toBe(true);
+  });
+});
+
+describe('pipeable overloads', () => {
+  it('accepts the data-last form of the field and parser helpers', () => {
+    const line = '0000123456789012345';
+    expect(at(0, 4)(line)).toBe(at(line, 0, 4));
+    expect(text(0, 4)(line)).toBe(text(line, 0, 4));
+    expect(parseCodaDate(2000)('031126')).toEqual(parseCodaDate('031126', 2000));
+    expect(success(decodeField<typeof CodaSignDigit>('1')(CodaSignDigit))).toBe('debit');
+    expect(success(decodeCodaResult({ yearBase: 2000 })(fixture('sample.coda')))).toHaveLength(1);
+    expect(Result.isSuccess(decodeStructuredCommunication('999')('unknown payload'))).toBe(true);
   });
 });
