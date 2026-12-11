@@ -1,0 +1,196 @@
+import type { HttpClientRequest } from 'effect/http';
+
+import { ResponseValidation } from '@distilled.cloud/core';
+import { vi, expect, layer } from '@effect/vitest';
+import { Array as Arr, ConfigProvider, DateTime, Effect, Layer, Redacted, Schema } from 'effect';
+import { HttpClient, HttpClientResponse, UrlParams } from 'effect/http';
+import { TestClock } from 'effect/testing';
+
+import * as Flowin from './index.ts';
+
+interface Recorded {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: HttpClientRequest.HttpClientRequest['headers'];
+  readonly query: string;
+  readonly body: string | undefined;
+  readonly bodyContentType: string | undefined;
+}
+
+interface Reply {
+  readonly status: number;
+  readonly body?: string;
+  readonly contentType?: string;
+}
+
+type Handler = (request: Recorded) => Reply;
+
+const apiBaseUrl = 'https://flowin.test/einvoicing';
+const isTokenRequest = (request: Recorded) => request.url === `${apiBaseUrl}/oauth2/token`;
+
+// The one JSON encoder the fixtures use; `Schema` writes the text the scripted client sends, and fixtures are built before the runtime starts.
+const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
+
+const tokenReply: Reply = { status: 200, contentType: 'application/json', body: toJson({ access_token: 'token-1', expires_in: 3600 }) };
+
+const json = (body: unknown, status = 200): Reply => ({ status, contentType: 'application/vnd.api+json', body: toJson(body) });
+
+/**
+ * @description Requests recorded by the scripted `HttpClient`, cleared before each test.
+ */
+let calls: Array<Recorded> = [];
+
+/**
+ * @description Reply the scripted `HttpClient` returns for the request being executed.
+ */
+const respond = vi.fn<Handler>(() => ({ status: 500 }));
+
+const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+
+const supplierList = { meta: { paging: { number: 0, size: 20, total: 0 } }, data: [] };
+
+const TestHttp = Layer.succeed(
+  HttpClient.HttpClient,
+  HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
+    Effect.sync(() => {
+      const body = request.body as { readonly contentType?: string; readonly text?: string };
+      const recorded: Recorded = {
+        body: body.text,
+        bodyContentType: body.contentType,
+        headers: request.headers,
+        method: request.method,
+        query: UrlParams.toString(request.urlParams),
+        url: request.url,
+      };
+      calls.push(recorded);
+
+      const reply = respond(recorded);
+      const init: ResponseInit = reply.contentType
+        ? { headers: { 'content-type': reply.contentType }, status: reply.status }
+        : { status: reply.status };
+      return HttpClientResponse.fromWeb(request, reply.body === undefined ? new Response(undefined, init) : new Response(reply.body, init));
+    })
+  )
+);
+
+/**
+ * @description The scripted client served as Flowin's own {@link Flowin.FlowinHttpClient}. The production `credentials` layer is skipped because it
+ * owns a mutual-TLS client; `makeClientCredentials` is the same token cache over the scripted transport.
+ */
+const TestFlowinClient = Layer.effect(Flowin.FlowinHttpClient, HttpClient.HttpClient).pipe(Layer.provide(TestHttp));
+
+const TestCredentials = Layer.effect(
+  Flowin.Credentials,
+  Flowin.makeClientCredentials({ apiBaseUrl, clientId: 'client', clientSecret: Redacted.make('secret') })
+).pipe(Layer.provide(TestFlowinClient));
+
+/**
+ * @description The Flowin credentials (a cached OAuth2 token) and the scripted clients every generated operation requires.
+ */
+const TestFlowin = Layer.mergeAll(TestHttp, TestFlowinClient, TestCredentials);
+
+layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
+  it.beforeEach(() => {
+    calls = [];
+    vi.resetAllMocks();
+  });
+
+  it.effect('mints the client-credentials token once and sends it as a bearer token', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json(supplierList)));
+
+      const now = DateTime.makeUnsafe({ year: 2024, month: 1, day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }).pipe(DateTime.toEpochMillis);
+      vi.setSystemTime(now);
+      yield* TestClock.setTime(now);
+      const result = yield* Flowin.listSuppliers({}).pipe(Effect.flatMap(() => Flowin.listSuppliers({})));
+
+      expect(result).toEqual(supplierList);
+      expect(Arr.filter(calls, isTokenRequest)).toHaveLength(1);
+      expect(calls[0]?.body).toBe('grant_type=client_credentials');
+      expect(calls[0]?.headers['authorization']).toBe(`Basic ${btoa('client:secret')}`);
+      const apiCalls = Arr.filter(calls, call => !isTokenRequest(call));
+      expect(Arr.map(apiCalls, call => call.headers['authorization'])).toEqual(['Bearer token-1', 'Bearer token-1']);
+    })
+  );
+
+  it.effect('sends through the Flowin client, never an ambient HttpClient', () => {
+    respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json(supplierList)));
+
+    const AmbientHttp = Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make(() => Effect.die(new Error('the ambient HttpClient was used')))
+    );
+
+    return Effect.gen(function* () {
+      const result = yield* Flowin.listSuppliers({}).pipe(Effect.provide(Layer.mergeAll(AmbientHttp, TestFlowinClient, TestCredentials)));
+
+      expect(result).toEqual(supplierList);
+    });
+  });
+
+  it.effect('sends JSON:API bodies with the JSON:API media type', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json({ data: {} })));
+
+      const body = { data: { type: 'peppolCustomerSearch' as const, attributes: { customerReference: '0208:0123456789' } } };
+      const result = yield* Flowin.createPeppolCustomerSearch({ data: body.data });
+
+      expect(result).toMatchObject({ data: {} });
+      expect(calls[1]?.headers['content-type']).toBe('application/vnd.api+json');
+      expect(yield* decodeJson(calls[1]?.body ?? '')).toEqual(body);
+    })
+  );
+
+  it.effect('sends an XML document verbatim under its own media type', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json({ data: {} }, 202)));
+
+      const result = yield* Flowin.createPeppolOutboundInvoice({ supplierId: 'supplier-1', body: '<Invoice/>' });
+
+      expect(result).toBeDefined();
+      expect(calls[1]?.body).toBe('<Invoice/>');
+      expect(calls[1]?.bodyContentType).toBe('application/xml');
+      expect(calls[1]?.url).toBe('https://flowin.test/einvoicing/peppol/suppliers/supplier-1/invoices');
+    })
+  );
+
+  it.effect('requires the client certificate from the environment', () =>
+    Effect.gen(function* () {
+      const error = yield* Layer.build(Flowin.CredentialsFromEnv).pipe(
+        Effect.provide(
+          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ FLOWIN_CLIENT_ID: 'client', FLOWIN_CLIENT_SECRET: 'secret' }))
+        ),
+        Effect.scoped,
+        Effect.flip
+      );
+
+      expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
+    })
+  );
+
+  it.effect('rejects a response outside the spec paging bounds under strict validation', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        isTokenRequest(request) ? tokenReply : json({ meta: { paging: { number: 0, size: 2001, total: 0 } }, data: [] })
+      );
+
+      const error = yield* Effect.flip(Flowin.listSuppliers({}).pipe(Effect.provide(ResponseValidation.strict)));
+
+      expect(error).toBeInstanceOf(Flowin.FlowinParseError);
+      expect(error).toMatchObject({ cause: expect.objectContaining({ expected: 'size' }) });
+    })
+  );
+
+  it.effect('turns a documented error response into its typed error', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        isTokenRequest(request) ? tokenReply : json({ errors: [{ code: 'not_found', detail: 'No supplier with that id' }] }, 404)
+      );
+
+      const error = yield* Effect.flip(Flowin.getPeppolInboundDocument({ documentId: 'document-1' }));
+
+      expect(error).toBeInstanceOf(Flowin.NotFound);
+      expect(error).toMatchObject({ _tag: 'NotFound', body: { errors: [{ code: 'not_found', detail: 'No supplier with that id' }] } });
+    })
+  );
+});

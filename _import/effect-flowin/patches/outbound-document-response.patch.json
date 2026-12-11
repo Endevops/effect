@@ -1,0 +1,25 @@
+{
+  "description": "Model the JSON:API responses and optional integrator document reference header for outbound invoices and credit notes.",
+  "patches": [
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolOutboundInvoiceRequest/members/integratorDocumentReference",
+      "value": { "target": "smithy.api#String", "traits": { "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference" } }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolOutboundInvoice/output",
+      "value": { "target": "com.flowin.api#PeppolOutboundInvoiceResponse" }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolOutboundCreditNoteRequest/members/integratorDocumentReference",
+      "value": { "target": "smithy.api#String", "traits": { "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference" } }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolOutboundCreditNote/output",
+      "value": { "target": "com.flowin.api#PeppolOutboundCreditNoteResponse" }
+    }
+  ]
+}

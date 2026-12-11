@@ -1,0 +1,104 @@
+/**
+ * @description Flowin's wire protocol -- hand-written.
+ *
+ * Flowin serves JSON:API documents over OAuth2 bearer auth. Core's `restProtocol` does the reading (success bodies, status classes, typed errors);
+ * this module supplies what is Flowin's own: the bearer header, the `application/vnd.api+json` media type on every JSON body, and Flowin's `{ errors:
+ * [{ code, detail }] }` failure envelope.
+ *
+ * `call` and `stream` route the send path through {@link FlowinHttpClient} (the client carrying the client certificate), overriding whatever
+ * `HttpClient.HttpClient` is ambient. Retries and telemetry stay where core applies them.
+ */
+import type { EncodeArgs, ErrorOf, Operation, Protocol, ProtocolOf } from '@distilled.cloud/core/protocol';
+import type { RestErrorEnvelope } from '@distilled.cloud/core/protocol-rest';
+
+import { restProtocol, unknownErrorProps } from '@distilled.cloud/core/protocol-rest';
+import * as Arr from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as HttpClient from 'effect/http/HttpClient';
+import * as HttpClientRequest from 'effect/http/HttpClientRequest';
+import * as Predicate from 'effect/Predicate';
+import * as Redacted from 'effect/Redacted';
+import * as Stream from 'effect/Stream';
+
+import type { FlowinServiceError } from './errors.ts';
+
+import { Credentials, FlowinHttpClient } from './credentials.ts';
+import { FlowinParseError, UnknownFlowinError } from './errors.ts';
+
+/**
+ * @description The media type Flowin's JSON:API documents are sent and received with.
+ */
+export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json';
+
+/**
+ * @description Flowin's failure envelope: `{ errors: [{ code, detail, source? }] }`. The first entry names the failure, `detail` is the message.
+ */
+const flowinErrorEnvelope = (body: unknown): RestErrorEnvelope | undefined => {
+  const errors = (body as { readonly errors?: unknown } | null)?.errors;
+  if (!Arr.isArray(errors) || errors.length === 0) return undefined;
+  const entry = errors[0] as { readonly code?: unknown; readonly detail?: unknown; readonly title?: unknown };
+  const code = typeof entry.code === 'string' ? entry.code : undefined;
+  const message = typeof entry.detail === 'string' ? entry.detail : typeof entry.title === 'string' ? entry.title : undefined;
+  return code === undefined && message === undefined
+    ? undefined
+    : { ...(code === undefined ? {} : { code }), ...(message === undefined ? {} : { message }) };
+};
+
+const isEmptyBody = /*@__PURE__*/ Predicate.isTagged('Empty');
+
+const base = /*@__PURE__*/ restProtocol({
+  credentials: /*@__PURE__*/ Effect.flatten(Credentials),
+  baseUrl: creds => creds.apiBaseUrl,
+  headers: creds => ({ Authorization: `Bearer ${Redacted.value(creds.token)}` }),
+  errorEnvelope: flowinErrorEnvelope,
+  errorFieldsAt: '/errors/0',
+  unknownError: info => new UnknownFlowinError(unknownErrorProps(info)),
+  parseError: ({ body, cause }) => new FlowinParseError({ body, cause }),
+});
+
+/**
+ * @description Sends a bodied request with the JSON:API media type. Bodies core already typed (the raw XML payloads) keep their own `Content-Type`.
+ */
+const withJsonApiMediaType = (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest => {
+  if (isEmptyBody(request.body)) return request;
+  const contentType = request.headers['content-type'];
+  return contentType === undefined || contentType === 'application/json'
+    ? HttpClientRequest.setHeader(request, 'content-type', JSON_API_MEDIA_TYPE)
+    : request;
+};
+
+const call = base.call;
+const stream = base.stream;
+
+/**
+ * @description The Flowin client with the JSON:API media type applied, so `call`/`stream` (which build requests internally) send the same body
+ * `encode` does.
+ */
+const flowinClient = FlowinHttpClient.pipe(Effect.map(client => HttpClient.mapRequest(request => withJsonApiMediaType(request))(client)));
+
+const methods = {
+  encode: (args: EncodeArgs) => Effect.map(base.encode(args), withJsonApiMediaType),
+  decode: base.decode,
+  ...(call === undefined
+    ? {}
+    : { call: (operation: Operation, input: unknown) => Effect.provideServiceEffect(call(operation, input), HttpClient.HttpClient, flowinClient) }),
+  ...(stream === undefined
+    ? {}
+    : {
+        stream: (operation: Operation, input: unknown) => Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, flowinClient),
+      }),
+} satisfies Protocol<unknown, unknown>;
+
+export const FlowinProtocol: ProtocolOf<typeof methods> = methods;
+
+/**
+ * @description What every generated Flowin operation fails with besides its own errors: the service's errors, the protocol's, and what resolving the
+ * credentials fails with.
+ */
+export type FlowinOpError = FlowinServiceError | ErrorOf<typeof FlowinProtocol>;
+
+/**
+ * @description Context (requirements) shared by every generated Flowin operation. The `HttpClient.HttpClient` member is the runtime's own addition
+ * per operation; every send still goes through {@link FlowinHttpClient}, so an ambient `HttpClient` is never used.
+ */
+export type FlowinOpContext = Credentials | FlowinHttpClient | HttpClient.HttpClient;
