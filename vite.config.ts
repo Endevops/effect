@@ -179,5 +179,42 @@ export default defineConfig({
     '*': 'effect-tsgo --tsrs-lint vp check --fix',
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
   },
-  test: { coverage: { exclude: ['**/test/**'] }, fsModuleCache: true, isolate: false, server: { deps: { inline: ['@effect/vitest'] } } },
+  test: {
+    coverage: { exclude: ['**/test/**'] },
+    exclude: ['packages/effect-flowin/vendor/**'],
+    fsModuleCache: true,
+    isolate: false,
+    // One Vitest project per package, each collecting only its own specs.
+    // Scoping every project to its package directory keeps the vendored
+    // `vendor/distilled` submodule and the workspace symlinks under other
+    // packages' `node_modules` out of the run, so a spec cannot be collected
+    // twice or inherit a stranger's environment.
+    //
+    // `packages/benchmarks` is deliberately not a project: it holds `*.bench.ts`
+    // files only, which `vp test` must skip and `pnpm bench` runs.
+    projects: [
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-coda/src/**/*.test.ts'],
+          name: 'effect-coda',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-flowin/src/**/*.spec.ts'],
+          name: 'effect-flowin',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-xml-codec/src/**/*.spec.ts'],
+          name: 'effect-xml-codec',
+        },
+      },
+    ],
+    server: { deps: { inline: ['@effect/vitest'] } },
+  },
 });

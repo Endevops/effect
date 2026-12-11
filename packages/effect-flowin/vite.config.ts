@@ -11,4 +11,7 @@ export default defineConfig({
     sourcemap: true,
     unbundle: true,
   },
+  // Running this package's tests from its own directory must not collect the
+  // vendored distilled submodule, which has its own suites.
+  test: { exclude: ['**/node_modules/**', '**/dist/**', 'vendor/**'] },
 });
