@@ -47,5 +47,5 @@
   },
   // Test suites, generated output and codegen tools are not published; keep
   // them out of the unit-size health score.
-  "health": { "ignore": ["**/*.spec.ts", "**/*.test.ts", "**/test/**", "**/scripts/**", "**/src/services/**", "**/vendor/**"] },
+  "health": { "ignore": ["**/*.spec.ts", "**/test/**", "**/scripts/**", "**/src/services/**", "**/vendor/**"] },
 }

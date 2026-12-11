@@ -80,7 +80,7 @@ export default defineConfig({
       { files: ['**/*.bench.ts'], rules: { 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
       {
-        files: ['**/*.{spec,test}.ts'],
+        files: ['**/*.spec.ts'],
         rules: { 'effecttsgo/unstable-api-usage': 'off', 'effecttsgo/yield-in-call-argument': 'off', 'effecttsgo/node-builtin-import': 'off' },
       },
       // effect-flowin ships a strict, Effect-native surface and holds every effecttsgo rule at error.
@@ -180,7 +180,7 @@ export default defineConfig({
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
   },
   test: {
-    coverage: { exclude: ['**/test/**'] },
+    coverage: { exclude: ['**/*.spec.ts', '**/test/**'] },
     exclude: ['packages/effect-flowin/vendor/**'],
     fsModuleCache: true,
     isolate: false,
@@ -196,7 +196,7 @@ export default defineConfig({
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-coda/src/**/*.test.ts'],
+          include: ['packages/effect-coda/src/**/*.spec.ts'],
           name: 'effect-coda',
         },
       },

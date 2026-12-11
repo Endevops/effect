@@ -13,7 +13,7 @@ Node >= 26 (pinned via `mise.toml`). Run `pnpm install` first: `prepare` patches
 | Format / lint only                 | `pnpm fmt` / `pnpm lint`                                                     |
 | Typecheck only                     | `pnpm typecheck`                                                             |
 | Tests (run once)                   | `pnpm test`                                                                  |
-| Single file / single test          | `pnpm test src/parser.test.ts` / `pnpm test src/parser.test.ts -t "pattern"` |
+| Single file / single test          | `pnpm test src/parser.spec.ts` / `pnpm test src/parser.spec.ts -t "pattern"` |
 | Coverage                           | `pnpm test:coverage`                                                         |
 | Build                              | `pnpm build`                                                                 |
 
@@ -25,7 +25,7 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 
 - Vite is aliased to `@voidzero-dev/vite-plus-core` via `pnpm-workspace.yaml`; import `defineConfig` from `vite-plus`, not `vite` (lint rule `vite-plus/prefer-vite-plus-imports`).
 - Formatter: 150-char width, single quotes, semicolons, `trailingComma: es5`, no arrow parens, sorted imports. Don't hand-format.
-- Tests use `@effect/vitest` (`it.effect`) and are colocated as `src/*.test.ts`.
+- Tests use `@effect/vitest` (`it.effect`) and are colocated as `src/*.spec.ts`.
 
 ## Import rules (enforced as errors)
 
@@ -54,7 +54,7 @@ Domain gotchas:
 
 ## Tests and fixtures
 
-- Fixtures in `src/fixtures/*.coda` are real fixed-width files: **every line must be exactly 128 characters**. Build modified lines with the existing `pad`/`replaceAt` helpers in `parser.test.ts` instead of retyping them.
+- Fixtures in `src/fixtures/*.coda` are real fixed-width files: **every line must be exactly 128 characters**. Build modified lines with the existing `pad`/`replaceAt` helpers in `parser.spec.ts` instead of retyping them.
 - Assert issue messages through `decodeCodaResult` (internal) or `Schema.decodeEffect(CodaDocumentsFromString())(input, { errors: 'all' })`. Format `SchemaIssue` values with `SchemaIssue.makeFormatterDefault()`.
 - `test.isolate` is off in `vite.config.ts`; don't rely on module-level mutable state across tests.
 
