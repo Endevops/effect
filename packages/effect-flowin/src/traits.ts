@@ -83,16 +83,22 @@ const withinRange = (bounds: Option.Option<{ readonly min?: number; readonly max
  * @description Appends a runtime check to a lite schema. Core's strict response checker reads `check` on lite declarations; the declaration keeps the
  * original node as a type parameter so `toEffect` and request encoding still see the underlying wire type.
  */
-export const Validate =
-  (
-    name: string,
-    constraints: {
-      readonly length?: { readonly min?: number; readonly max?: number };
-      readonly pattern?: string;
-      readonly range?: { readonly min?: number; readonly max?: number };
-    }
-  ) =>
-  (schema: { readonly ast: Node }): Lite => {
+export type ValidateConstraints = {
+  readonly length?: { readonly min?: number; readonly max?: number };
+  readonly pattern?: string;
+  readonly range?: { readonly min?: number; readonly max?: number };
+};
+
+export type ValidateSchema = { readonly ast: Node };
+
+export function Validate(name: string): (constraints: ValidateConstraints) => (schema: ValidateSchema) => Lite;
+export function Validate(name: string, constraints: ValidateConstraints): (schema: ValidateSchema) => Lite;
+export function Validate(
+  name: string,
+  constraints?: ValidateConstraints
+): ((constraints: ValidateConstraints) => (schema: ValidateSchema) => Lite) | ((schema: ValidateSchema) => Lite) {
+  if (constraints === undefined) return (deferred: ValidateConstraints) => Validate(name, deferred);
+  return (schema: ValidateSchema): Lite => {
     const check = (value: unknown): boolean =>
       hasBaseType(schema.ast._tag, value) &&
       hasLength(Option.fromUndefinedOr(constraints.length), value) &&
@@ -101,3 +107,4 @@ export const Validate =
 
     return fromNode({ _tag: 'Declaration', typeParameters: [schema.ast], annotations: { ...schema.ast.annotations, identifier: name }, check });
   };
+}

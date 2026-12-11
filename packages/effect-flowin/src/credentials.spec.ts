@@ -66,9 +66,10 @@ const TestHttp = Layer.succeed(
       calls.push(recorded);
 
       const reply = respond(recorded);
-      const init: ResponseInit = reply.contentType
-        ? { headers: { 'content-type': reply.contentType }, status: reply.status }
-        : { status: reply.status };
+      const init: ResponseInit =
+        reply.contentType !== undefined && reply.contentType !== ''
+          ? { headers: { 'content-type': reply.contentType }, status: reply.status }
+          : { status: reply.status };
       return HttpClientResponse.fromWeb(request, reply.body === undefined ? new Response(undefined, init) : new Response(reply.body, init));
     })
   )
@@ -123,7 +124,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
     );
 
     return Effect.gen(function* () {
-      const result = yield* Flowin.listSuppliers({}).pipe(Effect.provide(Layer.mergeAll(AmbientHttp, TestFlowinClient, TestCredentials)));
+      const result = yield* Flowin.listSuppliers({}).pipe(Effect.provide([AmbientHttp, TestFlowinClient, TestCredentials]));
 
       expect(result).toEqual(supplierList);
     });
