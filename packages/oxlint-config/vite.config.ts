@@ -16,5 +16,5 @@ export default defineConfig({
     sourcemap: true,
     unbundle: true,
   },
-  test: { include: ['test/**/*.test.ts'] },
+  test: { include: ['test/**/*.spec.ts'] },
 });

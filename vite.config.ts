@@ -250,7 +250,7 @@ export default defineConfig({
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/oxlint-config/test/**/*.test.ts'],
+          include: ['packages/oxlint-config/test/**/*.spec.ts'],
           name: 'oxlint-config',
         },
       },
