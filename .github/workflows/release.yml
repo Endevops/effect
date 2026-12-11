@@ -1,9 +1,10 @@
 name: Release
 
-# Opens one release PR per package whose path changed since its last tag.
-# Merging the PR writes the version bump, the changelog, and a
-# `<component>-v<version>` tag. Publishing to npm is not wired yet: add a job
-# that runs `pnpm --filter <name> publish` when the registries are ready.
+# On every push to master, release-please opens/updates one release PR per
+# package whose path changed since its last tag. Merging it writes the version
+# bump and changelog, then creates a `<component>-v<version>` tag and GitHub
+# Release. Each package released by that run is published to npm independently,
+# using npm trusted publishing (OIDC) instead of an NPM_TOKEN secret.
 on:
   push:
     branches: [master]
@@ -17,9 +18,52 @@ jobs:
   release-please:
     name: Release PR
     runs-on: ubuntu-latest
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
     steps:
       - uses: googleapis/release-please-action@v4
+        id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish ${{ matrix.package }}
+    needs: release-please
+    if: ${{ needs.release-please.outputs.releases_created == 'true' }}
+    runs-on: ubuntu-latest
+    # id-token is what lets pnpm exchange a GitHub OIDC token for a
+    # short-lived npm publish token. No NPM_TOKEN secret is involved.
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: pnpm/action-setup@v6
+
+      # No registry-url on purpose: it writes an .npmrc with
+      # `_authToken=${NODE_AUTH_TOKEN}`, and an empty token makes npm/pnpm skip
+      # the OIDC exchange and fail with ENEEDAUTH. pnpm targets the default
+      # npm registry without it.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # prepublishOnly runs `vp pack`, and pnpm rewrites catalog:/workspace:
+      # ranges in the packed manifest.
+      - name: Publish to npm
+        working-directory: ${{ matrix.package }}
+        run: pnpm publish --no-git-checks

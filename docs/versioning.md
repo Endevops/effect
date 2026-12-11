@@ -56,10 +56,31 @@ one open release PR that accumulates the pending bumps and changelogs; merging
 it writes the version, commits the changelog, and creates the
 `<component>-v<version>` tag and GitHub Release.
 
-Publishing to npm is **not wired yet**. The release workflow stops at the tag
-and release. To publish, add a job that runs
-`pnpm --filter <package> publish --access public --provenance` for each released
-package (or trigger from `release: published`).
+The same workflow then publishes. `release-please` reports which package paths
+it released in this run, and a matrix job publishes each one to npm on its own,
+so a push that releases three packages runs three independent publishes, each
+with that package's own version. Publication uses **npm trusted publishing
+(OIDC)**: the job requests a GitHub OIDC token (`id-token: write`) and pnpm
+exchanges it for a short-lived npm token. There is no `NPM_TOKEN` secret. The
+packages' `publishConfig` already sets `access: public` and `provenance: true`.
+
+### npm-side setup for trusted publishing
+
+Trusted publishing is configured per package on npmjs.com, under the package's
+**Settings → Trusted publishing**, with:
+
+| Field         | Value          |
+| ------------- | -------------- |
+| Publisher     | GitHub Actions |
+| Organization  | `Endevops`     |
+| Repository    | `effect`       |
+| Workflow file | `release.yml`  |
+| Environment   | _(empty)_      |
+
+The workflow file name must match exactly, and the repository/organization must
+match the `repository` field in each `package.json`. A package must already
+exist on npm before trusted publishing can be configured for it, so a brand-new
+package needs one bootstrap publish with a token (or manually) first.
 
 ## Manual operations
 
@@ -76,11 +97,11 @@ the changelog and the next release PR.
 
 ## Configuration files
 
-| File                            | Purpose                                 |
-| ------------------------------- | --------------------------------------- |
-| `release-please-config.json`    | Per-package components and release type |
-| `.release-please-manifest.json` | Last released version per package       |
-| `.github/workflows/release.yml` | Runs the release PR on `master`         |
+| File                            | Purpose                                  |
+| ------------------------------- | ---------------------------------------- |
+| `release-please-config.json`    | Per-package components and release type  |
+| `.release-please-manifest.json` | Last released version per package        |
+| `.github/workflows/release.yml` | Release PR on `master`, then npm publish |
 
 ## Related
 
