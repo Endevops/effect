@@ -50,7 +50,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "cli": "node --conditions=bun ./scripts/cli.ts",
+    "cli": "node --conditions=bun ./src/cli.ts",
     "dev": "vp pack --watch",
     "prepublishOnly": "vp pack",
     "test": "vp test",

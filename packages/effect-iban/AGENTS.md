@@ -53,8 +53,8 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 | `src/errors.ts`            | Validation error literals, validation result classes, and `Schema.TaggedError` failures.                                          |
 | `src/iban.ts`              | `isValidIBAN`, `validateIBAN`, `isValidBBAN`, `isSEPACountry`, `isQRIBAN`, `composeIBAN`, `extractIBAN`, formatting, `parseIBAN`. |
 | `src/bic.ts`               | BIC validation, extraction and parsing.                                                                                           |
-| `scripts/cli.ts`           | `effect/cli` entry point.                                                                                                         |
-| `scripts/commands/`        | `registry build` (parses the SWIFT registry text) and the `iban`/`bic` utility commands.                                          |
+| `src/cli.ts`               | `effect/cli` entry point.                                                                                                         |
+| `src/commands/`            | `registry build` (parses the SWIFT registry text) and the `iban`/`bic` utility commands.                                          |
 | `registry/registry.txt`    | The SWIFT IBAN registry text file (ISO-8859-1), input of `registry build`.                                                        |
 
 Domain gotchas:

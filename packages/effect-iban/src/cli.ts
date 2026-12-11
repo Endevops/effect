@@ -2,7 +2,7 @@
 /**
  * @description The `effect-iban` command line: registry code generation plus IBAN and BIC utilities, built with `effect/cli`.
  *
- * Run with `pnpm cli <command>` (or `node --conditions=bun ./scripts/cli.ts`).
+ * Run with `pnpm cli <command>` (or `node --conditions=bun ./src/cli.ts`).
  */
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import * as Command from 'effect/cli/Command';
@@ -16,4 +16,4 @@ const cli = Command.make('effect-iban').pipe(Command.withSubcommands([registryCo
 
 const main = Command.run(cli, { version: '0.1.0' }).pipe(Effect.provide(NodeServices.layer));
 
-Effect.runPromise(main);
+void Effect.runPromise(main);

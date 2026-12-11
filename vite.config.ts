@@ -71,8 +71,6 @@ export default defineConfig({
       'packages/effect-flowin/src/services/**',
       // Flowin's codegen scripts drive the vendored pipeline and are not published.
       'packages/effect-flowin/scripts/**',
-      // effect-iban's CLI drives the registry build; it is a dev tool, not published.
-      'packages/effect-iban/scripts/**',
       // The Oxlint plugin rules are vendored from Invoicify's plugin; they are not
       // Effect code, so the Effect-native rules do not apply to their sources.
       'packages/oxlint-config/src/rules/**',

@@ -7,7 +7,7 @@ import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
 
-import { composeIBAN, extractIBAN, friendlyFormatIBAN, parseIBAN, validateIBAN } from '../../src/index.ts';
+import { composeIBAN, extractIBAN, friendlyFormatIBAN, parseIBAN, validateIBAN } from '#/index.ts';
 
 const format = SchemaIssue.makeFormatterDefault();
 

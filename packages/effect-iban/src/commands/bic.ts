@@ -5,13 +5,16 @@ import { Console, Effect, Result, Schema, SchemaIssue } from 'effect';
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 
-import { BICFromString, BICString } from '../../src/index.ts';
+import { BICFromString, BICString } from '#/index.ts';
 
 const format = SchemaIssue.makeFormatterDefault();
 
+const decodeBICString = Schema.decodeEffect(BICString);
+const decodeBIC = Schema.decodeEffect(BICFromString);
+
 const validate = Command.make('validate', { bic: Argument.String('bic') }, ({ bic }) =>
   Effect.gen(function* () {
-    const result = yield* Effect.result(Schema.decodeEffect(BICString)(bic));
+    const result = yield* Effect.result(decodeBICString(bic));
     yield* Console.log(
       JSON.stringify(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) }, null, 2)
     );
@@ -20,7 +23,7 @@ const validate = Command.make('validate', { bic: Argument.String('bic') }, ({ bi
 
 const decode = (bic: string) =>
   Effect.gen(function* () {
-    const result = yield* Effect.result(Schema.decodeEffect(BICFromString)(bic));
+    const result = yield* Effect.result(decodeBIC(bic));
     yield* Console.log(
       JSON.stringify(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) }, null, 2)
     );

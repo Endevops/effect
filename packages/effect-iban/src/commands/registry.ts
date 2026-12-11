@@ -8,7 +8,7 @@ import { Console, Effect, FileSystem, Option, Path, Schema, SchemaTransformation
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
 
-import { IntFromDigits } from '../../src/index.ts';
+import { IntFromDigits } from '#/index.ts';
 
 interface RegistryRowData {
   countryName?: string;
@@ -61,6 +61,10 @@ const RegistryLines = Schema.String.pipe(
   )
 );
 
+const decodeIntUnknown = Schema.decodeUnknownOption(IntFromDigits);
+const decodeRegistryLines = Schema.decodeUnknownEffect(RegistryLines);
+const decodeRegistry = Schema.decodeUnknownEffect(Registry);
+
 const buildRegexp = (format: string): string =>
   `^${Array.from(
     format.matchAll(/([0-9]+)!(.)/g),
@@ -70,9 +74,7 @@ const buildRegexp = (format: string): string =>
 const fixRanges = (ranges: string): Option.Option<string> =>
   ranges === ''
     ? Option.none()
-    : Option.all(ranges.split('-').map(value => Schema.decodeUnknownOption(IntFromDigits)(value))).pipe(
-        Option.map(values => values.map(value => value - 1).join('-'))
-      );
+    : Option.all(ranges.split('-').map(value => decodeIntUnknown(value))).pipe(Option.map(values => values.map(value => value - 1).join('-')));
 
 /**
  * @description Assemble the country rows from the label/cell lines, exactly like the Ruby builder.
@@ -95,10 +97,7 @@ const buildRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<string>]
           row.sepa = value === 'Yes';
           break;
         case 'IBAN length':
-          Option.match(Schema.decodeUnknownOption(IntFromDigits)(value), {
-            onNone: () => delete row.length,
-            onSome: length => (row.length = length),
-          });
+          Option.match(decodeIntUnknown(value), { onNone: () => delete row.length, onSome: length => (row.length = length) });
           break;
         case 'BBAN structure':
           row.bbanRegexp = buildRegexp(value);
@@ -136,8 +135,8 @@ const build = Command.make(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const text = yield* fs.readFileString(input, 'latin1');
-      const lines = yield* Schema.decodeUnknownEffect(RegistryLines)(text);
-      const rows = yield* Schema.decodeUnknownEffect(Registry)(buildRows(lines));
+      const lines = yield* decodeRegistryLines(text);
+      const rows = yield* decodeRegistry(buildRows(lines));
       const json = JSON.stringify(rows, null, 2);
       if (Option.isSome(output)) {
         yield* fs.writeFileString(path.resolve(output.value), `${json}\n`);
