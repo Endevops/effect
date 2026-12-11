@@ -125,7 +125,7 @@ const nameStartChar10 =
   '\uF900-\uFDCF' +
   '\uFDF0-\uFFFD';
 
-const nameChar10 = nameStartChar10 + '\\-\\.\\d' + '\u00B7' + '\u0300-\u036F' + '\u203F-\u2040';
+const nameChar10 = `${nameStartChar10}\\-\\.\\d\u00B7\u0300-\u036F\u203F-\u2040`;
 
 // ---------------------------------------------------------------------------
 // Character class strings: XML 1.1
@@ -158,13 +158,8 @@ const nameStartChar11 =
   '\uFDF0-\uFFFD' +
   '\u{10000}-\u{EFFFF}'; // supplementary planes: REQUIRES /u flag on RegExp
 
-const nameChar11 =
-  nameStartChar11 +
-  '\\-\\.\\d' +
-  '\u00B7' +
-  '\u0300-\u036F' +
-  '\u0487' + // Combining Cyrillic Millions Sign: valid in 1.1, not 1.0
-  '\u203F-\u2040';
+// `\u0487` is Combining Cyrillic Millions Sign: valid in 1.1, not 1.0.
+const nameChar11 = `${nameStartChar11}\\-\\.\\d\u00B7\u0300-\u036F\u0487\u203F-\u2040`;
 
 // ---------------------------------------------------------------------------
 // Regex builders
@@ -221,7 +216,7 @@ const regexes11 = buildRegexes(nameStartChar11, nameChar11, 'u'); // /u enables 
 // ---------------------------------------------------------------------------
 
 const nameStartCharAscii = ':A-Za-z_';
-const nameCharAscii = nameStartCharAscii + '\\-\\.\\d';
+const nameCharAscii = `${nameStartCharAscii}\\-\\.\\d`;
 
 const regexesAscii = buildRegexes(nameStartCharAscii, nameCharAscii); // no /u, ASCII only
 
@@ -524,7 +519,7 @@ export const sanitize: {
 
     // Strip colons for NCName
     if (production === 'ncName') {
-      result = String.replace(/:/g, '')(result);
+      result = String.replaceAll(':', '')(result);
     }
 
     // Replace illegal characters

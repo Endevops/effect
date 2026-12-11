@@ -1,4 +1,4 @@
-import { effectNative, recommended, strict, style } from '@effect/tsgo/oxlint-presets';
+import { endevops } from '@endevops/oxlint-config';
 import { defineConfig } from 'vite-plus';
 
 // Workspace-root toolchain configuration.
@@ -55,9 +55,8 @@ export default defineConfig({
     trailingComma: 'es5',
   },
   lint: {
-    categories: { correctness: 'error' },
-    env: { browser: true, builtin: true, node: true, vitest: true },
-    extends: [recommended, strict, style, effectNative],
+    ...endevops,
+    env: { ...endevops.env, browser: true },
     ignorePatterns: [
       '**/dist',
       '**/node_modules',
@@ -66,8 +65,11 @@ export default defineConfig({
       'packages/effect-flowin/src/services/**',
       // Flowin's codegen scripts drive the vendored pipeline and are not published.
       'packages/effect-flowin/scripts/**',
+      // The Oxlint plugin rules are vendored from Invoicify's plugin; they are not
+      // Effect code, so the Effect-native rules do not apply to their sources.
+      'packages/oxlint-config/src/rules/**',
     ],
-    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+    jsPlugins: [...endevops.jsPlugins, { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
     overrides: [
       { files: ['**/vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
@@ -77,6 +79,9 @@ export default defineConfig({
         files: ['scripts/**/*.{mjs,js,ts,mts}', '**/scripts/**/*.ts', '*.mjs'],
         rules: { 'effecttsgo/global-json': 'off', 'effecttsgo/node-builtin-import': 'off', 'effecttsgo/prefer-effect-string': 'off' },
       },
+      // Package entry points are intentional barrels: they are the public surface, and
+      // callers are meant to import from them rather than from each module.
+      { files: ['packages/*/src/index.ts'], rules: { 'oxc/no-barrel-file': 'off' } },
       { files: ['**/*.bench.ts'], rules: { 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
       {
@@ -124,6 +129,7 @@ export default defineConfig({
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
+      ...endevops.rules,
       'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: false }],
       'effecttsgo/any-unknown-in-error-context': 'warn',
       'effecttsgo/async-function': 'off',
@@ -212,6 +218,13 @@ export default defineConfig({
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
           include: ['packages/effect-xml-codec/src/**/*.spec.ts'],
           name: 'effect-xml-codec',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/oxlint-config/test/**/*.test.ts'],
+          name: 'oxlint-config',
         },
       },
     ],

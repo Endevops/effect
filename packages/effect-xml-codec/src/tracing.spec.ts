@@ -4,10 +4,12 @@
  * `renderXml` is an `Effect` too but opens no span, and `parseXmlDocument` is left untraced.
  */
 
-import { Array, Effect, Option, Tracer } from 'effect';
+import { Array, Effect, Option, Predicate, Tracer } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { parseXml } from '#/index.ts';
+
+const isEnded = Predicate.isTagged('Ended');
 
 /**
  * @description Runs an effect with a tracer that keeps every span it creates, so a spec can assert on what a trace would have shown.
@@ -44,7 +46,7 @@ const spanNamed = (spans: ReadonlyArray<Tracer.NativeSpan>, name: string): Trace
     () => undefined
   );
 
-describe('tracing — parseXml()', () => {
+describe('tracing: parseXml()', () => {
   it('creates a span named for the operation', () => {
     const { spans } = traced(parseXml('<r><a>1</a></r>'));
     expect(spanNamed(spans, 'XmlCodec.parseXml')).toBeDefined();
@@ -66,6 +68,6 @@ describe('tracing — parseXml()', () => {
       },
     });
     Effect.runSyncExit(parseXml('<r><a>1</b></r>').pipe(Effect.withTracer(tracer)));
-    expect(spanNamed(spans, 'XmlCodec.parseXml')?.status._tag).toBe('Ended');
+    expect(isEnded(spanNamed(spans, 'XmlCodec.parseXml')?.status)).toBe(true);
   });
 });

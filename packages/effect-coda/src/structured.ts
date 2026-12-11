@@ -42,7 +42,7 @@ export class StructuredDecodeOptions extends Schema.Class<StructuredDecodeOption
 }) {}
 
 class Reader extends Schema.Class<Reader, { readonly brand: unique symbol }>('Reader')({
-  issues: Schema.mutable(Schema.Array(StructuredFieldIssue)),
+  issues: Schema.Array(StructuredFieldIssue).pipe(Schema.mutable),
   payload: Schema.String,
   yearBase: Schema.Int,
 }) {
@@ -169,7 +169,7 @@ const ogmValid = (reference: string): boolean => {
 };
 
 const creditorReferenceValid = (reference: string): boolean => {
-  const normalized = String.toUpperCase(String.replace(/\s+/g, '')(reference));
+  const normalized = String.toUpperCase(String.replaceAll(/\s+/g, '')(reference));
   if (!/^RF\d{2}[A-Z0-9]{1,21}$/.test(normalized)) return false;
 
   const rearranged = String.concat(String.slice(4)(normalized), String.slice(0, 4)(normalized));

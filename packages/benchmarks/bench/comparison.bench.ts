@@ -1,3 +1,4 @@
+// The benchmark literals declare numbers the schema accepts without coercion.
 // oxlint-disable effecttsgo/schema-number
 
 import { toCodecXml } from '@endevops/effect-codec-xml';
@@ -240,7 +241,7 @@ describe('decoding', () => {
 });
 
 test('a full round trip, both halves measured', async ({ bench }) => {
-  const decode = encodeOrderDocument.pipe(Effect.flatMap(decodeOrder));
+  const decode = encodeOrderDocument.pipe(Effect.flatMap(a => decodeOrder(a)));
   await bench.compare(
     bench('@endevops/effect-codec-xml', () => {
       decode.pipe(Effect.runSync);

@@ -22,7 +22,8 @@ const keysUrl = 'https://keys.test/webhooks/keys';
 const issuer = 'https://keys.test';
 // A fixed instant: `beforeEach` pins the system time and `TestClock` to it, so no fixture reads the wall clock.
 const now = 1_800_000_000;
-const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
+const encodeUnknownJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const toJson = (value: unknown): string => Effect.runSync(encodeUnknownJson(value));
 // The spec keys the webhook as `...documents.new` but its payload enum, and its example, say `...document.new`.
 const body = toJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } });
 

@@ -10,7 +10,7 @@ import type { XmlValue } from '#/xml-value.ts';
 
 import { escapeAttribute, escapeText, renderXml } from '#/render.ts';
 
-layer(Layer.empty)('renderXml() — elements', it => {
+layer(Layer.empty)('renderXml(): elements', it => {
   it.effect('writes a record as an element named by its key', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ title: 'Dune' }, { rootName: 'book' })).toBe('<book><title>Dune</title></book>');
@@ -92,7 +92,7 @@ layer(Layer.empty)('renderXml() — elements', it => {
   );
 });
 
-layer(Layer.empty)('renderXml() — attributes', it => {
+layer(Layer.empty)('renderXml(): attributes', it => {
   it.effect('writes an @-prefixed key as an attribute', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ '@id': '1', title: 'Dune' }, { rootName: 'book' })).toBe('<book id="1"><title>Dune</title></book>');
@@ -164,7 +164,7 @@ layer(Layer.empty)('renderXml() — attributes', it => {
   );
 });
 
-describe('renderXml() — character data', () => {
+describe('renderXml(): character data', () => {
   it.effect('reads the reserved text key as the element content', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ '@id': '1', '#text': 'hello' }, { rootName: 'a' })).toBe('<a id="1">hello</a>');
@@ -205,7 +205,7 @@ describe('renderXml() — character data', () => {
   );
 });
 
-describe('renderXml() — repeated elements', () => {
+describe('renderXml(): repeated elements', () => {
   it.effect('repeats the element name once per member', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ tag: ['a', 'b'] }, { rootName: 'r' })).toBe('<r><tag>a</tag><tag>b</tag></r>');
@@ -251,7 +251,7 @@ describe('renderXml() — repeated elements', () => {
   );
 });
 
-describe('renderXml() — pretty printing', () => {
+describe('renderXml(): pretty printing', () => {
   it.effect('puts every child on its own line', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ a: '1', b: '2' }, { rootName: 'r', format: true })).toBe('<r>\n  <a>1</a>\n  <b>2</b>\n</r>\n');
@@ -289,7 +289,7 @@ describe('renderXml() — pretty printing', () => {
   );
 });
 
-layer(Layer.empty)('renderXml() — key order', it => {
+layer(Layer.empty)('renderXml(): key order', it => {
   it.effect('keeps declaration order by default', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ z: '1', a: '2' }, { rootName: 'r' })).toBe('<r><z>1</z><a>2</a></r>');

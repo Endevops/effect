@@ -5,6 +5,9 @@ import type { XmlRecord } from '#/xml-value.ts';
 
 import { isXmlValue, XmlValue } from '#/xml-value.ts';
 
+const decodeXmlValue = Schema.decodeEffect(XmlValue);
+const decodeXmlValueUnknown = Schema.decodeUnknownEffect(XmlValue);
+
 describe('isXmlValue()', () => {
   it.each([
     '',
@@ -62,13 +65,13 @@ describe('isXmlValue()', () => {
 layer(Layer.empty)('the XmlValue schema', it => {
   it.effect('accepts a value that is one', () =>
     Effect.gen(function* () {
-      expect(yield* Schema.decodeEffect(XmlValue)({ book: { '@id': '1', title: 'Dune' } })).toEqual({ book: { '@id': '1', title: 'Dune' } });
+      expect(yield* decodeXmlValue({ book: { '@id': '1', title: 'Dune' } })).toEqual({ book: { '@id': '1', title: 'Dune' } });
     })
   );
 
   it.effect('rejects a value that is not one', () =>
     Effect.gen(function* () {
-      const result = yield* Schema.decodeUnknownEffect(XmlValue)({ book: 42 }).pipe(Effect.result);
+      const result = yield* decodeXmlValueUnknown({ book: 42 }).pipe(Effect.result);
       assert(Result.isFailure(result));
     })
   );

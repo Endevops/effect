@@ -14,12 +14,14 @@
  */
 
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Option, Record, Result, String } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Result, String } from 'effect';
 
 import type { ApplyLimitsTo, EntityDecoderOptions } from '#/index.ts';
 import type { XmlError } from '#/xml-error.ts';
 
 import { ENTITY_ACTION, EntityDecoder } from '#/entities/entity-decoder.ts';
+
+const isMissingOptions = Predicate.isTagged('MissingOptions');
 
 /**
  * @description A `postCheck` hook wrapped so a spec can see what it was called with and how often.
@@ -104,7 +106,7 @@ const codePointsOf = (value: string): Array<string> => {
   for (let index = 0; index < value.length; index++) {
     const point = Option.getOrElse(String.codePointAt(index)(value), () => 0);
     points.push(String.padStart(4, '0')(String.toUpperCase(point.toString(16))));
-    if (point > 0xffff) index += 1;
+    if (point > 0xff_ff) index += 1;
   }
   return points;
 };
@@ -1239,14 +1241,12 @@ describe('preserved upstream quirk: four error messages say EntityReplacer and t
     expect(Array.filter(ERROR_CASES, entry => entry.prefix === '[EntityDecoder]')).toHaveLength(3);
   });
 
-  for (const { label, prefix, message } of ERROR_CASES) {
-    it.effect(`prefixes the error for ${label} with ${prefix}`, () =>
-      Effect.gen(function* () {
-        const hoisted106 = yield* message();
-        expect(String.startsWith(`${prefix} `)(hoisted106)).toBe(true);
-      })
-    );
-  }
+  it.effect.each(ERROR_CASES)('prefixes the error for $label with $prefix', ({ prefix, message }) =>
+    Effect.gen(function* () {
+      const hoisted106 = yield* message();
+      expect(String.startsWith(`${prefix} `)(hoisted106)).toBe(true);
+    })
+  );
 
   it.effect('names the offending character, the entity, the codepoint and the counts, because the message is the only record', () =>
     Effect.gen(function* () {
@@ -1303,27 +1303,21 @@ describe('preserved upstream quirk: only a # and the eighteen special characters
     'a?b': '?',
   };
 
-  for (const name of ['', '1abc', 'a b', 'a;b', 'a-b', 'a=b', 'a\nb', 'a#b']) {
-    // oxlint-disable-next-line effecttsgo/global-json -- test names only; stringifying a string cannot throw
-    it.effect(`accepts ${JSON.stringify(name)} as an entity name`, () =>
-      Effect.gen(function* () {
-        const decoder = yield* EntityDecoder.make();
-        yield* decoder.addExternalEntity(name, 'V');
-      })
-    );
-  }
+  it.effect.each(['', '1abc', 'a b', 'a;b', 'a-b', 'a=b', 'a\nb', 'a#b'])('accepts %s as an entity name', name =>
+    Effect.gen(function* () {
+      const decoder = yield* EntityDecoder.make();
+      yield* decoder.addExternalEntity(name, 'V');
+    })
+  );
 
-  for (const [name, character] of Record.toEntries(SPECIAL)) {
-    // oxlint-disable-next-line effecttsgo/global-json -- test names only; stringifying strings cannot throw
-    it.effect(`refuses ${JSON.stringify(name)}, naming ${JSON.stringify(character)}`, () =>
-      Effect.gen(function* () {
-        const madeDecoder114 = yield* EntityDecoder.make();
-        const result = yield* madeDecoder114.addExternalEntity(name, 'V').pipe(Effect.result);
-        assert(Result.isFailure(result));
-        expect(result.failure.message).toContain(`[EntityReplacer] Invalid character '${character}' in entity name: "${name}"`);
-      })
-    );
-  }
+  it.effect.each(Record.toEntries(SPECIAL))('refuses %s, naming %s', ([name, character]) =>
+    Effect.gen(function* () {
+      const madeDecoder114 = yield* EntityDecoder.make();
+      const result = yield* madeDecoder114.addExternalEntity(name, 'V').pipe(Effect.result);
+      assert(Result.isFailure(result));
+      expect(result.failure.message).toContain(`[EntityReplacer] Invalid character '${character}' in entity name: "${name}"`);
+    })
+  );
 
   it.effect('refuses a name beginning with #, positionally rather than by the character sweep', () =>
     Effect.gen(function* () {
@@ -1531,7 +1525,7 @@ describe('preserved upstream quirk: only the exact number 1.1 selects XML 1.1', 
     })
   );
 
-  for (const [label, value] of [
+  it.effect.each([
     ['the string "1.1"', '1.1'],
     ['the number 1.15', 1.15],
     ['the number 1', 1],
@@ -1539,18 +1533,16 @@ describe('preserved upstream quirk: only the exact number 1.1 selects XML 1.1', 
     ['a boolean', true],
     ['an array', [1.1]],
     ['NaN', Number.NaN],
-  ] as const) {
-    it.effect(`normalises ${label} to XML 1.0`, () =>
-      Effect.gen(function* () {
-        // XML 1.0 deletes the prohibited C0 controls and 1.1 keeps them, so the classification is how a spec
-        // reads back which version the decoder settled on.
-        const decoder = yield* EntityDecoder.make();
-        setXmlVersionWith(decoder, value);
-        const hoisted138 = yield* decoder.decode('a&#x1;b');
-        expect(hoisted138).toBe('ab');
-      })
-    );
-  }
+  ] as const)('normalises %s to XML 1.0', ([_label, value]) =>
+    Effect.gen(function* () {
+      // XML 1.0 deletes the prohibited C0 controls and 1.1 keeps them, so the classification is how a spec
+      // reads back which version the decoder settled on.
+      const decoder = yield* EntityDecoder.make();
+      setXmlVersionWith(decoder, value);
+      const hoisted138 = yield* decoder.decode('a&#x1;b');
+      expect(hoisted138).toBe('ab');
+    })
+  );
 
   it.effect('is decided per reference, so a decoder can be moved from 1.0 to 1.1 and back', () =>
     Effect.gen(function* () {
@@ -1671,15 +1663,13 @@ describe('preserved upstream quirk: &constructor;, &toString; and &__proto__; ar
   // naming `&constructor;` cannot read a function and stringify it into its own output. It is also why registration of those names is the only way to
   // make them resolve. `__proto__` is the exception: an object literal with a `__proto__` key sets a prototype rather than creating an own property,
   // so it never becomes an entry at all. All three are safe, none is documented, and all three are pinned here.
-  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
-    it.effect(`leaves &${name}; as literal text`, () =>
-      Effect.gen(function* () {
-        const madeDecoder238 = yield* EntityDecoder.make();
-        const hoisted153 = yield* madeDecoder238.decode(`&${name};`);
-        expect(hoisted153).toBe(`&${name};`);
-      })
-    );
-  }
+  it.effect.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])('leaves &%s; as literal text', name =>
+    Effect.gen(function* () {
+      const madeDecoder238 = yield* EntityDecoder.make();
+      const hoisted153 = yield* madeDecoder238.decode(`&${name};`);
+      expect(hoisted153).toBe(`&${name};`);
+    })
+  );
 
   it.effect('lets a caller register &constructor; and &toString; and have them resolve', () =>
     Effect.gen(function* () {
@@ -1850,10 +1840,10 @@ describe('construction', () => {
       // with every default, and saying so is the entire reason the factory exists.
       const result = yield* EntityDecoder.make(null as never).pipe(Effect.result);
       assert(Result.isFailure(result));
-      expect(result.failure.reason._tag).toBe('MissingOptions');
+      expect(isMissingOptions(result.failure.reason)).toBe(true);
       const error = result.failure;
       expect(error.message).toContain('options is required');
-      expect(error.reason._tag === 'MissingOptions' && error.reason.parameter).toBe('options');
+      expect(isMissingOptions(error.reason) && error.reason.parameter).toBe('options');
     })
   );
 

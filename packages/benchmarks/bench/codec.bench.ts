@@ -98,7 +98,7 @@ describe('codec', () => {
     // its decode reads one, so the round trip is just the two of them joined.
     const encodeDocument = encode(order);
     const decodeDocument = decode(orderDocument);
-    const roundTrip = encode(order).pipe(Effect.flatMap(decode));
+    const roundTrip = encode(order).pipe(Effect.flatMap(a => decode(a)));
 
     await bench.compare(
       bench('encode', () => {

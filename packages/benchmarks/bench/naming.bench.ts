@@ -83,6 +83,7 @@ const BUDGET = { time: 200, warmupTime: 50 } as const;
 const validatorFor = (production: Production): ((input: string, options?: ValidationOptions) => boolean) => VALIDATORS[production];
 
 for (const { label, options } of OPTION_SETS) {
+  // Each test is named for its option set, so the generated title is the point.
   // oxlint-disable-next-line vitest/valid-title
   test(label, async ({ bench }) => {
     // One registration per production. The validator is bound before the body
@@ -103,7 +104,7 @@ for (const { label, options } of OPTION_SETS) {
   });
 }
 
-test('input shape — name production', async ({ bench }) => {
+test('input shape: name production', async ({ bench }) => {
   const validate = validatorFor('name');
 
   const measurements = Array.flatMap(Record.toEntries(CASES), ([caseLabel, input]) =>

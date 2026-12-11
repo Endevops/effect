@@ -173,17 +173,15 @@ const cases = [
   },
 ] as const satisfies ReadonlyArray<Case>;
 
-layer(Layer.empty)('round trip — a value survives being written and read', it => {
-  for (const testCase of cases) {
-    it.effect(testCase.about, () =>
-      Effect.gen(function* () {
-        expect(yield* roundTrip(testCase.schema, testCase.value, 'r')).toEqual(testCase.value);
-      })
-    );
-  }
+layer(Layer.empty)('round trip: a value survives being written and read', it => {
+  it.effect.each(cases)('$about', testCase =>
+    Effect.gen(function* () {
+      expect(yield* roundTrip(testCase.schema, testCase.value, 'r')).toEqual(testCase.value);
+    })
+  );
 });
 
-describe('round trip — encoding never throws for a value the schema accepts', () => {
+describe('round trip: encoding never throws for a value the schema accepts', () => {
   it.effect.each(cases)('holds for every case above ($about)', testCase =>
     Effect.gen(function* () {
       // The failure this guards against is the one the encode step could raise on
@@ -205,7 +203,7 @@ describe('round trip — encoding never throws for a value the schema accepts', 
   );
 });
 
-describe('round trip — a document reaches a fixed point', () => {
+describe('round trip: a document reaches a fixed point', () => {
   /**
    * @description Asserts that parsing, rendering and parsing again changes nothing. This exercises the text layer directly, below the codec, which is
    * where a drifting encoder would show.
@@ -246,7 +244,7 @@ describe('round trip — a document reaches a fixed point', () => {
   it.effect('holds for a document that is only an empty element', () => fixedPoint('<r/>'));
 });
 
-describe('round trip — what XML cannot spell, and the caller settles', () => {
+describe('round trip: what XML cannot spell, and the caller settles', () => {
   it.effect('reads a one-member array back when the caller asks the codec to accept a single value', () =>
     Effect.gen(function* () {
       // XML cannot tell `<a>x</a>` from a one-member array of that element. The
@@ -338,7 +336,7 @@ describe('round trip — what XML cannot spell, and the caller settles', () => {
       // is asserted here and the decoded form is left alone rather than pinned to a
       // behaviour that is not this package's to promise.
       const schema = Schema.Struct({ a: Schema.BigInt });
-      expect(yield* encode(schema, { a: 9007199254740993n })).toEqual('<r><a>9007199254740993</a></r>');
+      expect(yield* encode(schema, { a: 9_007_199_254_740_993n })).toEqual('<r><a>9007199254740993</a></r>');
     })
   );
 });

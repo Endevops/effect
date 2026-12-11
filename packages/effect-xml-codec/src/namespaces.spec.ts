@@ -12,7 +12,7 @@ const SOAP = 'http://schemas.xmlsoap.org/soap/envelope/';
 const AUTH = 'urn:auth';
 const SHOP = 'urn:shop';
 
-layer(Layer.empty)('namespaces — encode', it => {
+layer(Layer.empty)('namespaces: encode', it => {
   const Envelope = Schema.Struct({
     Header: Schema.optional(
       Schema.Struct({ Token: Schema.String.annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }).annotate({ xmlNamespace: SOAP, xmlPrefix: 'soap' })
@@ -51,7 +51,7 @@ layer(Layer.empty)('namespaces — encode', it => {
   );
 });
 
-describe('namespaces — default namespace and attributes', () => {
+describe('namespaces: default namespace and attributes', () => {
   it.effect('writes an omitted prefix as the default namespace', () =>
     Effect.gen(function* () {
       const Note = Schema.Struct({ title: Schema.String, body: Schema.String }).annotate({ xmlNamespace: 'urn:notes' });
@@ -111,7 +111,7 @@ describe('namespaces — default namespace and attributes', () => {
   );
 });
 
-describe('namespaces — failures', () => {
+describe('namespaces: failures', () => {
   it('refuses a key that already carries a prefix and an annotation', () => {
     expect(() => toCodecXml(Schema.Struct({ 'a:b': Schema.String.annotate({ xmlNamespace: SOAP, xmlPrefix: 'soap' }) }))).toThrow(
       /already carries a prefix/
@@ -144,7 +144,7 @@ describe('namespaces — failures', () => {
   );
 });
 
-describe('namespaces — a repeated element', () => {
+describe('namespaces: a repeated element', () => {
   const ITEMS = 'urn:items';
 
   const codec = toCodecXml(

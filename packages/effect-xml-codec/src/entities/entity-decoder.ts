@@ -45,7 +45,7 @@ const MAX_TOKEN_LENGTH = 32;
  * @description The largest codepoint `String.fromCodePoint` accepts, and the bound a numeric reference is checked against before it gets that far.
  * Out of range is `leave`, not `remove`: the reference is preserved verbatim rather than deleted.
  */
-const MAX_CODE_POINT = 0x10ffff;
+const MAX_CODE_POINT = 0x10_ff_ff;
 
 /**
  * @description Returned by `#classifyNCR` for a codepoint that carries no minimum action level. This value distinguishes "no restriction" from
@@ -1177,7 +1177,7 @@ export class EntityDecoder {
   #classifyNCR(cp: number): number {
     if (cp === 0) return this.#ncrNullLevel;
 
-    if (cp >= 0xd800 && cp <= 0xdfff) return NCR_LEVEL.remove;
+    if (cp >= 0xd8_00 && cp <= 0xdf_ff) return NCR_LEVEL.remove;
 
     if (this.#ncrXmlVersion === 1.0 && cp >= 0x01 && cp <= 0x1f && !XML10_ALLOWED_C0.has(cp)) {
       return NCR_LEVEL.remove;
@@ -1239,9 +1239,9 @@ export class EntityDecoder {
     const second = Option.getOrElse(String.charCodeAt(1)(token), () => Number.NaN);
     let cp: number;
     if (second === CODE_LOWER_X || second === CODE_UPPER_X) {
-      cp = parseInt(String.slice(2)(token), 16);
+      cp = Number.parseInt(String.slice(2)(token), 16);
     } else {
-      cp = parseInt(String.slice(1)(token), 10);
+      cp = Number.parseInt(String.slice(1)(token), 10);
     }
 
     // Out of range is `leave` rather than `remove`: an unparseable reference is text, and

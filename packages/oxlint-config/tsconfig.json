@@ -1,0 +1,6 @@
+{
+  // The package is configuration plus Oxlint JS-plugin sources; it ships no build.
+  "extends": "../../tsconfig.shared.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src/**/*.ts", "test/**/*.ts", "vite.config.ts"]
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Number, Option, Result, Schema, SchemaIssue, String } from 'effect';
+import { Array, Effect, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
 import { readFileSync } from 'node:fs';
 
 import { CodaDocumentsFromString } from '#/index.ts';
@@ -11,6 +11,14 @@ import { decodeStructuredCommunication } from './structured.ts';
 type DecodeOptions = { readonly yearBase?: number; readonly validateTrailer?: boolean };
 
 const format = SchemaIssue.makeFormatterDefault();
+
+const isSchemaError = Predicate.isTagged('SchemaError');
+
+const encodeCodaSignDigit = Schema.encodeResult(CodaSignDigit);
+const encodeAccountStructure = Schema.encodeResult(AccountStructure);
+const encodeMinimumFlag = Schema.encodeResult(MinimumFlag);
+const encodeTime = Schema.encodeResult(Time);
+const encodeCodaDate = Schema.encodeResult(CodaDate(2000));
 
 const success = <A, E>(result: Result.Result<A, E>): A => {
   if (Result.isFailure(result)) throw new Error('Expected success');
@@ -66,7 +74,7 @@ describe('decodeCodaResult', () => {
     expect(document.oldBalance).toMatchObject({
       statementNumber: '001',
       account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
-      balance: { sign: 'credit', amount: 12345.678 },
+      balance: { sign: 'credit', amount: 12_345.678 },
       date: '2026-10-31',
       accountHolderName: 'ACME CORPORATION',
       accountDescription: 'CURRENT ACCOUNT',
@@ -118,7 +126,7 @@ describe('decodeCodaResult', () => {
     expect(document.newBalance).toMatchObject({
       statementNumber: '001',
       account: { structure: 2, number: 'BE68539007547034', currency: 'EUR' },
-      balance: { sign: 'credit', amount: 11345.178 },
+      balance: { sign: 'credit', amount: 11_345.178 },
       date: '2026-11-03',
     });
 
@@ -205,12 +213,12 @@ describe('decodeCodaResult', () => {
   it.effect('reports one issue by default and every issue with errors: all', () =>
     Effect.gen(function* () {
       const first = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('errors.coda')).pipe(Effect.flip);
-      expect(first._tag).toBe('SchemaError');
+      expect(isSchemaError(first)).toBe(true);
       expect(first.message).toContain('is not a valid DDMMYY date');
       expect(first.message).not.toContain('unknown record type');
 
       const all = yield* Schema.decodeEffect(CodaDocumentsFromString())(fixture('errors.coda'), { errors: 'all' }).pipe(Effect.flip);
-      expect(all._tag).toBe('SchemaError');
+      expect(isSchemaError(all)).toBe(true);
       expect(all.message).toContain('is not a valid DDMMYY date');
       expect(all.message).toContain('unknown record type');
     })
@@ -382,8 +390,8 @@ describe('sample fixtures', () => {
 });
 
 describe('record validation', () => {
-  const belgian = '539007547034' + ' ' + 'EUR' + ' ' + 'BE' + '   ' + String.repeat(15)(' ');
-  const foreign = pad('GB33BUKB20201555555555', 34) + 'GBP';
+  const belgian = `539007547034 EUR BE   ${String.repeat(15)(' ')}`;
+  const foreign = `${pad('GB33BUKB20201555555555', 34)}GBP`;
 
   it.for([
     { structure: '0', field: belgian, number: '539007547034', currency: 'EUR' },
@@ -676,7 +684,7 @@ describe('record validation', () => {
 
     expect(hasLineMessage(['', sampleLines()[0]!], 'record unknown')).toBe(true);
 
-    const crlf = success(decodeCodaResult('\uFEFF' + String.replace(/\n/g, '\r\n')(fixture('sample.coda'))));
+    const crlf = success(decodeCodaResult(`\uFEFF${String.replaceAll('\n', '\r\n')(fixture('sample.coda'))}`));
     expect(crlf).toHaveLength(1);
   });
 
@@ -920,7 +928,7 @@ describe('CodaDocumentsFromString', () => {
     Effect.gen(function* () {
       const error = yield* Schema.decodeEffect(CodaDocumentsFromString())('not a CODA file').pipe(Effect.flip);
 
-      expect(error._tag).toBe('SchemaError');
+      expect(isSchemaError(error)).toBe(true);
       expect(error.message).toContain('expected 128 characters');
     })
   );
@@ -937,15 +945,15 @@ describe('CodaDocumentsFromString', () => {
 
 describe('field codecs', () => {
   it('encodes signs, account structures and minimum flags', () => {
-    expect(success(Schema.encodeResult(CodaSignDigit)('credit'))).toBe('0');
-    expect(success(Schema.encodeResult(CodaSignDigit)('debit'))).toBe('1');
-    expect(success(Schema.encodeResult(AccountStructure)(2))).toBe('2');
-    expect(success(Schema.encodeResult(MinimumFlag)(true))).toBe('1');
-    expect(success(Schema.encodeResult(MinimumFlag)(false))).toBe('2');
+    expect(success(encodeCodaSignDigit('credit'))).toBe('0');
+    expect(success(encodeCodaSignDigit('debit'))).toBe('1');
+    expect(success(encodeAccountStructure(2))).toBe('2');
+    expect(success(encodeMinimumFlag(true))).toBe('1');
+    expect(success(encodeMinimumFlag(false))).toBe('2');
   });
 
   it('forbids encoding times and dates', () => {
-    expect(Result.isFailure(Schema.encodeResult(Time)('14:30'))).toBe(true);
-    expect(Result.isFailure(Schema.encodeResult(CodaDate(2000))('2026-11-03'))).toBe(true);
+    expect(Result.isFailure(encodeTime('14:30'))).toBe(true);
+    expect(Result.isFailure(encodeCodaDate('2026-11-03'))).toBe(true);
   });
 });

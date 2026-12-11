@@ -622,7 +622,7 @@ const sortedAttributes = (keys: ReadonlyArray<string>, record: XmlRecord, option
  */
 const renderAttribute = (key: string, value: XmlValue, options: ResolvedOptions): string => {
   const name = options.namer(attributeName(key));
-  return ' ' + name + '="' + escapeAttribute(attributeText(value)) + '"';
+  return ` ${name}="${escapeAttribute(attributeText(value))}"`;
 };
 
 /**
@@ -658,8 +658,7 @@ const writeChildren = (
  * @param options - Resolved render options.
  */
 const openLine = (out: globalThis.Array<string>, depth: number, options: ResolvedOptions): void => {
-  out.push('\n');
-  out.push(options.lineAt(depth));
+  out.push('\n', options.lineAt(depth));
 };
 
 /**

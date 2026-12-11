@@ -43,6 +43,10 @@ import type { XmlRecord, XmlValue } from './xml-value.ts';
 
 import { ATTRIBUTE_PREFIX, isAttributeKey, TEXT_KEY } from './conventions.ts';
 
+const isUnion = Predicate.isTagged('Union');
+const isSuspend = Predicate.isTagged('Suspend');
+const isArrays = Predicate.isTagged('Arrays');
+
 declare module 'effect/Schema' {
   namespace Annotations {
     interface XmlAnnotations {
@@ -175,14 +179,14 @@ const annotationAt = (ast: SchemaAST.AST, key: string): unknown => {
     seen.add(node);
     const value = SchemaAST.resolve(node)?.[key];
     if (value !== undefined) return value;
-    if (node._tag === 'Union') {
+    if (isUnion(node)) {
       for (const member of node.types) {
         const found = find(member);
         if (found !== undefined) return found;
       }
       return undefined;
     }
-    return node._tag === 'Suspend' ? find(node.thunk()) : undefined;
+    return isSuspend(node) ? find(node.thunk()) : undefined;
   };
   return find(ast);
 };
@@ -591,7 +595,7 @@ const scanObject = (scan: Scan, ast: SchemaAST.Objects, namespace: XmlNamespace 
  * @param elementPath - The path of the field the AST describes.
  */
 const noteArray = (scan: Scan, ast: SchemaAST.AST, elementPath: string): void => {
-  if (ast._tag === 'Arrays' && scan.nameByKey.has(elementPath)) {
+  if (isArrays(ast) && scan.nameByKey.has(elementPath)) {
     scan.arrayKeys.add(elementPath);
   }
 };

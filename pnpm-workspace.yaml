@@ -12,6 +12,8 @@ catalog:
   '@effect/platform-node': 4.1.7
   '@effect/tsgo': 0.74.3
   '@effect/vitest': 4.1.7
+  '@oxlint/plugins': ^1.96.0
+  oxlint: ^1.96.0
   '@types/node': ^26.6.11
   '@vitest/coverage-v8': ^5.1.2
   effect: 4.1.7

@@ -77,7 +77,7 @@ describe('isName()', () => {
 // isName(), XML 1.0 vs 1.1 version differences
 // ---------------------------------------------------------------------------
 
-describe('isName() — XML 1.0 vs 1.1 differences', () => {
+describe('isName(): XML 1.0 vs 1.1 differences', () => {
   // U+0487, Combining Cyrillic Millions Sign, was added in Unicode 4.0 after
   // XML 1.0 was written against Unicode 2.0. It falls inside U+037F-U+1FFF but
   // XML 1.0 excludes it by splitting that range at U+0487. It is a legal

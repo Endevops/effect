@@ -3,12 +3,14 @@
  */
 
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Cause, Effect, Exit, Result, String } from 'effect';
+import { Cause, Effect, Exit, Predicate, Result, String } from 'effect';
 
 import type { XmlParseOptions } from '#/parse.ts';
 
 import { XmlParseError } from '#/errors.ts';
 import { parseXml, parseXmlDocument } from '#/parse.ts';
+
+const isXmlParseError = Predicate.isTagged('XmlParseError');
 
 /**
  * @description Parse a document expected to fail and hand back the parse error, which is the only way to reach a message this class reports. A helper
@@ -27,7 +29,7 @@ const parseError = (text: string, options: XmlParseOptions = {}): Effect.Effect<
     return result.failure;
   });
 
-describe('parseXml() — elements', () => {
+describe('parseXml(): elements', () => {
   it('reads a child element as a bare string', () => {
     expect(parseXmlDocument('<r><title>Dune</title></r>').value).toEqual({ title: 'Dune' });
   });
@@ -62,7 +64,7 @@ describe('parseXml() — elements', () => {
   });
 });
 
-describe('parseXml() — attributes', () => {
+describe('parseXml(): attributes', () => {
   it('reads an attribute into an @-prefixed key', () => {
     expect(parseXmlDocument('<r><a id="1"/></r>').value).toEqual({ a: { '@id': '1' } });
   });
@@ -112,7 +114,7 @@ describe('parseXml() — attributes', () => {
   });
 });
 
-describe('parseXml() — character data', () => {
+describe('parseXml(): character data', () => {
   it('decodes each of the five predefined entities', () => {
     // One assertion per entity rather than one for the whole sequence: a single
     // literal holding all five needs both quote characters, and a string that
@@ -179,7 +181,7 @@ describe('parseXml() — character data', () => {
   });
 });
 
-describe('parseXml() — prolog and epilog', () => {
+describe('parseXml(): prolog and epilog', () => {
   it('skips an XML declaration', () => {
     expect(parseXmlDocument('<?xml version="1.0" encoding="UTF-8"?><r><a>1</a></r>').value).toEqual({ a: '1' });
   });
@@ -205,7 +207,7 @@ describe('parseXml() — prolog and epilog', () => {
   });
 });
 
-describe('parseXml() — repeated elements', () => {
+describe('parseXml(): repeated elements', () => {
   it('reads one element as a bare value', () => {
     expect(parseXmlDocument('<r><tag>a</tag></r>').value).toEqual({ tag: 'a' });
   });
@@ -227,7 +229,7 @@ describe('parseXml() — repeated elements', () => {
   });
 });
 
-describe('parseXml() — documents it refuses', () => {
+describe('parseXml(): documents it refuses', () => {
   it.effect('refuses an empty document', () =>
     Effect.gen(function* () {
       expect((yield* parseError('')).message).toBe('Document has no root element');
@@ -338,7 +340,7 @@ describe('parseXml() — documents it refuses', () => {
       const error = yield* parseError('<r><a>1</b></r>');
       expect(error.position).toBe(7);
       expect(error.input).toBe('<r><a>1</b></r>');
-      expect(error._tag).toBe('XmlParseError');
+      expect(isXmlParseError(error)).toBe(true);
     })
   );
 
@@ -370,7 +372,7 @@ describe('parseXml() — documents it refuses', () => {
   );
 });
 
-describe('parseXml() — a document that cannot be read as XML but should be', () => {
+describe('parseXml(): a document that cannot be read as XML but should be', () => {
   it('reads a document whose only fault is an unescaped ampersand', () => {
     expect(parseXmlDocument('<r><a>Smith & Jones</a></r>').value).toEqual({ a: 'Smith & Jones' });
   });

@@ -29,7 +29,8 @@ const apiBaseUrl = 'https://flowin.test/einvoicing';
 const isTokenRequest = (request: Recorded) => request.url === `${apiBaseUrl}/oauth2/token`;
 
 // The one JSON encoder the fixtures use; `Schema` writes the text the scripted client sends, and fixtures are built before the runtime starts.
-const toJson = (value: unknown): string => Effect.runSync(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(value));
+const encodeUnknownJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const toJson = (value: unknown): string => Effect.runSync(encodeUnknownJson(value));
 
 const tokenReply: Reply = { status: 200, contentType: 'application/json', body: toJson({ access_token: 'token-1', expires_in: 3600 }) };
 
