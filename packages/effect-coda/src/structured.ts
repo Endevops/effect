@@ -51,7 +51,7 @@ class Reader extends Schema.Class<Reader, { readonly brand: unique symbol }>('Re
   }
 
   report(field: string, value: string, expected: string): void {
-    this.issues.push(new StructuredFieldIssue({ field, value, expected }));
+    this.issues.push(StructuredFieldIssue.make({ field, value, expected }));
   }
 
   digits(field: string, start: number, end: number): Option.Option<string> {
@@ -152,7 +152,7 @@ class Reader extends Schema.Class<Reader, { readonly brand: unique symbol }>('Re
   }
 }
 
-const createReader = (payload: string, yearBase: number): Reader => new Reader({ issues: [], payload, yearBase });
+const createReader = (payload: string, yearBase: number): Reader => Reader.make({ issues: [], payload, yearBase });
 
 const ogmValid = (reference: string): boolean => {
   if (!/^\d{12}$/.test(reference)) return false;
@@ -419,7 +419,21 @@ const FORMAT_DECODERS: Readonly<Record<string, FormatDecoder>> = {
  * @description Decodes the payload of a structured CODA communication. Unknown formats are kept as `unknownStructured` so newer bank formats do not
  * break parsing. Malformed fields are reported individually in `issues` and decoded as null.
  */
-export const decodeStructuredCommunication = (format: string, payload: string, options?: StructuredDecodeOptions): StructuredDecodeResult => {
+export function decodeStructuredCommunication(payload: string, options?: StructuredDecodeOptions): (format: string) => StructuredDecodeResult;
+export function decodeStructuredCommunication(format: string, payload: string, options?: StructuredDecodeOptions): StructuredDecodeResult;
+export function decodeStructuredCommunication(
+  formatOrPayload: string,
+  payloadOrOptions?: string | StructuredDecodeOptions,
+  maybeOptions?: StructuredDecodeOptions
+): StructuredDecodeResult | ((format: string) => StructuredDecodeResult) {
+  if (typeof payloadOrOptions !== 'string') {
+    const payload = formatOrPayload;
+    const options = payloadOrOptions;
+    return format => decodeStructuredCommunication(format, payload, options);
+  }
+  const format = formatOrPayload;
+  const payload = payloadOrOptions;
+  const options = maybeOptions;
   const decoder = FORMAT_DECODERS[format];
   if (decoder === undefined) return Result.succeed(CodaUnknownStructured.make({ format, raw: payload }));
 
@@ -427,4 +441,4 @@ export const decodeStructuredCommunication = (format: string, payload: string, o
   const value = decoder(reader, payload, format);
 
   return reader.issues.length > 0 ? Result.fail(reader.issues) : Result.succeed(value);
-};
+}

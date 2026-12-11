@@ -17,14 +17,29 @@ export const formatIssue = (issue: SchemaIssue.Issue): string => formatter(issue
 /**
  * @description Decodes a value with a schema and returns either the decoded value or its formatted message.
  */
-export const decodeField = <S extends Schema.ConstraintDecoder<unknown>>(
+export function decodeField<S extends Schema.ConstraintDecoder<unknown>>(
+  value: unknown,
+  options?: SchemaAST.ParseOptions
+): (schema: S) => Result.Result<S['Type'], string>;
+export function decodeField<S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
   value: unknown,
   options?: SchemaAST.ParseOptions
-): Result.Result<S['Type'], string> => {
-  const parsed = Schema.decodeUnknownResult(schema)(value, options);
-  return Result.isFailure(parsed) ? Result.fail(formatIssue(parsed.failure.issue)) : Result.succeed(parsed.success);
-};
+): Result.Result<S['Type'], string>;
+export function decodeField(
+  schemaOrValue: unknown,
+  valueOrOptions?: unknown,
+  maybeOptions?: SchemaAST.ParseOptions
+): Result.Result<unknown, string> | ((schema: Schema.ConstraintDecoder<unknown>) => Result.Result<unknown, string>) {
+  if (Schema.isSchema(schemaOrValue)) {
+    // `Schema.isSchema` narrows to a bare schema; the overload contract already fixed the decoder type.
+    const parsed = Schema.decodeUnknownResult(schemaOrValue as unknown as Schema.ConstraintDecoder<unknown>)(valueOrOptions, maybeOptions);
+    return Result.isFailure(parsed) ? Result.fail(formatIssue(parsed.failure.issue)) : Result.succeed(parsed.success);
+  }
+  const value = schemaOrValue;
+  const options = valueOrOptions as SchemaAST.ParseOptions | undefined;
+  return schema => decodeField(schema, value, options);
+}
 
 const invalid = (message: string, value: unknown, options: SchemaAST.ParseOptions) =>
   Effect.fail(new SchemaIssue.InvalidValue({ message }, value, options));
@@ -153,19 +168,44 @@ export const CodaDate = (yearBase: number) =>
 /**
  * @description Slices a 1-based, inclusive field range out of a fixed-width CODA payload.
  */
-export const at = (line: string, start: number, end: number = start): string => String.slice(start - 1, end)(line);
+export function at(start: number, end?: number): (line: string) => string;
+export function at(line: string, start: number, end?: number): string;
+export function at(lineOrStart: string | number, startOrEnd?: number, maybeEnd?: number): string | ((line: string) => string) {
+  if (typeof lineOrStart === 'number') {
+    const start = lineOrStart;
+    return line => at(line, start, startOrEnd ?? start);
+  }
+  const start = startOrEnd as number;
+  return String.slice(start - 1, maybeEnd ?? start)(lineOrStart);
+}
 
 /**
  * @description Same as {@link at}, with surrounding blanks removed.
  */
-export const text = (line: string, start: number, end: number = start): string => String.trim(at(line, start, end));
+export function text(start: number, end?: number): (line: string) => string;
+export function text(line: string, start: number, end?: number): string;
+export function text(lineOrStart: string | number, startOrEnd?: number, maybeEnd?: number): string | ((line: string) => string) {
+  if (typeof lineOrStart === 'number') {
+    const start = lineOrStart;
+    return line => text(line, start, startOrEnd ?? start);
+  }
+  return String.trim(at(lineOrStart, startOrEnd as number, maybeEnd));
+}
 
 export type CodaDateResult = Result.Result<string, 'format' | 'calendar'>;
 
 /**
  * @description Parses a DDMMYY field, expanding the century with `yearBase`.
  */
-export const parseCodaDate = (value: string, yearBase: number): CodaDateResult => {
+export function parseCodaDate(yearBase: number): (value: string) => CodaDateResult;
+export function parseCodaDate(value: string, yearBase: number): CodaDateResult;
+export function parseCodaDate(valueOrYearBase: string | number, maybeYearBase?: number): CodaDateResult | ((value: string) => CodaDateResult) {
+  if (typeof valueOrYearBase === 'number') {
+    const yearBase = valueOrYearBase;
+    return value => parseCodaDate(value, yearBase);
+  }
+  const value = valueOrYearBase;
+  const yearBase = maybeYearBase as number;
   if (!/^\d{6}$/.test(value)) return Result.fail('format');
 
   const day = Option.getOrThrow(Number.parse(String.slice(0, 2)(value)));
@@ -176,8 +216,8 @@ export const parseCodaDate = (value: string, yearBase: number): CodaDateResult =
   const date = DateTime.make({ year: fullYear, month, day });
   if (Option.isNone(date)) return Result.fail('calendar');
 
-  const parts = DateTime.toParts(date.value);
+  const parts = date.value.pipe(DateTime.toParts);
   if (parts.year !== fullYear || parts.month !== month || parts.day !== day) return Result.fail('calendar');
 
-  return Result.succeed(DateTime.formatIsoDate(date.value));
-};
+  return date.value.pipe(DateTime.formatIsoDate, Result.succeed);
+}
