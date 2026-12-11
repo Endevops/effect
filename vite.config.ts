@@ -10,6 +10,13 @@ import { defineConfig } from 'vite-plus';
 // concerns only (currently just `pack`); anything a second package would also
 // need belongs here, as a `lint.overrides` or `fmt.overrides` entry keyed on
 // the workspace glob `packages/<name>/**`.
+// The config package is build-time tooling, not Effect code: its sources cannot
+// use the Effect APIs the effecttsgo rules ask for, so switch those rules off
+// for it. The names come from the presets the shared config extends.
+const effectRulesOff = Object.fromEntries(
+  (endevops.extends ?? []).flatMap(preset => Object.keys(preset.rules ?? {})).map(rule => [rule, 'off' as const])
+);
+
 export default defineConfig({
   fmt: {
     arrowParens: 'avoid',
@@ -72,6 +79,9 @@ export default defineConfig({
     jsPlugins: [...endevops.jsPlugins, { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     options: { reportUnusedDisableDirectives: 'warn', typeAware: true },
     overrides: [
+      // The Oxlint config package is build-time tooling; the Effect-native rules
+      // do not apply to it.
+      { files: ['packages/oxlint-config/**/*.ts'], rules: effectRulesOff },
       { files: ['**/vite.config.ts'], rules: { 'sort-keys': ['error', 'asc', { minKeys: 5, natural: true, caseSensitive: true }] } },
       // The release scripts are plain Node and must not import Effect, so the rules that ask for an
       // Effect API over a native one do not apply to them.
