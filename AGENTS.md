@@ -66,6 +66,8 @@ and, where it had one, `AGENTS.md` with package-specific rules:
   the distilled codegen as a git submodule at `vendor/distilled`; run
   `git submodule update --init` after cloning.
 - `packages/effect-xml-codec` — `@endevops/effect-codec-xml`, the XML codec.
+- `packages/effect-iban` — `@endevops/effect-iban`, IBAN/BBAN/BIC validation. Its
+  SWIFT registry tasks live in the package's own `mise.toml`.
 - `packages/benchmarks` — private benchmark project, never published.
 
 Reach for the workspace root for anything shared: dependencies belong in the

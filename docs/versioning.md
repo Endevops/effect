@@ -19,8 +19,8 @@ is no manual version bumping.
   plugin bumps dependent packages when an internal dependency changes.
 - **Versions carried over.** The manifest starts at the versions the packages
   had in their original repositories (`effect-coda` 0.1.0, `effect-flowin`
-  1.1.0, `effect-codec-xml` 0.1.3), so existing published versions are never
-  re-issued. `oxlint-config` is new and starts at `0.0.0` in the manifest; its
+  1.1.0, `effect-codec-xml` 0.1.3, `effect-iban` 0.1.0), so existing published
+  versions are never re-issued. `oxlint-config` is new and starts at `0.0.0` in the manifest; its
   first release is cut from its first release-worthy commit.
 
 ## Bump rules

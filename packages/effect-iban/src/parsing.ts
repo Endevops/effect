@@ -1,0 +1,17 @@
+/**
+ * @description Safe parsing primitives.
+ *
+ * The IBAN world is mostly numeric strings: BBAN digits, check digits and identifier ranges. These schemas decode them without the silent coercions
+ * of `Number.parseInt` -- only a non-empty run of decimal digits parses, anything else is a Schema failure.
+ */
+import { Schema } from 'effect';
+
+/**
+ * @description A non-empty string of decimal digits.
+ */
+export const Digits = Schema.String.check(Schema.isPattern(/^\d+$/));
+
+/**
+ * @description A string of decimal digits decoded to a finite number.
+ */
+export const IntFromDigits = Digits.pipe(Schema.decodeTo(Schema.FiniteFromString));

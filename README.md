@@ -9,10 +9,9 @@ CI pipeline.
 | [`packages/effect-coda`](packages/effect-coda)           | `@endevops/effect-coda`      | 0.1.0   | CODA parser for Belgian bank statement files, decoded through one Schema. |
 | [`packages/effect-flowin`](packages/effect-flowin)       | `@endevops/effect-flowin`    | 1.1.0   | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                  |
 | [`packages/effect-xml-codec`](packages/effect-xml-codec) | `@endevops/effect-codec-xml` | 0.1.3   | Round-trip Effect Schema codec for XML, with entity and name validators.  |
+| [`packages/effect-iban`](packages/effect-iban)           | `@endevops/effect-iban`      | 0.1.0   | IBAN, BBAN and BIC validation, extraction, composition and formatting.    |
 | [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | 0.1.0   | Shared Oxlint preset and Effect-native rules.                             |
 | [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | private | Vitest benchmarks that drive the packages' public entry points.           |
-
-`effect-iban` is intentionally not part of this workspace.
 
 ## Getting started
 
@@ -48,5 +47,6 @@ had one) `AGENTS.md` with package-specific guidance.
 The packages were imported from `Endevops/effect-coda`, `Endevops/effect-flowin`
 and `Endevops/effect-xml` with their full commit history, via subtree imports
 under `_import/` and a single path-move commit. `git log --follow` reaches back
-across that boundary. Those repositories stay on disk and on GitHub; this repo
-is the new home.
+across that boundary. `effect-iban` was imported from its working tree, because
+that repository had no commits yet, so its history starts at the import. Those
+repositories stay on disk and on GitHub; this repo is the new home.

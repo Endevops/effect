@@ -1,0 +1,70 @@
+/**
+ * @description The country registry: immutable country definitions plus explicit ways to extend them.
+ *
+ * The original library exposed a mutable global object and a `setCountryBBANValidation` function that wrote into it. Here the registry is plain data:
+ * extension returns a new registry and callers pass it to the operation they want to use it with.
+ */
+import { Effect, Option, Record as Record_, Schema } from 'effect';
+import * as Str from 'effect/String';
+
+import type { BBANValidator, CountryDefinition, CountryInfoMap, CountryRegistry } from './country.ts';
+
+import { countrySpecs } from './data/countrySpecs.ts';
+import { IntFromDigits } from './parsing.ts';
+
+/**
+ * @description The registry bundled with the package, built from the IBAN registry and the national BBAN checksums.
+ */
+export const defaultCountryRegistry: CountryRegistry = { countries: countrySpecs };
+
+/**
+ * @description Add or replace one country's definition, returning a new registry.
+ */
+export const withCountry = (registry: CountryRegistry, code: string, definition: CountryDefinition): CountryRegistry => ({
+  countries: { ...registry.countries, [code]: definition },
+});
+
+/**
+ * @description Attach a national BBAN checksum to a known country, returning a new registry. `Option.none()` when the country is unknown, mirroring
+ * the original `false` return without a global side effect.
+ */
+export const withBBANValidation = (registry: CountryRegistry, code: string, validate: BBANValidator): Option.Option<CountryRegistry> =>
+  Record_.has(registry.countries, code)
+    ? Option.some(withCountry(registry, code, { ...registry.countries[code]!, bbanValidation: validate }))
+    : Option.none();
+
+/**
+ * @description Remove a national BBAN checksum from a country, returning a new registry.
+ */
+export const withoutBBANValidation = (registry: CountryRegistry, code: string): CountryRegistry => {
+  const { bbanValidation: _, ...rest } = registry.countries[code] ?? {};
+  return Record_.has(registry.countries, code) ? withCountry(registry, code, rest) : registry;
+};
+
+/**
+ * @description The data-only view of every country, with nullable fields as `Option`.
+ */
+export const countrySpecifications = (registry: CountryRegistry = defaultCountryRegistry): CountryInfoMap =>
+  Record_.map(registry.countries, country => ({
+    chars: Option.fromNullishOr(country.chars),
+    bbanRegexp: Option.fromNullishOr(country.bbanRegexp),
+    ibanRegistry: country.ibanRegistry ?? false,
+    sepa: country.sepa ?? false,
+  }));
+
+/**
+ * @description Effect wrapper around {@link countrySpecifications}, for callers composing with the rest of the Effect-native API.
+ */
+export const getCountrySpecifications = (registry: CountryRegistry = defaultCountryRegistry): Effect.Effect<CountryInfoMap> =>
+  Effect.sync(() => countrySpecifications(registry));
+
+/**
+ * @description Split a `"from-to"` identifier range and slice the matching part of `value`. Both ends are inclusive, as in the IBAN registry.
+ */
+export const sliceIdentifierRange = (value: string, range: string): Option.Option<string> => {
+  const [from, to] = Str.split('-')(range);
+  return Option.all([
+    Option.fromNullishOr(from).pipe(Option.flatMap(Schema.decodeOption(IntFromDigits))),
+    Option.fromNullishOr(to).pipe(Option.flatMap(Schema.decodeOption(IntFromDigits))),
+  ]).pipe(Option.map(([start, end]) => Str.slice(start, end + 1)(value)));
+};

@@ -21,7 +21,8 @@ export default defineConfig({
     bracketSpacing: true,
     htmlWhitespaceSensitivity: 'css',
     // effect-flowin vendors the distilled codegen as a submodule and generates `src/services`; neither follows this repo's formatting.
-    ignorePatterns: ['packages/effect-flowin/vendor/**', 'packages/effect-flowin/src/services/**'],
+    // effect-iban's `registry/registry.txt` is the ISO-8859-1 SWIFT file: not formattable text.
+    ignorePatterns: ['packages/effect-flowin/vendor/**', 'packages/effect-flowin/src/services/**', 'packages/effect-iban/registry/**'],
     importOrderCaseSensitive: false,
     jsdoc: {
       capitalizeDescriptions: true,
@@ -70,6 +71,8 @@ export default defineConfig({
       'packages/effect-flowin/src/services/**',
       // Flowin's codegen scripts drive the vendored pipeline and are not published.
       'packages/effect-flowin/scripts/**',
+      // effect-iban's CLI drives the registry build; it is a dev tool, not published.
+      'packages/effect-iban/scripts/**',
       // The Oxlint plugin rules are vendored from Invoicify's plugin; they are not
       // Effect code, so the Effect-native rules do not apply to their sources.
       'packages/oxlint-config/src/rules/**',
@@ -134,6 +137,8 @@ export default defineConfig({
       },
       // Flowin specs may reach for Node built-ins to compare against the Effect layer.
       { files: ['packages/effect-flowin/src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
+      // effect-iban is built on Effect's unstable modules (CLI, FileSystem) on purpose.
+      { files: ['packages/effect-iban/src/**/*.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
@@ -226,6 +231,13 @@ export default defineConfig({
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
           include: ['packages/effect-xml-codec/src/**/*.spec.ts'],
           name: 'effect-xml-codec',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-iban/src/**/*.spec.ts'],
+          name: 'effect-iban',
         },
       },
       {

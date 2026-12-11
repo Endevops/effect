@@ -1,0 +1,433 @@
+import { describe, expect, it } from '@effect/vitest';
+import { Array as Arr, Effect, Option, Predicate, SchemaIssue } from 'effect';
+import * as Record_ from 'effect/Record';
+import * as Str from 'effect/String';
+
+import {
+  Checksums,
+  composeIBAN,
+  electronicFormatIBAN,
+  extractIBAN,
+  friendlyFormatIBAN,
+  getCountrySpecifications,
+  isValidBBAN,
+  isValidIBAN,
+  isQRIBAN,
+  isSEPACountry,
+  parseIBAN,
+  validateIBAN,
+  withBBANValidation,
+  withCountry,
+  defaultCountryRegistry,
+} from './index.ts';
+
+const isInvalidIBAN = Predicate.isTagged('InvalidIBAN');
+
+const validCases: ReadonlyArray<readonly [string, boolean]> = [
+  ['NL91ABNA0417164300', true],
+  ['NL50PSTB0000054322', true],
+  ['NL91ABNA0517164300', false],
+  ['AT611904300234573201', true],
+  ['BY13NBRB3600900000002Z00AB00', true],
+  ['CR25010200009074883572', true],
+  ['DE89370400440532013000', true],
+  ['ES9121000418450200051332', true],
+  ['ES4901825500610201630983', true],
+  ['ES8350210036679521296135', false],
+  ['GT82TRAJ01020000001210029690', true],
+  ['HR1210010051863000160', true],
+  ['IQ98NBIQ850123456789012', true],
+  ['IQ98 NBIQ 8501 2345 6789 012', false],
+  ['JO94CBJO0010000000000131000302', true],
+  ['PS92PALS000000000400123456702', true],
+  ['RS35260005601001611379', true],
+  ['SV62CENR00000000000000700025', true],
+  ['TL380080012345678910157', true],
+  ['GL8964710001000206', true],
+  ['UA213996220000026007233566001', true],
+  ['VA59001123000012345678', true],
+  ['RS36260005601001611379', false],
+  ['TL380080012345688910157', false],
+  ['GL89647100010002067', false],
+  ['GB29NWBK60161331926819', true],
+  ['GB2LABBY09012857201707', false],
+  ['GB00HLFX11016111455365', false],
+  ['EG380019000500000000263180002', true],
+  ['DZ580002100001113000000570', true],
+  ['AO44123412341234123412341', true],
+  ['BJ83A12312341234123412341234', true],
+  ['BF42BF0840101300463574000390', true],
+  ['BI4210000100010000332045181', true],
+  ['CM1512341234123412341234123', true],
+  ['CV05123412341234123412341', true],
+  ['CV64000300008885500810176', true],
+  ['IR081234123412341234123412', true],
+  ['CI77A12312341234123412341234', true],
+  ['MG4012341234123412341234123', true],
+  ['ML75A12312341234123412341234', true],
+  ['MZ97123412341234123412341', true],
+  ['KM4600005000010010904400137', true],
+  ['TD8960002000010271091600153', true],
+  ['CG3930011000101013451300019', true],
+  ['GA2140021010032001890020126', true],
+  ['HN54PISA00000000000000123124', true],
+  ['MA64011519000001205000534921', true],
+  ['NI79BAMC00000000000003123123', true],
+  ['NE58NE0380100100130305000268', true],
+  ['TG53TG0090604310346500400070', true],
+  ['CF4220001000010120069700160', true],
+  ['DJ2110002010010409943020008', true],
+  ['GQ7050002001003715228190196', true],
+  ['GW04GW1430010181800637601', true],
+  ['SC52BAHL01031234567890123456USD', true],
+  ['LY83002048000020100120361', true],
+  ['SN08SN0100152000048500003035', true],
+  ['SD8811123456789012', true],
+  ['SO061000001123123456789', true],
+  ['PL10105000997603123456789123', true],
+  ['BE68539007547034', true],
+  ['BA391290079401028494', true],
+  ['BA391990440001200279', true],
+  ['MK07250120000058984', true],
+  ['MK07500120050057453', true],
+  ['ME25505000012345678951', true],
+  ['ME25907000000005800138', true],
+  ['PT50002600000524218600185', true],
+  ['PT50000405010020500101441', true],
+  ['SI56191000000123438', true],
+  ['SI56051008000032875', true],
+  ['CZ6508000000192000145399', true],
+  ['CZ6508000000182000145399', false],
+  ['EE443300338400100007', true],
+  ['EE382200221020145685', true],
+  ['EE901700017000000006', true],
+  ['EE975500000550008329', true],
+  ['FI2112345600000785', true],
+  ['FI5542345670000081', true],
+  ['FI6879826661004681', true],
+  ['FI0488000710574083', true],
+  ['FR1420041010050500013M02606', true],
+  ['FR22200410100505QZABCMGEF65', true],
+  ['MC5811222000010123456789030', true],
+  ['MC1112739000700011111000H79', true],
+  ['HU42117730161111101800000000', true],
+  ['HU51100320000122013950000249', true],
+  ['HU43100320000122032850002447', true],
+  ['HU90100320000160120200000000', true],
+  ['MN121234123456789123', true],
+  ['SK3112000000198742637541', true],
+  ['RU0204452560040702810412345678901', true],
+  ['NL08INGB0000000555', true],
+  ['NL08INGB0012345555', false],
+  ['..', false],
+  ['SI94BARC102', false],
+  ['CH4431999123000889012', true],
+  ['FK88SC123456789012', true],
+  ['OM810180000001299123456', true],
+  ['YE15CBYE0001018861234567891234', true],
+];
+
+describe('IBAN', () => {
+  describe('isValidIBAN', () => {
+    it.effect('matches the expected result for every registry sample', () =>
+      Effect.gen(function* () {
+        for (const [iban, expected] of validCases) {
+          expect(yield* isValidIBAN(Option.some(iban))).toBe(expected);
+        }
+      })
+    );
+
+    it.effect('treats null and undefined as invalid', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.none())).toBe(false);
+        expect(yield* isValidIBAN(Option.none())).toBe(false);
+      })
+    );
+
+    it.effect('allows QR-IBANs by default and rejects them when asked', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.some('CH4431999123000889012'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('CH4431999123000889012'), { allowQRIBAN: false })).toBe(false);
+      })
+    );
+  });
+
+  describe('checksum precision', () => {
+    // Arbitrary-precision reference: JavaScript numbers lose integers above 2^53, BigInt never does.
+    const numeric = (value: string): string =>
+      Arr.join('')(
+        Arr.map(Str.split('')(value), character =>
+          Str.charCodeAt(0)(character).pipe(
+            Option.filter(code => code >= 65 && code <= 90),
+            Option.map(code => (code - 55).toString()),
+            Option.getOrElse(() => character)
+          )
+        )
+      );
+    const mod97 = (value: string): number => Number(BigInt(numeric(value)) % 97n);
+    const ibanRemainder = (iban: string): number => mod97(Str.slice(4)(iban) + Str.slice(0, 4)(iban));
+
+    it('matches BigInt for every country length in the registry', () => {
+      for (const [countryCode, spec] of Record_.toEntries(defaultCountryRegistry.countries)) {
+        if (spec.chars === undefined) continue;
+        const bban = Str.repeat(spec.chars - 4)('0');
+        const iban = `${countryCode}00${bban}`;
+        expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(ibanRemainder(iban));
+        const checkDigits = Str.padStart(2, '0')(`${98 - ibanRemainder(iban)}`);
+        expect(Checksums.isValidIBANChecksum(countryCode + checkDigits + bban)).toBe(true);
+      }
+    });
+
+    it('matches BigInt for every valid registry sample', () => {
+      for (const [iban, expected] of validCases) {
+        if (!expected) continue;
+        expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(ibanRemainder(iban));
+      }
+    });
+
+    it('matches BigInt on a numeric string far beyond the safe integer range', () => {
+      const value = Str.repeat(30)('1234567890');
+      expect(Option.getOrThrow(Checksums.mod9710(value))).toBe(mod97(value));
+    });
+  });
+
+  describe('validateIBAN', () => {
+    const format = SchemaIssue.makeFormatterDefault();
+    const cases: ReadonlyArray<readonly [string | null | undefined, ReadonlyArray<string>, ReadonlyArray<string>?]> = [
+      ['..', ['Unknown IBAN country']],
+      ['NL91 ABNA 0417 1643 00', ['Wrong IBAN length', 'Wrong BBAN format', 'Wrong IBAN checksum']],
+      ['NL91ABNA0517164300', ['Wrong IBAN checksum']],
+      ['XX91ABNA0517164300', ['Unknown IBAN country']],
+      ['NL', ['Wrong IBAN length', 'Wrong BBAN format', 'Check digits must be two numbers', 'Wrong IBAN checksum']],
+      ['NL9ZA8NA057164300', ['Wrong IBAN length', 'Wrong BBAN format', 'Check digits must be two numbers', 'Wrong IBAN checksum']],
+      ['CH4431999123000889012', []],
+      ['CH4431999123000889012', ['QR-IBAN is not allowed'], ['--no-qriban']],
+      ['LY83002048000020100120361', []],
+      ['RU0204452560040702810412345678901', []],
+      ['SD8811123456789012', []],
+      ['SO061000001123123456789', []],
+    ];
+
+    it.effect('reports every failing check as a Schema issue', () =>
+      Effect.gen(function* () {
+        for (const [iban, expected, flags] of cases) {
+          const issue = yield* validateIBAN(Option.fromNullishOr(iban), { allowQRIBAN: !(flags ?? []).includes('--no-qriban') });
+          if (expected.length === 0) {
+            expect(issue).toEqual(Option.none());
+          } else {
+            const message = format(Option.getOrThrow(issue));
+            for (const part of expected) expect(message).toContain(part);
+          }
+        }
+      })
+    );
+
+    it.effect('reports missing input', () =>
+      Effect.gen(function* () {
+        for (const iban of [null, '', undefined]) {
+          expect(Option.isSome(yield* validateIBAN(Option.fromNullishOr(iban)))).toBe(true);
+        }
+        expect(format(Option.getOrThrow(yield* validateIBAN(Option.some(''))))).toContain('No IBAN provided');
+      })
+    );
+  });
+
+  describe('isValidBBAN', () => {
+    it.effect('validates the account part against the country', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidBBAN(Option.some('ABNA0417164300'), Option.some('NL'))).toBe(true);
+        expect(yield* isValidBBAN(Option.some('PSTB0000054322'), Option.some('NL'))).toBe(true);
+        expect(yield* isValidBBAN(Option.some('A7NA0417164300'), Option.some('NL'))).toBe(false);
+        expect(yield* isValidBBAN(Option.some('ABNA0417164300'), Option.some('ZZ'))).toBe(false);
+        expect(yield* isValidBBAN(Option.some('ABNA0417164300'), Option.none())).toBe(false);
+        expect(yield* isValidBBAN(Option.some('12043175441'), Option.some('NO'))).toBe(false);
+        expect(yield* isValidBBAN(Option.some('12043175449'), Option.some('NO'))).toBe(true);
+        expect(yield* isValidBBAN(Option.some('1204317544'), Option.some('NO'))).toBe(false);
+      })
+    );
+  });
+
+  describe('composeIBAN', () => {
+    it.effect('computes the check digits or returns none', () =>
+      Effect.gen(function* () {
+        expect(yield* composeIBAN({ countryCode: 'NL', bban: 'ABNA0417164300' })).toEqual(Option.some('NL91ABNA0417164300'));
+        expect(yield* composeIBAN({ countryCode: 'ZZ', bban: 'ABNA0417164300' })).toEqual(Option.none());
+        expect(yield* composeIBAN({ countryCode: 'NL', bban: 'A7NA0417164300' })).toEqual(Option.none());
+        expect(yield* composeIBAN({ countryCode: 'NL', bban: 'ABNA04171Z4300' })).toEqual(Option.none());
+        expect(yield* composeIBAN({ countryCode: 'NL', bban: 'ABNA04171643000' })).toEqual(Option.none());
+        expect(yield* composeIBAN({ bban: 'ABNA04171643000' })).toEqual(Option.none());
+        expect(yield* composeIBAN({ countryCode: 'NL', bban: null })).toEqual(Option.none());
+      })
+    );
+  });
+
+  describe('extractIBAN', () => {
+    it.effect('extracts identifiers for valid IBANs', () =>
+      Effect.gen(function* () {
+        const brazil = yield* extractIBAN(Option.some('BR9700360305000010009795493P1'));
+        expect(brazil.valid).toBe(true);
+        expect(Option.getOrNull(brazil.iban)).toBe('BR9700360305000010009795493P1');
+        expect(Option.getOrNull(brazil.bban)).toBe('00360305000010009795493P1');
+        expect(Option.getOrNull(brazil.countryCode)).toBe('BR');
+        expect(Option.getOrNull(brazil.accountNumber)).toBe('0009795493P1');
+        expect(Option.getOrNull(brazil.bankIdentifier)).toBe('00360305');
+        expect(Option.getOrNull(brazil.branchIdentifier)).toBe('00001');
+
+        const france = yield* extractIBAN(Option.some('FR3330002005500000157841Z25'));
+        expect(Option.getOrNull(france.accountNumber)).toBe('0000157841Z');
+        expect(Option.getOrNull(france.bankIdentifier)).toBe('30002');
+        expect(Option.getOrNull(france.branchIdentifier)).toBe('00550');
+
+        const slovenia = yield* extractIBAN(Option.some('SI56263300012039086'));
+        expect(Option.getOrNull(slovenia.accountNumber)).toBe('00120390');
+        expect(Option.getOrNull(slovenia.bankIdentifier)).toBe('26');
+        expect(Option.getOrNull(slovenia.branchIdentifier)).toBe('330');
+
+        const germany = yield* extractIBAN(Option.some('DE75512108001245126199'));
+        expect(Option.getOrNull(germany.accountNumber)).toBe('1245126199');
+        expect(Option.getOrNull(germany.bankIdentifier)).toBe('51210800');
+
+        const spain = yield* extractIBAN(Option.some('ES6000491500051234567892'));
+        expect(Option.getOrNull(spain.accountNumber)).toBe('1234567892');
+        expect(Option.getOrNull(spain.bankIdentifier)).toBe('0049');
+        expect(Option.getOrNull(spain.branchIdentifier)).toBe('1500');
+
+        const yemen = yield* extractIBAN(Option.some('YE15CBYE0001018861234567891234'));
+        expect(Option.getOrNull(yemen.bankIdentifier)).toBe('CBYE');
+        expect(Option.getOrNull(yemen.branchIdentifier)).toBe('0001');
+
+        const iceland = yield* extractIBAN(Option.some('IS140159260076545510730339'));
+        expect(Option.getOrNull(iceland.accountNumber)).toBe('260076545510730339');
+        expect(Option.getOrNull(iceland.bankIdentifier)).toBe('01');
+        expect(Option.getOrNull(iceland.branchIdentifier)).toBe('59');
+
+        const andorra = yield* extractIBAN(Option.some('AD1200012030200359100100'));
+        expect(Option.getOrNull(andorra.accountNumber)).toBe('200359100100');
+        expect(Option.getOrNull(andorra.bankIdentifier)).toBe('0001');
+        expect(Option.getOrNull(andorra.branchIdentifier)).toBe('2030');
+      })
+    );
+
+    it.effect('normalizes spaces and dashes', () =>
+      Effect.gen(function* () {
+        for (const input of ['NL91 ABNA 0417 1643 00', 'NL91-ABNA-0417-1643-00']) {
+          const result = yield* extractIBAN(Option.some(input));
+          expect(result.valid).toBe(true);
+          expect(Option.getOrNull(result.iban)).toBe('NL91ABNA0417164300');
+          expect(Option.getOrNull(result.bban)).toBe('ABNA0417164300');
+          expect(Option.getOrNull(result.countryCode)).toBe('NL');
+          expect(Option.getOrNull(result.accountNumber)).toBe('0417164300');
+        }
+      })
+    );
+
+    it.effect('reports invalid IBANs without identifiers', () =>
+      Effect.gen(function* () {
+        const result = yield* extractIBAN(Option.some('BR970036030510009795493P1'));
+        expect(result.valid).toBe(false);
+        expect(Option.getOrNull(result.iban)).toBe('BR970036030510009795493P1');
+        expect(result.bban).toEqual(Option.none());
+        expect(result.countryCode).toEqual(Option.none());
+      })
+    );
+  });
+
+  describe('formatting', () => {
+    it.effect('electronicFormatIBAN removes separators and uppercases', () =>
+      Effect.gen(function* () {
+        expect(yield* electronicFormatIBAN(Option.some('BR97 0036 0305 0000 1000 9795 493P 1'))).toEqual(
+          Option.some('BR9700360305000010009795493P1')
+        );
+        expect(yield* electronicFormatIBAN(Option.none())).toEqual(Option.none());
+      })
+    );
+
+    it.effect('friendlyFormatIBAN groups in fours', () =>
+      Effect.gen(function* () {
+        expect(yield* friendlyFormatIBAN(Option.some('BR97 0036-030500001000-9795493-P1'))).toEqual(
+          Option.some('BR97 0036 0305 0000 1000 9795 493P 1')
+        );
+        expect(yield* friendlyFormatIBAN(Option.some('BR97 0036-030500001000-9795493-P1'), '-')).toEqual(
+          Option.some('BR97-0036-0305-0000-1000-9795-493P-1')
+        );
+        expect(yield* friendlyFormatIBAN(Option.none())).toEqual(Option.none());
+        expect(yield* friendlyFormatIBAN(Option.none())).toEqual(Option.none());
+        expect(yield* friendlyFormatIBAN(Option.some(''))).toEqual(Option.some(''));
+      })
+    );
+  });
+
+  describe('country predicates', () => {
+    it.effect('isSEPACountry follows the registry', () =>
+      Effect.gen(function* () {
+        expect(yield* isSEPACountry(Option.some('NL'))).toBe(true);
+        expect(yield* isSEPACountry(Option.some('PK'))).toBe(false);
+        expect(yield* isSEPACountry(Option.some('XX'))).toBe(false);
+      })
+    );
+
+    it.effect('isQRIBAN recognizes Swiss and Liechtenstein institution ids', () =>
+      Effect.gen(function* () {
+        expect(yield* isQRIBAN(Option.some('CH4431999123000889012'))).toBe(true);
+        expect(yield* isQRIBAN(Option.some('NL50PSTB0000054322'))).toBe(false);
+      })
+    );
+  });
+
+  describe('parseIBAN', () => {
+    it.effect('returns the validated parts', () =>
+      Effect.gen(function* () {
+        const parsed = yield* parseIBAN('NL91 ABNA 0417 1643 00');
+        expect(parsed.value).toBe('NL91ABNA0417164300');
+        expect(parsed.countryCode).toBe('NL');
+        expect(parsed.checkDigits).toBe('91');
+        expect(parsed.bban).toBe('ABNA0417164300');
+      })
+    );
+
+    it.effect('fails with the Schema issue tree', () =>
+      Effect.gen(function* () {
+        const error = yield* parseIBAN('NL91ABNA0517164300').pipe(Effect.flip);
+        expect(isInvalidIBAN(error)).toBe(true);
+        expect(SchemaIssue.makeFormatterDefault()(error.issue)).toContain('Wrong IBAN checksum');
+      })
+    );
+  });
+
+  describe('country registry', () => {
+    it.effect('exposes the public specifications', () =>
+      Effect.gen(function* () {
+        const specs = yield* getCountrySpecifications();
+        expect(specs['BE']!.chars).toEqual(Option.some(16));
+        expect(specs['AF']!.chars).toEqual(Option.none());
+        expect(specs['AL']!.bbanRegexp).toEqual(Option.some('^[0-9]{8}[A-Z0-9]{16}$'));
+        expect(specs['AF']!.bbanRegexp).toEqual(Option.none());
+        expect(specs['BA']!.ibanRegistry).toBe(true);
+        expect(specs['AO']!.ibanRegistry).toBe(false);
+        expect(specs['NL']!.sepa).toBe(true);
+        expect(specs['PK']!.sepa).toBe(false);
+      })
+    );
+
+    it.effect('extends immutably', () =>
+      Effect.gen(function* () {
+        const registry = withCountry(defaultCountryRegistry, 'XX', { chars: 24, bbanRegexp: '^[0-9]{8}[A-Z0-9]{12}$', ibanRegistry: true });
+        const specs = yield* getCountrySpecifications(registry);
+        expect(specs['XX']!.chars).toEqual(Option.some(24));
+        expect(specs['XX']!.bbanRegexp).toEqual(Option.some('^[0-9]{8}[A-Z0-9]{12}$'));
+        expect(specs['XX']!.ibanRegistry).toBe(true);
+        expect(specs['XX']!.sepa).toBe(false);
+        expect((yield* getCountrySpecifications())['XX']).toBeUndefined();
+      })
+    );
+
+    it.effect('attaches a custom BBAN validation explicitly', () =>
+      Effect.gen(function* () {
+        const registry = Option.getOrThrow(withBBANValidation(defaultCountryRegistry, 'DE', () => false));
+        expect(yield* isValidIBAN(Option.some('DE89370400440532013000'), { registry })).toBe(false);
+        expect(yield* isValidIBAN(Option.some('DE89370400440532013000'))).toBe(true);
+        expect(withBBANValidation(defaultCountryRegistry, 'XY', () => true)).toEqual(Option.none());
+      })
+    );
+  });
+});

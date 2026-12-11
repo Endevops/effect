@@ -1,0 +1,25 @@
+# Package-specific registry tasks. Node and pnpm are pinned once at the
+# workspace root; run these from this directory with `mise run registry:build`.
+
+[tasks."registry:fetch"]
+description = "Get the latest version of the registry from www.swift.com"
+run = '''curl --fail --url "https://www.swift.com/swift-resource/11971/download" \
+  -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7' \
+  -H 'Accept-Language: en-GB,en;q=0.9' \
+  -H 'Cache-Control: max-age=0' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: document' \
+  -H 'Sec-Fetch-Site: none' \
+  -H 'Sec-Fetch-User: ?1' \
+  -H 'Upgrade-Insecure-Requests: 1' \
+  -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -o registry/registry.txt
+'''
+outputs = ["registry/registry.txt"]
+
+[tasks."registry:build"]
+description = "Regenerate the registry JSON from the SWIFT IBAN registry text file"
+run = '''
+mkdir -p .generated-specs
+pnpm cli registry build --input registry/registry.txt --output .generated-specs/registry.json
+'''

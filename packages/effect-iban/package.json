@@ -1,0 +1,79 @@
+{
+  "name": "@endevops/effect-iban",
+  "version": "0.1.0",
+  "description": "Effect-native IBAN, BBAN and BIC validation, extraction, composition and formatting.",
+  "keywords": [
+    "bban",
+    "bic",
+    "effect",
+    "effect-ts",
+    "iban",
+    "sepa",
+    "swift"
+  ],
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/effect-iban#readme",
+  "bugs": {
+    "url": "https://github.com/Endevops/effect/issues"
+  },
+  "license": "MIT",
+  "author": "Endevops",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Endevops/effect.git",
+    "directory": "packages/effect-iban"
+  },
+  "files": [
+    "dist",
+    "src/**/*.ts",
+    "!src/**/*.spec.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "cli": "node --conditions=bun ./scripts/cli.ts",
+    "dev": "vp pack --watch",
+    "prepublishOnly": "vp pack",
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "effect": "catalog:",
+    "fallow": "catalog:",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

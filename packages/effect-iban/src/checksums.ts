@@ -1,0 +1,238 @@
+/**
+ * @description The arithmetic behind IBAN and BBAN validation.
+ *
+ * The IBAN check digits are a MOD-97-10 checksum over the whole number. Several countries also put their own check digits inside the BBAN, each with
+ * a different weighting, so those are implemented per country here.
+ *
+ * Every digit is parsed through {@link IntFromDigits}: a missing or non-digit character fails the check instead of silently becoming `NaN`, and the
+ * arithmetic is folded over `Option` so a bad character short-circuits the whole check.
+ */
+import { Option, Schema } from 'effect';
+import * as Arr from 'effect/Array';
+import * as Str from 'effect/String';
+
+import { IntFromDigits } from './parsing.ts';
+
+const decodeInt = Schema.decodeOption(IntFromDigits);
+
+const digitAt = (value: string, index: number): Option.Option<number> => decodeInt(Str.slice(index, index + 1)(value));
+
+const weightedSum = (value: string, weights: ReadonlyArray<number>): Option.Option<number> =>
+  Option.all(
+    Arr.map(Arr.zip(Str.split('')(value), weights), ([character, weight]) => Option.map(digitAt(character, 0), digit => digit * weight))
+  ).pipe(Option.map(products => Arr.reduce(products, 0, (total, product) => total + product)));
+
+/**
+ * @description Turn letters into their IBAN numeric value (`A` = 10, ..., `Z` = 35), leaving digits and other characters as they are.
+ */
+export const replaceCharacterWithCode = (value: string): string =>
+  Arr.join('')(
+    Arr.map(Str.split('')(value), character =>
+      Str.charCodeAt(0)(character).pipe(
+        Option.filter(code => code >= 65),
+        Option.map(code => (code - 55).toString()),
+        Option.getOrElse(() => character)
+      )
+    )
+  );
+
+/**
+ * @description MOD-97-10 over a numeric string, processing six digits at a time so the whole value never has to fit in a JavaScript number.
+ *
+ * Returns `Option.none()` when a chunk is not numeric, the case the original implementation expressed as `NaN`.
+ */
+export const mod9710 = (validationString: string): Option.Option<number> =>
+  Str.length(validationString) > 2
+    ? Option.flatMap(decodeInt(Str.slice(0, 6)(validationString)), part => mod9710(`${part % 97}${Str.slice(6)(validationString)}`))
+    : Option.map(decodeInt(validationString), value => value % 97);
+
+/**
+ * @description MOD-97-10 of an IBAN with its country code and check digits moved to the end.
+ */
+export const mod9710Iban = (iban: string): Option.Option<number> => mod9710(replaceCharacterWithCode(Str.slice(4)(iban) + Str.slice(0, 4)(iban)));
+
+/**
+ * @description Whether an IBAN's two check digits match its content.
+ */
+export const isValidIBANChecksum = (iban: string): boolean =>
+  Option.all([decodeInt(Str.slice(2, 4)(iban)), mod9710(replaceCharacterWithCode(`${Str.slice(4)(iban)}${Str.slice(0, 2)(iban)}00`))]).pipe(
+    Option.exists(([providedChecksum, rest]) => 98 - rest === providedChecksum)
+  );
+
+/**
+ * @description Norway: MOD-11 over the first ten digits of the BBAN.
+ */
+export const checkNorwayBBAN = (bban: string): boolean => {
+  const stripped = Str.replaceAll(/[\s.]+/g, '')(bban);
+  return Option.all([weightedSum(stripped, [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]), digitAt(stripped, 10)]).pipe(
+    Option.exists(([sum, controlDigit]) => {
+      const remainder = sum % 11;
+      return controlDigit === (remainder === 0 ? 0 : 11 - remainder);
+    })
+  );
+};
+
+/**
+ * @description Belgium: the last two digits are the first part modulo 97 (0 becomes 97).
+ */
+export const checkBelgianBBAN = (bban: string): boolean => {
+  const stripped = Str.replaceAll(/[\s.]+/g, '')(bban);
+  const split = Str.length(stripped) - 2;
+  return Option.all([decodeInt(Str.slice(0, split)(stripped)), decodeInt(Str.slice(split)(stripped))]).pipe(
+    Option.exists(([checkingPart, checksum]) => {
+      const remainder = checkingPart % 97 === 0 ? 97 : checkingPart % 97;
+      return remainder === checksum;
+    })
+  );
+};
+
+/**
+ * @description BA, ME, MK, PT, RS, SI: the BBAN itself must be 1 modulo 97.
+ */
+export const checkMod9710BBAN = (bban: string): boolean =>
+  mod9710(Str.replaceAll(/[\s.]+/g, '')(bban)).pipe(Option.exists(remainder => remainder === 1));
+
+/**
+ * @description Poland: weighted MOD-10 over the first seven digits.
+ */
+export const checkPolandBBAN = (bban: string): boolean =>
+  Option.all([weightedSum(bban, [3, 9, 7, 1, 3, 9, 7]), digitAt(bban, 7)]).pipe(
+    Option.exists(([sum, controlDigit]) => {
+      const remainder = sum % 10;
+      return controlDigit === (remainder === 0 ? 0 : 10 - remainder);
+    })
+  );
+
+/**
+ * @description Spain: separate MOD-11 checks for the bank/branch and the account number.
+ */
+export const checkSpainBBAN = (bban: string): boolean =>
+  Option.all([
+    weightedSum(Str.slice(0, 8)(bban), [4, 8, 5, 10, 9, 7, 3, 6]),
+    weightedSum(Str.slice(10, 20)(bban), [1, 2, 4, 8, 5, 10, 9, 7, 3, 6]),
+    digitAt(bban, 8),
+    digitAt(bban, 9),
+  ]).pipe(
+    Option.exists(([bankBranchSum, accountSum, controlBankBranch, controlAccount]) => {
+      const bankBranchRemainder = bankBranchSum % 11;
+      if (controlBankBranch !== (bankBranchRemainder === 0 ? 0 : bankBranchRemainder === 1 ? 1 : 11 - bankBranchRemainder)) return false;
+      const accountRemainder = accountSum % 11;
+      return controlAccount === (accountRemainder === 0 ? 0 : accountRemainder === 1 ? 1 : 11 - accountRemainder);
+    })
+  );
+
+/**
+ * @description The MOD-11-10 check used inside Croatian account numbers.
+ */
+const checkMod1110 = (toCheck: string, control: number): boolean =>
+  Arr.reduce(Str.split('')(toCheck), Option.some(10), (nr, character) =>
+    Option.flatMap(nr, value =>
+      Option.map(digitAt(character, 0), digit => {
+        const next = value + digit;
+        const normalized = next % 10 === 0 ? next : next % 10;
+        return (normalized * 2) % 11;
+      })
+    )
+  ).pipe(Option.exists(nr => control === (11 - nr === 10 ? 0 : 11 - nr)));
+
+/**
+ * @description Croatia: MOD-11-10 over bank/branch and over the account number.
+ */
+export const checkCroatianBBAN = (bban: string): boolean =>
+  Option.all([digitAt(bban, 6), digitAt(bban, 16)]).pipe(
+    Option.exists(
+      ([controlBankBranch, controlAccount]) =>
+        checkMod1110(Str.slice(0, 6)(bban), controlBankBranch) && checkMod1110(Str.slice(7, 16)(bban), controlAccount)
+    )
+  );
+
+/**
+ * @description Czechia and Slovakia: MOD-11 over the account prefix and the account suffix.
+ */
+export const checkCzechAndSlovakBBAN = (bban: string): boolean =>
+  Option.all([
+    weightedSum(Str.slice(4, 9)(bban), [10, 5, 8, 4, 2, 1]),
+    weightedSum(Str.slice(10, 19)(bban), [6, 3, 7, 9, 10, 5, 8, 4, 2, 1]),
+    digitAt(bban, 9),
+    digitAt(bban, 19),
+  ]).pipe(
+    Option.exists(([prefixSum, suffixSum, controlPrefix, controlSuffix]) => {
+      const prefixRemainder = prefixSum % 11;
+      if (controlPrefix !== (prefixRemainder === 0 ? 0 : prefixRemainder === 1 ? 1 : 11 - prefixRemainder)) return false;
+      const suffixRemainder = suffixSum % 11;
+      return controlSuffix === (suffixRemainder === 0 ? 0 : suffixRemainder === 1 ? 1 : 11 - suffixRemainder);
+    })
+  );
+
+/**
+ * @description Estonia: weighted MOD-10 over the account digits.
+ */
+export const checkEstonianBBAN = (bban: string): boolean =>
+  Option.all([weightedSum(Str.slice(2, 15)(bban), [7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7]), digitAt(bban, 15)]).pipe(
+    Option.exists(([sum, controlDigit]) => {
+      const remainder = sum % 10;
+      return controlDigit === (remainder === 0 ? 0 : 10 - remainder);
+    })
+  );
+
+/**
+ * @description French RIB letter values (`A`/`J` = 1, `B`/`K`/`S` = 2, ...). Used by France and Monaco.
+ */
+const FRENCH_LETTER_VALUES: Readonly<Record<string, string>> = {
+  A: '1',
+  J: '1',
+  B: '2',
+  K: '2',
+  S: '2',
+  C: '3',
+  L: '3',
+  T: '3',
+  D: '4',
+  M: '4',
+  U: '4',
+  E: '5',
+  N: '5',
+  V: '5',
+  F: '6',
+  O: '6',
+  W: '6',
+  G: '7',
+  P: '7',
+  X: '7',
+  H: '8',
+  Q: '8',
+  Y: '8',
+  I: '9',
+  R: '9',
+  Z: '9',
+};
+
+/**
+ * @description France and Monaco: letters in the RIB are converted to their bank digits and the result must be 0 modulo 97.
+ */
+export const checkFrenchBBAN = (bban: string): boolean =>
+  Option.exists(
+    mod9710(Arr.join('')(Arr.map(Str.split('')(Str.replaceAll(/[\s.]+/g, '')(bban)), character => FRENCH_LETTER_VALUES[character] ?? character))),
+    remainder => remainder === 0
+  );
+
+/**
+ * @description Hungary: weighted MOD-10 over the bank/branch and over the account number.
+ */
+export const checkHungarianBBAN = (bban: string): boolean => {
+  const weights = [9, 7, 3, 1, 9, 7, 3, 1, 9, 7, 3, 1, 9, 7, 3];
+  const shortAccount = Str.endsWith('00000000')(bban);
+  return Option.all([
+    weightedSum(Str.slice(0, 7)(bban), weights),
+    weightedSum(shortAccount ? Str.slice(8, 15)(bban) : Str.slice(8, 23)(bban), weights),
+    digitAt(bban, 7),
+    digitAt(bban, shortAccount ? 15 : 23),
+  ]).pipe(
+    Option.exists(([bankBranchSum, accountSum, controlBankBranch, controlAccount]) => {
+      const bankBranchRemainder = bankBranchSum % 10;
+      if (controlBankBranch !== (bankBranchRemainder === 0 ? 0 : 10 - bankBranchRemainder)) return false;
+      const accountRemainder = accountSum % 10;
+      return controlAccount === (accountRemainder === 0 ? 0 : 10 - accountRemainder);
+    })
+  );
+};
