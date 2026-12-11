@@ -91,7 +91,9 @@ export default defineConfig({
       // Package entry points are intentional barrels: they are the public surface, and
       // callers are meant to import from them rather than from each module.
       { files: ['packages/*/src/index.ts'], rules: { 'oxc/no-barrel-file': 'off' } },
-      { files: ['**/*.bench.ts'], rules: { 'vitest/expect-expect': 'off' } },
+      // Vitest 5's bench fixtures are async by contract (`bench.compare` returns a promise), so the
+      // Effect-native replacement does not apply to benchmark bodies.
+      { files: ['**/*.bench.ts'], rules: { 'effecttsgo/async-function': 'off', 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
       {
         files: ['**/*.spec.ts'],
