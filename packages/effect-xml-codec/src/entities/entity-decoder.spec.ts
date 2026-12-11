@@ -1270,7 +1270,7 @@ describe('preserved upstream quirk: four error messages say EntityReplacer and t
   it('exports no class by the name it prefixes its own errors with', () => {
     // Nothing named `EntityReplacer` is exported, which is what makes the prefix a string a caller can only match on rather than a type they can
     // check against.
-    expect((globalThis as Record<string, unknown>).EntityReplacer).toBeUndefined();
+    expect((globalThis as Record<string, unknown>)['EntityReplacer']).toBeUndefined();
   });
 });
 

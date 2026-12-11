@@ -16,6 +16,7 @@ import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Redacted from 'effect/Redacted';
 import * as Stream from 'effect/Stream';
@@ -33,15 +34,15 @@ export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json';
 /**
  * @description Flowin's failure envelope: `{ errors: [{ code, detail, source? }] }`. The first entry names the failure, `detail` is the message.
  */
-const flowinErrorEnvelope = (body: unknown): RestErrorEnvelope | undefined => {
+const flowinErrorEnvelope = (body: unknown): Option.Option<RestErrorEnvelope> => {
   const errors = (body as { readonly errors?: unknown } | null)?.errors;
-  if (!Arr.isArray(errors) || errors.length === 0) return undefined;
+  if (!Arr.isArray(errors) || errors.length === 0) return Option.none();
   const entry = errors[0] as { readonly code?: unknown; readonly detail?: unknown; readonly title?: unknown };
   const code = typeof entry.code === 'string' ? entry.code : undefined;
   const message = typeof entry.detail === 'string' ? entry.detail : typeof entry.title === 'string' ? entry.title : undefined;
   return code === undefined && message === undefined
-    ? undefined
-    : { ...(code === undefined ? {} : { code }), ...(message === undefined ? {} : { message }) };
+    ? Option.none()
+    : Option.some({ ...(code === undefined ? {} : { code }), ...(message === undefined ? {} : { message }) });
 };
 
 const isEmptyBody = /*@__PURE__*/ Predicate.isTagged('Empty');
@@ -50,7 +51,7 @@ const base = /*@__PURE__*/ restProtocol({
   credentials: /*@__PURE__*/ Effect.flatten(Credentials),
   baseUrl: creds => creds.apiBaseUrl,
   headers: creds => ({ Authorization: `Bearer ${Redacted.value(creds.token)}` }),
-  errorEnvelope: flowinErrorEnvelope,
+  errorEnvelope: body => Option.getOrUndefined(flowinErrorEnvelope(body)),
   errorFieldsAt: '/errors/0',
   unknownError: info => new UnknownFlowinError(unknownErrorProps(info)),
   parseError: ({ body, cause }) => new FlowinParseError({ body, cause }),

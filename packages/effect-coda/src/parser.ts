@@ -132,14 +132,14 @@ const integerField = (
   end: number,
   field: string,
   options: SchemaAST.ParseOptions
-): number | null => {
+): Option.Option<number> => {
   const value = at(line, start, end);
   const parsed = decodeField(Digits, value, options);
   if (Result.isFailure(parsed)) {
     fail(state, `${where(lineNumber, recordType)}: field "${field}" must contain digits only, got "${value}".`, value, options);
-    return null;
+    return Option.none();
   }
-  return parsed.success;
+  return Option.some(parsed.success);
 };
 
 const amountField = (
@@ -151,14 +151,14 @@ const amountField = (
   end: number,
   field: string,
   options: SchemaAST.ParseOptions
-): number | null => {
+): Option.Option<number> => {
   const value = at(line, start, end);
   const parsed = decodeField(AmountDigits, value, options);
   if (Result.isFailure(parsed)) {
     fail(state, `${where(lineNumber, recordType)}: field "${field}" must be 15 digits (12 digits and 3 decimals), got "${value}".`, value, options);
-    return null;
+    return Option.none();
   }
-  return parsed.success / 1000;
+  return Option.some(parsed.success / 1000);
 };
 
 const signField = (
@@ -169,14 +169,14 @@ const signField = (
   position: number,
   field: string,
   options: SchemaAST.ParseOptions
-): CodaSign | null => {
+): Option.Option<CodaSign> => {
   const value = at(line, position);
   const parsed = decodeField(CodaSignDigit, value, options);
   if (Result.isFailure(parsed)) {
     fail(state, `${where(lineNumber, recordType)}: field "${field}" must be "0" (credit) or "1" (debit), got "${value}".`, value, options);
-    return null;
+    return Option.none();
   }
-  return parsed.success;
+  return Option.some(parsed.success);
 };
 
 const dateField = (
@@ -189,17 +189,17 @@ const dateField = (
   field: string,
   allowZero: boolean,
   options: SchemaAST.ParseOptions
-): string | null => {
+): Option.Option<string> => {
   const value = at(line, start, end);
-  if (allowZero && value === '000000') return null;
+  if (allowZero && value === '000000') return Option.none();
 
   const parsed = decodeField(CodaDate(state.yearBase), value, options);
   if (Result.isFailure(parsed)) {
     fail(state, `${where(lineNumber, recordType)}: field "${field}" ${parsed.failure}, got "${value}".`, value, options);
-    return null;
+    return Option.none();
   }
 
-  return parsed.success;
+  return Option.some(parsed.success);
 };
 
 const ACCOUNT_LAYOUTS: Record<
@@ -261,12 +261,12 @@ const startCommunication = (
   start: number,
   end: number,
   options: SchemaAST.ParseOptions
-): PendingCommunication | null => {
+): Option.Option<PendingCommunication> => {
   const type = at(line, typePosition);
   const zone = at(line, start, end);
 
   if (type === '0') {
-    return { lineNumber, recordType, type: 'unstructured', format: null, chunks: [zone] };
+    return Option.some({ lineNumber, recordType, type: 'unstructured', format: null, chunks: [zone] });
   }
 
   if (type === '1') {
@@ -275,7 +275,7 @@ const startCommunication = (
     if (Result.isFailure(parsed)) {
       fail(state, `${where(lineNumber, recordType)}: field "communication format" ${parsed.failure}, got "${format}".`, format, options);
     }
-    return { lineNumber, recordType, type: 'structured', format, chunks: [String.slice(3)(zone)] };
+    return Option.some({ lineNumber, recordType, type: 'structured', format, chunks: [String.slice(3)(zone)] });
   }
 
   fail(
@@ -284,7 +284,7 @@ const startCommunication = (
     type,
     options
   );
-  return null;
+  return Option.none();
 };
 
 const finishCommunication = (communication: PendingCommunication, state: ParseState, options: SchemaAST.ParseOptions): CodaCommunication => {
@@ -327,7 +327,7 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
 const parseHeader = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaHeader =>
   new CodaHeader({
     lineNumber,
-    creationDate: dateField(state, lineNumber, '0', line, 6, 11, 'creation date', false, options) ?? '',
+    creationDate: Option.getOrElse(dateField(state, lineNumber, '0', line, 6, 11, 'creation date', false, options), () => ''),
     bankIdentification: text(line, 12, 14),
     applicationCode: text(line, 15, 16),
     duplicate: at(line, 17) === 'D',
@@ -338,7 +338,7 @@ const parseHeader = (state: ParseState, lineNumber: number, line: string, option
     separateApplicationCode: text(line, 84, 88),
     transactionReference: text(line, 89, 104),
     relatedReference: text(line, 105, 120),
-    version: integerField(state, lineNumber, '0', line, 128, 128, 'version code', options) ?? 0,
+    version: Option.getOrElse(integerField(state, lineNumber, '0', line, 128, 128, 'version code', options), () => 0),
   });
 
 const parseOldBalance = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaOldBalance => {
@@ -349,10 +349,10 @@ const parseOldBalance = (state: ParseState, lineNumber: number, line: string, op
     statementNumber: text(line, 126, 128),
     account: accountField(state, lineNumber, '1', structure, at(line, 6, 42), options),
     balance: new CodaAmount({
-      sign: signField(state, lineNumber, '1', line, 43, 'old balance sign', options) ?? 'credit',
-      amount: amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options) ?? 0,
+      sign: Option.getOrElse(signField(state, lineNumber, '1', line, 43, 'old balance sign', options), () => 'credit'),
+      amount: Option.getOrElse(amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options), () => 0),
     }),
-    date: dateField(state, lineNumber, '1', line, 59, 64, 'old balance date', false, options) ?? '',
+    date: Option.getOrElse(dateField(state, lineNumber, '1', line, 59, 64, 'old balance date', false, options), () => ''),
     accountHolderName: text(line, 65, 90),
     accountDescription: text(line, 91, 125),
   });
@@ -370,53 +370,56 @@ const parseNewBalance = (
     statementNumber: text(line, 2, 4),
     account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
     balance: new CodaAmount({
-      sign: signField(state, lineNumber, '8', line, 42, 'new balance sign', options) ?? 'credit',
-      amount: amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options) ?? 0,
+      sign: Option.getOrElse(signField(state, lineNumber, '8', line, 42, 'new balance sign', options), () => 'credit'),
+      amount: Option.getOrElse(amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options), () => 0),
     }),
-    date: dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options) ?? '',
+    date: Option.getOrElse(dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options), () => ''),
   });
 
-const parseMovement = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): PendingMovement | null => {
+const parseMovement = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): Option.Option<PendingMovement> => {
   const sequenceNumber = integerField(state, lineNumber, '2.1', line, 3, 6, 'sequence number', options);
   const detailNumber = integerField(state, lineNumber, '2.1', line, 7, 10, 'detail number', options);
-  if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) {
+  if (Option.isNone(sequenceNumber) || Option.isNone(detailNumber)) {
     state.totalsReliable = false;
-    return null;
+    return Option.none();
   }
 
   const sign = signField(state, lineNumber, '2.1', line, 32, 'movement sign', options);
   const amount = amountField(state, lineNumber, '2.1', line, 33, 47, 'amount', options);
-  if (Predicate.isNull(sign) || Predicate.isNull(amount)) {
+  if (Option.isNone(sign) || Option.isNone(amount)) {
     state.totalsReliable = false;
-    return null;
+    return Option.none();
   }
 
   const communication = startCommunication(state, lineNumber, '2.1', line, 62, 63, 115, options);
-  if (Predicate.isNull(communication)) {
+  if (Option.isNone(communication)) {
     state.totalsReliable = false;
-    return null;
+    return Option.none();
   }
 
   const globalisationCode = integerField(state, lineNumber, '2.1', line, 125, 125, 'globalisation code', options);
 
-  if (detailNumber === 0) {
-    if (sign === 'debit') state.debitTotalMilli += milli(amount);
-    else state.creditTotalMilli += milli(amount);
+  if (detailNumber.value === 0) {
+    if (sign.value === 'debit') state.debitTotalMilli += milli(amount.value);
+    else state.creditTotalMilli += milli(amount.value);
   }
 
-  return {
+  return Option.some({
     lineNumber,
-    sequenceNumber,
-    detailNumber,
+    sequenceNumber: sequenceNumber.value,
+    detailNumber: detailNumber.value,
     bankReference: text(line, 11, 31),
-    sign,
-    amount,
-    valueDate: dateField(state, lineNumber, '2.1', line, 48, 53, 'value date', true, options),
+    sign: sign.value,
+    amount: amount.value,
+    valueDate: Option.getOrNull(dateField(state, lineNumber, '2.1', line, 48, 53, 'value date', true, options)),
     transactionCode: text(line, 54, 61),
-    communication,
-    entryDate: dateField(state, lineNumber, '2.1', line, 116, 121, 'entry date', false, options) ?? '',
+    communication: communication.value,
+    entryDate: Option.getOrElse(dateField(state, lineNumber, '2.1', line, 116, 121, 'entry date', false, options), () => ''),
     statementNumber: text(line, 122, 124),
-    globalisationCode: globalisationCode === 0 ? null : globalisationCode,
+    globalisationCode: globalisationCode.pipe(
+      Option.filter(code => code !== 0),
+      Option.getOrNull
+    ),
     customerReference: '',
     counterpartyBic: '',
     rTransactionType: null,
@@ -426,7 +429,7 @@ const parseMovement = (state: ParseState, lineNumber: number, line: string, opti
     counterpartyAccount: '',
     counterpartyName: '',
     information: [],
-  };
+  });
 };
 
 const parseInformation = (
@@ -436,31 +439,43 @@ const parseInformation = (
   sequenceNumber: number,
   detailNumber: number,
   options: SchemaAST.ParseOptions
-): PendingInformation | null => {
+): Option.Option<PendingInformation> => {
   const communication = startCommunication(state, lineNumber, '3.1', line, 40, 41, 113, options);
-  if (Predicate.isNull(communication)) return null;
+  if (Option.isNone(communication)) return Option.none();
 
-  return { lineNumber, sequenceNumber, detailNumber, bankReference: text(line, 11, 31), transactionCode: text(line, 32, 39), communication };
+  return Option.some({
+    lineNumber,
+    sequenceNumber,
+    detailNumber,
+    bankReference: text(line, 11, 31),
+    transactionCode: text(line, 32, 39),
+    communication: communication.value,
+  });
 };
 
 const validateMultipleFileCode = (
   state: ParseState,
   lineNumber: number,
   line: string,
-  multipleFileCode: number | null,
+  multipleFileCode: Option.Option<number>,
   options: SchemaAST.ParseOptions
 ): void => {
-  if (Predicate.isNotNull(multipleFileCode) && multipleFileCode !== 1 && multipleFileCode !== 2) {
+  if (Option.isSome(multipleFileCode) && multipleFileCode.value !== 1 && multipleFileCode.value !== 2) {
     fail(state, `${where(lineNumber, '9')}: field "multiple file code" must be 1 or 2, got "${at(line, 128)}".`, at(line, 128), options);
   }
 };
 
-const validateTrailerRecordCount = (state: ParseState, lineNumber: number, recordCount: number | null, options: SchemaAST.ParseOptions): void => {
-  if (Predicate.isNotNull(recordCount) && recordCount !== state.countedRecords) {
+const validateTrailerRecordCount = (
+  state: ParseState,
+  lineNumber: number,
+  recordCount: Option.Option<number>,
+  options: SchemaAST.ParseOptions
+): void => {
+  if (Option.isSome(recordCount) && recordCount.value !== state.countedRecords) {
     fail(
       state,
-      `${where(lineNumber, '9')}: trailer reports ${recordCount} countable record(s), but the file contains ${state.countedRecords}.`,
-      recordCount,
+      `${where(lineNumber, '9')}: trailer reports ${recordCount.value} countable record(s), but the file contains ${state.countedRecords}.`,
+      recordCount.value,
       options
     );
   }
@@ -469,30 +484,30 @@ const validateTrailerRecordCount = (state: ParseState, lineNumber: number, recor
 const validateTrailerTotals = (
   state: ParseState,
   lineNumber: number,
-  debitTotal: number | null,
-  creditTotal: number | null,
+  debitTotal: Option.Option<number>,
+  creditTotal: Option.Option<number>,
   options: SchemaAST.ParseOptions
 ): void => {
-  if (!state.totalsReliable || Predicate.isNull(debitTotal) || Predicate.isNull(creditTotal)) return;
+  if (!state.totalsReliable || Option.isNone(debitTotal) || Option.isNone(creditTotal)) return;
 
-  if (milli(debitTotal) !== state.debitTotalMilli) {
+  if (milli(debitTotal.value) !== state.debitTotalMilli) {
     fail(
       state,
-      `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal)}, but detail-0000 movements sum to ${formatAmount(
+      `${where(lineNumber, '9')}: trailer debit total is ${formatAmount(debitTotal.value)}, but detail-0000 movements sum to ${formatAmount(
         state.debitTotalMilli / 1000
       )}.`,
-      debitTotal,
+      debitTotal.value,
       options
     );
   }
 
-  if (milli(creditTotal) !== state.creditTotalMilli) {
+  if (milli(creditTotal.value) !== state.creditTotalMilli) {
     fail(
       state,
-      `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal)}, but detail-0000 movements sum to ${formatAmount(
+      `${where(lineNumber, '9')}: trailer credit total is ${formatAmount(creditTotal.value)}, but detail-0000 movements sum to ${formatAmount(
         state.creditTotalMilli / 1000
       )}.`,
-      creditTotal,
+      creditTotal.value,
       options
     );
   }
@@ -518,10 +533,10 @@ const parseTrailer = (
 
   return new CodaTrailer({
     lineNumber,
-    recordCount: recordCount ?? 0,
-    debitTotal: debitTotal ?? 0,
-    creditTotal: creditTotal ?? 0,
-    multipleFileCode: multipleFileCode ?? 0,
+    recordCount: Option.getOrElse(recordCount, () => 0),
+    debitTotal: Option.getOrElse(debitTotal, () => 0),
+    creditTotal: Option.getOrElse(creditTotal, () => 0),
+    multipleFileCode: Option.getOrElse(multipleFileCode, () => 0),
   });
 };
 
@@ -600,12 +615,12 @@ const handleFreeCommunication = (context: StatementContext, lineNumber: number, 
   }
 
   const sequenceNumber = integerField(context.state, lineNumber, '4', line, 3, 6, 'sequence number', context.options);
-  if (Predicate.isNull(sequenceNumber)) return;
-  if (Predicate.isNull(integerField(context.state, lineNumber, '4', line, 7, 10, 'detail number', context.options))) return;
+  const detailNumber = integerField(context.state, lineNumber, '4', line, 7, 10, 'detail number', context.options);
+  if (Option.isNone(sequenceNumber) || Option.isNone(detailNumber)) return;
 
-  const chunks = MutableHashMap.get(context.freeCommunicationChunks, sequenceNumber);
+  const chunks = MutableHashMap.get(context.freeCommunicationChunks, sequenceNumber.value);
   if (Option.isNone(chunks)) {
-    MutableHashMap.set(context.freeCommunicationChunks, sequenceNumber, [at(line, 33, 112)]);
+    MutableHashMap.set(context.freeCommunicationChunks, sequenceNumber.value, [at(line, 33, 112)]);
   } else {
     chunks.value.push(at(line, 33, 112));
   }
@@ -636,11 +651,11 @@ const checkMovementOrder = (context: StatementContext, lineNumber: number, line:
 
 const addMovement = (context: StatementContext, lineNumber: number, line: string): void => {
   const movement = parseMovement(context.state, lineNumber, line, context.options);
-  if (Predicate.isNull(movement)) return;
+  if (Option.isNone(movement)) return;
 
-  context.movements.push(movement);
-  MutableHashMap.set(context.movementsByKey, detailKey(movement.sequenceNumber, movement.detailNumber), movement);
-  MutableHashMap.set(context.movementsBySequence, movement.sequenceNumber, movement);
+  context.movements.push(movement.value);
+  MutableHashMap.set(context.movementsByKey, detailKey(movement.value.sequenceNumber, movement.value.detailNumber), movement.value);
+  MutableHashMap.set(context.movementsBySequence, movement.value.sequenceNumber, movement.value);
 };
 
 const applyMovementDetails = (movement: PendingMovement, line: string): void => {
@@ -662,13 +677,13 @@ const applyCounterparty = (movement: PendingMovement, line: string): void => {
 const extendMovement = (context: StatementContext, lineNumber: number, line: string, articleCode: string, recordType: string): void => {
   const sequenceNumber = integerField(context.state, lineNumber, recordType, line, 3, 6, 'sequence number', context.options);
   const detailNumber = integerField(context.state, lineNumber, recordType, line, 7, 10, 'detail number', context.options);
-  if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
+  if (Option.isNone(sequenceNumber) || Option.isNone(detailNumber)) return;
 
-  const found = MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber));
+  const found = MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber.value, detailNumber.value));
   if (Option.isNone(found)) {
     fail(
       context.state,
-      `${where(lineNumber, recordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this record.`,
+      `${where(lineNumber, recordType)}: no movement record 2.1 with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value} precedes this record.`,
       line,
       context.options
     );
@@ -709,7 +724,7 @@ const addInformation = (
   recordType: string
 ): void => {
   const information = parseInformation(context.state, lineNumber, line, sequenceNumber, detailNumber, context.options);
-  if (Predicate.isNull(information)) return;
+  if (Option.isNone(information)) return;
 
   // Record 3.1 links to its movement by sequence number only; its
   // detail number counts information records, not movement details.
@@ -726,8 +741,8 @@ const addInformation = (
     return;
   }
 
-  found.value.information.push(information);
-  MutableHashMap.set(context.lastInformationByKey, detailKey(sequenceNumber, detailNumber), information);
+  found.value.information.push(information.value);
+  MutableHashMap.set(context.lastInformationByKey, detailKey(sequenceNumber, detailNumber), information.value);
 };
 
 const extendInformation = (
@@ -763,14 +778,14 @@ const handleInformation = (context: StatementContext, lineNumber: number, line: 
   const recordType = `3.${articleCode}`;
   const sequenceNumber = integerField(context.state, lineNumber, recordType, line, 3, 6, 'sequence number', context.options);
   const detailNumber = integerField(context.state, lineNumber, recordType, line, 7, 10, 'detail number', context.options);
-  if (Predicate.isNull(sequenceNumber) || Predicate.isNull(detailNumber)) return;
+  if (Option.isNone(sequenceNumber) || Option.isNone(detailNumber)) return;
 
   if (articleCode === '1') {
-    addInformation(context, lineNumber, line, sequenceNumber, detailNumber, recordType);
+    addInformation(context, lineNumber, line, sequenceNumber.value, detailNumber.value, recordType);
     return;
   }
 
-  extendInformation(context, lineNumber, line, articleCode, sequenceNumber, detailNumber, recordType);
+  extendInformation(context, lineNumber, line, articleCode, sequenceNumber.value, detailNumber.value, recordType);
 };
 
 type RecordHandler = (context: StatementContext, lineNumber: number, line: string, index: number) => void;

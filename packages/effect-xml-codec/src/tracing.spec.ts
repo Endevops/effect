@@ -38,24 +38,21 @@ const traced = <A, E>(effect: Effect.Effect<A, E>): { readonly spans: ReadonlyAr
  * @param spans - Every span the run created.
  * @param name - The span name to find.
  *
- * @returns The span, or `undefined` when the run did not create one under that name.
+ * @returns The span, or `Option.none()` when the run did not create one under that name.
  */
-const spanNamed = (spans: ReadonlyArray<Tracer.NativeSpan>, name: string): Tracer.NativeSpan | undefined =>
-  Option.getOrElse(
-    Array.findFirst(spans, span => span.name === name),
-    () => undefined
-  );
+const spanNamed = (spans: ReadonlyArray<Tracer.NativeSpan>, name: string): Option.Option<Tracer.NativeSpan> =>
+  Array.findFirst(spans, span => span.name === name);
 
 describe('tracing: parseXml()', () => {
   it('creates a span named for the operation', () => {
     const { spans } = traced(parseXml('<r><a>1</a></r>'));
-    expect(spanNamed(spans, 'XmlCodec.parseXml')).toBeDefined();
+    expect(Option.isSome(spanNamed(spans, 'XmlCodec.parseXml'))).toBe(true);
   });
 
   it('records the document length, so a slow parse is attributable to its input', () => {
     const text = '<r><a>1</a></r>';
     const { spans } = traced(parseXml(text));
-    expect(spanNamed(spans, 'XmlCodec.parseXml')?.attributes.get('xml.length')).toBe(text.length);
+    expect(Option.getOrUndefined(spanNamed(spans, 'XmlCodec.parseXml'))?.attributes.get('xml.length')).toBe(text.length);
   });
 
   it('ends the span even when the parse fails, so a failed parse is still in the trace', () => {
@@ -68,6 +65,6 @@ describe('tracing: parseXml()', () => {
       },
     });
     Effect.runSyncExit(parseXml('<r><a>1</b></r>').pipe(Effect.withTracer(tracer)));
-    expect(isEnded(spanNamed(spans, 'XmlCodec.parseXml')?.status)).toBe(true);
+    expect(Option.exists(spanNamed(spans, 'XmlCodec.parseXml'), span => isEnded(span.status))).toBe(true);
   });
 });

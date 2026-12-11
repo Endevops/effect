@@ -5,7 +5,7 @@
  */
 
 import { expect, layer } from '@effect/vitest';
-import { Effect, Layer, Result, Schema, pipe } from 'effect';
+import { Effect, Layer, Option, Result, Schema, pipe } from 'effect';
 
 import { resolveName, resolveNameSync } from '#/conventions.ts';
 import { ROOT_ELEMENT, decodeNames, encodeNames, namespacePlan } from '#/namespaces.ts';
@@ -69,8 +69,8 @@ layer(Layer.empty)('data-last forms', it => {
 
   it('encodeNames() and decodeNames() read the value from the curried call', () => {
     const value = { a: 'x' };
-    const encoded = encodeNames(value, plan, undefined, {}, ROOT_ELEMENT);
-    expect(pipe(value, encodeNames(plan, undefined, {}, ROOT_ELEMENT))).toEqual(encoded);
+    const encoded = encodeNames(value, plan, Option.none(), {}, ROOT_ELEMENT);
+    expect(pipe(value, encodeNames(plan, Option.none(), {}, ROOT_ELEMENT))).toEqual(encoded);
     expect(pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(decodeNames(encoded, plan, {}, ROOT_ELEMENT));
     expect(pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(value);
   });

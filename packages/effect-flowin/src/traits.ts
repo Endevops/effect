@@ -9,6 +9,7 @@ import type { Lite, Node } from '@distilled.cloud/core/schema-lite-impl';
 
 import { fromNode } from '@distilled.cloud/core/schema-lite-impl';
 import * as Array from 'effect/Array';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 
 export {
@@ -50,9 +51,9 @@ export {
   rawResponseRootSymbol,
 } from '@distilled.cloud/core/protocol-rest';
 
-const within = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: number): boolean =>
-  Predicate.isUndefined(bounds) ||
-  ((Predicate.isUndefined(bounds.min) || value >= bounds.min) && (Predicate.isUndefined(bounds.max) || value <= bounds.max));
+const within = (bounds: Option.Option<{ readonly min?: number; readonly max?: number }>, value: number): boolean =>
+  Option.isNone(bounds) ||
+  ((Predicate.isUndefined(bounds.value.min) || value >= bounds.value.min) && (Predicate.isUndefined(bounds.value.max) || value <= bounds.value.max));
 
 const hasBaseType = (tag: string, value: unknown): boolean => {
   switch (tag) {
@@ -67,15 +68,15 @@ const hasBaseType = (tag: string, value: unknown): boolean => {
   }
 };
 
-const hasLength = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean => {
+const hasLength = (bounds: Option.Option<{ readonly min?: number; readonly max?: number }>, value: unknown): boolean => {
   if (Predicate.isString(value) || Array.isArray(value)) return within(bounds, value.length);
   return true;
 };
 
-const matchesPattern = (pattern: string | undefined, value: unknown): boolean =>
-  Predicate.isUndefined(pattern) || !Predicate.isString(value) || new RegExp(pattern).test(value);
+const matchesPattern = (pattern: Option.Option<string>, value: unknown): boolean =>
+  Option.isNone(pattern) || !Predicate.isString(value) || new RegExp(pattern.value).test(value);
 
-const withinRange = (bounds: { readonly min?: number; readonly max?: number } | undefined, value: unknown): boolean =>
+const withinRange = (bounds: Option.Option<{ readonly min?: number; readonly max?: number }>, value: unknown): boolean =>
   !Predicate.isNumber(value) || within(bounds, value);
 
 /**
@@ -94,9 +95,9 @@ export const Validate =
   (schema: { readonly ast: Node }): Lite => {
     const check = (value: unknown): boolean =>
       hasBaseType(schema.ast._tag, value) &&
-      hasLength(constraints.length, value) &&
-      matchesPattern(constraints.pattern, value) &&
-      withinRange(constraints.range, value);
+      hasLength(Option.fromUndefinedOr(constraints.length), value) &&
+      matchesPattern(Option.fromUndefinedOr(constraints.pattern), value) &&
+      withinRange(Option.fromUndefinedOr(constraints.range), value);
 
     return fromNode({ _tag: 'Declaration', typeParameters: [schema.ast], annotations: { ...schema.ast.annotations, identifier: name }, check });
   };

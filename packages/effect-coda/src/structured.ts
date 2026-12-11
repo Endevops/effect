@@ -1,4 +1,4 @@
-import { Number, Option, Predicate, Result, Schema, String } from 'effect';
+import { Number, Option, Result, Schema, String } from 'effect';
 
 import type { CodaStructuredCommunication } from './schema.ts';
 
@@ -54,104 +54,101 @@ class Reader extends Schema.Class<Reader, { readonly brand: unique symbol }>('Re
     this.issues.push(new StructuredFieldIssue({ field, value, expected }));
   }
 
-  digits(field: string, start: number, end: number): string | null {
+  digits(field: string, start: number, end: number): Option.Option<string> {
     const value = this.text(start, end);
-    if (value === '') return null;
+    if (value === '') return Option.none();
 
     const parsed = decodeField(DigitText, value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  integer(field: string, start: number, end: number): number | null {
+  integer(field: string, start: number, end: number): Option.Option<number> {
     const value = this.digits(field, start, end);
-    return Predicate.isNull(value) ? null : Option.getOrNull(Number.parse(value));
+    return Option.isNone(value) ? Option.none() : Number.parse(value.value);
   }
 
-  amount(field: string, start: number, end: number): number | null {
-    const value = this.integer(field, start, end);
-    return Predicate.isNull(value) ? null : value / 1000;
+  amount(field: string, start: number, end: number): Option.Option<number> {
+    return Option.map(this.integer(field, start, end), value => value / 1000);
   }
 
-  rate(field: string, start: number, end: number): number | null {
-    const value = this.integer(field, start, end);
-    return Predicate.isNull(value) ? null : value / 100_000_000;
+  rate(field: string, start: number, end: number): Option.Option<number> {
+    return Option.map(this.integer(field, start, end), value => value / 100_000_000);
   }
 
-  scaled(field: string, start: number, end: number, decimals: number): number | null {
-    const value = this.integer(field, start, end);
-    return Predicate.isNull(value) ? null : value / 10 ** decimals;
+  scaled(field: string, start: number, end: number, decimals: number): Option.Option<number> {
+    return Option.map(this.integer(field, start, end), value => value / 10 ** decimals);
   }
 
-  date(field: string, start: number, end: number, allowNoFixedTerm = false): string | null {
+  date(field: string, start: number, end: number, allowNoFixedTerm = false): Option.Option<string> {
     const value = this.text(start, end);
-    if (value === '' || value === '000000') return null;
-    if (allowNoFixedTerm && value === '999999') return null;
+    if (value === '' || value === '000000') return Option.none();
+    if (allowNoFixedTerm && value === '999999') return Option.none();
 
     const parsed = decodeField(CodaDate(this.yearBase), value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
 
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  time(field: string, start: number, end: number): string | null {
+  time(field: string, start: number, end: number): Option.Option<string> {
     const value = this.text(start, end);
-    if (value === '') return null;
+    if (value === '') return Option.none();
 
     const parsed = decodeField(Time, value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
 
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  minimum(field: string, position: number): boolean | null {
+  minimum(field: string, position: number): Option.Option<boolean> {
     const value = this.text(position);
-    if (value === '') return null;
+    if (value === '') return Option.none();
 
     const parsed = decodeField(MinimumFlag, value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
 
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  currency(field: string, start: number, end: number): string | null {
+  currency(field: string, start: number, end: number): Option.Option<string> {
     const value = this.text(start, end);
-    if (value === '') return null;
+    if (value === '') return Option.none();
 
     const parsed = decodeField(Currency, value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  country(field: string, start: number, end: number): string | null {
+  country(field: string, start: number, end: number): Option.Option<string> {
     const value = this.text(start, end);
-    if (value === '') return null;
+    if (value === '') return Option.none();
 
     const parsed = decodeField(Country, value);
     if (Result.isFailure(parsed)) {
       this.report(field, value, parsed.failure);
-      return null;
+      return Option.none();
     }
-    return parsed.success;
+    return Option.some(parsed.success);
   }
 
-  optionalText(start: number, end: number): string | null {
-    return this.text(start, end) || null;
+  optionalText(start: number, end: number): Option.Option<string> {
+    return Option.some(this.text(start, end)).pipe(Option.filter(value => value !== ''));
   }
 }
 
@@ -190,6 +187,7 @@ const creditorReferenceValid = (reference: string): boolean => {
 
 type FormatDecoder = (reader: Reader, payload: string, format: string) => CodaStructuredCommunication;
 
+// The structured schemas model an absent field as `null`; the reader models it as `Option`.
 const decodeOgm: FormatDecoder = (reader, _payload, format) => {
   const reference = reader.text(1, 12);
   const valid = ogmValid(reference);
@@ -230,190 +228,190 @@ const FORMAT_DECODERS: Readonly<Record<string, FormatDecoder>> = {
   '105': reader =>
     CodaOriginalAmount.make({
       _tag: 'originalAmount',
-      amount: reader.amount('amount', 1, 15),
-      originalAmount: reader.amount('originalAmount', 16, 30),
-      rate: reader.rate('rate', 31, 42),
-      currency: reader.currency('currency', 43, 45),
+      amount: Option.getOrNull(reader.amount('amount', 1, 15)),
+      originalAmount: Option.getOrNull(reader.amount('originalAmount', 16, 30)),
+      rate: Option.getOrNull(reader.rate('rate', 31, 42)),
+      currency: Option.getOrNull(reader.currency('currency', 43, 45)),
       communication: reader.text(46, 57),
-      country: reader.country('country', 58, 59),
-      eurAmount: reader.amount('eurAmount', 60, 74),
+      country: Option.getOrNull(reader.country('country', 58, 59)),
+      eurAmount: Option.getOrNull(reader.amount('eurAmount', 60, 74)),
     }),
 
   '106': reader =>
     CodaCalculation.make({
       _tag: 'calculation',
-      amount: reader.amount('amount', 1, 15),
-      baseAmount: reader.amount('baseAmount', 16, 30),
-      percentage: reader.rate('percentage', 31, 42),
-      minimum: reader.minimum('minimum', 43),
-      eurAmount: reader.amount('eurAmount', 44, 58),
+      amount: Option.getOrNull(reader.amount('amount', 1, 15)),
+      baseAmount: Option.getOrNull(reader.amount('baseAmount', 16, 30)),
+      percentage: Option.getOrNull(reader.rate('percentage', 31, 42)),
+      minimum: Option.getOrNull(reader.minimum('minimum', 43)),
+      eurAmount: Option.getOrNull(reader.amount('eurAmount', 44, 58)),
     }),
 
   '108': reader =>
     CodaClosing.make({
       _tag: 'closing',
-      amount: reader.amount('amount', 1, 15),
-      interestBasis: reader.amount('interestBasis', 16, 30),
-      interestRate: reader.rate('interestRate', 31, 42),
-      from: reader.date('from', 43, 48),
-      to: reader.date('to', 49, 54),
+      amount: Option.getOrNull(reader.amount('amount', 1, 15)),
+      interestBasis: Option.getOrNull(reader.amount('interestBasis', 16, 30)),
+      interestRate: Option.getOrNull(reader.rate('interestRate', 31, 42)),
+      from: Option.getOrNull(reader.date('from', 43, 48)),
+      to: Option.getOrNull(reader.date('to', 49, 54)),
     }),
 
   '111': reader =>
     CodaPosGlobalisation.make({
       _tag: 'posGlobalisation',
-      cardScheme: reader.integer('cardScheme', 1, 1),
-      posNumber: reader.optionalText(2, 7),
-      periodNumber: reader.integer('periodNumber', 8, 10),
-      firstSequenceNumber: reader.integer('firstSequenceNumber', 11, 16),
-      firstDate: reader.date('firstDate', 17, 22),
-      lastSequenceNumber: reader.integer('lastSequenceNumber', 23, 28),
-      lastDate: reader.date('lastDate', 29, 34),
-      transactionType: reader.integer('transactionType', 35, 35),
-      terminalName: reader.optionalText(36, 51),
-      terminalCity: reader.optionalText(52, 61),
+      cardScheme: Option.getOrNull(reader.integer('cardScheme', 1, 1)),
+      posNumber: Option.getOrNull(reader.optionalText(2, 7)),
+      periodNumber: Option.getOrNull(reader.integer('periodNumber', 8, 10)),
+      firstSequenceNumber: Option.getOrNull(reader.integer('firstSequenceNumber', 11, 16)),
+      firstDate: Option.getOrNull(reader.date('firstDate', 17, 22)),
+      lastSequenceNumber: Option.getOrNull(reader.integer('lastSequenceNumber', 23, 28)),
+      lastDate: Option.getOrNull(reader.date('lastDate', 29, 34)),
+      transactionType: Option.getOrNull(reader.integer('transactionType', 35, 35)),
+      terminalName: Option.getOrNull(reader.optionalText(36, 51)),
+      terminalCity: Option.getOrNull(reader.optionalText(52, 61)),
     }),
 
   '113': reader =>
     CodaAtmPosDebit.make({
       _tag: 'atmPosDebit',
-      pan: reader.digits('pan', 1, 16),
-      cardScheme: reader.integer('cardScheme', 17, 17),
-      terminalNumber: reader.digits('terminalNumber', 18, 23),
-      sequenceNumber: reader.integer('sequenceNumber', 24, 29),
-      date: reader.date('date', 30, 35),
-      time: reader.time('time', 36, 39),
-      transactionType: reader.integer('transactionType', 40, 40),
-      terminalName: reader.optionalText(41, 56),
-      terminalCity: reader.optionalText(57, 66),
-      originalAmount: reader.amount('originalAmount', 67, 81),
-      rate: reader.rate('rate', 82, 93),
-      currency: reader.currency('currency', 94, 96),
-      volume: reader.scaled('volume', 97, 101, 2),
-      productCode: reader.integer('productCode', 102, 103),
-      unitPrice: reader.scaled('unitPrice', 104, 108, 3),
+      pan: Option.getOrNull(reader.digits('pan', 1, 16)),
+      cardScheme: Option.getOrNull(reader.integer('cardScheme', 17, 17)),
+      terminalNumber: Option.getOrNull(reader.digits('terminalNumber', 18, 23)),
+      sequenceNumber: Option.getOrNull(reader.integer('sequenceNumber', 24, 29)),
+      date: Option.getOrNull(reader.date('date', 30, 35)),
+      time: Option.getOrNull(reader.time('time', 36, 39)),
+      transactionType: Option.getOrNull(reader.integer('transactionType', 40, 40)),
+      terminalName: Option.getOrNull(reader.optionalText(41, 56)),
+      terminalCity: Option.getOrNull(reader.optionalText(57, 66)),
+      originalAmount: Option.getOrNull(reader.amount('originalAmount', 67, 81)),
+      rate: Option.getOrNull(reader.rate('rate', 82, 93)),
+      currency: Option.getOrNull(reader.currency('currency', 94, 96)),
+      volume: Option.getOrNull(reader.scaled('volume', 97, 101, 2)),
+      productCode: Option.getOrNull(reader.integer('productCode', 102, 103)),
+      unitPrice: Option.getOrNull(reader.scaled('unitPrice', 104, 108, 3)),
     }),
 
   '114': reader =>
     CodaPosCredit.make({
       _tag: 'posCredit',
-      cardScheme: reader.integer('cardScheme', 1, 1),
-      posNumber: reader.optionalText(2, 7),
-      periodNumber: reader.integer('periodNumber', 8, 10),
-      sequenceNumber: reader.integer('sequenceNumber', 11, 16),
-      date: reader.date('date', 17, 22),
-      time: reader.time('time', 23, 26),
-      transactionType: reader.integer('transactionType', 27, 27),
-      terminalName: reader.optionalText(28, 43),
-      terminalCity: reader.optionalText(44, 53),
+      cardScheme: Option.getOrNull(reader.integer('cardScheme', 1, 1)),
+      posNumber: Option.getOrNull(reader.optionalText(2, 7)),
+      periodNumber: Option.getOrNull(reader.integer('periodNumber', 8, 10)),
+      sequenceNumber: Option.getOrNull(reader.integer('sequenceNumber', 11, 16)),
+      date: Option.getOrNull(reader.date('date', 17, 22)),
+      time: Option.getOrNull(reader.time('time', 23, 26)),
+      transactionType: Option.getOrNull(reader.integer('transactionType', 27, 27)),
+      terminalName: Option.getOrNull(reader.optionalText(28, 43)),
+      terminalCity: Option.getOrNull(reader.optionalText(44, 53)),
       reference: reader.text(54, 69),
     }),
 
   '115': reader =>
     CodaTerminalCashDeposit.make({
       _tag: 'terminalCashDeposit',
-      pan: reader.digits('pan', 1, 16),
-      cardScheme: reader.integer('cardScheme', 17, 17),
-      terminalNumber: reader.digits('terminalNumber', 18, 23),
-      sequenceNumber: reader.integer('sequenceNumber', 24, 29),
-      paymentDate: reader.date('paymentDate', 30, 35),
-      time: reader.time('time', 36, 39),
-      validationDate: reader.date('validationDate', 40, 45),
-      validationSequenceNumber: reader.integer('validationSequenceNumber', 46, 51),
-      originalAmount: reader.amount('originalAmount', 52, 66),
-      conformityCode: reader.optionalText(67, 67),
-      terminalName: reader.optionalText(68, 83),
-      terminalCity: reader.optionalText(84, 93),
+      pan: Option.getOrNull(reader.digits('pan', 1, 16)),
+      cardScheme: Option.getOrNull(reader.integer('cardScheme', 17, 17)),
+      terminalNumber: Option.getOrNull(reader.digits('terminalNumber', 18, 23)),
+      sequenceNumber: Option.getOrNull(reader.integer('sequenceNumber', 24, 29)),
+      paymentDate: Option.getOrNull(reader.date('paymentDate', 30, 35)),
+      time: Option.getOrNull(reader.time('time', 36, 39)),
+      validationDate: Option.getOrNull(reader.date('validationDate', 40, 45)),
+      validationSequenceNumber: Option.getOrNull(reader.integer('validationSequenceNumber', 46, 51)),
+      originalAmount: Option.getOrNull(reader.amount('originalAmount', 52, 66)),
+      conformityCode: Option.getOrNull(reader.optionalText(67, 67)),
+      terminalName: Option.getOrNull(reader.optionalText(68, 83)),
+      terminalCity: Option.getOrNull(reader.optionalText(84, 93)),
       message: reader.text(94, 105),
     }),
 
   '121': reader =>
     CodaCommercialBill.make({
       _tag: 'commercialBill',
-      amount: reader.amount('amount', 1, 15),
-      maturityDate: reader.date('maturityDate', 16, 21),
-      conventionalMaturityDate: reader.date('conventionalMaturityDate', 22, 27),
-      issueDate: reader.date('issueDate', 28, 33),
-      companyNumber: reader.digits('companyNumber', 34, 44),
-      currency: reader.currency('currency', 45, 47),
-      billNumber: reader.optionalText(51, 63),
-      exchangeRate: reader.rate('exchangeRate', 64, 75),
+      amount: Option.getOrNull(reader.amount('amount', 1, 15)),
+      maturityDate: Option.getOrNull(reader.date('maturityDate', 16, 21)),
+      conventionalMaturityDate: Option.getOrNull(reader.date('conventionalMaturityDate', 22, 27)),
+      issueDate: Option.getOrNull(reader.date('issueDate', 28, 33)),
+      companyNumber: Option.getOrNull(reader.digits('companyNumber', 34, 44)),
+      currency: Option.getOrNull(reader.currency('currency', 45, 47)),
+      billNumber: Option.getOrNull(reader.optionalText(51, 63)),
+      exchangeRate: Option.getOrNull(reader.rate('exchangeRate', 64, 75)),
     }),
 
   '122': reader =>
     CodaBillInterest.make({
       _tag: 'billInterest',
-      days: reader.integer('days', 1, 4),
-      interestRate: reader.rate('interestRate', 5, 16),
-      baseAmount: reader.amount('baseAmount', 17, 31),
-      minimum: reader.minimum('minimum', 32),
-      billNumber: reader.optionalText(33, 45),
-      maturityDate: reader.date('maturityDate', 46, 51),
+      days: Option.getOrNull(reader.integer('days', 1, 4)),
+      interestRate: Option.getOrNull(reader.rate('interestRate', 5, 16)),
+      baseAmount: Option.getOrNull(reader.amount('baseAmount', 17, 31)),
+      minimum: Option.getOrNull(reader.minimum('minimum', 32)),
+      billNumber: Option.getOrNull(reader.optionalText(33, 45)),
+      maturityDate: Option.getOrNull(reader.date('maturityDate', 46, 51)),
     }),
 
   '123': reader =>
     CodaFeesAndCommissions.make({
       _tag: 'feesAndCommissions',
-      startDate: reader.date('startDate', 1, 6),
-      maturityDate: reader.date('maturityDate', 7, 12, true),
-      baseAmount: reader.amount('baseAmount', 13, 27),
-      percentage: reader.rate('percentage', 28, 39),
-      termDays: reader.integer('termDays', 40, 43),
-      minimum: reader.minimum('minimum', 44),
-      guaranteeNumber: reader.optionalText(45, 57),
+      startDate: Option.getOrNull(reader.date('startDate', 1, 6)),
+      maturityDate: Option.getOrNull(reader.date('maturityDate', 7, 12, true)),
+      baseAmount: Option.getOrNull(reader.amount('baseAmount', 13, 27)),
+      percentage: Option.getOrNull(reader.rate('percentage', 28, 39)),
+      termDays: Option.getOrNull(reader.integer('termDays', 40, 43)),
+      minimum: Option.getOrNull(reader.minimum('minimum', 44)),
+      guaranteeNumber: Option.getOrNull(reader.optionalText(45, 57)),
     }),
 
   '124': reader =>
     CodaCreditCard.make({
       _tag: 'creditCard',
-      pan: reader.digits('pan', 1, 20),
-      issuingInstitution: reader.integer('issuingInstitution', 21, 21),
-      invoiceNumber: reader.optionalText(22, 33),
-      identificationNumber: reader.optionalText(34, 48),
-      date: reader.date('date', 49, 54),
+      pan: Option.getOrNull(reader.digits('pan', 1, 20)),
+      issuingInstitution: Option.getOrNull(reader.integer('issuingInstitution', 21, 21)),
+      invoiceNumber: Option.getOrNull(reader.optionalText(22, 33)),
+      identificationNumber: Option.getOrNull(reader.optionalText(34, 48)),
+      date: Option.getOrNull(reader.date('date', 49, 54)),
     }),
 
   '125': reader =>
     CodaCredit.make({
       _tag: 'credit',
-      accountNumber: reader.digits('accountNumber', 1, 12),
-      extension: reader.optionalText(13, 27),
-      oldBalance: reader.amount('oldBalance', 28, 42),
-      newBalance: reader.amount('newBalance', 43, 57),
-      foreignAmount: reader.amount('foreignAmount', 58, 72),
-      currency: reader.currency('currency', 73, 75),
-      startDate: reader.date('startDate', 76, 81),
-      endDate: reader.date('endDate', 82, 87),
-      rate: reader.rate('rate', 88, 99),
-      transactionReference: reader.optionalText(100, 112),
+      accountNumber: Option.getOrNull(reader.digits('accountNumber', 1, 12)),
+      extension: Option.getOrNull(reader.optionalText(13, 27)),
+      oldBalance: Option.getOrNull(reader.amount('oldBalance', 28, 42)),
+      newBalance: Option.getOrNull(reader.amount('newBalance', 43, 57)),
+      foreignAmount: Option.getOrNull(reader.amount('foreignAmount', 58, 72)),
+      currency: Option.getOrNull(reader.currency('currency', 73, 75)),
+      startDate: Option.getOrNull(reader.date('startDate', 76, 81)),
+      endDate: Option.getOrNull(reader.date('endDate', 82, 87)),
+      rate: Option.getOrNull(reader.rate('rate', 88, 99)),
+      transactionReference: Option.getOrNull(reader.optionalText(100, 112)),
     }),
 
   '126': reader =>
     CodaTermInvestment.make({
       _tag: 'termInvestment',
-      depositNumber: reader.optionalText(1, 15),
-      depositAmount: reader.amount('depositAmount', 16, 30),
-      accountCurrencyAmount: reader.amount('accountCurrencyAmount', 31, 45),
-      startDate: reader.date('startDate', 46, 51),
-      endDate: reader.date('endDate', 52, 57),
-      interestRate: reader.rate('interestRate', 58, 69),
-      interestAmount: reader.amount('interestAmount', 70, 84),
-      currency: reader.currency('currency', 85, 87),
-      rate: reader.rate('rate', 88, 99),
+      depositNumber: Option.getOrNull(reader.optionalText(1, 15)),
+      depositAmount: Option.getOrNull(reader.amount('depositAmount', 16, 30)),
+      accountCurrencyAmount: Option.getOrNull(reader.amount('accountCurrencyAmount', 31, 45)),
+      startDate: Option.getOrNull(reader.date('startDate', 46, 51)),
+      endDate: Option.getOrNull(reader.date('endDate', 52, 57)),
+      interestRate: Option.getOrNull(reader.rate('interestRate', 58, 69)),
+      interestAmount: Option.getOrNull(reader.amount('interestAmount', 70, 84)),
+      currency: Option.getOrNull(reader.currency('currency', 85, 87)),
+      rate: Option.getOrNull(reader.rate('rate', 88, 99)),
     }),
 
   '127': reader =>
     CodaSepaDirectDebit.make({
       _tag: 'sepaDirectDebit',
-      settlementDate: reader.date('settlementDate', 1, 6),
-      directDebitType: reader.integer('directDebitType', 7, 7),
-      scheme: reader.integer('scheme', 8, 8),
-      paymentStatus: reader.integer('paymentStatus', 9, 9),
+      settlementDate: Option.getOrNull(reader.date('settlementDate', 1, 6)),
+      directDebitType: Option.getOrNull(reader.integer('directDebitType', 7, 7)),
+      scheme: Option.getOrNull(reader.integer('scheme', 8, 8)),
+      paymentStatus: Option.getOrNull(reader.integer('paymentStatus', 9, 9)),
       creditorId: reader.text(10, 44),
       mandateReference: reader.text(45, 79),
       communication: reader.text(80, 141),
-      rTransactionType: reader.optionalText(142, 142),
-      reason: reader.optionalText(143, 146),
+      rTransactionType: Option.getOrNull(reader.optionalText(142, 142)),
+      reason: Option.getOrNull(reader.optionalText(143, 146)),
     }),
 };
 

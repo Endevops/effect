@@ -197,25 +197,25 @@ const annotationAt = (ast: SchemaAST.AST, key: string): unknown => {
  *
  * @param ast - The AST to read.
  *
- * @returns The namespace, or `undefined`.
+ * @returns The namespace, or `Option.none()`.
  */
-const namespaceOf = (ast: SchemaAST.AST): XmlNamespace | undefined => {
+const namespaceOf = (ast: SchemaAST.AST): Option.Option<XmlNamespace> => {
   const uri = annotationAt(ast, NAMESPACE_KEY);
-  if (!Predicate.isString(uri)) return undefined;
+  if (!Predicate.isString(uri)) return Option.none();
   const prefix = annotationAt(ast, PREFIX_KEY);
-  return { uri, prefix: Predicate.isString(prefix) ? prefix : '' };
+  return Option.some({ uri, prefix: Predicate.isString(prefix) ? prefix : '' });
 };
 
 /**
- * @description The wire local name an AST's own annotations declare, or `undefined`.
+ * @description The wire local name an AST's own annotations declare, or `Option.none()`.
  *
  * @param ast - The AST to read.
  *
- * @returns The local name, or `undefined`.
+ * @returns The local name, or `Option.none()`.
  */
-const nameOf = (ast: SchemaAST.AST): string | undefined => {
+const nameOf = (ast: SchemaAST.AST): Option.Option<string> => {
   const name = annotationAt(ast, NAME_KEY);
-  return Predicate.isString(name) ? name : undefined;
+  return Predicate.isString(name) ? Option.some(name) : Option.none();
 };
 
 /**
@@ -223,26 +223,26 @@ const nameOf = (ast: SchemaAST.AST): string | undefined => {
  *
  * @param ast - The property's value AST, whose context holds the key annotations.
  *
- * @returns The namespace, or `undefined`.
+ * @returns The namespace, or `Option.none()`.
  */
-const keyNamespaceOf = (ast: SchemaAST.AST): XmlNamespace | undefined => {
+const keyNamespaceOf = (ast: SchemaAST.AST): Option.Option<XmlNamespace> => {
   const annotations = ast.context?.annotations;
   const uri = annotations?.[NAMESPACE_KEY];
-  if (!Predicate.isString(uri)) return undefined;
+  if (!Predicate.isString(uri)) return Option.none();
   const prefix = annotations?.[PREFIX_KEY];
-  return { uri, prefix: Predicate.isString(prefix) ? prefix : '' };
+  return Option.some({ uri, prefix: Predicate.isString(prefix) ? prefix : '' });
 };
 
 /**
- * @description The wire local name a property's key annotations declare, or `undefined`.
+ * @description The wire local name a property's key annotations declare, or `Option.none()`.
  *
  * @param ast - The property's value AST, whose context holds the key annotations.
  *
- * @returns The local name, or `undefined`.
+ * @returns The local name, or `Option.none()`.
  */
-const keyNameOf = (ast: SchemaAST.AST): string | undefined => {
+const keyNameOf = (ast: SchemaAST.AST): Option.Option<string> => {
   const name = ast.context?.annotations?.[NAME_KEY];
-  return Predicate.isString(name) ? name : undefined;
+  return Predicate.isString(name) ? Option.some(name) : Option.none();
 };
 
 /**
@@ -357,13 +357,13 @@ const localOf = (plan: NamespacePlan, path: string): string => plan.nameByKey.ge
  * name in the same namespace stay distinct.
  *
  * @param isAttribute - Whether the name is an attribute.
- * @param uri - The resolved namespace URI, or `undefined`.
+ * @param uri - The resolved namespace URI, or `Option.none()`.
  * @param local - The resolved local name.
  *
  * @returns The lookup key.
  */
-const resolvedKey = (isAttribute: boolean, uri: string | undefined, local: string): string =>
-  `${isAttribute ? ATTRIBUTE_PREFIX : ''}${uri ?? ''}|${local}`;
+const resolvedKey = (isAttribute: boolean, uri: Option.Option<string>, local: string): string =>
+  `${isAttribute ? ATTRIBUTE_PREFIX : ''}${Option.getOrElse(uri, () => '')}|${local}`;
 
 /**
  * @description The path of the parent element, one segment shorter than the field's own path.
@@ -411,20 +411,21 @@ interface Scan {
  *
  * @param scan - The scan state.
  * @param path - The field's element path.
- * @param namespace - The namespace, or `undefined` when the field has none.
+ * @param namespace - The namespace, or `Option.none()` when the field has none.
  */
-const record = (scan: Scan, path: string, namespace: XmlNamespace | undefined): void => {
-  if (Predicate.isUndefined(namespace)) {
+const record = (scan: Scan, path: string, namespace: Option.Option<XmlNamespace>): void => {
+  if (Option.isNone(namespace)) {
     return;
   }
 
+  const current = namespace.value;
   const previous = scan.byKey.get(path);
-  if (Predicate.isNotUndefined(previous) && (previous.uri !== namespace.uri || previous.prefix !== namespace.prefix)) {
+  if (Predicate.isNotUndefined(previous) && (previous.uri !== current.uri || previous.prefix !== current.prefix)) {
     scan.problems.push(
-      `the local name "${pathKey(path)}" belongs to more than one namespace (${previous.uri}:${previous.prefix} vs ${namespace.uri}:${namespace.prefix})`
+      `the local name "${pathKey(path)}" belongs to more than one namespace (${previous.uri}:${previous.prefix} vs ${current.uri}:${current.prefix})`
     );
   } else {
-    scan.byKey.set(path, namespace);
+    scan.byKey.set(path, current);
   }
 };
 
@@ -433,15 +434,15 @@ const record = (scan: Scan, path: string, namespace: XmlNamespace | undefined): 
  *
  * @param scan - The scan state.
  * @param path - The field's element path.
- * @param name - The annotated local name, or `undefined`.
+ * @param name - The annotated local name, or `Option.none()`.
  */
-const recordName = (scan: Scan, path: string, name: string | undefined): void => {
-  if (Predicate.isUndefined(name)) return;
+const recordName = (scan: Scan, path: string, name: Option.Option<string>): void => {
+  if (Option.isNone(name)) return;
 
-  if (String.includes(':')(name)) {
-    scan.problems.push(`xmlName "${name}" on "${pathKey(path)}" must be a local name; use xmlPrefix for the prefix`);
+  if (String.includes(':')(name.value)) {
+    scan.problems.push(`xmlName "${name.value}" on "${pathKey(path)}" must be a local name; use xmlPrefix for the prefix`);
   } else {
-    scan.nameByKey.set(path, name);
+    scan.nameByKey.set(path, name.value);
   }
 };
 
@@ -452,23 +453,23 @@ const recordName = (scan: Scan, path: string, name: string | undefined): void =>
  * @param scan - The scan state.
  * @param path - The field's element path.
  * @param isAttribute - Whether the field is an attribute.
- * @param field - The field's own namespace, or `undefined`.
+ * @param field - The field's own namespace, or `Option.none()`.
  * @param inherited - The namespace the enclosing element passes down.
  */
 const recordFieldNamespace = (
   scan: Scan,
   path: string,
   isAttribute: boolean,
-  field: XmlNamespace | undefined,
-  inherited: XmlNamespace | undefined
+  field: Option.Option<XmlNamespace>,
+  inherited: Option.Option<XmlNamespace>
 ): void => {
   const key = pathKey(path);
-  if (Predicate.isNotUndefined(field) && String.includes(':')(key)) {
+  if (Option.isSome(field) && String.includes(':')(key)) {
     scan.problems.push(`"${key}" already carries a prefix, so it cannot also carry a namespace annotation`);
-  } else if (isAttribute && Predicate.isNotUndefined(field) && field.prefix === '') {
+  } else if (isAttribute && Option.isSome(field) && field.value.prefix === '') {
     scan.problems.push(`the attribute "${key}" needs xmlPrefix, because a default namespace does not apply to attributes`);
   } else {
-    record(scan, path, isAttribute ? field : (field ?? inherited));
+    record(scan, path, isAttribute ? field : Option.orElse(field, () => inherited));
   }
 };
 
@@ -503,22 +504,20 @@ const noteAttribute = (scan: Scan, path: string, isAttribute: boolean): void => 
  * @param elementPath - The path of the element the field belongs to, or the root sentinel.
  * @param valueKey - The schema key of the value field.
  * @param isAttribute - Whether the field is an attribute.
- * @param name - The field's `xmlName` override, or `undefined`.
- * @param field - The field's own namespace, or `undefined`.
+ * @param name - The field's `xmlName` override, or `Option.none()`.
+ * @param field - The field's own namespace, or `Option.none()`.
  */
 const recordValue = (
   scan: Scan,
   elementPath: string,
   valueKey: string,
   isAttribute: boolean,
-  name: string | undefined,
-  field: XmlNamespace | undefined
+  name: Option.Option<string>,
+  field: Option.Option<XmlNamespace>
 ): void => {
   if (isAttribute) scan.problems.push(`the field "${valueKey}" is marked as both an attribute and the element's value`);
-  else if (Predicate.isNotUndefined(name))
-    scan.problems.push(`the value field "${valueKey}" cannot have an xmlName, because character data has no name`);
-  else if (Predicate.isNotUndefined(field))
-    scan.problems.push(`the value field "${valueKey}" cannot have a namespace, because character data has none`);
+  else if (Option.isSome(name)) scan.problems.push(`the value field "${valueKey}" cannot have an xmlName, because character data has no name`);
+  else if (Option.isSome(field)) scan.problems.push(`the value field "${valueKey}" cannot have a namespace, because character data has none`);
   else {
     const previous = scan.valueByElement.get(elementPath);
     if (Predicate.isNotUndefined(previous) && previous !== valueKey) {
@@ -541,20 +540,20 @@ const recordValue = (
  * @param inherited - The namespace the enclosing element passes down.
  * @param elementPath - The path of the element the property belongs to, or the root sentinel.
  */
-const scanProperty = (scan: Scan, property: SchemaAST.PropertySignature, inherited: XmlNamespace | undefined, elementPath: string): void => {
+const scanProperty = (scan: Scan, property: SchemaAST.PropertySignature, inherited: Option.Option<XmlNamespace>, elementPath: string): void => {
   const key = Predicate.isString(property.name) ? property.name : globalThis.String(property.name);
   const path = childPath(elementPath, key);
   const isAttribute = isAttributeProperty(key, property.type);
   const isValue = isValueProperty(property.type);
-  const name = keyNameOf(property.type) ?? nameOf(property.type);
-  const field = keyNamespaceOf(property.type) ?? namespaceOf(property.type);
+  const name = Option.orElse(keyNameOf(property.type), () => nameOf(property.type));
+  const field = Option.orElse(keyNamespaceOf(property.type), () => namespaceOf(property.type));
   if (isValue) recordValue(scan, elementPath, key, isAttribute, name, field);
   else {
     noteAttribute(scan, path, isAttribute);
     recordName(scan, path, name);
     recordFieldNamespace(scan, path, isAttribute, field, inherited);
   }
-  scanNode(scan, property.type, isAttribute ? inherited : (field ?? inherited), path);
+  scanNode(scan, property.type, isAttribute ? inherited : Option.orElse(field, () => inherited), path);
 };
 
 /**
@@ -565,7 +564,7 @@ const scanProperty = (scan: Scan, property: SchemaAST.PropertySignature, inherit
  * @param inherited - The namespace they inherit.
  * @param elementPath - The path of the element they belong to, or the root sentinel.
  */
-const scanAll = (scan: Scan, nodes: ReadonlyArray<SchemaAST.AST>, inherited: XmlNamespace | undefined, elementPath: string): void => {
+const scanAll = (scan: Scan, nodes: ReadonlyArray<SchemaAST.AST>, inherited: Option.Option<XmlNamespace>, elementPath: string): void => {
   for (const node of nodes) scanNode(scan, node, inherited, elementPath);
 };
 
@@ -577,7 +576,7 @@ const scanAll = (scan: Scan, nodes: ReadonlyArray<SchemaAST.AST>, inherited: Xml
  * @param namespace - The namespace the object passes to its members.
  * @param elementPath - The path of the element the object describes, or the root sentinel.
  */
-const scanObject = (scan: Scan, ast: SchemaAST.Objects, namespace: XmlNamespace | undefined, elementPath: string): void => {
+const scanObject = (scan: Scan, ast: SchemaAST.Objects, namespace: Option.Option<XmlNamespace>, elementPath: string): void => {
   for (const property of ast.propertySignatures) {
     scanProperty(scan, property, namespace, elementPath);
   }
@@ -608,12 +607,12 @@ const noteArray = (scan: Scan, ast: SchemaAST.AST, elementPath: string): void =>
  * @param inherited - The namespace the enclosing element passes down.
  * @param elementPath - The path of the element this AST describes, or the root sentinel.
  */
-const scanNode = (scan: Scan, ast: SchemaAST.AST, inherited: XmlNamespace | undefined, elementPath: string): void => {
+const scanNode = (scan: Scan, ast: SchemaAST.AST, inherited: Option.Option<XmlNamespace>, elementPath: string): void => {
   if (scan.seen.has(ast)) return;
   scan.seen.add(ast);
   try {
     noteArray(scan, ast, elementPath);
-    const namespace = namespaceOf(ast) ?? inherited;
+    const namespace = Option.orElse(namespaceOf(ast), () => inherited);
     switch (ast._tag) {
       case 'Objects':
         scanObject(scan, ast, namespace, elementPath);
@@ -656,7 +655,7 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
     problems: [],
     seen: new Set(),
   };
-  scanNode(scan, schema.ast, undefined, ROOT_ELEMENT);
+  scanNode(scan, schema.ast, Option.none(), ROOT_ELEMENT);
 
   const byResolved = new Map<string, string>();
   for (const path of new Set([...scan.byKey.keys(), ...scan.nameByKey.keys(), ...scan.attributeKeys])) {
@@ -664,7 +663,7 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
     const namespace = scan.byKey.get(path);
     const isAttribute = isAttributeKey(key) || scan.attributeKeys.has(path);
     const local = scan.nameByKey.get(path) ?? localName(key);
-    const resolved = lookupKey(parentPath(path), resolvedKey(isAttribute, namespace?.uri, local));
+    const resolved = lookupKey(parentPath(path), resolvedKey(isAttribute, Option.fromUndefinedOr(namespace?.uri), local));
     const previous = byResolved.get(resolved);
 
     if (previous !== undefined && previous !== key) {
@@ -685,8 +684,8 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
       attributeKeys: scan.attributeKeys,
       valueByElement: scan.valueByElement,
       arrayKeys: scan.arrayKeys,
-      root: namespaceOf(schema.ast),
-      rootName: nameOf(schema.ast),
+      root: Option.getOrUndefined(namespaceOf(schema.ast)),
+      rootName: Option.getOrUndefined(nameOf(schema.ast)),
       byResolved,
     },
   };
@@ -717,20 +716,20 @@ const declarationPrefix = (key: string): string => (key === `${ATTRIBUTE_PREFIX}
  *
  * @param out - The element's record, written in place.
  * @param scope - The in-scope prefix bindings, updated in place.
- * @param namespace - The element's namespace, or `undefined`.
+ * @param namespace - The element's namespace, or `Option.none()`.
  */
-const declare = (out: Record<string, XmlValue>, scope: Record<string, string | undefined>, namespace: XmlNamespace | undefined): void => {
-  if (Predicate.isNotUndefined(namespace) && namespace.prefix !== '') {
-    if (scope[namespace.prefix] === namespace.uri) return;
-    out[`${ATTRIBUTE_PREFIX}xmlns:${namespace.prefix}`] = namespace.uri;
-    scope[namespace.prefix] = namespace.uri;
+const declare = (out: Record<string, XmlValue>, scope: Record<string, string | undefined>, namespace: Option.Option<XmlNamespace>): void => {
+  if (Option.isSome(namespace) && namespace.value.prefix !== '') {
+    if (scope[namespace.value.prefix] === namespace.value.uri) return;
+    out[`${ATTRIBUTE_PREFIX}xmlns:${namespace.value.prefix}`] = namespace.value.uri;
+    scope[namespace.value.prefix] = namespace.value.uri;
     return;
   }
 
-  if (!Predicate.isUndefined(namespace)) {
-    if (scope[''] === namespace.uri) return;
-    out[`${ATTRIBUTE_PREFIX}xmlns`] = namespace.uri;
-    scope[''] = namespace.uri;
+  if (Option.isSome(namespace)) {
+    if (scope[''] === namespace.value.uri) return;
+    out[`${ATTRIBUTE_PREFIX}xmlns`] = namespace.value.uri;
+    scope[''] = namespace.value.uri;
     return;
   }
 
@@ -746,19 +745,19 @@ const declare = (out: Record<string, XmlValue>, scope: Record<string, string | u
  *
  * @param plan - The namespace plan.
  * @param path - The field's element path.
- * @param namespace - The field's namespace, or `undefined`.
+ * @param namespace - The field's namespace, or `Option.none()`.
  *
  * @returns The key to write.
  */
-const wireKey = (plan: NamespacePlan, path: string, namespace: XmlNamespace | undefined): string => {
+const wireKey = (plan: NamespacePlan, path: string, namespace: Option.Option<XmlNamespace>): string => {
   const isAttribute = isAttributeOf(plan, path);
   const local = localOf(plan, path);
 
-  if (Predicate.isUndefined(namespace) || namespace.prefix === '') {
+  if (Option.isNone(namespace) || namespace.value.prefix === '') {
     return isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local;
   }
 
-  return `${isAttribute ? ATTRIBUTE_PREFIX : ''}${namespace.prefix}:${local}`;
+  return `${isAttribute ? ATTRIBUTE_PREFIX : ''}${namespace.value.prefix}:${local}`;
 };
 
 /**
@@ -790,9 +789,9 @@ const encodeFields = (
     }
 
     const path = childPath(elementPath, key);
-    const childNamespace = plan.byKey.get(path);
+    const childNamespace = Option.fromUndefinedOr(plan.byKey.get(path));
     if (isAttributeOf(plan, path)) {
-      if (Predicate.isNotUndefined(childNamespace)) {
+      if (Option.isSome(childNamespace)) {
         declare(out, scope, childNamespace);
       }
       out[wireKey(plan, path, childNamespace)] = child;
@@ -819,13 +818,13 @@ export const encodeNames: {
   (
     value: XmlValue,
     plan: NamespacePlan,
-    namespace: XmlNamespace | undefined,
+    namespace: Option.Option<XmlNamespace>,
     scope: Record<string, string | undefined>,
     elementPath: string
   ): XmlValue;
   (
     plan: NamespacePlan,
-    namespace: XmlNamespace | undefined,
+    namespace: Option.Option<XmlNamespace>,
     scope: Record<string, string | undefined>,
     elementPath: string
   ): (value: XmlValue) => XmlValue;
@@ -835,7 +834,7 @@ export const encodeNames: {
   (
     value: XmlValue,
     plan: NamespacePlan,
-    namespace: XmlNamespace | undefined,
+    namespace: Option.Option<XmlNamespace>,
     scope: Record<string, string | undefined>,
     elementPath: string
   ): XmlValue => {
@@ -918,7 +917,10 @@ const scopeOf = (value: XmlRecord, scope: Record<string, string | undefined>): R
 const schemaKey = (plan: NamespacePlan, parent: string, key: string, scope: Record<string, string | undefined>): string => {
   const isAttribute = isAttributeKey(key);
   const { uri, local } = resolveName(localName(key), isAttribute, scope);
-  return plan.byResolved.get(lookupKey(parent, resolvedKey(isAttribute, uri, local))) ?? (isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local);
+  return (
+    plan.byResolved.get(lookupKey(parent, resolvedKey(isAttribute, Option.fromUndefinedOr(uri), local))) ??
+    (isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local)
+  );
 };
 
 /**

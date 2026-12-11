@@ -324,14 +324,16 @@ export const isNmTokens: { (str: string, options?: ValidationOptions): boolean; 
  *
  * @param production - The production to check.
  *
- * @returns The `InvalidProduction` failure, or `null` when the production is known.
+ * @returns The `InvalidProduction` failure, or `Option.none()` when the production is known.
  */
-const productionError = (production: Production): XmlError | null => {
-  if (PRODUCTIONS.includes(production)) return null;
-  return XmlError.make({
-    reason: { _tag: 'InvalidProduction', production, expected: Array.join(', ')(PRODUCTIONS) },
-    message: `Unknown production "${production}". Must be one of: ${Array.join(', ')(PRODUCTIONS)}`,
-  });
+const productionError = (production: Production): Option.Option<XmlError> => {
+  if (PRODUCTIONS.includes(production)) return Option.none();
+  return Option.some(
+    XmlError.make({
+      reason: { _tag: 'InvalidProduction', production, expected: Array.join(', ')(PRODUCTIONS) },
+      message: `Unknown production "${production}". Must be one of: ${Array.join(', ')(PRODUCTIONS)}`,
+    })
+  );
 };
 
 const validators: Record<Production, (str: string, opts?: ValidationOptions) => boolean> = {
@@ -364,26 +366,26 @@ const diagnose = (str: string, production: Production, xmlVersion: XmlVersion, a
  * @param str - The candidate name.
  * @param production - The production checked.
  *
- * @returns The reason and position, or `undefined`.
+ * @returns The reason and position, or `Option.none()`.
  */
-const diagnoseColon = (str: string, production: Production): { reason: string; position: number } | undefined => {
+const diagnoseColon = (str: string, production: Production): Option.Option<{ reason: string; position: number }> => {
   if (production === 'ncName' && String.includes(':')(str)) {
-    return { reason: 'Colon is not allowed in NCName', position: Option.getOrElse(String.indexOf(':')(str), () => -1) };
+    return Option.some({ reason: 'Colon is not allowed in NCName', position: Option.getOrElse(String.indexOf(':')(str), () => -1) });
   }
 
   if (production !== 'qName') {
-    return undefined;
+    return Option.none();
   }
   if (String.startsWith(':')(str)) {
-    return { reason: 'QName cannot start with a colon', position: 0 };
+    return Option.some({ reason: 'QName cannot start with a colon', position: 0 });
   }
   if (String.endsWith(':')(str)) {
-    return { reason: 'QName cannot end with a colon', position: str.length - 1 };
+    return Option.some({ reason: 'QName cannot end with a colon', position: str.length - 1 });
   }
   if (Option.match(String.match(/:/g)(str), { onNone: () => 0, onSome: matches => matches.length }) > 1) {
-    return { reason: 'QName can have at most one colon', position: Option.getOrElse(String.lastIndexOf(':')(str), () => -1) };
+    return Option.some({ reason: 'QName can have at most one colon', position: Option.getOrElse(String.lastIndexOf(':')(str), () => -1) });
   }
-  return undefined;
+  return Option.none();
 };
 
 /**
@@ -392,16 +394,16 @@ const diagnoseColon = (str: string, production: Production): { reason: string; p
  * @param str - The candidate name.
  * @param namePattern - The `NameChar` test for the character set the validator used.
  *
- * @returns The reason and position, or `undefined` when every character is legal.
+ * @returns The reason and position, or `Option.none()` when every character is legal.
  */
-const diagnoseNameChar = (str: string, namePattern: RegExp): { reason: string; position: number } | undefined => {
+const diagnoseNameChar = (str: string, namePattern: RegExp): Option.Option<{ reason: string; position: number }> => {
   for (let i = 0; i < str.length; i++) {
     const char = str[i];
     if (char !== undefined && !namePattern.test(char)) {
-      return { reason: `Character "${char}" at position ${i} is not a valid NameChar`, position: i };
+      return Option.some({ reason: `Character "${char}" at position ${i} is not a valid NameChar`, position: i });
     }
   }
-  return undefined;
+  return Option.none();
 };
 
 /**
@@ -426,14 +428,14 @@ const findFailure = (
   }
 
   const colon = diagnoseColon(str, production);
-  if (colon !== undefined) return colon;
+  if (Option.isSome(colon)) return colon.value;
 
   const firstChar = str[0];
   if (['name', 'ncName', 'qName'].includes(production) && !startCharPattern.test(firstChar ?? '')) {
     return { reason: `First character "${firstChar}" is not a valid NameStartChar`, position: 0 };
   }
 
-  return diagnoseNameChar(str, namePattern) ?? { reason: 'Does not match the production rules', position: undefined };
+  return Option.getOrElse(diagnoseNameChar(str, namePattern), () => ({ reason: 'Does not match the production rules', position: undefined }));
 };
 
 /**
@@ -487,7 +489,7 @@ export const validate = Effect.fnUntraced(function* (
   { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}
 ): Effect.fn.Return<ValidationResult, XmlError> {
   const invalid = productionError(production);
-  if (invalid !== null) return yield* invalid;
+  if (Option.isSome(invalid)) return yield* invalid.value;
   return diagnose(str, production, xmlVersion, asciiOnly);
 });
 

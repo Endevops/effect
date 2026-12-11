@@ -75,14 +75,12 @@ const resolveNode = (ast: SchemaAST.AST): SchemaAST.AST => {
  * @param node - The object node.
  * @param key - The record key.
  *
- * @returns The AST for the value, or `undefined`.
+ * @returns The AST for the value, or `Option.none()`.
  */
-const fieldAst = (node: SchemaAST.Objects, key: string): SchemaAST.AST | undefined => {
-  const property = Option.getOrElse(
-    Array.findFirst(node.propertySignatures, candidate => candidate.name === key),
-    () => undefined
-  );
-  return property?.type ?? node.indexSignatures[0]?.type;
+const fieldAst = (node: SchemaAST.Objects, key: string): Option.Option<SchemaAST.AST> => {
+  const property = Array.findFirst(node.propertySignatures, candidate => candidate.name === key);
+  if (Option.isSome(property)) return Option.some(property.value.type);
+  return Option.fromUndefinedOr(node.indexSignatures[0]?.type);
 };
 
 /**
@@ -91,9 +89,10 @@ const fieldAst = (node: SchemaAST.Objects, key: string): SchemaAST.AST | undefin
  * @param node - The array node.
  * @param index - The member's index.
  *
- * @returns The AST for the member, or `undefined`.
+ * @returns The AST for the member, or `Option.none()`.
  */
-const memberAst = (node: SchemaAST.Arrays, index: number): SchemaAST.AST | undefined => node.elements[index] ?? node.rest[0];
+const memberAst = (node: SchemaAST.Arrays, index: number): Option.Option<SchemaAST.AST> =>
+  Option.fromUndefinedOr(node.elements[index] ?? node.rest[0]);
 
 /**
  * @description The array node a value is read against. An optional repeated field derives as a union of an array and `undefined`, so an array node
@@ -101,17 +100,17 @@ const memberAst = (node: SchemaAST.Arrays, index: number): SchemaAST.AST | undef
  *
  * @param node - The resolved node to search.
  *
- * @returns The array node, or `undefined` when none is reachable.
+ * @returns The array node, or `Option.none()` when none is reachable.
  */
-const arrayNode = (node: SchemaAST.AST): SchemaAST.Arrays | undefined => {
-  if (SchemaAST.isArrays(node)) return node;
+const arrayNode = (node: SchemaAST.AST): Option.Option<SchemaAST.Arrays> => {
+  if (SchemaAST.isArrays(node)) return Option.some(node);
   if (SchemaAST.isUnion(node)) {
     for (const member of node.types) {
       const found = arrayNode(resolveNode(member));
-      if (found !== undefined) return found;
+      if (Option.isSome(found)) return found;
     }
   }
-  return undefined;
+  return Option.none();
 };
 
 /**
@@ -123,10 +122,7 @@ const arrayNode = (node: SchemaAST.AST): SchemaAST.Arrays | undefined => {
  *
  * @returns Whether the member is structural.
  */
-const arrayMemberIsStructural = (node: SchemaAST.Arrays): boolean => {
-  const member = memberAst(node, 0);
-  return member !== undefined && isStructural(member);
-};
+const arrayMemberIsStructural = (node: SchemaAST.Arrays): boolean => Option.exists(memberAst(node, 0), isStructural);
 
 /**
  * @description The value an empty element under an array field reads as: one empty object when the member is structural, so a member the schema
@@ -198,10 +194,10 @@ const normalizeFields = (record: XmlRecord, node: SchemaAST.Objects, path: strin
   let out: globalThis.Record<string, XmlValue | undefined> | undefined;
   for (const [key, child] of Record.toEntries(record)) {
     const field = fieldAst(node, key);
-    if (field === undefined || child === undefined) {
+    if (Option.isNone(field) || child === undefined) {
       continue;
     }
-    const normalized = normalizePlainValue(child, field, childPath(path, key));
+    const normalized = normalizePlainValue(child, field.value, childPath(path, key));
     if (Result.isFailure(normalized)) return normalized;
     if (normalized.success !== child) {
       // Nothing here mutates: the value a parse produced is not shared, but
@@ -231,12 +227,12 @@ const normalizeMembers = (value: ReadonlyArray<XmlValue>, node: SchemaAST.Arrays
   for (let index = 0; index < value.length; index++) {
     const element = memberAst(node, index);
     let normalized: Result.Result<XmlValue, string>;
-    if (element === undefined) {
+    if (Option.isNone(element)) {
       normalized = Result.succeed(value[index]);
-    } else if (isEmptyElement(value[index]) && isStructural(element)) {
+    } else if (isEmptyElement(value[index]) && isStructural(element.value)) {
       normalized = Result.succeed({});
     } else {
-      normalized = normalizePlainValue(value[index], element, `${path}[${index}]`);
+      normalized = normalizePlainValue(value[index], element.value, `${path}[${index}]`);
     }
     if (Result.isFailure(normalized)) return normalized;
     if (normalized.success !== value[index]) {
@@ -315,19 +311,19 @@ export const normalizePlainValue: {
 
     if (Predicate.isString(value)) {
       // An empty element under an array field is how the renderer writes an empty array; a structural member still reads as one empty object.
-      if (arrays !== undefined && value === '') return Result.succeed(emptyArrayElement(arrays));
+      if (Option.isSome(arrays) && value === '') return Result.succeed(emptyArrayElement(arrays.value));
       return Result.succeed(value);
     }
 
     if (Array.isArray(value)) {
       const members = value as ReadonlyArray<XmlValue>;
-      return arrays !== undefined ? normalizeMembers(members, arrays, path) : Result.succeed(value);
+      return Option.isSome(arrays) ? normalizeMembers(members, arrays.value, path) : Result.succeed(value);
     }
 
     if (!Predicate.isReadonlyObject(value)) return Result.succeed(value);
 
     // The same empty element, after the codec dropped the namespace declarations it carried, arrives as an empty record.
-    if (arrays !== undefined && isEmptyElement(value)) return Result.succeed(emptyArrayElement(arrays));
+    if (Option.isSome(arrays) && isEmptyElement(value)) return Result.succeed(emptyArrayElement(arrays.value));
 
     return normalizeRecord(value as XmlRecord, node, path);
   }

@@ -38,6 +38,7 @@ export const endevops: OxlintConfig = {
     'endevops/no-test-timeout-or-unreasoned-skip': 'error',
     'endevops/no-unnecessary-helper': 'error',
     'endevops/prefer-effect-pipe': 'error',
+    'endevops/prefer-option': 'error',
     'endevops/prefer-predicate-is-tagged': 'error',
     'endevops/require-suppression-reason': 'error',
 

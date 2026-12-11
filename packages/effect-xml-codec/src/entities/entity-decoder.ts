@@ -401,8 +401,8 @@ function mergeEntityMaps(...maps: ReadonlyArray<EntityInputMap>): Record<string,
   for (const map of maps) {
     if (map === undefined || map === null) continue;
     for (const key of Record.keys(map)) {
-      const value = flattenEntityValue(map[key]);
-      if (value !== undefined) out[key] = value;
+      const value = flattenEntityValue(Option.fromUndefinedOr(map[key]));
+      if (Option.isSome(value)) out[key] = value.value;
     }
   }
   return out;
@@ -418,19 +418,20 @@ function mergeEntityMaps(...maps: ReadonlyArray<EntityInputMap>): Record<string,
  * @param raw - The entry as it arrived, in whatever shape the caller supplied it, including no entry at all, which a table with a hole in it
  *   produces.
  *
- * @returns The replacement string, or `undefined` when the entry cannot be read. A name registered to the empty string yields `''`. That is why
- *   callers compare against `undefined` rather than testing for emptiness.
+ * @returns The replacement string, or `Option.none()` when the entry cannot be read. A name registered to the empty string yields `''`. That is why
+ *   callers compare against `Option.none()` rather than testing for emptiness.
  */
-function flattenEntityValue(raw: EntityInputValue | undefined): string | undefined {
-  if (Predicate.isString(raw)) return raw;
+function flattenEntityValue(raw: Option.Option<EntityInputValue>): Option.Option<string> {
+  if (Option.isNone(raw)) return Option.none();
+  if (Predicate.isString(raw.value)) return Option.some(raw.value);
 
   // The `raw &&` in upstream is a null check: every object is truthy, so it only ever rejects
   // `null` and `undefined` here, and the object check then rejects a bare function value.
-  if (Predicate.isNullish(raw) || !Predicate.isObject(raw) || raw.val === undefined) return undefined;
+  if (!Predicate.isObject(raw.value) || raw.value.val === undefined) return Option.none();
 
-  const val = raw.val;
+  const val = raw.value.val;
   // A function `val` has no scanner equivalent and is dropped, upstream included.
-  return Predicate.isString(val) ? val : undefined;
+  return Predicate.isString(val) ? Option.some(val) : Option.none();
 }
 
 /**
@@ -439,17 +440,16 @@ function flattenEntityValue(raw: EntityInputValue | undefined): string | undefin
  * @param map - The map to read.
  * @param key - The entity name.
  *
- * @returns The registered string, or `undefined` when the name is not an own key. A name registered to the empty string returns `''`. That is why
- *   callers must compare against `undefined` rather than test for emptiness.
+ * @returns The registered string, or `Option.none()` when the name is not an own key. A name registered to the empty string returns `''`. That is why
+ *   callers must compare against `Option.none()` rather than test for emptiness.
  */
-function ownEntity(map: Readonly<Record<string, string>>, key: string): string | undefined {
+function ownEntity(map: Readonly<Record<string, string>>, key: string): Option.Option<string> {
   // Upstream tests `name in map`, which reads as "is this name present at all". `Object.hasOwn` is
   // the same question asked explicitly, and it is the right shape for the answer: an absent key
-  // yields `undefined` and a present one yields the stored string, so the `string | undefined` this
-  // returns is the real type rather than something an assertion has to paper over. The two maps are
+  // yields `Option.none()` and a present one yields the stored string. The two maps are
   // null-prototype objects, so `in` and `hasOwn` cannot disagree here.
-  if (!Record.has(map, key)) return undefined;
-  return map[key];
+  if (!Record.has(map, key)) return Option.none();
+  return Option.fromUndefinedOr(map[key]);
 }
 
 /**
@@ -460,11 +460,11 @@ function ownEntity(map: Readonly<Record<string, string>>, key: string): string |
  * @returns The tier set. An unrecognised string falls back to `external` rather than to no filtering at all, so a typo cannot silently disable the
  *   limits. An array is taken as given. An empty array therefore disables limit accounting entirely, while an empty string falls back to `external`.
  */
-function parseLimitTiers(raw: ApplyLimitsTo | undefined): ReadonlySet<LimitTier> {
-  if (raw === undefined || raw === LIMIT_TIER_EXTERNAL) return new Set([LIMIT_TIER_EXTERNAL]);
-  if (raw === LIMIT_TIER_ALL) return new Set([LIMIT_TIER_ALL]);
-  if (raw === LIMIT_TIER_BASE) return new Set([LIMIT_TIER_BASE]);
-  if (Array.isArray(raw)) return new Set(raw);
+function parseLimitTiers(raw: Option.Option<ApplyLimitsTo>): ReadonlySet<LimitTier> {
+  if (Option.isNone(raw) || raw.value === LIMIT_TIER_EXTERNAL) return new Set([LIMIT_TIER_EXTERNAL]);
+  if (raw.value === LIMIT_TIER_ALL) return new Set([LIMIT_TIER_ALL]);
+  if (raw.value === LIMIT_TIER_BASE) return new Set([LIMIT_TIER_BASE]);
+  if (Array.isArray(raw.value)) return new Set(raw.value);
   return new Set([LIMIT_TIER_EXTERNAL]);
 }
 
@@ -477,9 +477,9 @@ function parseLimitTiers(raw: ApplyLimitsTo | undefined): ReadonlySet<LimitTier>
  * @returns The level. A name the table does not carry also yields `fallback`, so a value outside the union degrades to the default action rather than
  *   to `NaN`.
  */
-function ncrLevelOf(name: NcrLevelName | undefined, fallback: number): number {
-  if (name === undefined) return fallback;
-  return NCR_LEVEL[name] ?? fallback;
+function ncrLevelOf(name: Option.Option<NcrLevelName>, fallback: number): number {
+  if (Option.isNone(name)) return fallback;
+  return NCR_LEVEL[name.value] ?? fallback;
 }
 
 /**
@@ -489,14 +489,14 @@ function ncrLevelOf(name: NcrLevelName | undefined, fallback: number): number {
  *
  * @returns The XML version, the base action level, and the null action level already clamped up to `remove`.
  */
-function parseNCRConfig(ncr: EntityDecoderNCROptions | undefined): { xmlVersion: XmlVersion; onLevel: number; nullLevel: number } {
-  if (ncr === undefined) {
+function parseNCRConfig(ncr: Option.Option<EntityDecoderNCROptions>): { xmlVersion: XmlVersion; onLevel: number; nullLevel: number } {
+  if (Option.isNone(ncr)) {
     return { xmlVersion: 1.0, onLevel: NCR_LEVEL.allow, nullLevel: NCR_LEVEL.remove };
   }
-  const xmlVersion: XmlVersion = ncr.xmlVersion === 1.1 ? 1.1 : 1.0;
-  const onLevel = ncrLevelOf(ncr.onNCR, NCR_LEVEL.allow);
+  const xmlVersion: XmlVersion = ncr.value.xmlVersion === 1.1 ? 1.1 : 1.0;
+  const onLevel = ncrLevelOf(Option.fromUndefinedOr(ncr.value.onNCR), NCR_LEVEL.allow);
   // Null is never safe to emit, so anything weaker than `remove` is raised to it before it is stored.
-  const nullLevel = Math.max(ncrLevelOf(ncr.nullNCR, NCR_LEVEL.remove), NCR_LEVEL.remove);
+  const nullLevel = Math.max(ncrLevelOf(Option.fromUndefinedOr(ncr.value.nullNCR), NCR_LEVEL.remove), NCR_LEVEL.remove);
   return { xmlVersion, onLevel, nullLevel };
 }
 
@@ -520,12 +520,11 @@ function readPostCheck(raw: EntityDecoderOptions['postCheck']): (resolved: strin
  *
  * @param raw - The configured hook, or nothing.
  *
- * @returns The hook itself, or `null` for an absent option and for a value that is not a function. `null` lets every registration path ask
+ * @returns The hook itself, or `Option.none()` for an absent option and for a value that is not a function. Every registration path can ask
  *   unconditionally: a hook that is not there accepts.
  */
-function readHook(raw: EntityRegistrationHook | null | undefined): EntityRegistrationHook | null {
-  if (Predicate.isFunction(raw)) return raw;
-  return null;
+function readHook(raw: Option.Option<EntityRegistrationHook>): Option.Option<EntityRegistrationHook> {
+  return Option.filter(raw, (value): value is EntityRegistrationHook => Predicate.isFunction(value));
 }
 
 /**
@@ -538,9 +537,8 @@ function readHook(raw: EntityRegistrationHook | null | undefined): EntityRegistr
  *
  * @returns The names as a set, empty when the option is absent or is not an array.
  */
-function readNameList(raw: Array<string> | undefined): ReadonlySet<string> {
-  if (Array.isArray(raw)) return new Set(raw);
-  return new Set();
+function readNameList(raw: Option.Option<Array<string>>): ReadonlySet<string> {
+  return Option.isSome(raw) ? new Set(raw.value) : new Set();
 }
 
 /**
@@ -694,15 +692,15 @@ export class EntityDecoder {
   readonly #ncrNullLevel: number;
 
   /**
-   * @description {@link EntityDecoderOptions.onExternalEntity}, or `null` when absent or not a function. A non-function is dropped rather than
-   * rejected, so a mistyped option disables the hook instead of failing the construction.
+   * @description {@link EntityDecoderOptions.onExternalEntity}, or `Option.none()` when absent or not a function. A non-function is dropped rather
+   * than rejected, so a mistyped option disables the hook instead of failing the construction.
    */
-  readonly #onExternalEntity: EntityRegistrationHook | null;
+  readonly #onExternalEntity: Option.Option<EntityRegistrationHook>;
 
   /**
-   * @description {@link EntityDecoderOptions.onInputEntity}, or `null`, under the same non-function rule as `#onExternalEntity`.
+   * @description {@link EntityDecoderOptions.onInputEntity}, or `Option.none()`, under the same non-function rule as `#onExternalEntity`.
    */
-  readonly #onInputEntity: EntityRegistrationHook | null;
+  readonly #onInputEntity: Option.Option<EntityRegistrationHook>;
 
   /**
    * @description Create a decoder. A factory rather than a constructor, because it refuses a `null` options object. Every field is optional, so
@@ -746,7 +744,7 @@ export class EntityDecoder {
     this.#maxTotalExpansions = limit.maxTotalExpansions || 0;
     this.#maxExpandedLength = limit.maxExpandedLength || 0;
     this.#postCheck = readPostCheck(resolved.postCheck);
-    this.#limitTiers = parseLimitTiers(limit.applyLimitsTo ?? LIMIT_TIER_EXTERNAL);
+    this.#limitTiers = parseLimitTiers(Option.fromUndefinedOr(limit.applyLimitsTo));
     this.#numericAllowed = resolved.numericAllowed ?? true;
     this.#baseMap = mergeEntityMaps(DEFAULT_XML_ENTITIES, resolved.namedEntities || null);
 
@@ -755,22 +753,22 @@ export class EntityDecoder {
     this.#totalExpansions = 0;
     this.#expandedLength = 0;
 
-    this.#removeSet = readNameList(resolved.remove);
-    this.#leaveSet = readNameList(resolved.leave);
+    this.#removeSet = readNameList(Option.fromUndefinedOr(resolved.remove));
+    this.#leaveSet = readNameList(Option.fromUndefinedOr(resolved.leave));
 
-    const ncrConfig = parseNCRConfig(resolved.ncr);
+    const ncrConfig = parseNCRConfig(Option.fromUndefinedOr(resolved.ncr));
     this.#ncrXmlVersion = ncrConfig.xmlVersion;
     this.#ncrOnLevel = ncrConfig.onLevel;
     this.#ncrNullLevel = ncrConfig.nullLevel;
 
-    this.#onExternalEntity = readHook(resolved.onExternalEntity);
-    this.#onInputEntity = readHook(resolved.onInputEntity);
+    this.#onExternalEntity = readHook(Option.fromNullishOr(resolved.onExternalEntity));
+    this.#onInputEntity = readHook(Option.fromNullishOr(resolved.onInputEntity));
   }
 
   /**
    * @description Ask a registration hook about one name and value.
    *
-   * @param hook - The hook, or `null`. A `null` hook accepts, so {@link EntityDecoder.addExternalEntity} can call this unconditionally.
+   * @param hook - The hook, or `Option.none()`. An absent hook accepts, so {@link EntityDecoder.addExternalEntity} can call this unconditionally.
    * @param name - The entity name, without `&` or `;`.
    * @param value - The resolved value, after any `{ regex, val }` envelope was unwrapped.
    * @param context - Which registration is in progress, for the error message.
@@ -778,9 +776,14 @@ export class EntityDecoder {
    * @returns An effect producing `true` to register, `false` to skip silently. Fails with {@link XmlError} and the `EntityRejected` reason when the
    *   hook returns `throw`. The message quotes the entity, so it is the only record left that a document was rejected.
    */
-  #applyRegistrationHook(hook: EntityRegistrationHook | null, name: string, value: string, context: HookContext): Effect.Effect<boolean, XmlError> {
-    if (hook === null) return Effect.succeed(true); // nothing to ask
-    const action = hook(name, value);
+  #applyRegistrationHook(
+    hook: Option.Option<EntityRegistrationHook>,
+    name: string,
+    value: string,
+    context: HookContext
+  ): Effect.Effect<boolean, XmlError> {
+    if (Option.isNone(hook)) return Effect.succeed(true); // nothing to ask
+    const action = hook.value(name, value);
     if (action === ENTITY_ACTION.BLOCK) return Effect.succeed(false);
     if (action === ENTITY_ACTION.THROW) {
       return Effect.fail(
@@ -812,7 +815,7 @@ export class EntityDecoder {
         yield* checkEntityName(key);
       }
     }
-    if (this.#onExternalEntity === null) {
+    if (Option.isNone(this.#onExternalEntity)) {
       this.#externalMap = mergeEntityMaps(map);
       return;
     }
@@ -868,7 +871,7 @@ export class EntityDecoder {
     // document's budget, including when the call goes on to fail.
     this.#totalExpansions = 0;
     this.#expandedLength = 0;
-    if (this.#onInputEntity === null) {
+    if (Option.isNone(this.#onInputEntity)) {
       this.#inputMap = mergeEntityMaps(map);
       return;
     }
@@ -983,18 +986,18 @@ export class EntityDecoder {
 
       const token = String.slice(i + 1, end)(str);
       const resolved = yield* this.#resolveToken(token);
-      if (resolved === undefined) {
+      if (Option.isNone(resolved)) {
         // Left, unparseable or unknown: leave the text alone and resume scanning just after the `&`.
         i++;
         continue;
       }
 
       if (i > last) chunks.push(String.slice(last, i)(str));
-      chunks.push(resolved.value);
+      chunks.push(resolved.value.value);
       last = end + 1;
       i = last;
 
-      yield* this.#chargeExpansion(token, resolved.value, resolved.tier);
+      yield* this.#chargeExpansion(token, resolved.value.value, resolved.value.tier);
     }
 
     if (last < len) chunks.push(String.slice(last)(str));
@@ -1020,7 +1023,7 @@ export class EntityDecoder {
    *   name registered nowhere), and none of them is distinguishable from outside. Fails with {@link XmlError} and the `ProhibitedCharacterReference`
    *   reason when the numeric policy throws on the codepoint.
    */
-  #resolveToken = Effect.fnUntraced(function* (this: EntityDecoder, token: string): Effect.fn.Return<ResolvedEntity | undefined, XmlError> {
+  #resolveToken = Effect.fnUntraced(function* (this: EntityDecoder, token: string): Effect.fn.Return<Option.Option<ResolvedEntity>, XmlError> {
     if (this.#removeSet.has(token)) {
       // Deleted without being resolved, so the name need not exist. Upstream guards this charge with
       // `if (tier === undefined)`, and its `tier` is declared without an initialiser, so the branch is
@@ -1028,19 +1031,19 @@ export class EntityDecoder {
       // have resolved in. That is why a document full of removed built-ins can trip an `external` limit
       // nothing it wrote could otherwise reach. Kept as written, since that is a behaviour a caller may
       // already be relying on.
-      return { value: '', tier: LIMIT_TIER_EXTERNAL };
+      return Option.some({ value: '', tier: LIMIT_TIER_EXTERNAL });
     }
 
     // Emitted as the original `&token;`. The walk advances only past the `&` and leaves the `;` to be
     // copied by the next literal run, which keeps the text coming back unchanged.
-    if (this.#leaveSet.has(token)) return undefined;
+    if (this.#leaveSet.has(token)) return Option.none();
 
     if (Option.getOrElse(String.charCodeAt(0)(token), () => Number.NaN) === CODE_HASH) {
       const character = yield* this.#resolveNCR(token);
-      // `''` for a removal and the character for an allow are both real replacements; `undefined` is the
+      // `''` for a removal and the character for an allow are both real replacements; `Option.none()` is the
       // numeric pipeline's own way of saying "leave it as written".
-      if (character === undefined) return undefined;
-      return { value: character, tier: LIMIT_TIER_BASE };
+      if (character === undefined) return Option.none();
+      return Option.some({ value: character, tier: LIMIT_TIER_BASE });
     }
 
     return this.#resolveName(token);
@@ -1143,22 +1146,22 @@ export class EntityDecoder {
    *
    * @param name - The token, e.g. `brand`.
    *
-   * @returns The value and the tier to charge it to, or `undefined` when the name is registered nowhere. A name registered to the empty string
-   *   resolves to `''` rather than to `undefined`, so it deletes the reference instead of leaving it alone.
+   * @returns The value and the tier to charge it to, or `Option.none()` when the name is registered nowhere. A name registered to the empty string
+   *   resolves to `''` rather than to `Option.none()`, so it deletes the reference instead of leaving it alone.
    */
-  #resolveName(name: string): ResolvedEntity | undefined {
+  #resolveName(name: string): Option.Option<ResolvedEntity> {
     // Input and external share the `external` tier: both are injected at runtime, and that is the
     // surface the limits exist to bound.
     const fromInput = ownEntity(this.#inputMap, name);
-    if (fromInput !== undefined) return { value: fromInput, tier: LIMIT_TIER_EXTERNAL };
+    if (Option.isSome(fromInput)) return Option.some({ value: fromInput.value, tier: LIMIT_TIER_EXTERNAL });
 
     const fromExternal = ownEntity(this.#externalMap, name);
-    if (fromExternal !== undefined) return { value: fromExternal, tier: LIMIT_TIER_EXTERNAL };
+    if (Option.isSome(fromExternal)) return Option.some({ value: fromExternal.value, tier: LIMIT_TIER_EXTERNAL });
 
     const fromBase = ownEntity(this.#baseMap, name);
-    if (fromBase !== undefined) return { value: fromBase, tier: LIMIT_TIER_BASE };
+    if (Option.isSome(fromBase)) return Option.some({ value: fromBase.value, tier: LIMIT_TIER_BASE });
 
-    return undefined;
+    return Option.none();
   }
 
   /**

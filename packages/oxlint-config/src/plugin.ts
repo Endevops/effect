@@ -12,6 +12,7 @@ import noTestInLoop from './rules/no-test-in-loop.ts';
 import noTestTimeoutOrUnreasonedSkip from './rules/no-test-timeout-or-unreasoned-skip.ts';
 import noUnnecessaryHelper from './rules/no-unnecessary-helper.ts';
 import preferEffectPipe from './rules/prefer-effect-pipe.ts';
+import preferOption from './rules/prefer-option.ts';
 import preferPredicateIsTagged from './rules/prefer-predicate-is-tagged.ts';
 import requireSuppressionReason from './rules/require-suppression-reason.ts';
 
@@ -35,6 +36,7 @@ export default definePlugin({
     'no-test-timeout-or-unreasoned-skip': noTestTimeoutOrUnreasonedSkip,
     'no-unnecessary-helper': noUnnecessaryHelper,
     'prefer-effect-pipe': preferEffectPipe,
+    'prefer-option': preferOption,
     'prefer-predicate-is-tagged': preferPredicateIsTagged,
     'require-suppression-reason': requireSuppressionReason,
   },

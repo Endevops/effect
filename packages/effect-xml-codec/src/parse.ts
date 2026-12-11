@@ -456,7 +456,7 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
       }
       if (second === EXCLAMATION) {
         const cdata = readExclamation();
-        if (cdata !== undefined) childText += cdata;
+        if (Option.isSome(cdata)) childText += cdata.value;
         continue;
       }
       hasChildren = true;
@@ -469,15 +469,15 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
    * returned as character data. Any other declaration is refused, because markup the parser does not accept inside an element is exactly what a bare
    * `<!` is.
    *
-   * @returns The CDATA section's contents, or `undefined` for a comment.
+   * @returns The CDATA section's contents, or `Option.none()` for a comment.
    */
-  const readExclamation = (): string | undefined => {
+  const readExclamation = (): Option.Option<string> => {
     if (String.startsWith('<!--', at)(text)) {
       at = skipUntil('-->', at + 4, 'comment');
-      return undefined;
+      return Option.none();
     }
     if (String.startsWith('<![CDATA[', at)(text)) {
-      return readCdata();
+      return Option.some(readCdata());
     }
     throw XmlParseError.make({ message: 'A declaration is not allowed inside an element', position: at, input: text });
   };

@@ -22,7 +22,7 @@
 // has one, and from the `rootName` option otherwise; it defaults to `'root'`,
 // the same name Effect's own XML encoder uses.
 
-import { Array, Effect, Function, Predicate, Schema, SchemaAST, SchemaIssue, SchemaTransformation, String } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Schema, SchemaAST, SchemaIssue, SchemaTransformation, String } from 'effect';
 
 import type { NamespacePlan } from './namespaces.ts';
 import type { XmlParseOptions } from './parse.ts';
@@ -152,7 +152,7 @@ export const toCodecXml: {
               );
             }
 
-            const wire = active ? encodeNames(value as XmlValue, plan, plan.root, {}, ROOT_ELEMENT) : (value as XmlValue);
+            const wire = active ? encodeNames(value as XmlValue, plan, Option.fromUndefinedOr(plan.root), {}, ROOT_ELEMENT) : (value as XmlValue);
             return renderXml(wire, renderOptions).pipe(
               Effect.mapError(error => new SchemaIssue.InvalidValue({ message: error.message }, value, parseOptions))
             );

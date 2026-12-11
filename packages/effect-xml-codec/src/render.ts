@@ -25,7 +25,7 @@
 // the same five characters that encoder escaped, and the explicit expectations
 // in `test/render.spec.ts` pin the fast path.
 
-import { Array, Effect, Predicate, Record, Result, String } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Result, String } from 'effect';
 
 import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
@@ -203,7 +203,7 @@ const makeNamer = (options: Omit<ResolvedOptions, 'namer' | 'lineAt'>): ((name: 
  *
  * @returns The option's value.
  */
-const flag = (value: boolean | undefined, fallback: boolean): boolean => value ?? fallback;
+const flag = (value: Option.Option<boolean>, fallback: boolean): boolean => Option.getOrElse(value, () => fallback);
 
 /**
  * @description The indent for a given depth, built the first time a render reaches that depth and kept. A document of a few thousand elements on
@@ -236,10 +236,10 @@ const resolveOptions = (options: XmlRenderOptions): ResolvedOptions => {
   const resolved = {
     rootName: options.rootName ?? DEFAULT_ROOT_NAME,
     itemName: options.itemName ?? DEFAULT_ITEM_NAME,
-    format: flag(options.format, false),
+    format: flag(Option.fromUndefinedOr(options.format), false),
     indent: options.indent ?? '  ',
-    suppressEmptyNode: flag(options.suppressEmptyNode, true),
-    sortKeys: flag(options.sortKeys, false),
+    suppressEmptyNode: flag(Option.fromUndefinedOr(options.suppressEmptyNode), true),
+    sortKeys: flag(Option.fromUndefinedOr(options.sortKeys), false),
     name: options.name ?? ('repair' as NameMode),
     xmlVersion: options.xmlVersion ?? ('1.0' as XmlVersion),
     maxDepth: options.maxDepth ?? 256,
@@ -410,7 +410,7 @@ const renderElement = (out: globalThis.Array<string>, name: string, value: XmlVa
   const tag = options.namer(name);
 
   if (Predicate.isString(value) || Predicate.isUndefined(value)) {
-    renderLeaf(out, tag, value, options);
+    renderLeaf(out, tag, Predicate.isUndefined(value) ? Option.none() : Option.some(value), options);
     return;
   }
 
@@ -479,12 +479,12 @@ const renderRepeated = (
  * @param value - The element's character data, or `undefined` for an absent element.
  * @param options - Resolved render options.
  */
-const renderLeaf = (out: globalThis.Array<string>, tag: string, value: string | undefined, options: ResolvedOptions): void => {
-  if (Predicate.isUndefined(value) || value === '') {
+const renderLeaf = (out: globalThis.Array<string>, tag: string, value: Option.Option<string>, options: ResolvedOptions): void => {
+  if (Option.isNone(value) || value.value === '') {
     writeEmpty(out, tag, options);
     return;
   }
-  out.push('<', tag, '>', escapeText(value), '</', tag, '>');
+  out.push('<', tag, '>', escapeText(value.value), '</', tag, '>');
 };
 
 /**
