@@ -11,12 +11,13 @@ const format = SchemaIssue.makeFormatterDefault();
 
 const decodeBICString = Schema.decodeEffect(BICString);
 const decodeBIC = Schema.decodeEffect(BICFromString);
+const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
 const validate = Command.make('validate', { bic: Argument.String('bic') }, ({ bic }) =>
   Effect.gen(function* () {
     const result = yield* Effect.result(decodeBICString(bic));
     yield* Console.log(
-      JSON.stringify(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) }, null, 2)
+      yield* encodeJson(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) })
     );
   })
 );
@@ -25,7 +26,7 @@ const decode = (bic: string) =>
   Effect.gen(function* () {
     const result = yield* Effect.result(decodeBIC(bic));
     yield* Console.log(
-      JSON.stringify(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) }, null, 2)
+      yield* encodeJson(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) })
     );
   });
 

@@ -5,8 +5,10 @@
  * anything is written.
  */
 import { Console, Effect, FileSystem, Option, Path, Schema, SchemaTransformation } from 'effect';
+import * as Arr from 'effect/Array';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
+import * as Str from 'effect/String';
 
 import { IntFromDigits } from '#/index.ts';
 
@@ -52,29 +54,34 @@ const RegistryLines = Schema.String.pipe(
     Schema.Array(Schema.Tuple([Schema.String, Schema.Array(Schema.String)])),
     SchemaTransformation.transform<ReadonlyArray<readonly [string, ReadonlyArray<string>]>, string>({
       decode: text =>
-        text
-          .split(/\r?\n/)
-          .map(line => line.split('\t').map(cell => cell.trim()))
-          .flatMap(([label, ...cells]) => (label === undefined || label === '' ? [] : [[label, cells] as const])),
-      encode: lines => lines.map(([label, cells]) => [label, ...cells].join('\t')).join('\n'),
+        Arr.flatMap(Str.split(/\r?\n/)(text), line => {
+          const [label, ...cells] = Arr.map(Str.split('\t')(line), Str.trim);
+          return label === undefined || label === '' ? [] : [[label, cells] as const];
+        }),
+      encode: lines => Arr.join('\n')(Arr.map(lines, ([label, cells]) => Arr.join('\t')([label, ...cells]))),
     })
   )
 );
 
 const decodeIntUnknown = Schema.decodeUnknownOption(IntFromDigits);
+const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 const decodeRegistryLines = Schema.decodeUnknownEffect(RegistryLines);
 const decodeRegistry = Schema.decodeUnknownEffect(Registry);
 
 const buildRegexp = (format: string): string =>
-  `^${Array.from(
-    format.matchAll(/([0-9]+)!(.)/g),
-    ([, amount, type]) => `${type === 'c' ? '[A-Z0-9]' : type === 'n' ? '[0-9]' : '[A-Z]'}{${amount}}`
-  ).join('')}$`;
+  `^${Arr.join('')(
+    Arr.map(
+      Arr.fromIterable(Str.matchAll(/([0-9]+)!(.)/g)(format)),
+      ([, amount, type]) => `${type === 'c' ? '[A-Z0-9]' : type === 'n' ? '[0-9]' : '[A-Z]'}{${amount}}`
+    )
+  )}$`;
 
 const fixRanges = (ranges: string): Option.Option<string> =>
   ranges === ''
     ? Option.none()
-    : Option.all(ranges.split('-').map(value => decodeIntUnknown(value))).pipe(Option.map(values => values.map(value => value - 1).join('-')));
+    : Option.all(Arr.map(Str.split('-')(ranges), value => decodeIntUnknown(value))).pipe(
+        Option.map(values => Arr.join('-')(Arr.map(values, value => `${value - 1}`)))
+      );
 
 /**
  * @description Assemble the country rows from the label/cell lines, exactly like the Ruby builder.
@@ -83,7 +90,7 @@ const buildRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<string>]
   const rows: Array<RegistryRowData> = [];
 
   for (const [label, values] of lines) {
-    values.forEach((value, index) => {
+    Arr.forEach(values, (value, index) => {
       rows[index] ??= {};
       const row = rows[index]!;
       switch (label) {
@@ -112,7 +119,7 @@ const buildRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<string>]
           row.ibanExample = value;
           break;
         case 'Domestic account number example':
-          row.accountExample = value.replaceAll(' ', '');
+          row.accountExample = Str.replaceAll(' ', '')(value);
           break;
       }
     });
@@ -120,8 +127,12 @@ const buildRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<string>]
 
   for (const row of rows) {
     if (row.ibanExample === undefined || row.accountExample === undefined) continue;
-    const position = row.ibanExample.indexOf(row.accountExample);
-    if (position >= 0) row.accountIdentifier = `${position}-${position + row.accountExample.length}`;
+    const ibanExample = row.ibanExample;
+    const accountExample = row.accountExample;
+    Option.match(Str.indexOf(accountExample)(ibanExample), {
+      onNone: () => {},
+      onSome: position => (row.accountIdentifier = `${position}-${position + accountExample.length}`),
+    });
   }
 
   return rows;
@@ -137,7 +148,7 @@ const build = Command.make(
       const text = yield* fs.readFileString(input, 'latin1');
       const lines = yield* decodeRegistryLines(text);
       const rows = yield* decodeRegistry(buildRows(lines));
-      const json = JSON.stringify(rows, null, 2);
+      const json = yield* encodeJson(rows);
       if (Option.isSome(output)) {
         yield* fs.writeFileString(path.resolve(output.value), `${json}\n`);
         yield* Console.log(`wrote ${output.value}`);
