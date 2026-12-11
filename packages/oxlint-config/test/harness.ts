@@ -27,7 +27,7 @@ export const lintWith = (configSource: string, source: string) => {
     writeFileSync(configPath, configSource);
     writeFileSync(filePath, source);
 
-    const { status, stdout, stderr } = spawnSync(process.execPath, [oxlintBin, '--config', configPath, filePath], {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [oxlintBin, '--config', configPath, '-f', 'agent', filePath], {
       cwd: import.meta.dirname,
       encoding: 'utf8',
     });
