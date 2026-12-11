@@ -1,8 +1,19 @@
 {
   "name": "@endevops/oxlint-config",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Shared Oxlint configuration for Endevops Effect packages: the Effect-native presets plus the TypeScript, import and test rules that apply to Effect code.",
+  "keywords": [
+    "config",
+    "effect",
+    "eslint",
+    "lint",
+    "oxlint",
+    "oxlint-config"
+  ],
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/oxlint-config#readme",
+  "bugs": {
+    "url": "https://github.com/Endevops/effect/issues"
+  },
   "license": "MIT",
   "author": "Endevops",
   "repository": {
@@ -10,13 +21,31 @@
     "url": "git+https://github.com/Endevops/effect.git",
     "directory": "packages/oxlint-config"
   },
+  "files": [
+    "dist",
+    "src/**/*.ts"
+  ],
   "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
     "./plugin": "./src/plugin.ts",
     "./package.json": "./package.json"
   },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./plugin": "./dist/plugin.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "prepublishOnly": "vp pack",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json"
   },
@@ -25,7 +54,10 @@
     "oxlint": "catalog:"
   },
   "devDependencies": {
+    "@arethetypeswrong/core": "catalog:",
     "@types/node": "catalog:",
+    "publint": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {

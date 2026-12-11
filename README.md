@@ -9,6 +9,7 @@ CI pipeline.
 | [`packages/effect-coda`](packages/effect-coda)           | `@endevops/effect-coda`      | 0.1.0   | CODA parser for Belgian bank statement files, decoded through one Schema. |
 | [`packages/effect-flowin`](packages/effect-flowin)       | `@endevops/effect-flowin`    | 1.1.0   | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                  |
 | [`packages/effect-xml-codec`](packages/effect-xml-codec) | `@endevops/effect-codec-xml` | 0.1.3   | Round-trip Effect Schema codec for XML, with entity and name validators.  |
+| [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | 0.1.0   | Shared Oxlint preset and Effect-native rules.                             |
 | [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | private | Vitest benchmarks that drive the packages' public entry points.           |
 
 `effect-iban` is intentionally not part of this workspace.

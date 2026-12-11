@@ -5,6 +5,7 @@
   "packages": {
     "packages/effect-coda": { "component": "effect-coda" },
     "packages/effect-flowin": { "component": "effect-flowin" },
+    "packages/oxlint-config": { "component": "oxlint-config" },
     "packages/effect-xml-codec": { "component": "effect-codec-xml" }
   }
 }
