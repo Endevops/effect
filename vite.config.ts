@@ -97,7 +97,12 @@ export default defineConfig({
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
       {
         files: ['**/*.spec.ts'],
-        rules: { 'effecttsgo/unstable-api-usage': 'off', 'effecttsgo/yield-in-call-argument': 'off', 'effecttsgo/node-builtin-import': 'off' },
+        rules: {
+          'effecttsgo/node-builtin-import': 'off',
+          'effecttsgo/strict-effect-provide': 'off',
+          'effecttsgo/unstable-api-usage': 'off',
+          'effecttsgo/yield-in-call-argument': 'off',
+        },
       },
       // effect-flowin ships a strict, Effect-native surface and holds every effecttsgo rule at error.
       {
@@ -139,6 +144,8 @@ export default defineConfig({
       { files: ['packages/effect-flowin/src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
       // effect-iban is built on Effect's unstable modules (CLI, FileSystem) on purpose.
       { files: ['packages/effect-iban/src/**/*.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off' } },
+      // The CLI is the application entry point: it provides the Node layer exactly once.
+      { files: ['packages/effect-iban/src/cli.ts'], rules: { 'effecttsgo/strict-effect-provide': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
