@@ -1,7 +1,7 @@
 {
-  "packages/effect-coda": "0.1.0",
-  "packages/effect-flowin": "1.1.0",
-  "packages/effect-iban": "0.1.0",
-  "packages/effect-xml-codec": "0.1.3",
-  "packages/oxlint-config": "0.0.0"
+  "packages/effect-coda": "0.2.0",
+  "packages/effect-flowin": "1.2.0",
+  "packages/effect-iban": "0.1.1",
+  "packages/effect-xml-codec": "1.0.0",
+  "packages/oxlint-config": "1.0.0"
 }
