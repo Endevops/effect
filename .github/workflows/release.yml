@@ -45,9 +45,6 @@ jobs:
         package: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
-
       - uses: pnpm/action-setup@v6
 
       # No registry-url on purpose: it writes an .npmrc with

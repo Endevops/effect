@@ -1,6 +1,6 @@
 {
   "name": "@endevops/oxlint-config",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Shared Oxlint configuration for Endevops Effect packages: the Effect-native presets plus the TypeScript, import and test rules that apply to Effect code.",
   "keywords": [
     "config",
