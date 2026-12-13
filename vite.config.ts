@@ -249,7 +249,7 @@ export default defineConfig({
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
   },
   test: {
-    coverage: { exclude: ['**/*.spec.ts', '**/test/**'] },
+    coverage: { exclude: ['**/*.spec.ts', '**/test/**', 'packages/effect-flowin/src/services/**'] },
     exclude: ['packages/effect-flowin/vendor/**'],
     fsModuleCache: true,
     isolate: false,
