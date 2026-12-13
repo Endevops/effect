@@ -1,17 +1,18 @@
 /**
- * @description The contact model a vCard decodes into.
+ * @description The vCard document model: shared value classes, one schema per vCard version, and the union that covers all of them.
  *
- * Every property keeps the vCard parameters that qualify it (`TYPE`, `PREF`) so a decode followed by an encode does not silently drop them.
- * Properties that can appear more than once are arrays; everything else is optional.
+ * The version schemas are faithful to their specifications: each one carries the properties its version defines, tagged with a `version` literal, so
+ * `Schema.Union` tells them apart. Parameters are preserved as `TYPE`, `PREF` and `MEDIATYPE` where a property repeats; single-valued text properties
+ * keep just their value.
  */
 import { Schema } from 'effect';
 
 /**
- * @description One value of a multi-valued contact property (email, phone, URL, IMPP), with its vCard `TYPE` values and optional `PREF` rank.
+ * @description A property value that can repeat (email, phone, URL, IMPP, ...), with its vCard `TYPE` values and optional `PREF` rank.
  */
-export class ContactEntry extends Schema.Class<ContactEntry, { readonly brand: unique symbol }>('ContactEntry')({
+export class VCardEntry extends Schema.Class<VCardEntry, { readonly brand: unique symbol }>('VCardEntry')({
   /**
-   * @description The property value, with vCard text escapes resolved.
+   * @description The value, with vCard text escapes resolved.
    */
   value: Schema.String,
   /**
@@ -25,11 +26,11 @@ export class ContactEntry extends Schema.Class<ContactEntry, { readonly brand: u
 }) {}
 
 /**
- * @description A photo attached to a contact. `value` is whatever the card carried: a URI, a `data:` URI, or raw base64 for legacy cards.
+ * @description A media property (`PHOTO`, `LOGO`, `SOUND`, `KEY`): a URI, a `data:` URI or a legacy inline payload.
  */
-export class ContactPhoto extends Schema.Class<ContactPhoto, { readonly brand: unique symbol }>('ContactPhoto')({
+export class VCardMedia extends Schema.Class<VCardMedia, { readonly brand: unique symbol }>('VCardMedia')({
   /**
-   * @description The photo URI, `data:` URI or legacy base64 payload.
+   * @description The URI, `data:` URI or legacy inline payload.
    */
   value: Schema.String,
   /**
@@ -37,19 +38,37 @@ export class ContactPhoto extends Schema.Class<ContactPhoto, { readonly brand: u
    */
   mediaType: Schema.optional(Schema.String),
   /**
-   * @description The `TYPE` parameter values, lowercased. Legacy cards put the image format here, e.g. `["jpeg"]`.
+   * @description The `TYPE` parameter values, lowercased. Legacy cards put the media format here, e.g. `["jpeg"]`.
    */
   types: Schema.Array(Schema.String),
   /**
-   * @description The `PREF` parameter: 1 is the most preferred photo.
+   * @description The `PREF` parameter: 1 is the most preferred value.
    */
   pref: Schema.optional(Schema.Int),
 }) {}
 
 /**
- * @description The structured name (`N` property): family, given, additional, honorific prefix and honorific suffix.
+ * @description A list-valued property (`NICKNAME`, `CATEGORIES`): the comma-separated values of one occurrence, with its parameters.
  */
-export class ContactName extends Schema.Class<ContactName, { readonly brand: unique symbol }>('ContactName')({
+export class VCardTextList extends Schema.Class<VCardTextList, { readonly brand: unique symbol }>('VCardTextList')({
+  /**
+   * @description The individual list items, unescaped.
+   */
+  values: Schema.Array(Schema.String),
+  /**
+   * @description The `TYPE` parameter values, lowercased.
+   */
+  types: Schema.Array(Schema.String),
+  /**
+   * @description The `PREF` parameter: 1 is the most preferred value.
+   */
+  pref: Schema.optional(Schema.Int),
+}) {}
+
+/**
+ * @description The structured name (`N`): family, given, additional, honorific prefix and honorific suffix.
+ */
+export class VCardName extends Schema.Class<VCardName, { readonly brand: unique symbol }>('VCardName')({
   family: Schema.optional(Schema.String),
   given: Schema.optional(Schema.String),
   additional: Schema.optional(Schema.String),
@@ -58,9 +77,9 @@ export class ContactName extends Schema.Class<ContactName, { readonly brand: uni
 }) {}
 
 /**
- * @description A structured postal address (`ADR` property), plus the `TYPE` values and `PREF` rank that qualify it.
+ * @description A structured postal address (`ADR`), plus the `TYPE` values and `PREF` rank that qualify it.
  */
-export class ContactAddress extends Schema.Class<ContactAddress, { readonly brand: unique symbol }>('ContactAddress')({
+export class VCardAddress extends Schema.Class<VCardAddress, { readonly brand: unique symbol }>('VCardAddress')({
   poBox: Schema.optional(Schema.String),
   extended: Schema.optional(Schema.String),
   street: Schema.optional(Schema.String),
@@ -69,7 +88,7 @@ export class ContactAddress extends Schema.Class<ContactAddress, { readonly bran
   postalCode: Schema.optional(Schema.String),
   country: Schema.optional(Schema.String),
   /**
-   * @description The `TYPE` parameter values, lowercased, e.g. `["home"]`.
+   * @description The `TYPE` parameter values, lowercased.
    */
   types: Schema.Array(Schema.String),
   /**
@@ -79,78 +98,126 @@ export class ContactAddress extends Schema.Class<ContactAddress, { readonly bran
 }) {}
 
 /**
- * @description A contact decoded from vCard content.
- *
- * `formattedName` is the display name (`FN`). When a card has no `FN` but has an `N`, the name is composed from its components on decode. Encoding
- * always writes vCard 4.0, and writes `FN`, so the result is a valid 4.0 card.
+ * @description A vCard 2.1 document, the properties defined by the vCard 2.1 specification.
  */
-export class Contact extends Schema.Class<Contact, { readonly brand: unique symbol }>('Contact')({
-  /**
-   * @description The display name (`FN`).
-   */
+export class VCard21 extends Schema.Class<VCard21, { readonly brand: unique symbol }>('VCard21')({
+  version: Schema.Literal('2.1'),
   formattedName: Schema.String,
-  /**
-   * @description The structured name (`N`).
-   */
-  name: Schema.optional(ContactName),
-  /**
-   * @description Every nickname (`NICKNAME`).
-   */
-  nicknames: Schema.Array(Schema.String),
-  /**
-   * @description The organization name, the first `ORG` component.
-   */
-  organization: Schema.optional(Schema.String),
-  /**
-   * @description The organizational unit, the second `ORG` component.
-   */
-  department: Schema.optional(Schema.String),
-  /**
-   * @description The job title (`TITLE`).
-   */
-  title: Schema.optional(Schema.String),
-  /**
-   * @description The role (`ROLE`).
-   */
-  role: Schema.optional(Schema.String),
-  /**
-   * @description Every email address (`EMAIL`).
-   */
-  emails: Schema.Array(ContactEntry),
-  /**
-   * @description Every phone number (`TEL`). A `tel:` URI scheme is stripped on decode.
-   */
-  phones: Schema.Array(ContactEntry),
-  /**
-   * @description Every postal address (`ADR`).
-   */
-  addresses: Schema.Array(ContactAddress),
-  /**
-   * @description Every website (`URL`).
-   */
-  urls: Schema.Array(ContactEntry),
-  /**
-   * @description Every instant-messaging address (`IMPP`).
-   */
-  impps: Schema.Array(ContactEntry),
-  /**
-   * @description Every photo (`PHOTO`).
-   */
-  photos: Schema.Array(ContactPhoto),
-  /**
-   * @description The unique identifier (`UID`).
-   */
-  uid: Schema.optional(Schema.String),
-  /**
-   * @description The revision timestamp (`REV`).
-   */
-  rev: Schema.optional(Schema.String),
-  /**
-   * @description The birthday (`BDAY`), kept as written.
-   */
+  name: Schema.optional(VCardName),
+  telephones: Schema.Array(VCardEntry),
+  addresses: Schema.Array(VCardAddress),
+  urls: Schema.Array(VCardEntry),
+  photos: Schema.Array(VCardMedia),
+  timezone: Schema.optional(Schema.String),
+  geo: Schema.optional(Schema.String),
+  logos: Schema.Array(VCardMedia),
+  sounds: Schema.Array(VCardMedia),
+  keys: Schema.Array(VCardMedia),
   birthday: Schema.optional(Schema.String),
-  /**
-   * @description The free-form note (`NOTE`).
-   */
+  title: Schema.optional(Schema.String),
+  role: Schema.optional(Schema.String),
+  organization: Schema.optional(Schema.String),
+  department: Schema.optional(Schema.String),
   note: Schema.optional(Schema.String),
+  rev: Schema.optional(Schema.String),
+  uid: Schema.optional(Schema.String),
+  labels: Schema.Array(VCardEntry),
+  mailer: Schema.optional(Schema.String),
+  agents: Schema.Array(VCardEntry),
 }) {}
+
+/**
+ * @description A vCard 3.0 document (RFC 2426).
+ */
+export class VCard30 extends Schema.Class<VCard30, { readonly brand: unique symbol }>('VCard30')({
+  version: Schema.Literal('3.0'),
+  formattedName: Schema.String,
+  name: Schema.optional(VCardName),
+  nicknames: Schema.Array(VCardTextList),
+  photos: Schema.Array(VCardMedia),
+  birthday: Schema.optional(Schema.String),
+  addresses: Schema.Array(VCardAddress),
+  labels: Schema.Array(VCardEntry),
+  telephones: Schema.Array(VCardEntry),
+  emails: Schema.Array(VCardEntry),
+  mailer: Schema.optional(Schema.String),
+  timezone: Schema.optional(Schema.String),
+  geo: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  role: Schema.optional(Schema.String),
+  logos: Schema.Array(VCardMedia),
+  agents: Schema.Array(VCardEntry),
+  organization: Schema.optional(Schema.String),
+  department: Schema.optional(Schema.String),
+  note: Schema.optional(Schema.String),
+  rev: Schema.optional(Schema.String),
+  sounds: Schema.Array(VCardMedia),
+  urls: Schema.Array(VCardEntry),
+  uid: Schema.optional(Schema.String),
+  keys: Schema.Array(VCardMedia),
+  classification: Schema.optional(Schema.String),
+  categories: Schema.Array(VCardTextList),
+  productId: Schema.optional(Schema.String),
+  sortString: Schema.optional(Schema.String),
+  cardName: Schema.optional(Schema.String),
+  profile: Schema.optional(Schema.String),
+  source: Schema.optional(Schema.String),
+}) {}
+
+/**
+ * @description A vCard 4.0 document (RFC 6350).
+ */
+export class VCard40 extends Schema.Class<VCard40, { readonly brand: unique symbol }>('VCard40')({
+  version: Schema.Literal('4.0'),
+  formattedName: Schema.String,
+  name: Schema.optional(VCardName),
+  nicknames: Schema.Array(VCardTextList),
+  photos: Schema.Array(VCardMedia),
+  birthday: Schema.optional(Schema.String),
+  anniversary: Schema.optional(Schema.String),
+  gender: Schema.optional(Schema.String),
+  addresses: Schema.Array(VCardAddress),
+  telephones: Schema.Array(VCardEntry),
+  emails: Schema.Array(VCardEntry),
+  impps: Schema.Array(VCardEntry),
+  languages: Schema.Array(VCardEntry),
+  timezone: Schema.optional(Schema.String),
+  geo: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  role: Schema.optional(Schema.String),
+  logos: Schema.Array(VCardMedia),
+  organization: Schema.optional(Schema.String),
+  department: Schema.optional(Schema.String),
+  members: Schema.Array(VCardEntry),
+  related: Schema.Array(VCardEntry),
+  categories: Schema.Array(VCardTextList),
+  note: Schema.optional(Schema.String),
+  productId: Schema.optional(Schema.String),
+  rev: Schema.optional(Schema.String),
+  sounds: Schema.Array(VCardMedia),
+  uid: Schema.optional(Schema.String),
+  clientPidMaps: Schema.Array(Schema.String),
+  urls: Schema.Array(VCardEntry),
+  keys: Schema.Array(VCardMedia),
+  fburl: Schema.optional(Schema.String),
+  caladruri: Schema.optional(Schema.String),
+  caluri: Schema.optional(Schema.String),
+  xmls: Schema.Array(VCardEntry),
+  source: Schema.optional(Schema.String),
+  kind: Schema.optional(Schema.String),
+}) {}
+
+/**
+ * @description Any supported vCard document: 2.1, 3.0 or 4.0, told apart by its `version` literal.
+ */
+export const VCard = Schema.Union([VCard21, VCard30, VCard40]);
+
+/**
+ * @description The decoded type of {@link VCard}.
+ */
+export type VCard = typeof VCard.Type;
+
+/**
+ * @description The encoded (plain data) type of {@link VCard}: the union of the three version structs.
+ */
+export type VCardEncoded = typeof VCard.Encoded;

@@ -1,15 +1,17 @@
 # @endevops/effect-vcard
 
-Encode and decode vCard contacts with [Effect](https://effect.website).
+Decode and encode vCard documents with [Effect](https://effect.website).
 
-`ContactFromVCard` is one round-trip `Schema`: its `Encoded` side is vCard text and its `Type` side is a typed `Contact`. Decode with any `Schema.decode*`
-function, encode with any `Schema.encode*` function. It is a pure library with no I/O and no runtime dependencies beyond `effect`.
+One `Schema` per version (`VCard21`, `VCard30`, `VCard40`), a union of the three, and one codec per version plus a union codec that decodes any supported
+format. It is a pure library with no I/O and no runtime dependencies beyond `effect`.
 
 ## Features
 
-- Decodes vCard 2.1, 3.0 and 4.0 content: folded lines, text escapes, structured values (`N`, `ADR`, `ORG`) and parameters (`TYPE`, `PREF`, `MEDIATYPE`)
-- Encodes canonical vCard 4.0 with CRLF line endings and 75-octet line folding
-- Keeps typed values: every email, phone, URL, IMPP, photo and address carries its `TYPE` values and `PREF` rank
+- Full property coverage per version: 2.1 (the vCard 2.1 specification), 3.0 (RFC 2426) and 4.0 (RFC 6350)
+- Version-tagged documents: `VCard = Schema.Union([VCard21, VCard30, VCard40])`, told apart by their `version` literal
+- `VCardFromString` decodes 2.1, 3.0 or 4.0 text and encodes a document back to its own version
+- Per-version codecs (`VCard21FromString`, `VCard30FromString`, `VCard40FromString`) that reject a card declaring another version
+- Folded lines, text escapes, structured values (`N`, `ADR`, `ORG`), group prefixes and parameters (`TYPE`, `PREF`, `MEDIATYPE`)
 - Reports every problem it finds as a standard `SchemaIssue`, with a line number, instead of stopping at the first one
 - Composes `FN` from `N` when a legacy card has no display name
 
@@ -24,50 +26,50 @@ pnpm add @endevops/effect-vcard effect
 ## Quick start
 
 ```ts
-import { ContactFromVCard } from '@endevops/effect-vcard';
+import { VCardFromString } from '@endevops/effect-vcard';
 import { Schema } from 'effect';
 
 const text = ['BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada Lovelace', 'N:Lovelace;Ada;;;', 'EMAIL;TYPE=work:ada@example.com', 'END:VCARD'].join('\r\n');
 
-const contact = Schema.decodeSync(ContactFromVCard)(text);
-// Contact { formattedName: 'Ada Lovelace', emails: [ContactEntry { value: 'ada@example.com', types: ['work'] }], ... }
+const card = Schema.decodeSync(VCardFromString)(text);
+// VCard40 { version: '4.0', formattedName: 'Ada Lovelace', emails: [VCardEntry { value: 'ada@example.com', types: ['work'] }], ... }
 
-const encoded = Schema.encodeSync(ContactFromVCard)(contact);
-// 'BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada Lovelace\r\n...'
+if (card.version === '4.0') {
+  card.emails[0]?.value; // 'ada@example.com'
+}
+
+const encoded = Schema.encodeSync(VCardFromString)(card);
+// 'BEGIN:VCARD\r\nVERSION:4.0\r\n...' - written back as 4.0
 ```
 
-## The contact shape
+## The document model
 
 ```ts
-class Contact extends Schema.Class<Contact>('Contact')({
+const VCard = Schema.Union([VCard21, VCard30, VCard40]);
+
+class VCard40 extends Schema.Class<VCard40>('VCard40')({
+  version: Schema.Literal('4.0'),
   formattedName: Schema.String,
-  name: Schema.optional(ContactName),
-  nicknames: Schema.Array(Schema.String),
-  organization: Schema.optional(Schema.String),
-  department: Schema.optional(Schema.String),
-  title: Schema.optional(Schema.String),
-  role: Schema.optional(Schema.String),
-  emails: Schema.Array(ContactEntry),
-  phones: Schema.Array(ContactEntry),
-  addresses: Schema.Array(ContactAddress),
-  urls: Schema.Array(ContactEntry),
-  impps: Schema.Array(ContactEntry),
-  photos: Schema.Array(ContactPhoto),
-  uid: Schema.optional(Schema.String),
-  rev: Schema.optional(Schema.String),
-  birthday: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
+  name: Schema.optional(VCardName),
+  nicknames: Schema.Array(VCardTextList),
+  photos: Schema.Array(VCardMedia),
+  // ... every property RFC 6350 defines
 }) {}
 ```
 
-`ContactEntry` is `{ value, types, pref? }`; `ContactAddress` adds the seven structured `ADR` components to the same parameters; `ContactPhoto` adds
-`mediaType`.
+Repeatable properties are arrays of `VCardEntry` (`value`, `types`, `pref?`) or `VCardMedia` (`+ mediaType?`); list-valued properties are
+`VCardTextList` (`values`, `types`, `pref?`); `N` is `VCardName` and `ADR` is `VCardAddress`. Single-valued text properties keep just their value.
+
+Each version document carries only the properties its specification defines, so a 2.1 card is a `VCard21` with no `emails` field, while the 4.0 document
+has `impps`, `members`, `clientPidMaps` and the rest.
 
 ## What is and is not preserved
 
-Decoding understands 2.1, 3.0 and 4.0 text. Legacy 2.1 encodings (quoted-printable, base64, `CHARSET`) are not decoded: the value is kept as written.
-Properties outside the `Contact` model (`AGENT`, `X-*`, `GENDER`, ...) are ignored. Encoding always writes vCard 4.0, so a 3.0 input does not come back
-as 3.0, and `PHOTO` payloads are written as they were read.
+- Parameters preserved: `TYPE`, `PREF` and `MEDIATYPE` on repeatable properties. Other parameters (`VALUE`, `ENCODING`, `CHARSET`, `LANGUAGE`, `ALTID`,
+  `PID`, ...) and group prefixes are dropped.
+- Legacy 2.1/3.0 payload encodings (quoted-printable, base64) are kept as written, not decoded.
+- Only one card per document is supported.
+- For single-valued properties, the first occurrence wins; later duplicates are ignored.
 
 ## License
 

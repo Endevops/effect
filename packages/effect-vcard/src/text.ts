@@ -1,0 +1,249 @@
+/**
+ * @description The vCard text layer shared by every version: unfolding content lines, reading properties and their parameters, resolving text
+ * escapes, splitting structured values, and folding written lines.
+ */
+import { Array, Function, Option, String } from 'effect';
+
+/**
+ * @description One unfolded vCard content line: `[group.]name *(";" param) ":" value`, with the parameters collected by name.
+ */
+export interface ContentLine {
+  readonly name: string;
+  readonly params: Readonly<Record<string, ReadonlyArray<string>>>;
+  readonly value: string;
+}
+
+// Index of the first `target` outside a double-quoted section, or -1. Parameter values may be quoted and may contain `:` and `;` inside the quotes.
+const indexOutsideQuotes = (input: string, target: string): number => {
+  let quoted = false;
+  for (let index = 0; index < input.length; index++) {
+    const char = input[index];
+    if (char === '"') quoted = !quoted;
+    else if (char === target && !quoted) return index;
+  }
+  return -1;
+};
+
+const splitOutsideQuotes = (input: string, separator: string): Array<string> => {
+  const parts: Array<string> = [];
+  let start = 0;
+  let quoted = false;
+  for (let index = 0; index < input.length; index++) {
+    const char = input[index];
+    if (char === '"') quoted = !quoted;
+    else if (char === separator && !quoted) {
+      parts.push(String.slice(start, index)(input));
+      start = index + 1;
+    }
+  }
+  parts.push(String.slice(start)(input));
+  return parts;
+};
+
+const unquote = (value: string): string =>
+  value.length >= 2 && String.startsWith('"')(value) && String.endsWith('"')(value) ? String.slice(1, -1)(value) : value;
+
+/**
+ * @description Splits vCard text into logical lines, joining folded continuations (a line starting with space or tab) onto the previous line and
+ * dropping a leading byte-order mark.
+ */
+export const unfold = (input: string): Array<string> => {
+  const lines = String.split(/\r\n|\r|\n/)(String.replace(/^\uFEFF/, '')(input));
+  const unfolded: Array<string> = [];
+  for (const line of lines) {
+    const first = line[0];
+    const previous = unfolded.at(-1);
+    if ((first === ' ' || first === '\t') && previous !== undefined) {
+      unfolded[unfolded.length - 1] = previous + String.slice(1)(line);
+    } else {
+      unfolded.push(line);
+    }
+  }
+  return unfolded;
+};
+
+const addParam = (params: Record<string, Array<string>>, name: string, values: ReadonlyArray<string>): void => {
+  const existing = params[name];
+  if (existing === undefined) params[name] = [...values];
+  else existing.push(...values);
+};
+
+/**
+ * @description Parses one unfolded content line. Parameters without `=` are bare 2.1 values and count as `TYPE`, e.g. `TEL;HOME;VOICE`.
+ */
+export const parseContentLine = (line: string): Option.Option<ContentLine> => {
+  const colon = indexOutsideQuotes(line, ':');
+  if (colon < 0) return Option.none();
+
+  const head = String.slice(0, colon)(line);
+  const value = String.slice(colon + 1)(line);
+  const segments = splitOutsideQuotes(head, ';');
+  const first = segments[0];
+  if (first === undefined) return Option.none();
+
+  const dot = String.lastIndexOf('.')(first);
+  const name = String.toUpperCase(Option.match(dot, { onNone: () => first, onSome: index => String.slice(index + 1)(first) }));
+  if (name === '') return Option.none();
+
+  const params: Record<string, Array<string>> = {};
+  for (const segment of segments.slice(1)) {
+    const equals = indexOutsideQuotes(segment, '=');
+    if (equals < 0) {
+      addParam(params, 'TYPE', [unquote(segment)]);
+      continue;
+    }
+    addParam(
+      params,
+      String.toUpperCase(String.slice(0, equals)(segment)),
+      Array.map(splitOutsideQuotes(String.slice(equals + 1)(segment), ','), unquote)
+    );
+  }
+
+  return Option.some({ name, params, value });
+};
+
+/**
+ * @description Every value of one parameter, e.g. `paramValues(line, 'TYPE')`, or an empty array when it is absent.
+ */
+export const paramValues: { (line: ContentLine, name: string): ReadonlyArray<string>; (name: string): (line: ContentLine) => ReadonlyArray<string> } =
+  Function.dual(2, (line: ContentLine, name: string): ReadonlyArray<string> => line.params[name] ?? []);
+
+/**
+ * @description The `TYPE` values of a line, lowercased. Quoted lists such as `TYPE="work,voice"` are split even though the RFC calls that one value.
+ */
+export const typesOf = (line: ContentLine): Array<string> =>
+  Array.filter(
+    Array.flatMap(paramValues(line, 'TYPE'), type => Array.map(String.split(type, ','), entry => String.toLowerCase(String.trim(entry)))),
+    type => type !== ''
+  );
+
+/**
+ * @description The `PREF` rank of a line, when it is a non-negative integer.
+ */
+export const prefOf = (line: ContentLine): Option.Option<number> => {
+  const raw = paramValues(line, 'PREF')[0];
+  return raw === undefined || !/^\d+$/.test(raw) ? Option.none() : Option.some(Number.parseInt(raw, 10));
+};
+
+/**
+ * @description Resolves vCard text escapes: `\\n`/`\\N` to a newline, and `\\,`, `\\;`, `\\\\` to the character itself.
+ */
+export const unescapeText = (value: string): string => {
+  let unescaped = '';
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index]!;
+    const next = value[index + 1];
+    if (char !== '\\' || next === undefined) {
+      unescaped += char;
+      continue;
+    }
+    index++;
+    unescaped += next === 'n' || next === 'N' ? '\n' : next;
+  }
+  return unescaped;
+};
+
+/**
+ * @description Escapes backslash, newline, comma and semicolon as vCard text escapes, so {@link unescapeText} restores them.
+ */
+export const escapeText = (value: string): string => {
+  let escaped = '';
+  for (const char of value) {
+    if (char === '\\') escaped += '\\\\';
+    else if (char === '\n') escaped += '\\n';
+    else if (char === ',') escaped += '\\,';
+    else if (char === ';') escaped += '\\;';
+    else escaped += char;
+  }
+  return escaped;
+};
+
+/**
+ * @description Splits a structured value on a separator without splitting escaped separators, so `\\;` stays inside its component.
+ */
+export const splitEscaped: { (value: string, separator: string): Array<string>; (separator: string): (value: string) => Array<string> } =
+  Function.dual(2, (value: string, separator: string): Array<string> => {
+    const parts: Array<string> = [];
+    let current = '';
+    for (let index = 0; index < value.length; index++) {
+      const char = value[index]!;
+      const next = value[index + 1];
+      if (char === '\\' && next !== undefined) {
+        current += char + next;
+        index++;
+      } else if (char === separator) {
+        parts.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    parts.push(current);
+    return parts;
+  });
+
+/**
+ * @description The components of a structured value (`N`, `ADR`, `ORG`), split on `;` and unescaped.
+ */
+export const components = (value: string): Array<string> => Array.map(splitEscaped(value, ';'), unescapeText);
+
+/**
+ * @description One non-empty component of a structured value, as an `Option`.
+ */
+export const component: {
+  (parts: ReadonlyArray<string>, index: number): Option.Option<string>;
+  (index: number): (parts: ReadonlyArray<string>) => Option.Option<string>;
+} = Function.dual(2, (parts: ReadonlyArray<string>, index: number): Option.Option<string> =>
+  Option.fromUndefinedOr(parts[index]).pipe(Option.filter(part => part !== ''))
+);
+
+/**
+ * @description Quotes a parameter value when it contains characters a bare parameter value cannot carry.
+ */
+export const quoteParam = (value: string): string => (/^[A-Za-z0-9./+-]+$/.test(value) ? value : `"${value}"`);
+
+/**
+ * @description Writes the `TYPE` and `PREF` parameters shared by every repeatable property, e.g. `;TYPE=work,voice;PREF=1`.
+ */
+export const formatParams: {
+  (types: ReadonlyArray<string>, pref: Option.Option<number>): string;
+  (pref: Option.Option<number>): (types: ReadonlyArray<string>) => string;
+} = Function.dual(2, (types: ReadonlyArray<string>, pref: Option.Option<number>): string => {
+  const typeParam = types.length === 0 ? '' : `;TYPE=${Array.join(Array.map(types, quoteParam), ',')}`;
+  const prefParam = Option.match(pref, { onNone: () => '', onSome: rank => `;PREF=${rank}` });
+  return `${typeParam}${prefParam}`;
+});
+
+// UTF-8 octet length of one code point, so folding counts bytes rather than UTF-16 units.
+const utf8Length = (char: string): number => {
+  const codePoint = Option.getOrElse(String.codePointAt(char, 0), () => 0);
+  if (codePoint < 0x80) return 1;
+  if (codePoint < 0x8_00) return 2;
+  if (codePoint < 0x1_00_00) return 3;
+  return 4;
+};
+
+/**
+ * @description Folds a logical line at 75 octets, the RFC 6350 limit, by inserting CRLF + one space between characters.
+ */
+export const foldLine = (line: string): string => {
+  let folded = '';
+  let current = '';
+  let octets = 0;
+  for (const char of line) {
+    const size = utf8Length(char);
+    if (octets + size > 75) {
+      folded += `${current}\r\n `;
+      current = '';
+      octets = 1;
+    }
+    current += char;
+    octets += size;
+  }
+  return folded + current;
+};
+
+/**
+ * @description Folds every line and joins them with CRLF, ending the document with a final CRLF.
+ */
+export const foldLines = (lines: ReadonlyArray<string>): string => `${Array.join(Array.map(lines, foldLine), '\r\n')}\r\n`;

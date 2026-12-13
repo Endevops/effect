@@ -1,16 +1,16 @@
 /**
- * @description `@endevops/effect-vcard` - a vCard codec for Effect.
+ * @description `@endevops/effect-vcard` - vCard document codecs for Effect.
  *
- * Decodes vCard 2.1, 3.0 and 4.0 content into a typed `Contact` and encodes it back as vCard 4.0, through one round-trip `Schema`.
+ * One schema per version (2.1, 3.0, 4.0), the union they form, and a codec per version plus a union codec that decodes any supported format.
  *
  * @example
  *   ```ts
- *   import { ContactFromVCard } from '@endevops/effect-vcard';
+ *   import { VCardFromString } from '@endevops/effect-vcard';
  *   import { Schema } from 'effect';
  *
- *   const contact = Schema.decodeSync(ContactFromVCard)('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada Lovelace\r\nEND:VCARD');
- *   const text = Schema.encodeSync(ContactFromVCard)(contact);
+ *   const card = Schema.decodeSync(VCardFromString)('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada Lovelace\r\nEND:VCARD');
+ *   const text = Schema.encodeSync(VCardFromString)(card);
  *   ```;
  */
-export { ContactFromVCard } from './codec.ts';
+export { VCard21FromString, VCard30FromString, VCard40FromString, VCardFromString } from './codec.ts';
 export * from './schema.ts';

@@ -1,7 +1,7 @@
 {
   "name": "@endevops/effect-vcard",
   "version": "0.0.0",
-  "description": "Effect-native vCard codec: decode vCard 2.1, 3.0 and 4.0 content into a typed Contact and encode it back as vCard 4.0.",
+  "description": "Effect-native vCard codecs: full schemas for vCard 2.1, 3.0 and 4.0 documents, the union they form, and a codec that decodes any supported format.",
   "keywords": [
     "contact",
     "effect",
