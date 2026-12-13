@@ -1,26 +1,28 @@
 name: CI
 
+# One pipeline for the whole repo: check and test every change, and on master
+# release the changed packages with release-please and publish them to npm.
 on:
   push:
-    branches: [master, develop, 'feature/*', 'hotfix/*']
+    branches: [master, develop]
   pull_request:
-    branches: [master, develop, 'feature/*', 'hotfix/*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new PR push cancels its superseded run. Pushes to master never cancel:
+# a release or an npm publish must not be interrupted mid-flight.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-test:
-    name: Install, build, test, lint
+  check:
+    name: Check and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
 
       - uses: pnpm/action-setup@v6
 
@@ -32,11 +34,68 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
+      # Format, lint and type check.
+      - name: Check
+        run: pnpm check
 
       - name: Test
         run: pnpm test
 
-      - name: Lint
-        run: pnpm lint
+  release-please:
+    name: Release PR
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
+    steps:
+      # On every master push, opens/updates one release PR per package whose
+      # path changed since its last tag. Merging it writes the version bump and
+      # changelog, then creates a `<component>-v<version>` tag and GitHub
+      # Release.
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish ${{ matrix.package }}
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    # id-token is what lets pnpm exchange a GitHub OIDC token for a short-lived
+    # npm publish token. No NPM_TOKEN secret is involved.
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+
+      # No registry-url on purpose: it writes an .npmrc with
+      # `_authToken=${NODE_AUTH_TOKEN}`, and an empty token makes npm/pnpm skip
+      # the OIDC exchange and fail with ENEEDAUTH. pnpm targets the default
+      # npm registry without it.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # prepublishOnly runs `vp pack`, and pnpm rewrites catalog:/workspace:
+      # ranges in the packed manifest.
+      - name: Publish to npm
+        working-directory: ${{ matrix.package }}
+        run: pnpm publish --no-git-checks
