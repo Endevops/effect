@@ -1,8 +1,10 @@
+import plugin from '@endevops/oxlint-config/plugin';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { RuleTester } from 'oxlint/plugins-dev';
 import { expect } from 'vite-plus/test';
 
 // oxlint is only a transitive dependency (via vite-plus), so resolve its bin
@@ -70,16 +72,102 @@ export const lint = (name: string, source: string, filename = 'fixture.ts', fix 
 };
 
 /**
- * @description Assert that a fixture produces no report for the rule and exits cleanly.
+ * @description The rule under test, looked up from the plugin the presets register.
+ *
+ * @param name - The rule name without its namespace.
+ *
+ * @returns The rule definition.
+ */
+const ruleFor = (name: string) => {
+  const rule = plugin.rules[name];
+  if (rule === undefined) throw new Error(`Unknown endevops rule "${name}"`);
+  return rule;
+};
+
+// `RuleTester` reports through static `describe`/`it`. Running them inline turns
+// each case into a synchronous assertion inside the test that asked for it, and
+// keeps rule execution in this process so coverage can see it.
+RuleTester.describe = (_text, fn) => fn();
+RuleTester.it = (_text, fn) => fn();
+RuleTester.itOnly = RuleTester.it;
+
+const runRule = (name: string, tests: RuleTester.TestCases) => new RuleTester().run(`endevops/${name}`, ruleFor(name), tests);
+
+/**
+ * @description The reports in oxlint's output, by rule.
+ *
+ * @param name - The rule name without its namespace.
+ * @param output - Oxlint's output for the fixture.
+ *
+ * @returns How many times the rule reported.
+ */
+const reportCount = (name: string, output: string): number => output.split(reported(name)).length - 1;
+
+/**
+ * @description The fixture after oxlint applied the rule's fixes.
+ *
+ * @param name - The rule name without its namespace.
+ * @param source - The TypeScript source to lint.
+ * @param filename - The fixture's name.
+ *
+ * @returns The fixed source.
+ */
+const fixedSource = (name: string, source: string, filename: string): string => lint(name, source, filename, true).fixed;
+
+/**
+ * @description Whether the rule offers a fix, which `RuleTester` then expects as `output`.
+ *
+ * @param rule - The rule definition.
+ *
+ * @returns `true` when the rule is fixable.
+ */
+const isFixable = (rule: ReturnType<typeof ruleFor>): boolean => rule.meta?.fixable === 'code' || rule.meta?.fixable === 'whitespace';
+
+/**
+ * @description The in-process case for a report, so the rule runs inside the coverage collector.
+ *
+ * @param name - The rule name without its namespace.
+ * @param source - The TypeScript source to lint.
+ * @param count - The exact number of reports expected.
+ * @param filename - The fixture's name.
+ *
+ * @returns The invalid test case `RuleTester` expects.
+ */
+const invalidCase = (name: string, source: string, count: number, filename: string) => ({
+  code: source,
+  errors: count,
+  filename,
+  // `RuleTester` requires the fixed output whenever the rule advertises a fix.
+  ...(isFixable(ruleFor(name)) ? { output: fixedSource(name, source, filename) } : {}),
+});
+
+/**
+ * @description Assert that a fixture produces no report for the rule.
  *
  * @param name - The rule name without its namespace.
  * @param source - The TypeScript source to lint.
  * @param filename - The fixture's name.
  */
-export const expectClean = (name: string, source: string, filename?: string) => {
+export const expectClean = (name: string, source: string, filename = 'fixture.ts') => {
   const { output, status } = lint(name, source, filename);
   expect(output).not.toContain(reported(name));
   expect(status).toBe(0);
+  runRule(name, { invalid: [], valid: [{ code: source, filename }] });
+};
+
+/**
+ * @description Assert that a fixture reports the rule an exact number of times.
+ *
+ * @param name - The rule name without its namespace.
+ * @param source - The TypeScript source to lint.
+ * @param count - The exact number of reports expected.
+ * @param filename - The fixture's name.
+ */
+export const expectReportedCount = (name: string, source: string, count: number, filename = 'fixture.ts') => {
+  const { output, status } = lint(name, source, filename);
+  expect(status).toBe(1);
+  expect(reportCount(name, output)).toBe(count);
+  runRule(name, { invalid: [invalidCase(name, source, count, filename)], valid: [] });
 };
 
 /**
@@ -90,22 +178,26 @@ export const expectClean = (name: string, source: string, filename?: string) => 
  * @param expected - A pattern the report must match.
  * @param filename - The fixture's name.
  */
-export const expectReported = (name: string, source: string, expected: RegExp, filename?: string) => {
+export const expectReported = (name: string, source: string, expected: RegExp, filename = 'fixture.ts') => {
   const { output, status } = lint(name, source, filename);
   expect(status).toBe(1);
   expect(output).toContain(reported(name));
   expect(output).toMatch(expected);
+  runRule(name, { invalid: [invalidCase(name, source, reportCount(name, output), filename)], valid: [] });
 };
 
 /**
- * @description Assert on the fixture oxlint rewrote.
+ * @description Assert on the fixture oxlint rewrites.
  *
  * @param name - The rule name without its namespace.
  * @param source - The TypeScript source to lint.
  * @param expected - Text the fixed fixture must contain.
  * @param filename - The fixture's name.
  */
-export const expectFixed = (name: string, source: string, expected: string, filename?: string) => {
-  const { fixed } = lint(name, source, filename, true);
+export const expectFixed = (name: string, source: string, expected: string, filename = 'fixture.ts') => {
+  const fixed = fixedSource(name, source, filename);
   expect(fixed).toContain(expected);
+  // The CLI run above is out of process; repeat the case in process so the fixer
+  // contributes to coverage. `RuleTester` requires the output when a rule fixes.
+  runRule(name, { invalid: [{ code: source, errors: 1, filename, output: fixed }], valid: [] });
 };

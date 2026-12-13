@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, it } from 'vite-plus/test';
 
-import { expectClean as expectCleanWith, expectReported as expectReportedWith, lint } from './harness.ts';
+import { expectClean as expectCleanWith, expectReported as expectReportedWith, expectReportedCount } from './harness.ts';
 
 const rule = 'no-test-in-loop';
 const filename = 'fixture.test.ts';
@@ -68,7 +68,7 @@ describe('endevops/no-test-in-loop', () => {
   });
 
   it('reports a describe inside a loop once, not the tests inside it', () => {
-    const { output } = lint(
+    expectReportedCount(
       rule,
       `
         import { describe, it } from 'vitest';
@@ -80,11 +80,9 @@ describe('endevops/no-test-in-loop', () => {
           });
         }
       `,
+      1,
       filename
     );
-
-    expect(output).toMatch(/Use describe\.each\(cases\)/u);
-    expect(output.match(/no-test-in-loop/gu)?.length).toBe(1);
   });
 
   it('ignores non-test files', () => {
