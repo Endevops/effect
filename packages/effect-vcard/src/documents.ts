@@ -7,9 +7,9 @@
 import { Array, Option, Result, String } from 'effect';
 
 import type { VCardEncoded } from './schema.ts';
+import type { VCard21, VCard30, VCard40, VCardAddress, VCardEntry, VCardMedia, VCardName, VCardTextList } from './schema.ts';
 import type { ContentLine } from './text.ts';
 
-import { VCard21, VCard30, VCard40, VCardAddress, VCardEntry, VCardMedia, VCardName, VCardTextList } from './schema.ts';
 import {
   component,
   components,
@@ -26,44 +26,53 @@ import {
   unfold,
 } from './text.ts';
 
+type Entry = typeof VCardEntry.Encoded;
+type Media = typeof VCardMedia.Encoded;
+type TextList = typeof VCardTextList.Encoded;
+type Name = typeof VCardName.Encoded;
+type Address = typeof VCardAddress.Encoded;
+export type Card21 = typeof VCard21.Encoded;
+export type Card30 = typeof VCard30.Encoded;
+export type Card40 = typeof VCard40.Encoded;
+
 const isSupportedVersion = (version: string): boolean => version === '2.1' || version === '3.0' || version === '4.0';
 
 interface Draft {
   formattedName: string | undefined;
-  name: VCardName | undefined;
-  nicknames: Array<VCardTextList>;
-  photos: Array<VCardMedia>;
+  name: Name | undefined;
+  nicknames: Array<TextList>;
+  photos: Array<Media>;
   birthday: string | undefined;
   anniversary: string | undefined;
   gender: string | undefined;
-  addresses: Array<VCardAddress>;
-  labels: Array<VCardEntry>;
-  telephones: Array<VCardEntry>;
-  emails: Array<VCardEntry>;
-  impps: Array<VCardEntry>;
-  languages: Array<VCardEntry>;
+  addresses: Array<Address>;
+  labels: Array<Entry>;
+  telephones: Array<Entry>;
+  emails: Array<Entry>;
+  impps: Array<Entry>;
+  languages: Array<Entry>;
   timezone: string | undefined;
   geo: string | undefined;
   title: string | undefined;
   role: string | undefined;
-  logos: Array<VCardMedia>;
+  logos: Array<Media>;
   organization: string | undefined;
   department: string | undefined;
-  members: Array<VCardEntry>;
-  related: Array<VCardEntry>;
-  categories: Array<VCardTextList>;
+  members: Array<Entry>;
+  related: Array<Entry>;
+  categories: Array<TextList>;
   note: string | undefined;
   productId: string | undefined;
   rev: string | undefined;
-  sounds: Array<VCardMedia>;
+  sounds: Array<Media>;
   uid: string | undefined;
   clientPidMaps: Array<string>;
-  urls: Array<VCardEntry>;
-  keys: Array<VCardMedia>;
+  urls: Array<Entry>;
+  keys: Array<Media>;
   fburl: string | undefined;
   caladruri: string | undefined;
   caluri: string | undefined;
-  xmls: Array<VCardEntry>;
+  xmls: Array<Entry>;
   source: string | undefined;
   kind: string | undefined;
   mailer: string | undefined;
@@ -71,7 +80,7 @@ interface Draft {
   sortString: string | undefined;
   cardName: string | undefined;
   profile: string | undefined;
-  agents: Array<VCardEntry>;
+  agents: Array<Entry>;
 }
 
 const makeDraft = (): Draft => ({
@@ -122,34 +131,35 @@ const makeDraft = (): Draft => ({
 
 const parseList = (value: string): Array<string> => Array.filter(Array.map(splitEscaped(value, ','), unescapeText), entry => entry !== '');
 
-const entryOf = (line: ContentLine, value: string): VCardEntry =>
-  VCardEntry.make({ value, types: typesOf(line), pref: Option.getOrUndefined(prefOf(line)) });
+const entryOf = (line: ContentLine, value: string): Entry => ({ value, types: typesOf(line), pref: Option.getOrUndefined(prefOf(line)) });
 
-const mediaOf = (line: ContentLine): VCardMedia =>
-  VCardMedia.make({
-    value: line.value,
-    mediaType: paramValues(line, 'MEDIATYPE')[0],
-    types: typesOf(line),
-    pref: Option.getOrUndefined(prefOf(line)),
-  });
+const mediaOf = (line: ContentLine): Media => ({
+  value: line.value,
+  mediaType: paramValues(line, 'MEDIATYPE')[0],
+  types: typesOf(line),
+  pref: Option.getOrUndefined(prefOf(line)),
+});
 
-const textListOf = (line: ContentLine): VCardTextList =>
-  VCardTextList.make({ values: parseList(line.value), types: typesOf(line), pref: Option.getOrUndefined(prefOf(line)) });
+const textListOf = (line: ContentLine): TextList => ({
+  values: parseList(line.value),
+  types: typesOf(line),
+  pref: Option.getOrUndefined(prefOf(line)),
+});
 
-const parseName = (value: string): VCardName => {
+const parseName = (value: string): Name => {
   const parts = components(value);
-  return VCardName.make({
+  return {
     family: Option.getOrUndefined(component(parts, 0)),
     given: Option.getOrUndefined(component(parts, 1)),
     additional: Option.getOrUndefined(component(parts, 2)),
     prefix: Option.getOrUndefined(component(parts, 3)),
     suffix: Option.getOrUndefined(component(parts, 4)),
-  });
+  };
 };
 
-const parseAddress = (line: ContentLine): VCardAddress => {
+const parseAddress = (line: ContentLine): Address => {
   const parts = components(line.value);
-  return VCardAddress.make({
+  return {
     poBox: Option.getOrUndefined(component(parts, 0)),
     extended: Option.getOrUndefined(component(parts, 1)),
     street: Option.getOrUndefined(component(parts, 2)),
@@ -159,7 +169,7 @@ const parseAddress = (line: ContentLine): VCardAddress => {
     country: Option.getOrUndefined(component(parts, 6)),
     types: typesOf(line),
     pref: Option.getOrUndefined(prefOf(line)),
-  });
+  };
 };
 
 const addOrganization = (draft: Draft, value: string): void => {
@@ -299,7 +309,7 @@ const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLin
 };
 
 // The display name a card without FN implies from N, in the order a person reads it.
-const composeName = (name: Option.Option<VCardName>): Option.Option<string> =>
+const composeName = (name: Option.Option<Name>): Option.Option<string> =>
   Option.flatMap(name, value => {
     const parts = Array.filterMap([value.prefix, value.given, value.additional, value.family, value.suffix], part =>
       part === undefined || part === '' ? Result.failVoid : Result.succeed(part)
@@ -427,49 +437,52 @@ const commonFields = (draft: Draft, formattedName: string) => ({
   keys: draft.keys,
 });
 
-const toVCard21 = (draft: Draft, formattedName: string): VCard21 =>
-  VCard21.make({ version: '2.1', ...commonFields(draft, formattedName), labels: draft.labels, mailer: draft.mailer, agents: draft.agents });
+const toVCard21 = (draft: Draft, formattedName: string): Card21 => ({
+  version: '2.1',
+  ...commonFields(draft, formattedName),
+  labels: draft.labels,
+  mailer: draft.mailer,
+  agents: draft.agents,
+});
 
-const toVCard30 = (draft: Draft, formattedName: string): VCard30 =>
-  VCard30.make({
-    version: '3.0',
-    ...commonFields(draft, formattedName),
-    nicknames: draft.nicknames,
-    emails: draft.emails,
-    labels: draft.labels,
-    mailer: draft.mailer,
-    agents: draft.agents,
-    classification: draft.classification,
-    categories: draft.categories,
-    productId: draft.productId,
-    sortString: draft.sortString,
-    cardName: draft.cardName,
-    profile: draft.profile,
-    source: draft.source,
-  });
+const toVCard30 = (draft: Draft, formattedName: string): Card30 => ({
+  version: '3.0',
+  ...commonFields(draft, formattedName),
+  nicknames: draft.nicknames,
+  emails: draft.emails,
+  labels: draft.labels,
+  mailer: draft.mailer,
+  agents: draft.agents,
+  classification: draft.classification,
+  categories: draft.categories,
+  productId: draft.productId,
+  sortString: draft.sortString,
+  cardName: draft.cardName,
+  profile: draft.profile,
+  source: draft.source,
+});
 
-const toVCard40 = (draft: Draft, formattedName: string): VCard40 =>
-  VCard40.make({
-    version: '4.0',
-    ...commonFields(draft, formattedName),
-    nicknames: draft.nicknames,
-    anniversary: draft.anniversary,
-    gender: draft.gender,
-    emails: draft.emails,
-    impps: draft.impps,
-    languages: draft.languages,
-    members: draft.members,
-    related: draft.related,
-    categories: draft.categories,
-    productId: draft.productId,
-    clientPidMaps: draft.clientPidMaps,
-    fburl: draft.fburl,
-    caladruri: draft.caladruri,
-    caluri: draft.caluri,
-    xmls: draft.xmls,
-    source: draft.source,
-    kind: draft.kind,
-  });
+const toVCard40 = (draft: Draft, formattedName: string): Card40 => ({
+  version: '4.0',
+  ...commonFields(draft, formattedName),
+  nicknames: draft.nicknames,
+  anniversary: draft.anniversary,
+  gender: draft.gender,
+  emails: draft.emails,
+  impps: draft.impps,
+  languages: draft.languages,
+  members: draft.members,
+  related: draft.related,
+  categories: draft.categories,
+  productId: draft.productId,
+  clientPidMaps: draft.clientPidMaps,
+  fburl: draft.fburl,
+  caladruri: draft.caladruri,
+  caluri: draft.caluri,
+  xmls: draft.xmls,
+  source: draft.source,
+  kind: draft.kind,
+});
 
 const parseAs = <A>(input: string, version: string, project: (draft: Draft, formattedName: string) => A): Result.Result<A, string> => {
   const parsed = parseCard(input);
@@ -481,22 +494,22 @@ const parseAs = <A>(input: string, version: string, project: (draft: Draft, form
 /**
  * @description Parses vCard 2.1 content, rejecting a card that declares another version.
  */
-export const parseVCard21 = (input: string): Result.Result<VCard21, string> => parseAs(input, '2.1', toVCard21);
+export const parseVCard21 = (input: string): Result.Result<Card21, string> => parseAs(input, '2.1', toVCard21);
 
 /**
  * @description Parses vCard 3.0 content, rejecting a card that declares another version.
  */
-export const parseVCard30 = (input: string): Result.Result<VCard30, string> => parseAs(input, '3.0', toVCard30);
+export const parseVCard30 = (input: string): Result.Result<Card30, string> => parseAs(input, '3.0', toVCard30);
 
 /**
  * @description Parses vCard 4.0 content, rejecting a card that declares another version.
  */
-export const parseVCard40 = (input: string): Result.Result<VCard40, string> => parseAs(input, '4.0', toVCard40);
+export const parseVCard40 = (input: string): Result.Result<Card40, string> => parseAs(input, '4.0', toVCard40);
 
 /**
  * @description Parses any supported vCard into the document type matching its `VERSION`.
  */
-export const parseVCard = (input: string): Result.Result<VCard21 | VCard30 | VCard40, string> => {
+export const parseVCard = (input: string): Result.Result<Card21 | Card30 | Card40, string> => {
   const parsed = parseCard(input);
   if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
 

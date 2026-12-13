@@ -6,19 +6,16 @@ export type CodaSign = typeof CodaSign.Type;
 /**
  * @description Amount in the account currency. `amount` is always positive; `sign` carries direction.
  */
-export class CodaAmount extends Schema.Class<CodaAmount, { readonly brand: unique symbol }>('CodaAmount')({
-  sign: CodaSign,
-  amount: Schema.Finite,
-}) {}
+export class CodaAmount extends Schema.Opaque<CodaAmount, { readonly brand: unique symbol }>()(
+  Schema.Struct({ sign: CodaSign, amount: Schema.Finite })
+) {}
 
 export const CodaAccountStructure = Schema.Literals([0, 1, 2, 3]);
 export type CodaAccountStructure = typeof CodaAccountStructure.Type;
 
-export class CodaAccount extends Schema.Class<CodaAccount, { readonly brand: unique symbol }>('CodaAccount')({
-  structure: CodaAccountStructure,
-  number: Schema.String,
-  currency: Schema.NullOr(Schema.String),
-}) {}
+export class CodaAccount extends Schema.Opaque<CodaAccount, { readonly brand: unique symbol }>()(
+  Schema.Struct({ structure: CodaAccountStructure, number: Schema.String, currency: Schema.NullOr(Schema.String) })
+) {}
 
 const OptionalText = Schema.NullOr(Schema.String);
 const OptionalNumber = Schema.NullOr(Schema.Finite);
@@ -241,98 +238,107 @@ export type CodaStructuredCommunication = typeof CodaStructuredCommunication.Typ
  * when the communication is free text. `parsed` is null for free text, the decoded payload for a known format, or `unknownStructured` for a newer
  * format code.
  */
-export class CodaCommunication extends Schema.Class<CodaCommunication, { readonly brand: unique symbol }>('CodaCommunication')({
-  type: Schema.Literals(['unstructured', 'structured']),
-  format: Schema.NullOr(Schema.String),
-  text: Schema.String,
-  parsed: Schema.NullOr(CodaStructuredCommunication),
-}) {}
+export class CodaCommunication extends Schema.Opaque<CodaCommunication, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    type: Schema.Literals(['unstructured', 'structured']),
+    format: Schema.NullOr(Schema.String),
+    text: Schema.String,
+    parsed: Schema.NullOr(CodaStructuredCommunication),
+  })
+) {}
 
-export class CodaHeader extends Schema.Class<CodaHeader, { readonly brand: unique symbol }>('CodaHeader')({
-  lineNumber: Schema.Int,
-  creationDate: Schema.String,
-  bankIdentification: Schema.String,
-  applicationCode: Schema.String,
-  duplicate: Schema.Boolean,
-  fileReference: Schema.String,
-  addressee: Schema.String,
-  bic: Schema.String,
-  companyId: Schema.String,
-  separateApplicationCode: Schema.String,
-  transactionReference: Schema.String,
-  relatedReference: Schema.String,
-  version: Schema.Int,
-}) {}
+export class CodaHeader extends Schema.Opaque<CodaHeader, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    lineNumber: Schema.Int,
+    creationDate: Schema.String,
+    bankIdentification: Schema.String,
+    applicationCode: Schema.String,
+    duplicate: Schema.Boolean,
+    fileReference: Schema.String,
+    addressee: Schema.String,
+    bic: Schema.String,
+    companyId: Schema.String,
+    separateApplicationCode: Schema.String,
+    transactionReference: Schema.String,
+    relatedReference: Schema.String,
+    version: Schema.Int,
+  })
+) {}
 
-export class CodaOldBalance extends Schema.Class<CodaOldBalance, { readonly brand: unique symbol }>('CodaOldBalance')({
-  lineNumber: Schema.Int,
-  statementNumber: Schema.String,
-  account: CodaAccount,
-  balance: CodaAmount,
-  date: Schema.String,
-  accountHolderName: Schema.String,
-  accountDescription: Schema.String,
-}) {}
+export class CodaOldBalance extends Schema.Opaque<CodaOldBalance, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    lineNumber: Schema.Int,
+    statementNumber: Schema.String,
+    account: CodaAccount,
+    balance: CodaAmount,
+    date: Schema.String,
+    accountHolderName: Schema.String,
+    accountDescription: Schema.String,
+  })
+) {}
 
-export class CodaInformation extends Schema.Class<CodaInformation, { readonly brand: unique symbol }>('CodaInformation')({
-  lineNumber: Schema.Int,
-  sequenceNumber: Schema.Int,
-  detailNumber: Schema.Int,
-  bankReference: Schema.String,
-  transactionCode: Schema.String,
-  communication: CodaCommunication,
-}) {}
+export class CodaInformation extends Schema.Opaque<CodaInformation, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    lineNumber: Schema.Int,
+    sequenceNumber: Schema.Int,
+    detailNumber: Schema.Int,
+    bankReference: Schema.String,
+    transactionCode: Schema.String,
+    communication: CodaCommunication,
+  })
+) {}
 
-export class CodaMovement extends Schema.Class<CodaMovement, { readonly brand: unique symbol }>('CodaMovement')({
-  lineNumber: Schema.Int,
-  sequenceNumber: Schema.Int,
-  detailNumber: Schema.Int,
-  bankReference: Schema.String,
-  sign: CodaSign,
-  amount: Schema.Finite,
-  valueDate: Schema.NullOr(Schema.String),
-  transactionCode: Schema.String,
-  communication: CodaCommunication,
-  entryDate: Schema.String,
-  statementNumber: Schema.String,
-  globalisationCode: Schema.NullOr(Schema.Int),
-  customerReference: Schema.String,
-  counterpartyBic: Schema.String,
-  rTransactionType: Schema.NullOr(Schema.String),
-  returnReasonCode: Schema.String,
-  categoryPurpose: Schema.String,
-  purpose: Schema.String,
-  counterpartyAccount: Schema.String,
-  counterpartyName: Schema.String,
-  information: Schema.Array(CodaInformation),
-}) {}
+export class CodaMovement extends Schema.Opaque<CodaMovement, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    lineNumber: Schema.Int,
+    sequenceNumber: Schema.Int,
+    detailNumber: Schema.Int,
+    bankReference: Schema.String,
+    sign: CodaSign,
+    amount: Schema.Finite,
+    valueDate: Schema.NullOr(Schema.String),
+    transactionCode: Schema.String,
+    communication: CodaCommunication,
+    entryDate: Schema.String,
+    statementNumber: Schema.String,
+    globalisationCode: Schema.NullOr(Schema.Int),
+    customerReference: Schema.String,
+    counterpartyBic: Schema.String,
+    rTransactionType: Schema.NullOr(Schema.String),
+    returnReasonCode: Schema.String,
+    categoryPurpose: Schema.String,
+    purpose: Schema.String,
+    counterpartyAccount: Schema.String,
+    counterpartyName: Schema.String,
+    information: Schema.Array(CodaInformation),
+  })
+) {}
 
-export class CodaNewBalance extends Schema.Class<CodaNewBalance, { readonly brand: unique symbol }>('CodaNewBalance')({
-  lineNumber: Schema.Int,
-  statementNumber: Schema.String,
-  account: CodaAccount,
-  balance: CodaAmount,
-  date: Schema.String,
-}) {}
+export class CodaNewBalance extends Schema.Opaque<CodaNewBalance, { readonly brand: unique symbol }>()(
+  Schema.Struct({ lineNumber: Schema.Int, statementNumber: Schema.String, account: CodaAccount, balance: CodaAmount, date: Schema.String })
+) {}
 
-export class CodaFreeCommunication extends Schema.Class<CodaFreeCommunication, { readonly brand: unique symbol }>('CodaFreeCommunication')({
-  sequenceNumber: Schema.Int,
-  text: Schema.String,
-}) {}
+export class CodaFreeCommunication extends Schema.Opaque<CodaFreeCommunication, { readonly brand: unique symbol }>()(
+  Schema.Struct({ sequenceNumber: Schema.Int, text: Schema.String })
+) {}
 
-export class CodaTrailer extends Schema.Class<CodaTrailer, { readonly brand: unique symbol }>('CodaTrailer')({
-  lineNumber: Schema.Int,
-  recordCount: Schema.Int,
-  debitTotal: Schema.Finite,
-  creditTotal: Schema.Finite,
-  multipleFileCode: Schema.Int,
-}) {}
+export class CodaTrailer extends Schema.Opaque<CodaTrailer, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    lineNumber: Schema.Int,
+    recordCount: Schema.Int,
+    debitTotal: Schema.Finite,
+    creditTotal: Schema.Finite,
+    multipleFileCode: Schema.Int,
+  })
+) {}
 
-export class CodaDocument extends Schema.Class<CodaDocument, { readonly brand: unique symbol }>('CodaDocument')({
-  header: Schema.NullOr(CodaHeader),
-  oldBalance: Schema.NullOr(CodaOldBalance),
-  movements: Schema.Array(CodaMovement),
-  newBalance: Schema.NullOr(CodaNewBalance),
-  freeCommunications: Schema.Array(CodaFreeCommunication),
-  trailer: Schema.NullOr(CodaTrailer),
-}) {}
+export class CodaDocument extends Schema.Opaque<CodaDocument, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    header: Schema.NullOr(CodaHeader),
+    oldBalance: Schema.NullOr(CodaOldBalance),
+    movements: Schema.Array(CodaMovement),
+    newBalance: Schema.NullOr(CodaNewBalance),
+    freeCommunications: Schema.Array(CodaFreeCommunication),
+    trailer: Schema.NullOr(CodaTrailer),
+  })
+) {}
