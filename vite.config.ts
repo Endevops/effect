@@ -295,6 +295,13 @@ export default defineConfig({
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-vcard/src/**/*.spec.ts'],
+          name: 'effect-vcard',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
           include: ['packages/oxlint-config/test/**/*.spec.ts'],
           name: 'oxlint-config',
         },

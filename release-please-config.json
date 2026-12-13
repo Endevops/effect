@@ -6,6 +6,7 @@
     "packages/effect-coda": { "component": "effect-coda" },
     "packages/effect-flowin": { "component": "effect-flowin" },
     "packages/effect-iban": { "component": "effect-iban" },
+    "packages/effect-vcard": { "component": "effect-vcard" },
     "packages/oxlint-config": { "component": "oxlint-config" },
     "packages/effect-xml-codec": { "component": "effect-codec-xml" }
   }
