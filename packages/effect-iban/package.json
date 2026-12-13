@@ -1,6 +1,6 @@
 {
   "name": "@endevops/effect-iban",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Effect-native IBAN, BBAN and BIC validation, extraction, composition and formatting.",
   "keywords": [
     "bban",

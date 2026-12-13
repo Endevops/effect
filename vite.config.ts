@@ -245,8 +245,10 @@ export default defineConfig({
   },
   run: { cache: { scripts: true } },
   staged: {
-    '*': 'effect-tsgo --tsrs-lint vp check --fix',
-    '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': ["sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'"],
+    '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': [
+      'effect-tsgo --tsrs-lint vp check --fix',
+      "sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-issues'",
+    ],
   },
   test: {
     coverage: { exclude: ['**/*.spec.ts', '**/test/**', 'packages/effect-flowin/src/services/**'] },
