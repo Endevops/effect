@@ -14,7 +14,7 @@ import * as Effect from 'effect/Effect';
 
 import { peppolCommand } from '#/commands/peppol.ts';
 import { reportingCommand } from '#/commands/reporting.ts';
-import { credentialSettings } from '#/commands/run.ts';
+import { credentialSettings } from '#/commands/flags.ts';
 import { suppliersCommand } from '#/commands/suppliers.ts';
 import { zoomitCommand } from '#/commands/zoomit.ts';
 

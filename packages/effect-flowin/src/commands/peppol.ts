@@ -9,7 +9,8 @@ import * as Flag from 'effect/cli/Flag';
 
 import * as Flowin from '#/index.ts';
 
-import { call, documentIdArgument, statusChangedFlags, supplierIdArgument } from './run.ts';
+import { documentIdArgument, statusChangedFlags, supplierIdArgument } from './flags.ts';
+import { call } from './run.ts';
 
 const registrations = Command.make('registrations').pipe(
   Command.withDescription('Peppol registrations of a supplier'),

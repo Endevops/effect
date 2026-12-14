@@ -7,7 +7,8 @@ import * as Command from 'effect/cli/Command';
 
 import * as Flowin from '#/index.ts';
 
-import { call, statusChangedFlags, supplierIdArgument } from './run.ts';
+import { statusChangedFlags, supplierIdArgument } from './flags.ts';
+import { call } from './run.ts';
 
 const invoice = Command.make('invoices').pipe(
   Command.withDescription('Outbound Zoomit invoices sent through Flowin'),

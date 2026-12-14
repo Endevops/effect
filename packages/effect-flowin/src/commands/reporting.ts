@@ -6,7 +6,8 @@ import * as Command from 'effect/cli/Command';
 
 import * as Flowin from '#/index.ts';
 
-import { call, supplierIdArgument } from './run.ts';
+import { supplierIdArgument } from './flags.ts';
+import { call } from './run.ts';
 
 const b2bTransaction = Command.make(
   'get',
