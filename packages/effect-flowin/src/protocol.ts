@@ -35,14 +35,18 @@ export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json';
  * @description Flowin's failure envelope: `{ errors: [{ code, detail, source? }] }`. The first entry names the failure, `detail` is the message.
  */
 const flowinErrorEnvelope = (body: unknown): Option.Option<RestErrorEnvelope> => {
-  const errors = (body as { readonly errors?: unknown } | null)?.errors;
-  if (!Arr.isArray(errors) || errors.length === 0) return Option.none();
-  const entry = errors[0] as { readonly code?: unknown; readonly detail?: unknown; readonly title?: unknown };
-  const code = typeof entry.code === 'string' ? entry.code : undefined;
-  const message = typeof entry.detail === 'string' ? entry.detail : typeof entry.title === 'string' ? entry.title : undefined;
-  return code === undefined && message === undefined
-    ? Option.none()
-    : Option.some({ ...(code === undefined ? {} : { code }), ...(message === undefined ? {} : { message }) });
+  if (!Predicate.isObject(body)) return Option.none();
+  return Option.fromNullishOr(body['errors']).pipe(
+    Option.filter((errors): errors is ReadonlyArray<unknown> => Arr.isArray(errors)),
+    Option.flatMap(errors => Arr.get(errors, 0)),
+    Option.filter(errors => Predicate.isObject(errors)),
+    Option.map(entry => {
+      const { code, detail, title } = entry;
+      const message = Predicate.isString(detail) ? detail : Predicate.isString(title) ? title : undefined;
+      return { ...(Predicate.isString(code) ? { code } : {}), ...(Predicate.isUndefined(message) ? {} : { message }) } satisfies RestErrorEnvelope;
+    }),
+    Option.filter(envelope => envelope.code !== undefined || envelope.message !== undefined)
+  );
 };
 
 const isEmptyBody = /*@__PURE__*/ Predicate.isTagged('Empty');
@@ -63,7 +67,7 @@ const base = /*@__PURE__*/ restProtocol({
 const withJsonApiMediaType = (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest => {
   if (isEmptyBody(request.body)) return request;
   const contentType = request.headers['content-type'];
-  return contentType === undefined || contentType === 'application/json'
+  return Predicate.isUndefined(contentType) || contentType === 'application/json'
     ? HttpClientRequest.setHeader(request, 'content-type', JSON_API_MEDIA_TYPE)
     : request;
 };
@@ -80,10 +84,10 @@ const flowinClient = FlowinHttpClient.pipe(Effect.map(client => HttpClient.mapRe
 const methods = {
   encode: (args: EncodeArgs) => Effect.map(base.encode(args), withJsonApiMediaType),
   decode: base.decode,
-  ...(call === undefined
+  ...(Predicate.isUndefined(call)
     ? {}
     : { call: (operation: Operation, input: unknown) => Effect.provideServiceEffect(call(operation, input), HttpClient.HttpClient, flowinClient) }),
-  ...(stream === undefined
+  ...(Predicate.isUndefined(stream)
     ? {}
     : {
         stream: (operation: Operation, input: unknown) => Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, flowinClient),
