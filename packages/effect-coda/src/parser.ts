@@ -3,6 +3,17 @@ import type { SchemaAST } from 'effect';
 import { Array, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
 
 import type { CodaAccountStructure, CodaSign } from './schema.ts';
+import type {
+  CodaAccount,
+  CodaCommunication,
+  CodaDocument,
+  CodaFreeCommunication,
+  CodaHeader,
+  CodaMovement,
+  CodaNewBalance,
+  CodaOldBalance,
+  CodaTrailer,
+} from './schema.ts';
 
 import {
   AccountStructure,
@@ -18,20 +29,18 @@ import {
   decodeField,
   text,
 } from './fields.ts';
-import {
-  CodaAccount,
-  CodaAmount,
-  CodaCommunication,
-  CodaDocument,
-  CodaFreeCommunication,
-  CodaHeader,
-  CodaInformation,
-  CodaMovement,
-  CodaNewBalance,
-  CodaOldBalance,
-  CodaTrailer,
-} from './schema.ts';
-import { StructuredDecodeOptions, decodeStructuredCommunication } from './structured.ts';
+import { decodeStructuredCommunication } from './structured.ts';
+
+// The plain-data form of each document type: parsers build these, and the public codec decodes them into the nominal types.
+type Account = typeof CodaAccount.Encoded;
+type Communication = typeof CodaCommunication.Encoded;
+type Document = typeof CodaDocument.Encoded;
+type FreeCommunication = typeof CodaFreeCommunication.Encoded;
+type Header = typeof CodaHeader.Encoded;
+type Movement = typeof CodaMovement.Encoded;
+type NewBalance = typeof CodaNewBalance.Encoded;
+type OldBalance = typeof CodaOldBalance.Encoded;
+type Trailer = typeof CodaTrailer.Encoded;
 
 const RECORD_LENGTH = 128;
 const TRAILER_RECORD_TYPE = '9';
@@ -228,7 +237,7 @@ const accountField = (
   structure: CodaAccountStructure,
   raw: string,
   options: SchemaAST.ParseOptions
-): CodaAccount => {
+): Account => {
   const layout = ACCOUNT_LAYOUTS[structure];
   const number = String.trim(String.slice(...layout.number)(raw));
   const currency = String.trim(String.slice(...layout.currency)(raw)) || null;
@@ -249,7 +258,7 @@ const accountField = (
     }
   }
 
-  return CodaAccount.make({ structure, number, currency });
+  return { structure, number, currency };
 };
 
 const startCommunication = (
@@ -287,7 +296,7 @@ const startCommunication = (
   return Option.none();
 };
 
-const finishCommunication = (communication: PendingCommunication, state: ParseState, options: SchemaAST.ParseOptions): CodaCommunication => {
+const finishCommunication = (communication: PendingCommunication, state: ParseState, options: SchemaAST.ParseOptions): Communication => {
   // Structured payloads are position-based, so their fixed-width chunks must
   // be joined without trimming at record boundaries.
   const value =
@@ -300,10 +309,10 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
           )
         );
 
-  let parsed: CodaCommunication['parsed'] = null;
+  let parsed: Communication['parsed'] = null;
 
   if (communication.type === 'structured' && Predicate.isNotNull(communication.format)) {
-    const result = decodeStructuredCommunication(communication.format, value, StructuredDecodeOptions.make({ yearBase: state.yearBase }));
+    const result = decodeStructuredCommunication(communication.format, value, { yearBase: state.yearBase });
 
     if (Result.isFailure(result)) {
       for (const issue of result.failure) {
@@ -321,41 +330,40 @@ const finishCommunication = (communication: PendingCommunication, state: ParseSt
     }
   }
 
-  return CodaCommunication.make({ type: communication.type, format: communication.format, text: value, parsed });
+  return { type: communication.type, format: communication.format, text: value, parsed };
 };
 
-const parseHeader = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaHeader =>
-  CodaHeader.make({
-    lineNumber,
-    creationDate: Option.getOrElse(dateField(state, lineNumber, '0', line, 6, 11, 'creation date', false, options), () => ''),
-    bankIdentification: text(line, 12, 14),
-    applicationCode: text(line, 15, 16),
-    duplicate: at(line, 17) === 'D',
-    fileReference: text(line, 25, 34),
-    addressee: text(line, 35, 60),
-    bic: text(line, 61, 71),
-    companyId: text(line, 72, 82),
-    separateApplicationCode: text(line, 84, 88),
-    transactionReference: text(line, 89, 104),
-    relatedReference: text(line, 105, 120),
-    version: Option.getOrElse(integerField(state, lineNumber, '0', line, 128, 128, 'version code', options), () => 0),
-  });
+const parseHeader = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): Header => ({
+  lineNumber,
+  creationDate: Option.getOrElse(dateField(state, lineNumber, '0', line, 6, 11, 'creation date', false, options), () => ''),
+  bankIdentification: text(line, 12, 14),
+  applicationCode: text(line, 15, 16),
+  duplicate: at(line, 17) === 'D',
+  fileReference: text(line, 25, 34),
+  addressee: text(line, 35, 60),
+  bic: text(line, 61, 71),
+  companyId: text(line, 72, 82),
+  separateApplicationCode: text(line, 84, 88),
+  transactionReference: text(line, 89, 104),
+  relatedReference: text(line, 105, 120),
+  version: Option.getOrElse(integerField(state, lineNumber, '0', line, 128, 128, 'version code', options), () => 0),
+});
 
-const parseOldBalance = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): CodaOldBalance => {
+const parseOldBalance = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): OldBalance => {
   const structure = accountStructureField(state, lineNumber, line, options);
 
-  return CodaOldBalance.make({
+  return {
     lineNumber,
     statementNumber: text(line, 126, 128),
     account: accountField(state, lineNumber, '1', structure, at(line, 6, 42), options),
-    balance: CodaAmount.make({
+    balance: {
       sign: Option.getOrElse(signField(state, lineNumber, '1', line, 43, 'old balance sign', options), () => 'credit'),
       amount: Option.getOrElse(amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options), () => 0),
-    }),
+    },
     date: Option.getOrElse(dateField(state, lineNumber, '1', line, 59, 64, 'old balance date', false, options), () => ''),
     accountHolderName: text(line, 65, 90),
     accountDescription: text(line, 91, 125),
-  });
+  };
 };
 
 const parseNewBalance = (
@@ -364,17 +372,16 @@ const parseNewBalance = (
   line: string,
   structure: CodaAccountStructure,
   options: SchemaAST.ParseOptions
-): CodaNewBalance =>
-  CodaNewBalance.make({
-    lineNumber,
-    statementNumber: text(line, 2, 4),
-    account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
-    balance: CodaAmount.make({
-      sign: Option.getOrElse(signField(state, lineNumber, '8', line, 42, 'new balance sign', options), () => 'credit'),
-      amount: Option.getOrElse(amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options), () => 0),
-    }),
-    date: Option.getOrElse(dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options), () => ''),
-  });
+): NewBalance => ({
+  lineNumber,
+  statementNumber: text(line, 2, 4),
+  account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
+  balance: {
+    sign: Option.getOrElse(signField(state, lineNumber, '8', line, 42, 'new balance sign', options), () => 'credit'),
+    amount: Option.getOrElse(amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options), () => 0),
+  },
+  date: Option.getOrElse(dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options), () => ''),
+});
 
 const parseMovement = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): Option.Option<PendingMovement> => {
   const sequenceNumber = integerField(state, lineNumber, '2.1', line, 3, 6, 'sequence number', options);
@@ -513,13 +520,7 @@ const validateTrailerTotals = (
   }
 };
 
-const parseTrailer = (
-  state: ParseState,
-  lineNumber: number,
-  line: string,
-  options: SchemaAST.ParseOptions,
-  validateTrailer: boolean
-): CodaTrailer => {
+const parseTrailer = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions, validateTrailer: boolean): Trailer => {
   const recordCount = integerField(state, lineNumber, '9', line, 17, 22, 'record count', options);
   const debitTotal = amountField(state, lineNumber, '9', line, 23, 37, 'debit total', options);
   const creditTotal = amountField(state, lineNumber, '9', line, 38, 52, 'credit total', options);
@@ -531,25 +532,25 @@ const parseTrailer = (
     validateTrailerTotals(state, lineNumber, debitTotal, creditTotal, options);
   }
 
-  return CodaTrailer.make({
+  return {
     lineNumber,
     recordCount: Option.getOrElse(recordCount, () => 0),
     debitTotal: Option.getOrElse(debitTotal, () => 0),
     creditTotal: Option.getOrElse(creditTotal, () => 0),
     multipleFileCode: Option.getOrElse(multipleFileCode, () => 0),
-  });
+  };
 };
 
-type StatementParseResult = Result.Result<CodaDocument, ReadonlyArray<SchemaIssue.Issue>>;
+type StatementParseResult = Result.Result<Document, ReadonlyArray<SchemaIssue.Issue>>;
 
 interface StatementContext {
   state: ParseState;
   options: SchemaAST.ParseOptions;
   validateTrailer: boolean;
-  header: CodaHeader | null;
-  oldBalance: CodaOldBalance | null;
-  newBalance: CodaNewBalance | null;
-  trailer: CodaTrailer | null;
+  header: Header | null;
+  oldBalance: OldBalance | null;
+  newBalance: NewBalance | null;
+  trailer: Trailer | null;
   sawRecord8: boolean;
   movements: Array<PendingMovement>;
   movementsByKey: MutableHashMap.MutableHashMap<string, PendingMovement>;
@@ -829,29 +830,26 @@ const parseRecord = (context: StatementContext, lineNumber: number, line: string
   RECORD_HANDLERS[recordType](context, lineNumber, line, index);
 };
 
-const buildMovements = (context: StatementContext): Array<CodaMovement> =>
-  Array.map(context.movements, movement =>
-    CodaMovement.make({
-      ...movement,
-      communication: finishCommunication(movement.communication, context.state, context.options),
-      information: Array.map(movement.information, information =>
-        CodaInformation.make({ ...information, communication: finishCommunication(information.communication, context.state, context.options) })
-      ),
-    })
-  );
+const buildMovements = (context: StatementContext): Array<Movement> =>
+  Array.map(context.movements, movement => ({
+    ...movement,
+    communication: finishCommunication(movement.communication, context.state, context.options),
+    information: Array.map(movement.information, information => ({
+      ...information,
+      communication: finishCommunication(information.communication, context.state, context.options),
+    })),
+  }));
 
-const buildFreeCommunications = (context: StatementContext): Array<CodaFreeCommunication> =>
-  Array.map(Array.fromIterable(context.freeCommunicationChunks), ([sequenceNumber, chunks]) =>
-    CodaFreeCommunication.make({
-      sequenceNumber,
-      text: String.trim(
-        Array.join(
-          Array.map(chunks, chunk => String.trimEnd(chunk)),
-          ''
-        )
-      ),
-    })
-  );
+const buildFreeCommunications = (context: StatementContext): Array<FreeCommunication> =>
+  Array.map(Array.fromIterable(context.freeCommunicationChunks), ([sequenceNumber, chunks]) => ({
+    sequenceNumber,
+    text: String.trim(
+      Array.join(
+        Array.map(chunks, chunk => String.trimEnd(chunk)),
+        ''
+      )
+    ),
+  }));
 
 const reportMissingRecords = (context: StatementContext): void => {
   if (Predicate.isNull(context.header)) {
@@ -872,14 +870,14 @@ const reportMissingRecords = (context: StatementContext): void => {
 };
 
 const finishStatement = (context: StatementContext): StatementParseResult => {
-  const document = CodaDocument.make({
+  const document: Document = {
     header: context.header,
     oldBalance: context.oldBalance,
     movements: buildMovements(context),
     newBalance: context.newBalance,
     freeCommunications: buildFreeCommunications(context),
     trailer: context.trailer,
-  });
+  };
 
   reportMissingRecords(context);
 
@@ -986,19 +984,19 @@ const collectMultipleFileIssues = (results: ReadonlyArray<StatementResult>, pars
 export function decodeCodaResult(
   options?: { readonly yearBase?: number; readonly validateTrailer?: boolean },
   parseOptions?: SchemaAST.ParseOptions
-): (input: string) => Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>>;
+): (input: string) => Result.Result<ReadonlyArray<typeof CodaDocument.Encoded>, ReadonlyArray<SchemaIssue.Issue>>;
 export function decodeCodaResult(
   input: string,
   options?: { readonly yearBase?: number; readonly validateTrailer?: boolean },
   parseOptions?: SchemaAST.ParseOptions
-): Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>>;
+): Result.Result<ReadonlyArray<typeof CodaDocument.Encoded>, ReadonlyArray<SchemaIssue.Issue>>;
 export function decodeCodaResult(
   inputOrOptions?: string | { readonly yearBase?: number; readonly validateTrailer?: boolean },
   optionsOrParseOptions?: { readonly yearBase?: number; readonly validateTrailer?: boolean } | SchemaAST.ParseOptions,
   maybeParseOptions?: SchemaAST.ParseOptions
 ):
-  | Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>>
-  | ((input: string) => Result.Result<ReadonlyArray<CodaDocument>, ReadonlyArray<SchemaIssue.Issue>>) {
+  | Result.Result<ReadonlyArray<typeof CodaDocument.Encoded>, ReadonlyArray<SchemaIssue.Issue>>
+  | ((input: string) => Result.Result<ReadonlyArray<typeof CodaDocument.Encoded>, ReadonlyArray<SchemaIssue.Issue>>) {
   if (typeof inputOrOptions !== 'string') {
     const options = inputOrOptions;
     const parseOptions = optionsOrParseOptions as SchemaAST.ParseOptions | undefined;

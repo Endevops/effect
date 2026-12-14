@@ -1,0 +1,76 @@
+{
+  "name": "@endevops/effect-vcard",
+  "version": "0.0.0",
+  "description": "Effect-native vCard codecs: full schemas for vCard 2.1, 3.0 and 4.0 documents, the union they form, and a codec that decodes any supported format.",
+  "keywords": [
+    "contact",
+    "effect",
+    "effect-schema",
+    "effect-ts",
+    "vcard",
+    "vcf"
+  ],
+  "homepage": "https://github.com/Endevops/effect/tree/master/packages/effect-vcard#readme",
+  "bugs": {
+    "url": "https://github.com/Endevops/effect/issues"
+  },
+  "license": "MIT",
+  "author": "Endevops",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Endevops/effect.git",
+    "directory": "packages/effect-vcard"
+  },
+  "files": [
+    "dist",
+    "src/**/*.ts",
+    "!src/**/*.spec.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "prepublishOnly": "vp pack",
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "effect": "catalog:",
+    "fallow": "catalog:",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

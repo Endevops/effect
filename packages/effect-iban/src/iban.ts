@@ -51,28 +51,32 @@ const isQRIBANWith = (iban: string): boolean => {
 /**
  * @description The parts of an IBAN. Optional parts are `Option`, and `valid` says whether the input passed validation.
  */
-export class ExtractIBANResult extends Schema.Class<ExtractIBANResult, { readonly brand: unique symbol }>('ExtractIBANResult')({
-  iban: Schema.OptionFromNullOr(Schema.String),
-  bban: Schema.OptionFromNullOr(Schema.String),
-  countryCode: Schema.OptionFromNullOr(CountryCode),
-  accountNumber: Schema.OptionFromNullOr(Schema.String),
-  branchIdentifier: Schema.OptionFromNullOr(Schema.String),
-  bankIdentifier: Schema.OptionFromNullOr(Schema.String),
-  valid: Schema.Boolean,
-}) {}
+export class ExtractIBANResult extends Schema.Opaque<ExtractIBANResult, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    iban: Schema.OptionFromNullOr(Schema.String),
+    bban: Schema.OptionFromNullOr(Schema.String),
+    countryCode: Schema.OptionFromNullOr(CountryCode),
+    accountNumber: Schema.OptionFromNullOr(Schema.String),
+    branchIdentifier: Schema.OptionFromNullOr(Schema.String),
+    bankIdentifier: Schema.OptionFromNullOr(Schema.String),
+    valid: Schema.Boolean,
+  })
+) {}
 
 /**
  * @description A validated IBAN with its parts. Construct one with {@link parseIBAN}.
  */
-export class IBAN extends Schema.Class<IBAN, { readonly brand: unique symbol }>('IBAN')({
-  value: Schema.String,
-  countryCode: CountryCode,
-  checkDigits: Schema.String,
-  bban: Schema.String,
-  accountNumber: Schema.OptionFromNullOr(Schema.String),
-  bankIdentifier: Schema.OptionFromNullOr(Schema.String),
-  branchIdentifier: Schema.OptionFromNullOr(Schema.String),
-}) {}
+export class IBAN extends Schema.Opaque<IBAN, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    value: Schema.String,
+    countryCode: CountryCode,
+    checkDigits: Schema.String,
+    bban: Schema.String,
+    accountNumber: Schema.OptionFromNullOr(Schema.String),
+    bankIdentifier: Schema.OptionFromNullOr(Schema.String),
+    branchIdentifier: Schema.OptionFromNullOr(Schema.String),
+  })
+) {}
 
 const invalid = (
   value: unknown,
@@ -371,6 +375,8 @@ export function friendlyFormatIBAN(
   );
 }
 
+const decodeExtractIBANResult = Schema.decodeEffect(ExtractIBANResult);
+
 /**
  * @description Split an IBAN into country code, BBAN and the country's bank/branch/account identifiers. Spaces and dashes are removed first. Invalid
  * IBANs come back with `valid: false` and no identifiers.
@@ -386,28 +392,31 @@ export function extractIBAN(
     return input => extractIBAN(input, options);
   }
   const input = inputOrOptions;
-  return Effect.match(Schema.decodeUnknownEffect(IBANFromString(maybeOptions))(Option.getOrUndefined(input), allErrors), {
-    onFailure: () =>
-      ExtractIBANResult.make({
-        iban: electronicFormat(input),
-        bban: Option.none(),
-        countryCode: Option.none(),
-        accountNumber: Option.none(),
-        branchIdentifier: Option.none(),
-        bankIdentifier: Option.none(),
+  return Schema.decodeUnknownEffect(IBANFromString(maybeOptions))(Option.getOrUndefined(input), allErrors).pipe(
+    Effect.match({
+      onFailure: () => ({
+        iban: electronicFormat(input).pipe(Option.getOrNull),
+        bban: null,
+        countryCode: null,
+        accountNumber: null,
+        branchIdentifier: null,
+        bankIdentifier: null,
         valid: false,
       }),
-    onSuccess: iban =>
-      ExtractIBANResult.make({
-        iban: Option.some(iban.value),
-        bban: Option.some(iban.bban),
-        countryCode: Option.some(iban.countryCode),
-        accountNumber: iban.accountNumber,
-        branchIdentifier: iban.branchIdentifier,
-        bankIdentifier: iban.bankIdentifier,
+      onSuccess: iban => ({
+        iban: iban.value,
+        bban: iban.bban,
+        countryCode: iban.countryCode,
+        accountNumber: Option.getOrNull(iban.accountNumber),
+        branchIdentifier: Option.getOrNull(iban.branchIdentifier),
+        bankIdentifier: Option.getOrNull(iban.bankIdentifier),
         valid: true,
       }),
-  });
+    }),
+    // The fields come from an already-decoded IBAN, so a failure here is a defect, not a user error.
+    Effect.flatMap(a => decodeExtractIBANResult(a)),
+    Effect.orDie
+  );
 }
 
 /**

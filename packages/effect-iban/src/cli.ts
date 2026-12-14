@@ -4,6 +4,7 @@
  *
  * Run with `pnpm cli <command>` (or `node --conditions=bun ./src/cli.ts`).
  */
+import * as NodeRuntime from '@effect/platform-node/NodeRuntime';
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import * as Command from 'effect/cli/Command';
 import * as Effect from 'effect/Effect';
@@ -14,6 +15,6 @@ import { registryCommand } from './commands/registry.ts';
 
 const cli = Command.make('effect-iban').pipe(Command.withSubcommands([registryCommand, ibanCommand, bicCommand]));
 
-const main = Command.run(cli, { version: '0.1.0' }).pipe(Effect.provide(NodeServices.layer));
+const main = Command.run(cli, { version: '0.1.0' });
 
-void Effect.runPromise(main);
+NodeRuntime.runMain(main.pipe(Effect.provide(NodeServices.layer)));

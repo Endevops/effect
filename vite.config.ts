@@ -109,8 +109,6 @@ export default defineConfig({
       { files: ['packages/effect-flowin/src/**/*.spec.ts'], rules: { 'effecttsgo/node-builtin-import': 'off' } },
       // effect-iban is built on Effect's unstable modules (CLI, FileSystem) on purpose.
       { files: ['packages/effect-iban/src/**/*.ts'], rules: { 'effecttsgo/unstable-api-usage': 'off' } },
-      // The CLI is the application entry point: it provides the Node layer exactly once.
-      { files: ['packages/effect-iban/src/cli.ts'], rules: { 'effecttsgo/strict-effect-provide': 'off' } },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
@@ -290,6 +288,13 @@ export default defineConfig({
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
           include: ['packages/effect-iban/src/**/*.spec.ts'],
           name: 'effect-iban',
+        },
+      },
+      {
+        test: {
+          exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
+          include: ['packages/effect-vcard/src/**/*.spec.ts'],
+          name: 'effect-vcard',
         },
       },
       {

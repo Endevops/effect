@@ -18,14 +18,16 @@ const BIC_PATTERN = /^[a-zA-Z]{6}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?$/;
 /**
  * @description A validated BIC with its parts.
  */
-export class BIC extends Schema.Class<BIC, { readonly brand: unique symbol }>('BIC')({
-  value: Schema.String,
-  bankCode: Schema.String,
-  countryCode: CountryCode,
-  locationCode: Schema.String,
-  branchCode: Schema.OptionFromNullOr(Schema.String),
-  testBIC: Schema.Boolean,
-}) {}
+export class BIC extends Schema.Opaque<BIC, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    value: Schema.String,
+    bankCode: Schema.String,
+    countryCode: CountryCode,
+    locationCode: Schema.String,
+    branchCode: Schema.OptionFromNullOr(Schema.String),
+    testBIC: Schema.Boolean,
+  })
+) {}
 
 const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
   const bic = Str.toUpperCase(input);
