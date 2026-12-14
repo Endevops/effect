@@ -2,8 +2,6 @@
  * @description The public codecs: one per vCard version, a union codec that decodes any supported format, and a plural codec for multi-card files
  * with partial success.
  */
-import type { Result } from 'effect';
-
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect';
 
 import {
@@ -20,17 +18,14 @@ import {
 } from './documents.ts';
 import { VCard, VCard21, VCard30, VCard40, VCardImportResult } from './schema.ts';
 
-const fromString = <A>(parse: (input: string) => Result.Result<A, string>) =>
-  SchemaGetter.transformEffect((input: string, parseOptions) =>
-    Effect.fromResult(parse(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
-  );
-
 /**
  * @description A `Schema` from vCard 2.1 text to a {@link VCard21}, and back.
  */
 export const VCard21FromString = Schema.String.pipe(
   Schema.decodeTo(VCard21, {
-    decode: fromString(parseVCard21),
+    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+      Effect.fromResult(parseVCard21(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+    ),
     encode: SchemaGetter.transform((card: typeof VCard21.Encoded) => formatVCard21(card)),
   })
 );
@@ -40,7 +35,9 @@ export const VCard21FromString = Schema.String.pipe(
  */
 export const VCard30FromString = Schema.String.pipe(
   Schema.decodeTo(VCard30, {
-    decode: fromString(parseVCard30),
+    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+      Effect.fromResult(parseVCard30(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+    ),
     encode: SchemaGetter.transform((card: typeof VCard30.Encoded) => formatVCard30(card)),
   })
 );
@@ -50,7 +47,9 @@ export const VCard30FromString = Schema.String.pipe(
  */
 export const VCard40FromString = Schema.String.pipe(
   Schema.decodeTo(VCard40, {
-    decode: fromString(parseVCard40),
+    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+      Effect.fromResult(parseVCard40(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+    ),
     encode: SchemaGetter.transform((card: typeof VCard40.Encoded) => formatVCard40(card)),
   })
 );
@@ -71,7 +70,12 @@ export const VCard40FromString = Schema.String.pipe(
  *   ```;
  */
 export const VCardFromString = Schema.String.pipe(
-  Schema.decodeTo(VCard, { decode: fromString(parseVCard), encode: SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)) })
+  Schema.decodeTo(VCard, {
+    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+      Effect.fromResult(parseVCard(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+    ),
+    encode: SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)),
+  })
 );
 
 /**
