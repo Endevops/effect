@@ -17,16 +17,16 @@ export const suppliersCommand = () => {
   const list = Command.make(
     'list',
     {
-      enterpriseIdentification: Flag.optional(
-        Flag.String('enterprise-identification').pipe(Flag.withDescription('Only suppliers with this enterprise identification'))
+      enterpriseIdentification: Flag.String('enterprise-identification').pipe(
+        Flag.withDescription('Only suppliers with this enterprise identification'),
+        Flag.optional
       ),
-      onboardingStatus: Flag.optional(
-        Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
-          Flag.withDescription('Only suppliers with this onboarding status')
-        )
+      onboardingStatus: Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
+        Flag.withDescription('Only suppliers with this onboarding status'),
+        Flag.optional
       ),
-      pageNumber: Flag.optional(Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'))),
-      pageSize: Flag.optional(Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'))),
+      pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
+      pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
     },
     ({ enterpriseIdentification, onboardingStatus, pageNumber, pageSize }) =>
       call(

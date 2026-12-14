@@ -19,36 +19,37 @@ import { credentialsWithOverrides } from '#/credentials.ts';
  * @description Global setting flag for the OAuth2 client id. Overrides `FLOWIN_CLIENT_ID`.
  */
 export const clientIdSetting = GlobalFlag.Setting('clientId')({
-  flag: Flag.optional(Flag.String('client-id').pipe(Flag.withDescription('OAuth2 client id (overrides FLOWIN_CLIENT_ID)'))),
+  flag: Flag.String('client-id').pipe(Flag.withDescription('OAuth2 client id (overrides FLOWIN_CLIENT_ID)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the OAuth2 client secret. Overrides `FLOWIN_CLIENT_SECRET`.
  */
 export const clientSecretSetting = GlobalFlag.Setting('clientSecret')({
-  flag: Flag.optional(Flag.Redacted('client-secret').pipe(Flag.withDescription('OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET)'))),
+  flag: Flag.Redacted('client-secret').pipe(Flag.withDescription('OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the API root. Overrides `FLOWIN_BASE_URL`.
  */
 export const baseUrlSetting = GlobalFlag.Setting('apiBaseUrl')({
-  flag: Flag.optional(Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'))),
+  flag: Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the token endpoint. Overrides `FLOWIN_TOKEN_URL`; defaults to `<base-url>/oauth2/token`.
  */
 export const tokenUrlSetting = GlobalFlag.Setting('tokenUrl')({
-  flag: Flag.optional(Flag.String('token-url').pipe(Flag.withDescription('OAuth2 token endpoint (overrides FLOWIN_TOKEN_URL)'))),
+  flag: Flag.String('token-url').pipe(Flag.withDescription('OAuth2 token endpoint (overrides FLOWIN_TOKEN_URL)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the client certificate file, PEM encoded. Overrides `FLOWIN_CERT`.
  */
 export const certSetting = GlobalFlag.Setting('cert')({
-  flag: Flag.optional(
-    Flag.FileText('cert-file').pipe(Flag.withDescription('Path to the client certificate file, PEM encoded (overrides FLOWIN_CERT)'))
+  flag: Flag.FileText('cert-file').pipe(
+    Flag.withDescription('Path to the client certificate file, PEM encoded (overrides FLOWIN_CERT)'),
+    Flag.optional
   ),
 });
 
@@ -56,8 +57,9 @@ export const certSetting = GlobalFlag.Setting('cert')({
  * @description Global setting flag for the client certificate private key file, PEM encoded. Overrides `FLOWIN_CERT_KEY`.
  */
 export const certKeySetting = GlobalFlag.Setting('certKey')({
-  flag: Flag.optional(
-    Flag.FileText('cert-key-file').pipe(Flag.withDescription('Path to the private key file for --cert-file, PEM encoded (overrides FLOWIN_CERT_KEY)'))
+  flag: Flag.FileText('cert-key-file').pipe(
+    Flag.withDescription('Path to the private key file for --cert-file, PEM encoded (overrides FLOWIN_CERT_KEY)'),
+    Flag.optional
   ),
 });
 
@@ -65,8 +67,9 @@ export const certKeySetting = GlobalFlag.Setting('certKey')({
  * @description Global setting flag for the certificate authority file, PEM encoded. Overrides `FLOWIN_CERT_CA`.
  */
 export const caSetting = GlobalFlag.Setting('ca')({
-  flag: Flag.optional(
-    Flag.FileText('ca-file').pipe(Flag.withDescription('Path to the certificate authority file, PEM encoded (overrides FLOWIN_CERT_CA)'))
+  flag: Flag.FileText('ca-file').pipe(
+    Flag.withDescription('Path to the certificate authority file, PEM encoded (overrides FLOWIN_CERT_CA)'),
+    Flag.optional
   ),
 });
 
@@ -74,8 +77,9 @@ export const caSetting = GlobalFlag.Setting('ca')({
  * @description Global setting flag for the passphrase of an encrypted private key. Overrides `FLOWIN_CERT_PASSPHRASE`.
  */
 export const certPassphraseSetting = GlobalFlag.Setting('certPassphrase')({
-  flag: Flag.optional(
-    Flag.Redacted('cert-passphrase').pipe(Flag.withDescription('Passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE)'))
+  flag: Flag.Redacted('cert-passphrase').pipe(
+    Flag.withDescription('Passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE)'),
+    Flag.optional
   ),
 });
 
@@ -104,10 +108,10 @@ export const statusChangedFlags = {
   fromStatusChanged: Flag.String('from-status-changed').pipe(
     Flag.withDescription('Start of the status-change window, ISO 8601 with offset (required, within 7 days of the end)')
   ),
-  pageNumber: Flag.optional(Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'))),
-  pageSize: Flag.optional(Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'))),
-  supplierId: Flag.optional(Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'))),
-  toStatusChanged: Flag.optional(Flag.String('to-status-changed').pipe(Flag.withDescription('End of the status-change window'))),
+  pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
+  pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
+  supplierId: Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'), Flag.optional),
+  toStatusChanged: Flag.String('to-status-changed').pipe(Flag.withDescription('End of the status-change window'), Flag.optional),
 };
 
 /**

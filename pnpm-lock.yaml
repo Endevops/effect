@@ -481,6 +481,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
       publint:
         specifier: 'catalog:'
         version: 0.3.25

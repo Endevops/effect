@@ -106,6 +106,79 @@ describe('endevops/prefer-effect-pipe', () => {
     );
   });
 
+  it('reports a nested cli Command call', () => {
+    expectReportedWith(
+      rule,
+      `
+      import * as Command from 'effect/cli/Command';
+
+      export const cmd = Command.withDescription(Command.make('deploy'), 'Ship it');
+    `,
+      /Command\.withDescription.*Command\.make.*pipe/s
+    );
+  });
+
+  it('resolves Command named from effect/cli', () => {
+    expectFixed(
+      rule,
+      `
+      import { Command } from 'effect/cli';
+
+      export const cmd = Command.withDescription(Command.make('deploy'), 'Ship it');
+    `,
+      "Command.make('deploy').pipe(Command.withDescription('Ship it'));"
+    );
+  });
+
+  it('reports a nested cli Flag call', () => {
+    expectFixed(
+      rule,
+      `
+      import * as Flag from 'effect/cli/Flag';
+
+      export const flag = Flag.withDescription(Flag.withAlias(Flag.String('host'), 'h'), 'The host');
+    `,
+      "Flag.String('host').pipe(Flag.withAlias('h'), Flag.withDescription('The host'));"
+    );
+  });
+
+  it('reports a module call around an existing pipe chain on the same module', () => {
+    expectFixed(
+      rule,
+      `
+      import * as Flag from 'effect/cli/Flag';
+
+      export const baseUrl = Flag.optional(Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)')));
+    `,
+      "Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional);"
+    );
+  });
+
+  it('allows a module call around a pipe chain on another module', () => {
+    expectCleanWith(
+      rule,
+      `
+      import { Effect, Option } from 'effect';
+
+      export const value = Option.getOrNull(Effect.succeed(1).pipe(Effect.map(value => value + 1)));
+    `
+    );
+  });
+
+  it('resolves NodeRuntime named from @effect/platform-node', () => {
+    expectFixed(
+      rule,
+      `
+      import { Effect } from 'effect';
+
+      import { NodeRuntime } from '@effect/platform-node';
+
+      export const main = NodeRuntime.runMain(NodeRuntime.runMain(Effect.succeed(1)), { disableErrorReporting: true });
+    `,
+      'Effect.succeed(1).pipe(NodeRuntime.runMain, NodeRuntime.runMain({ disableErrorReporting: true }));'
+    );
+  });
+
   it('reports the map that supplies a nested effect', () => {
     expectFixed(
       rule,

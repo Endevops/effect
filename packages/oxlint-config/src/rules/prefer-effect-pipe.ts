@@ -97,6 +97,22 @@ const pipeText = (sourceCode: SourceCode, chain: ReadonlyArray<ChainLink>, trail
   return `${head}.pipe(${[...segments, ...trailing].join(', ')})`;
 };
 
+type PipeChain = { readonly args: ReadonlyArray<ESTree.Node>; readonly head: ESTree.CallExpression; readonly info: ModuleCall };
+
+// `head.pipe(...)` where the head is a call into `module` — the subject is already a pipe chain, so an
+// outer call around it (`Flag.optional(flag.pipe(Flag.withDescription('x')))`) can join that chain
+// instead of nesting around it.
+const pipeChainOf = (sourceCode: SourceCode, node: ESTree.Node | undefined, module: string): PipeChain | undefined => {
+  if (node?.type !== 'CallExpression') return undefined;
+  const { callee } = node;
+  if (callee.type !== 'MemberExpression' || callee.computed) return undefined;
+  if (callee.property.type !== 'Identifier' || callee.property.name !== 'pipe') return undefined;
+  if (callee.object.type !== 'CallExpression') return undefined;
+  const info = moduleCall(sourceCode, callee.object);
+  if (info?.module !== module) return undefined;
+  return { args: node.arguments, head: callee.object, info };
+};
+
 const parentOf = (node: ESTree.Node): ESTree.Node | undefined => {
   const parent = (node as unknown as { parent?: unknown }).parent;
   if (parent === undefined || typeof parent !== 'object' || parent === null || !('type' in parent)) return undefined;
@@ -113,10 +129,71 @@ const trailingPipe = (node: ESTree.Node): ESTree.CallExpression | undefined => {
   return call?.type === 'CallExpression' && call.callee === member ? call : undefined;
 };
 
+interface PipeTail {
+  /**
+   * @description Whether the existing pipe is joined; a line comment inside it would swallow the rest of the chain once everything is inline.
+   */
+  readonly joins: boolean;
+  /**
+   * @description The node the fix replaces: the whole existing pipe when joined, otherwise just the reported call.
+   */
+  readonly target: ESTree.Node;
+  /**
+   * @description The existing pipe's arguments, empty when it is not joined.
+   */
+  readonly texts: ReadonlyArray<string>;
+}
+
+const pipeTail = (sourceCode: SourceCode, node: ESTree.Node): PipeTail => {
+  const trailing = trailingPipe(node);
+  const argumentsText = trailing === undefined ? [] : trailing.arguments.map(argument => sourceCode.getText(argument));
+  const joins = trailing !== undefined && !argumentsText.some(text => text.includes('//'));
+  return { joins, target: joins && trailing !== undefined ? trailing : node, texts: joins ? argumentsText : [] };
+};
+
 export default defineRule({
   meta: { type: 'problem', fixable: 'code', docs: { description: 'Disallow nesting Effect module calls that read clearer as a .pipe() chain.' } },
   create(context) {
     const { sourceCode } = context;
+
+    const emit = (node: ESTree.Node, message: string, fixed: string | undefined, target: ESTree.Node): void => {
+      const suggestion = fixed === undefined ? '' : `: \`${fixed}\``;
+      context.report({
+        node,
+        message: `${message}${suggestion}.`,
+        ...(fixed === undefined ? {} : { fix: fixer => fixer.replaceText(target, fixed) }),
+      });
+    };
+
+    // Whether the enclosing report already rewrites this call as part of its chain.
+    const reportedByEnclosing = (node: ESTree.Node): boolean => {
+      const parent = parentOf(node);
+      if (parent?.type !== 'CallExpression' || parent.arguments[0] !== node) return false;
+      const enclosing = moduleCall(sourceCode, parent);
+      return enclosing !== undefined && passesSubject(enclosing);
+    };
+
+    const checkChainJoin = (node: ESTree.CallExpression, outer: ModuleCall): void => {
+      const chain = pipeChainOf(sourceCode, outer.arguments[0], outer.module);
+      if (chain === undefined || reportedByEnclosing(node)) return;
+      const tail = pipeTail(sourceCode, node);
+      const outerSegment = segment(sourceCode, { call: node, info: outer });
+      const headText = sourceCode.getText(chain.head);
+      const texts = [
+        ...chain.args.map(argument => sourceCode.getText(argument)),
+        ...(outerSegment === undefined ? [] : [outerSegment]),
+        ...tail.texts,
+      ];
+      const fixed = outerSegment !== undefined && !headText.includes('//') ? `${headText}.pipe(${texts.join(', ')})` : undefined;
+      emit(node, `\`${outer.key}\` around a nested \`${chain.info.key}\` chain reads clearer as a \`.pipe()\` chain`, fixed, tail.target);
+    };
+
+    const checkNestedCall = (node: ESTree.CallExpression, outer: ModuleCall, inner: ModuleCall): void => {
+      if (reportedByEnclosing(node)) return;
+      const tail = pipeTail(sourceCode, node);
+      const fixed = pipeText(sourceCode, readChain(sourceCode, node, outer), tail.joins ? tail.texts : undefined);
+      emit(node, `\`${outer.key}\` around a nested \`${inner.key}\` reads clearer as a \`.pipe()\` chain`, fixed, tail.target);
+    };
 
     return {
       CallExpression(node) {
@@ -125,27 +202,11 @@ export default defineRule({
         if (outer.arguments[0]?.type !== 'CallExpression') return;
 
         const inner = moduleCall(sourceCode, outer.arguments[0]);
-        if (inner === undefined || inner.module !== outer.module) return;
-
-        // The nested call is already part of the chain the enclosing report rewrites.
-        const parent = parentOf(node);
-        if (parent?.type === 'CallExpression' && parent.arguments[0] === node) {
-          const enclosingCall = moduleCall(sourceCode, parent);
-          if (enclosingCall !== undefined && passesSubject(enclosingCall)) return;
+        if (inner === undefined || inner.module !== outer.module) {
+          checkChainJoin(node, outer);
+          return;
         }
-
-        const trailing = trailingPipe(node);
-        const trailingArguments = trailing?.arguments.map(argument => sourceCode.getText(argument));
-        // A line comment in the existing pipe would swallow the rest once everything is joined inline.
-        const joins = trailingArguments !== undefined && !trailingArguments.some(argument => argument.includes('//'));
-        const chain = readChain(sourceCode, node, outer);
-        const fixed = pipeText(sourceCode, chain, joins ? trailingArguments : undefined);
-        const suggestion = fixed === undefined ? '' : `: \`${fixed}\``;
-        context.report({
-          node,
-          message: `\`${outer.key}\` around a nested \`${inner.key}\` reads clearer as a \`.pipe()\` chain${suggestion}.`,
-          ...(fixed === undefined ? {} : { fix: fixer => fixer.replaceText(joins && trailing !== undefined ? trailing : node, fixed) }),
-        });
+        checkNestedCall(node, outer, inner);
       },
     };
   },

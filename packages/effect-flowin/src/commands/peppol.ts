@@ -72,10 +72,10 @@ export const peppolCommand = () => {
   const inboundList = Command.make(
     'list',
     {
-      fromCreatedAt: Flag.optional(Flag.String('from-created-at').pipe(Flag.withDescription('Only documents created at or after this date-time'))),
-      pageNumber: Flag.optional(Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'))),
-      pageSize: Flag.optional(Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'))),
-      supplierId: Flag.optional(Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'))),
+      fromCreatedAt: Flag.String('from-created-at').pipe(Flag.withDescription('Only documents created at or after this date-time'), Flag.optional),
+      pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
+      pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
+      supplierId: Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'), Flag.optional),
       technicalStatus: Flag.Literals('technical-status', ['accepted', 'rejected']).pipe(
         Flag.atLeast(0),
         Flag.withDescription('Filter by technical status, repeatable. When absent, only accepted documents are returned')
@@ -97,19 +97,17 @@ export const peppolCommand = () => {
     'get',
     {
       documentId: documentIdArgument,
-      format: Flag.optional(
-        Flag.Literals('format', [
-          'bis-billing',
-          'bis-self-billing',
-          'si-ubl',
-          'x-rechnung',
-          'france-cius-ubl',
-          'france-extended-ubl',
-          'france-cius-cii',
-          'france-extended-cii',
-          'factur-x',
-        ]).pipe(Flag.withDescription('Representation format to download; absent returns the original document'))
-      ),
+      format: Flag.Literals('format', [
+        'bis-billing',
+        'bis-self-billing',
+        'si-ubl',
+        'x-rechnung',
+        'france-cius-ubl',
+        'france-extended-ubl',
+        'france-cius-cii',
+        'france-extended-cii',
+        'factur-x',
+      ]).pipe(Flag.withDescription('Representation format to download; absent returns the original document'), Flag.optional),
     },
     ({ documentId, format }) => call(Flowin.getPeppolInboundDocument({ documentId, format: Option.getOrUndefined(format) }))
   ).pipe(Command.withDescription('Download one inbound Peppol document (GET /peppol/inbound-documents/{documentId})'));

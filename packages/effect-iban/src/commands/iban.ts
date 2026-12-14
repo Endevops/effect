@@ -34,7 +34,7 @@ const extract = Command.make('extract', { iban: Argument.String('iban') }, ({ ib
 
 const compose = Command.make(
   'compose',
-  { country: Flag.optional(Flag.String('country')), bban: Flag.optional(Flag.String('bban')) },
+  { country: Flag.String('country').pipe(Flag.optional), bban: Flag.String('bban').pipe(Flag.optional) },
   ({ country, bban }) =>
     Effect.gen(function* () {
       const result = yield* composeIBAN({ countryCode: Option.getOrNull(country), bban: Option.getOrNull(bban) });

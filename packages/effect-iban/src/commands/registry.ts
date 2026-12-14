@@ -140,7 +140,7 @@ const buildRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<string>]
 
 const build = Command.make(
   'build',
-  { input: Flag.String('input').pipe(Flag.withDefault('registry/registry.txt')), output: Flag.optional(Flag.String('output')) },
+  { input: Flag.String('input').pipe(Flag.withDefault('registry/registry.txt')), output: Flag.String('output').pipe(Flag.optional) },
   ({ input, output }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

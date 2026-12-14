@@ -203,7 +203,11 @@ export const isInsideDevGuard = (node: ESTree.Node, sourceCode: SourceCode): boo
   return false;
 };
 
-const EFFECT_SUBMODULE = /^effect\/(\w+)$/;
+const EFFECT_SUBMODULE = /^effect\/(?:cli\/)?(\w+)$/;
+
+const PLATFORM_NODE_SUBMODULE = /^@effect\/platform-node\/(\w+)$/;
+
+const NAMED_IMPORT_SOURCES = new Set(['effect', 'effect/cli', '@effect/platform-node']);
 
 // The canonical Effect module an identifier is imported from, so `import { Array as Arr }` resolves
 // to `Array` and a local shadowing the name does not. Reaching into the binding rather than the
@@ -214,8 +218,10 @@ export const effectModuleName = (sourceCode: SourceCode, identifier: ESTree.Node
   const definition = variable?.defs[0];
   if (definition?.type !== 'ImportBinding' || definition.parent?.type !== 'ImportDeclaration') return undefined;
   const { source } = definition.parent;
-  if (definition.node.type === 'ImportNamespaceSpecifier') return EFFECT_SUBMODULE.exec(source.value)?.[1];
-  if (definition.node.type !== 'ImportSpecifier' || source.value !== 'effect') return undefined;
+  if (definition.node.type === 'ImportNamespaceSpecifier') {
+    return EFFECT_SUBMODULE.exec(source.value)?.[1] ?? PLATFORM_NODE_SUBMODULE.exec(source.value)?.[1];
+  }
+  if (definition.node.type !== 'ImportSpecifier' || !NAMED_IMPORT_SOURCES.has(source.value)) return undefined;
   const { imported } = definition.node;
   return imported.type === 'Literal' ? imported.value : imported.name;
 };
