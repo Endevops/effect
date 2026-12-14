@@ -192,7 +192,7 @@ describe('effect-flowin cli', () => {
           NodeServices.layer,
           MemFileSystem,
           TestConsole.layer,
-          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envConfig)),
+          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...envConfig, OPENCODE_SESSION_ID: 'test' })),
         ])
       );
       assert(Result.isFailure(result));

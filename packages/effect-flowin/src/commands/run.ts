@@ -1,5 +1,6 @@
 import type * as HttpClient from 'effect/http/HttpClient';
 
+import * as EffectConfig from '@distilled.cloud/core/config';
 /**
  * @description Shared plumbing for the CLI command groups: run one Flowin GET operation and print its result as pretty JSON on stdout. A raw string
  * result (a downloaded Peppol document) is printed verbatim instead. Command factories take no layer: handlers read the global credential settings,
@@ -130,6 +131,30 @@ const errorJson = (value: unknown, seen: Set<object> = new Set(), depth = 0): un
 
 const errorText = (error: unknown) => encodeJson(errorJson(error)).pipe(Effect.orElseSucceed(() => String(error)));
 
+const agentEnvironmentVariables = [
+  'OPENCODE_SESSION_ID',
+  'T3CODE_CLI_PATH',
+  'CLAUDECODE',
+  'CLAUDE_CODE_ENTRYPOINT',
+  'CURSOR_AGENT',
+  'CODEX_SANDBOX',
+  'GEMINI_CLI',
+  'AIDER_MODEL',
+] as const;
+
+/**
+ * @description Whether the CLI is driven by an AI agent or a non-interactive pipe instead of a human terminal. Agents get machine-readable JSON
+ * failures on stderr; humans get the runtime's pretty console error report.
+ */
+const isAgentInvocation = Effect.gen(function* () {
+  if (!process.stdout.isTTY) return true;
+  for (const name of agentEnvironmentVariables) {
+    const value = yield* EffectConfig.option(EffectConfig.String(name)).pipe(Effect.orElseSucceed(() => Option.none<string>()));
+    if (Option.isSome(value)) return true;
+  }
+  return false;
+});
+
 // `call` already prints the failure as JSON on stderr; stop `runMain` from logging the same failure again.
 const markReported = (error: unknown): void => {
   if (typeof error !== 'object' || error === null) return;
@@ -162,9 +187,11 @@ export const call = <A, E, R>(
     Effect.matchEffect({
       onFailure: error =>
         Effect.gen(function* () {
-          const text = yield* errorText(error);
-          yield* Console.error(text);
-          markReported(error);
+          if (yield* isAgentInvocation) {
+            const text = yield* errorText(error);
+            yield* Console.error(text);
+            markReported(error);
+          }
           return yield* Effect.fail(error);
         }),
       onSuccess: () => Effect.void,
