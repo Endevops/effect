@@ -6,6 +6,7 @@
  * `--base-url`, `--token-url`, `--cert-file`, `--cert-key-file`, `--ca-file` and `--cert-passphrase` flags (see `credentialsWithOverrides`). Run with
  * `pnpm build && pnpm cli <command>` in this package (the script runs the built `dist/cli.js`, like the installed `effect-flowin` binary does).
  */
+
 import * as NodeRuntime from '@effect/platform-node/NodeRuntime';
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import * as Command from 'effect/cli/Command';
@@ -23,11 +24,8 @@ import { zoomitCommand } from '#/commands/zoomit.ts';
  */
 export const cli = Command.make('effect-flowin').pipe(
   Command.withDescription('Flowin e-invoicing API: read suppliers, Peppol and Zoomit documents, and reporting data'),
-  Command.withSubcommands([suppliersCommand(), peppolCommand(), zoomitCommand(), reportingCommand()]),
+  Command.withSubcommands([suppliersCommand, peppolCommand, zoomitCommand, reportingCommand]),
   Command.withGlobalFlags(credentialSettings)
 );
 
-const main = Command.run(cli, { version: '1.2.0' });
-
-// Error reporting is off: leaf handlers print failures as JSON on stderr, and the CLI renders parse errors itself. This keeps stdout JSON-only.
-NodeRuntime.runMain({ disableErrorReporting: true })(main.pipe(Effect.provide(NodeServices.layer)));
+Command.run(cli, { version: '1.2.0' }).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain({ disableErrorReporting: true }));

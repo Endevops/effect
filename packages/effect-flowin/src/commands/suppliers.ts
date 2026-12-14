@@ -10,45 +10,43 @@ import * as Flowin from '#/index.ts';
 
 import { call } from './run.ts';
 
+const list = Command.make(
+  'list',
+  {
+    enterpriseIdentification: Flag.String('enterprise-identification').pipe(
+      Flag.withDescription('Only suppliers with this enterprise identification'),
+      Flag.optional
+    ),
+    onboardingStatus: Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
+      Flag.withDescription('Only suppliers with this onboarding status'),
+      Flag.optional
+    ),
+    pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
+    pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
+  },
+  ({ enterpriseIdentification, onboardingStatus, pageNumber, pageSize }) =>
+    call(
+      Flowin.listSuppliers({
+        enterpriseIdentification: Option.getOrUndefined(enterpriseIdentification),
+        onboardingStatus: Option.getOrUndefined(onboardingStatus),
+        page_number_: Option.getOrUndefined(pageNumber),
+        page_size_: Option.getOrUndefined(pageSize),
+      })
+    )
+).pipe(Command.withDescription('List suppliers (GET /suppliers)'));
+
+const get = Command.make('get', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
+  call(Flowin.getSupplier({ id }))
+).pipe(Command.withDescription('Get one supplier by id (GET /suppliers/{id})'));
+
+const enrollment = Command.make('enrollment', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
+  call(Flowin.getSupplierEnrollment({ id }))
+).pipe(Command.withDescription('Get a supplier enrollment (GET /suppliers/{id}/enrollment)'));
+
 /**
  * @description The `suppliers` command group.
  */
-export const suppliersCommand = () => {
-  const list = Command.make(
-    'list',
-    {
-      enterpriseIdentification: Flag.String('enterprise-identification').pipe(
-        Flag.withDescription('Only suppliers with this enterprise identification'),
-        Flag.optional
-      ),
-      onboardingStatus: Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
-        Flag.withDescription('Only suppliers with this onboarding status'),
-        Flag.optional
-      ),
-      pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
-      pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
-    },
-    ({ enterpriseIdentification, onboardingStatus, pageNumber, pageSize }) =>
-      call(
-        Flowin.listSuppliers({
-          enterpriseIdentification: Option.getOrUndefined(enterpriseIdentification),
-          onboardingStatus: Option.getOrUndefined(onboardingStatus),
-          page_number_: Option.getOrUndefined(pageNumber),
-          page_size_: Option.getOrUndefined(pageSize),
-        })
-      )
-  ).pipe(Command.withDescription('List suppliers (GET /suppliers)'));
-
-  const get = Command.make('get', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
-    call(Flowin.getSupplier({ id }))
-  ).pipe(Command.withDescription('Get one supplier by id (GET /suppliers/{id})'));
-
-  const enrollment = Command.make('enrollment', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
-    call(Flowin.getSupplierEnrollment({ id }))
-  ).pipe(Command.withDescription('Get a supplier enrollment (GET /suppliers/{id}/enrollment)'));
-
-  return Command.make('suppliers').pipe(
-    Command.withDescription('Suppliers: list, get one, and enrollment'),
-    Command.withSubcommands([list, get, enrollment])
-  );
-};
+export const suppliersCommand = Command.make('suppliers').pipe(
+  Command.withDescription('Suppliers: list, get one, and enrollment'),
+  Command.withSubcommands([list, get, enrollment])
+);
