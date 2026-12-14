@@ -28,11 +28,13 @@ describe('BIC', () => {
       ['', false],
     ];
 
-    it('checks the format and the country', () => {
-      for (const [bic, expected] of cases) {
-        expect(isBICString(bic)).toBe(expected);
-      }
-    });
+    it.effect('checks the format and the country', () =>
+      Effect.sync(() => {
+        for (const [bic, expected] of cases) {
+          expect(isBICString(bic)).toBe(expected);
+        }
+      })
+    );
   });
 
   describe('BICFromString', () => {

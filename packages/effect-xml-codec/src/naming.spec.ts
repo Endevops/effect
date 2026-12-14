@@ -29,48 +29,66 @@ const diagnosticsOf = (result: ValidationResult): { reason: string; position: nu
 // ---------------------------------------------------------------------------
 
 describe('isName()', () => {
-  it.each(['foo', 'Foo', '_bar', '_'] as const)('accepts a simple ASCII name (%s)', name => {
-    expect(isName(name)).toBe(true);
-  });
+  it.effect.each(['foo', 'Foo', '_bar', '_'] as const)('accepts a simple ASCII name (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(true);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     'a:b',
     ':', // colon alone is a valid Name
     'a:b:c', // multiple colons allowed in Name
-  ] as const)('accepts a name with colons (%s)', name => {
-    expect(isName(name)).toBe(true);
-  });
+  ] as const)('accepts a name with colons (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(true);
+    })
+  );
 
-  it.each(['a1', 'a-b', 'a.b', 'a0.b-c'] as const)('accepts digits, hyphens and dots after the start (%s)', name => {
-    expect(isName(name)).toBe(true);
-  });
+  it.effect.each(['a1', 'a-b', 'a.b', 'a0.b-c'] as const)('accepts digits, hyphens and dots after the start (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(true);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     'café', // U+00E9 in U+00C0-U+00F6 range
     '元素', // U+5143 in U+3001-U+D7FF range
-  ] as const)('accepts a Unicode letter start char (%s)', name => {
-    expect(isName(name)).toBe(true);
-  });
+  ] as const)('accepts a Unicode letter start char (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(true);
+    })
+  );
 
-  it.each(['1foo', '0'] as const)('rejects a name starting with a digit (%s)', name => {
-    expect(isName(name)).toBe(false);
-  });
+  it.effect.each(['1foo', '0'] as const)('rejects a name starting with a digit (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(false);
+    })
+  );
 
-  it.each(['-foo', '.foo'] as const)('rejects a name starting with a hyphen or dot (%s)', name => {
-    expect(isName(name)).toBe(false);
-  });
+  it.effect.each(['-foo', '.foo'] as const)('rejects a name starting with a hyphen or dot (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(false);
+    })
+  );
 
-  it.each(['foo bar', 'foo!', 'foo@bar', "foo'bar"] as const)('rejects illegal characters (%s)', name => {
-    expect(isName(name)).toBe(false);
-  });
+  it.effect.each(['foo bar', 'foo!', 'foo@bar', "foo'bar"] as const)('rejects illegal characters (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(false);
+    })
+  );
 
-  it('rejects an empty string', () => {
-    expect(isName('')).toBe(false);
-  });
+  it.effect('rejects an empty string', () =>
+    Effect.sync(() => {
+      expect(isName('')).toBe(false);
+    })
+  );
 
-  it.each(['myEntity', 'my.entity-1'] as const)('validates a DOCTYPE entity name (%s)', name => {
-    expect(isName(name)).toBe(true);
-  });
+  it.effect.each(['myEntity', 'my.entity-1'] as const)('validates a DOCTYPE entity name (%s)', name =>
+    Effect.sync(() => {
+      expect(isName(name)).toBe(true);
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -86,7 +104,7 @@ describe('isName(): XML 1.0 vs 1.1 differences', () => {
   // Supplementary plane characters (U+10000-U+EFFFF): XML 1.0 is BMP only;
   // XML 1.1 allows them as NameStartChar and needs the /u flag on the RegExp.
   // Lone surrogates are illegal XML characters and stay rejected even in 1.1.
-  it.each([
+  it.effect.each([
     { about: 'rejects U+0487 as NameChar in XML 1.0', name: 'foo\u0487', xmlVersion: '1.0', expected: false },
     { about: 'accepts U+0487 as NameChar in XML 1.1', name: 'foo\u0487', xmlVersion: '1.1', expected: true },
     { about: 'rejects U+0487 as NameStartChar in XML 1.0', name: '\u0487foo', xmlVersion: '1.0', expected: false },
@@ -101,9 +119,11 @@ describe('isName(): XML 1.0 vs 1.1 differences', () => {
     { about: 'rejects a trailing lone low surrogate in XML 1.1', name: '\uDFFFfoo', xmlVersion: '1.1', expected: false },
     { about: 'accepts a common ASCII name in XML 1.0', name: 'fooBar', xmlVersion: '1.0', expected: true },
     { about: 'accepts a common ASCII name in XML 1.1', name: 'fooBar', xmlVersion: '1.1', expected: true },
-  ] as const)('$about', ({ name, xmlVersion, expected }) => {
-    expect(isName(name, { xmlVersion })).toBe(expected);
-  });
+  ] as const)('$about', ({ name, xmlVersion, expected }) =>
+    Effect.sync(() => {
+      expect(isName(name, { xmlVersion })).toBe(expected);
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -111,29 +131,39 @@ describe('isName(): XML 1.0 vs 1.1 differences', () => {
 // ---------------------------------------------------------------------------
 
 describe('isNcName()', () => {
-  it.each(['foo', '_bar', 'svg', 'my-id'] as const)('accepts a simple name without colons (%s)', name => {
-    expect(isNcName(name)).toBe(true);
-  });
+  it.effect.each(['foo', '_bar', 'svg', 'my-id'] as const)('accepts a simple name without colons (%s)', name =>
+    Effect.sync(() => {
+      expect(isNcName(name)).toBe(true);
+    })
+  );
 
-  it.each(['a:b', ':', 'xlink:href'] as const)('rejects a name containing a colon (%s)', name => {
-    expect(isNcName(name)).toBe(false);
-  });
+  it.effect.each(['a:b', ':', 'xlink:href'] as const)('rejects a name containing a colon (%s)', name =>
+    Effect.sync(() => {
+      expect(isNcName(name)).toBe(false);
+    })
+  );
 
-  it.each(['1foo', '-foo'] as const)('rejects an invalid start character (%s)', name => {
-    expect(isNcName(name)).toBe(false);
-  });
+  it.effect.each(['1foo', '-foo'] as const)('rejects an invalid start character (%s)', name =>
+    Effect.sync(() => {
+      expect(isNcName(name)).toBe(false);
+    })
+  );
 
-  it('rejects an empty string', () => {
-    expect(isNcName('')).toBe(false);
-  });
+  it.effect('rejects an empty string', () =>
+    Effect.sync(() => {
+      expect(isNcName('')).toBe(false);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     ['my-icon', true],
     ['icon_1', true],
     ['ns:icon', false], // colon not allowed in SVG id
-  ] as const)('validates an SVG id attribute value (%s)', (name, expected) => {
-    expect(isNcName(name)).toBe(expected);
-  });
+  ] as const)('validates an SVG id attribute value (%s)', ([name, expected]) =>
+    Effect.sync(() => {
+      expect(isNcName(name)).toBe(expected);
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -141,29 +171,41 @@ describe('isNcName()', () => {
 // ---------------------------------------------------------------------------
 
 describe('isQName()', () => {
-  it.each(['foo', 'svg'] as const)('accepts an unprefixed name (%s)', name => {
-    expect(isQName(name)).toBe(true);
-  });
+  it.effect.each(['foo', 'svg'] as const)('accepts an unprefixed name (%s)', name =>
+    Effect.sync(() => {
+      expect(isQName(name)).toBe(true);
+    })
+  );
 
-  it.each(['svg:circle', 'xlink:href', 'xml:lang'] as const)('accepts a prefixed name with one colon (%s)', name => {
-    expect(isQName(name)).toBe(true);
-  });
+  it.effect.each(['svg:circle', 'xlink:href', 'xml:lang'] as const)('accepts a prefixed name with one colon (%s)', name =>
+    Effect.sync(() => {
+      expect(isQName(name)).toBe(true);
+    })
+  );
 
-  it.each(['a:b:c'] as const)('rejects a name with more than one colon (%s)', name => {
-    expect(isQName(name)).toBe(false);
-  });
+  it.effect.each(['a:b:c'] as const)('rejects a name with more than one colon (%s)', name =>
+    Effect.sync(() => {
+      expect(isQName(name)).toBe(false);
+    })
+  );
 
-  it.each([':foo', 'foo:', ':'] as const)('rejects a name starting or ending with a colon (%s)', name => {
-    expect(isQName(name)).toBe(false);
-  });
+  it.effect.each([':foo', 'foo:', ':'] as const)('rejects a name starting or ending with a colon (%s)', name =>
+    Effect.sync(() => {
+      expect(isQName(name)).toBe(false);
+    })
+  );
 
-  it.each(['1foo', '-foo'] as const)('rejects an invalid start character (%s)', name => {
-    expect(isQName(name)).toBe(false);
-  });
+  it.effect.each(['1foo', '-foo'] as const)('rejects an invalid start character (%s)', name =>
+    Effect.sync(() => {
+      expect(isQName(name)).toBe(false);
+    })
+  );
 
-  it('rejects an empty string', () => {
-    expect(isQName('')).toBe(false);
-  });
+  it.effect('rejects an empty string', () =>
+    Effect.sync(() => {
+      expect(isQName('')).toBe(false);
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -171,17 +213,23 @@ describe('isQName()', () => {
 // ---------------------------------------------------------------------------
 
 describe('isNmToken()', () => {
-  it.each(['foo', '123', '-bar', '.baz', 'a:b'] as const)('accepts a name starting with any NameChar (%s)', name => {
-    expect(isNmToken(name)).toBe(true);
-  });
+  it.effect.each(['foo', '123', '-bar', '.baz', 'a:b'] as const)('accepts a name starting with any NameChar (%s)', name =>
+    Effect.sync(() => {
+      expect(isNmToken(name)).toBe(true);
+    })
+  );
 
-  it.each(['foo bar', 'foo!', '@id'] as const)('rejects a string with illegal characters (%s)', name => {
-    expect(isNmToken(name)).toBe(false);
-  });
+  it.effect.each(['foo bar', 'foo!', '@id'] as const)('rejects a string with illegal characters (%s)', name =>
+    Effect.sync(() => {
+      expect(isNmToken(name)).toBe(false);
+    })
+  );
 
-  it('rejects an empty string', () => {
-    expect(isNmToken('')).toBe(false);
-  });
+  it.effect('rejects an empty string', () =>
+    Effect.sync(() => {
+      expect(isNmToken('')).toBe(false);
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -189,21 +237,29 @@ describe('isNmToken()', () => {
 // ---------------------------------------------------------------------------
 
 describe('isNmTokens()', () => {
-  it.each(['foo', '123'] as const)('accepts a single token (%s)', name => {
-    expect(isNmTokens(name)).toBe(true);
-  });
+  it.effect.each(['foo', '123'] as const)('accepts a single token (%s)', name =>
+    Effect.sync(() => {
+      expect(isNmTokens(name)).toBe(true);
+    })
+  );
 
-  it.each(['foo bar', 'token1 token2 -foo 123'] as const)('accepts whitespace-separated tokens (%s)', name => {
-    expect(isNmTokens(name)).toBe(true);
-  });
+  it.effect.each(['foo bar', 'token1 token2 -foo 123'] as const)('accepts whitespace-separated tokens (%s)', name =>
+    Effect.sync(() => {
+      expect(isNmTokens(name)).toBe(true);
+    })
+  );
 
-  it.each(['foo!', 'foo @bar'] as const)('rejects a string with illegal characters (%s)', name => {
-    expect(isNmTokens(name)).toBe(false);
-  });
+  it.effect.each(['foo!', 'foo @bar'] as const)('rejects a string with illegal characters (%s)', name =>
+    Effect.sync(() => {
+      expect(isNmTokens(name)).toBe(false);
+    })
+  );
 
-  it('rejects an empty string', () => {
-    expect(isNmTokens('')).toBe(false);
-  });
+  it.effect('rejects an empty string', () =>
+    Effect.sync(() => {
+      expect(isNmTokens('')).toBe(false);
+    })
+  );
 });
 
 describe('validate()', () => {
@@ -263,7 +319,7 @@ describe('validate()', () => {
 // ---------------------------------------------------------------------------
 
 describe('sanitize()', () => {
-  it.each([
+  it.effect.each([
     { about: 'prefixes underscore when a name starts with a digit', input: '123abc', production: 'ncName', options: undefined, expected: '_123abc' },
     { about: 'replaces spaces with underscore by default', input: 'my element', production: 'name', options: undefined, expected: 'my_element' },
     { about: 'removes colons for ncName', input: 'foo:bar', production: 'ncName', options: undefined, expected: 'foobar' },
@@ -277,13 +333,17 @@ describe('sanitize()', () => {
     { about: 'does not prepend for nmToken', input: '123abc', production: 'nmToken', options: undefined, expected: '123abc' },
     { about: 'replaces non-ASCII when asciiOnly is true', input: 'café', production: 'name', options: { asciiOnly: true }, expected: 'caf_' },
     { about: 'keeps non-ASCII by default', input: 'café', production: 'name', options: undefined, expected: 'café' },
-  ] as const)('$about', ({ input, production, options, expected }) => {
-    expect(sanitize(input, production, options)).toBe(expected);
-  });
+  ] as const)('$about', ({ input, production, options, expected }) =>
+    Effect.sync(() => {
+      expect(sanitize(input, production, options)).toBe(expected);
+    })
+  );
 
-  it('defaults to the Name production', () => {
-    expect(sanitize('123abc')).toBe('_123abc');
-  });
+  it.effect('defaults to the Name production', () =>
+    Effect.sync(() => {
+      expect(sanitize('123abc')).toBe('_123abc');
+    })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -296,16 +356,18 @@ describe('asciiOnly option', () => {
 
   // Same cases as the default-behaviour specs above, repeated here as an
   // explicit backward-compatibility regression check.
-  it.each([
+  it.effect.each([
     { about: 'isName accepts café', check: () => isName('café') },
     { about: 'isName accepts 元素', check: () => isName('元素') },
     { about: 'isNcName accepts café', check: () => isNcName('café') },
     { about: 'isQName accepts svg:café', check: () => isQName('svg:café') },
-  ] as const)('is off by default: $about', ({ check }) => {
-    expect(check()).toBe(true);
-  });
+  ] as const)('is off by default: $about', ({ check }) =>
+    Effect.sync(() => {
+      expect(check()).toBe(true);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     { about: 'isName accepts foo', check: () => isName('foo', opts) },
     { about: 'isName accepts _bar', check: () => isName('_bar', opts) },
     { about: 'isName accepts a1', check: () => isName('a1', opts) },
@@ -315,36 +377,44 @@ describe('asciiOnly option', () => {
     { about: 'isQName accepts svg:circle', check: () => isQName('svg:circle', opts) },
     { about: 'isNmToken accepts 123', check: () => isNmToken('123', opts) },
     { about: 'isNmTokens accepts tok1 tok2 -foo 123', check: () => isNmTokens('tok1 tok2 -foo 123', opts) },
-  ] as const)('accepts ASCII identically to the default matcher: $about', ({ check }) => {
-    expect(check()).toBe(true);
-  });
+  ] as const)('accepts ASCII identically to the default matcher: $about', ({ check }) =>
+    Effect.sync(() => {
+      expect(check()).toBe(true);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     { about: 'isName rejects 1foo', check: () => isName('1foo', opts) },
     { about: 'isName rejects -foo', check: () => isName('-foo', opts) },
     { about: 'isName rejects foo bar', check: () => isName('foo bar', opts) },
     { about: 'isNcName rejects foo:bar', check: () => isNcName('foo:bar', opts) },
     { about: 'isQName rejects a:b:c', check: () => isQName('a:b:c', opts) },
-  ] as const)('still rejects structurally invalid ASCII: $about', ({ check }) => {
-    expect(check()).toBe(false);
-  });
+  ] as const)('still rejects structurally invalid ASCII: $about', ({ check }) =>
+    Effect.sync(() => {
+      expect(check()).toBe(false);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     { about: 'isName rejects café', check: () => isName('café', opts) },
     { about: 'isName rejects 元素', check: () => isName('元素', opts) },
     { about: 'isNcName rejects café', check: () => isNcName('café', opts) },
     { about: 'isQName rejects svg:café', check: () => isQName('svg:café', opts) },
-  ] as const)('rejects non-ASCII that the default matcher accepts: $about', ({ check }) => {
-    expect(check()).toBe(false);
-  });
+  ] as const)('rejects non-ASCII that the default matcher accepts: $about', ({ check }) =>
+    Effect.sync(() => {
+      expect(check()).toBe(false);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     { about: 'accepts a plain ASCII name under 1.1', check: () => isName('foo-bar_1', opts11), expected: true },
     { about: 'rejects a supplementary plane char under 1.1', check: () => isName('\u{10000}foo', opts11), expected: false },
     { about: 'accepts the same char when asciiOnly is off', check: () => isName('\u{10000}foo', { xmlVersion: '1.1' }), expected: true },
-  ] as const)('behaves under xmlVersion 1.1: $about', ({ check, expected }) => {
-    expect(check()).toBe(expected);
-  });
+  ] as const)('behaves under xmlVersion 1.1: $about', ({ check, expected }) =>
+    Effect.sync(() => {
+      expect(check()).toBe(expected);
+    })
+  );
 
   it.effect.each([
     { about: 'keeps validate() reason and position consistent', input: 'éfoo', reason: 'NameStartChar', position: 0 },

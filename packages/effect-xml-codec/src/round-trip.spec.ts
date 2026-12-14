@@ -10,42 +10,8 @@ import { assert, describe, expect, it, layer } from '@effect/vitest';
 import { Effect, Layer, Record, Result, Schema, String } from 'effect';
 
 import { toCodecXml } from '#/codec.ts';
-import { parseXmlDocument } from '#/parse.ts';
+import { parseXml } from '#/parse.ts';
 import { renderXml } from '#/render.ts';
-
-/**
- * @description The codec's text path: a value to a document in one call.
- *
- * @param schema - The schema the value is described by.
- * @param value - The value to encode.
- * @param rootName - Name for the root element. Defaults to `r`.
- *
- * @returns The XML document.
- */
-const encode = (schema: AnyCodec, value: unknown, rootName = 'r') => Schema.encodeEffect(toCodecXml(schema, { rootName }))(value);
-
-/**
- * @description The codec's text path the other way: a document to a value in one call.
- *
- * @param schema - The schema the value is described by.
- * @param text - The document to read.
- * @param rootName - Name the document was written under. Defaults to `r`.
- *
- * @returns The decoded value.
- */
-const decode = (schema: AnyCodec, text: string, rootName = 'r') => Schema.decodeEffect(toCodecXml(schema, { rootName }))(text);
-
-/**
- * @description The whole text path: value to document to value.
- *
- * @param schema - The schema the value is described by.
- * @param value - The value to write and read back.
- * @param rootName - Name for the root element. Defaults to `r`.
- *
- * @returns The decoded value.
- */
-const roundTrip = (schema: AnyCodec, value: unknown, rootName = 'r') =>
-  encode(schema, value, rootName).pipe(Effect.flatMap(value => decode(schema, value, rootName)));
 
 /**
  * @description A codec of any shape, for a table of cases that do not share one schema. `unknown` in both type positions rather than `any`, which
@@ -176,7 +142,11 @@ const cases = [
 layer(Layer.empty)('round trip: a value survives being written and read', it => {
   it.effect.each(cases)('$about', testCase =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(testCase.schema, testCase.value, 'r')).toEqual(testCase.value);
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(testCase.schema, { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(testCase.schema, { rootName: 'r' }))(testCase.value)
+        )
+      ).toEqual(testCase.value);
     })
   );
 });
@@ -187,7 +157,7 @@ describe('round trip: encoding never throws for a value the schema accepts', () 
       // The failure this guards against is the one the encode step could raise on
       // its own, such as an unrepairable name or a nesting limit, as opposed to the
       // decode step, which the round trip above already exercises.
-      const result = yield* encode(testCase.schema, testCase.value, 'r').pipe(Effect.result);
+      const result = yield* Schema.encodeEffect(toCodecXml(testCase.schema, { rootName: 'r' }))(testCase.value).pipe(Effect.result);
       assert(Result.isSuccess(result));
     })
   );
@@ -211,8 +181,8 @@ describe('round trip: a document reaches a fixed point', () => {
    * @param document - The document to start from.
    */
   const fixedPoint = Effect.fnUntraced(function* (document: string) {
-    const first = yield* renderXml(parseXmlDocument(document).value, { rootName: 'root' });
-    const second = yield* renderXml(parseXmlDocument(first).value, { rootName: 'root' });
+    const first = yield* renderXml(yield* parseXml(document), { rootName: 'root' });
+    const second = yield* renderXml(yield* parseXml(first), { rootName: 'root' });
     expect(second).toEqual(first);
   });
 
@@ -220,8 +190,8 @@ describe('round trip: a document reaches a fixed point', () => {
     Effect.gen(function* () {
       const rootName = 'r';
       const once = yield* Schema.encodeEffect(toCodecXml(testCase.schema, { rootName }))(testCase.value);
-      const rendered = yield* renderXml(parseXmlDocument(once).value, { rootName });
-      expect(yield* renderXml(parseXmlDocument(rendered).value, { rootName })).toEqual(rendered);
+      const rendered = yield* renderXml(yield* parseXml(once), { rootName });
+      expect(yield* renderXml(yield* parseXml(rendered), { rootName })).toEqual(rendered);
     })
   );
 
@@ -252,7 +222,7 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       // composes Effect's `toCodecArrayFromSingle` into the schema, which is where
       // that leniency lives now, and derives the XML codec from the result.
       const schema = Schema.Struct({ a: Schema.Array(Schema.String) });
-      const text = yield* encode(schema, { a: ['only'] });
+      const text = yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: ['only'] });
       expect(text).toEqual('<r><a>only</a></r>');
       const tolerant = toCodecXml(Schema.toCodecArrayFromSingle(schema), { rootName: 'r' });
       const result = yield* Schema.decodeEffect(tolerant)(text);
@@ -263,7 +233,9 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
   it.effect('does not read a one-member array back without it, which is the plain codec’s behaviour', () =>
     Effect.gen(function* () {
       const schema = Schema.Struct({ a: Schema.Array(Schema.String) });
-      const result = yield* roundTrip(schema, { a: ['only'] }).pipe(Effect.result);
+      const result = yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(
+        yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: ['only'] })
+      ).pipe(Effect.result);
       assert(Result.isFailure(result));
     })
   );
@@ -274,10 +246,10 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       // nothing to decode from it, and the plain codec reports that rather than
       // inventing `{}`.
       const schema = Schema.Struct({ a: Schema.optional(Schema.String) });
-      expect(yield* encode(schema, {})).toEqual('<r/>');
-      expect(parseXmlDocument('<r/>').value).toEqual('');
+      expect(yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({})).toEqual('<r/>');
+      expect(yield* parseXml('<r/>')).toEqual('');
 
-      const result = yield* decode(schema, '<r/>').pipe(Effect.result);
+      const result = yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))('<r/>').pipe(Effect.result);
       assert(Result.isFailure(result));
     })
   );
@@ -290,7 +262,7 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       const schema = Schema.Array(Schema.String);
       const codec = toCodecXml(schema, { rootName: 'tags' });
       expect(yield* Schema.encodeEffect(codec)(['a', 'b'])).toEqual('<tags><item>a</item><item>b</item></tags>');
-      expect(parseXmlDocument('<tags><item>a</item><item>b</item></tags>').value).toEqual({ item: ['a', 'b'] });
+      expect(yield* parseXml('<tags><item>a</item><item>b</item></tags>')).toEqual({ item: ['a', 'b'] });
       const result = yield* Schema.decodeEffect(codec)('<tags><item>a</item><item>b</item></tags>').pipe(Effect.result);
       assert(Result.isFailure(result));
     })
@@ -304,8 +276,8 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       // without touching the content in the middle, and `preserveWhitespace: false`
       // is what turns it off.
       const schema = Schema.Struct({ a: Schema.String });
-      const text = yield* encode(schema, { a: '   ' });
-      expect(yield* decode(schema, text)).toEqual({ a: '' });
+      const text = yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: '   ' });
+      expect(yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(text)).toEqual({ a: '' });
       expect(yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r', preserveWhitespace: true }))(text)).toEqual({ a: '   ' });
     })
   );
@@ -317,14 +289,14 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       // has nothing in the document to match. A schema that uses the legal name
       // round-trips normally.
       const illegal = Schema.Struct({ 'not a name': Schema.String });
-      const text = yield* encode(illegal, { 'not a name': 'x' });
+      const text = yield* Schema.encodeEffect(toCodecXml(illegal, { rootName: 'r' }))({ 'not a name': 'x' });
       expect(text).toEqual('<r><not_a_name>x</not_a_name></r>');
-      const result = yield* decode(illegal, text).pipe(Effect.result);
+      const result = yield* Schema.decodeEffect(toCodecXml(illegal, { rootName: 'r' }))(text).pipe(Effect.result);
       assert(Result.isFailure(result));
       expect(result.failure.message).toMatch(/Missing key/);
 
       const legal = Schema.Struct({ not_a_name: Schema.String });
-      expect(yield* decode(legal, text)).toEqual({ not_a_name: 'x' });
+      expect(yield* Schema.decodeEffect(toCodecXml(legal, { rootName: 'r' }))(text)).toEqual({ not_a_name: 'x' });
     })
   );
 
@@ -336,7 +308,9 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       // is asserted here and the decoded form is left alone rather than pinned to a
       // behaviour that is not this package's to promise.
       const schema = Schema.Struct({ a: Schema.BigInt });
-      expect(yield* encode(schema, { a: 9_007_199_254_740_993n })).toEqual('<r><a>9007199254740993</a></r>');
+      expect(yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: 9_007_199_254_740_993n })).toEqual(
+        '<r><a>9007199254740993</a></r>'
+      );
     })
   );
 });

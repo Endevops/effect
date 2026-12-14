@@ -9,7 +9,7 @@ const decodeXmlValue = Schema.decodeEffect(XmlValue);
 const decodeXmlValueUnknown = Schema.decodeUnknownEffect(XmlValue);
 
 describe('isXmlValue()', () => {
-  it.each([
+  it.effect.each([
     '',
     'hello',
     '<not markup>',
@@ -23,11 +23,13 @@ describe('isXmlValue()', () => {
     ['a', ['b', ['c']]],
     { a: undefined, b: '1' },
     [['a']],
-  ] as const)('accepts character data (%o)', value => {
-    expect(isXmlValue(value)).toBe(true);
-  });
+  ] as const)('accepts character data (%o)', value =>
+    Effect.sync(() => {
+      expect(isXmlValue(value)).toBe(true);
+    })
+  );
 
-  it.each([
+  it.effect.each([
     1,
     true,
     null,
@@ -39,27 +41,35 @@ describe('isXmlValue()', () => {
     // new Date(),
     // new Set(),
     // new Map()
-  ] as const)('rejects a scalar that is not character data (%o)', value => {
-    expect(isXmlValue(value)).toBe(false);
-  });
+  ] as const)('rejects a scalar that is not character data (%o)', value =>
+    Effect.sync(() => {
+      expect(isXmlValue(value)).toBe(false);
+    })
+  );
 
-  it('rejects a value nested past its depth limit rather than exhausting the stack', () => {
-    let deep: XmlValue = 'x';
-    for (let i = 0; i < 2000; i++) deep = { nest: deep };
-    expect(isXmlValue(deep)).toBe(false);
-  });
+  it.effect('rejects a value nested past its depth limit rather than exhausting the stack', () =>
+    Effect.sync(() => {
+      let deep: XmlValue = 'x';
+      for (let i = 0; i < 2000; i++) deep = { nest: deep };
+      expect(isXmlValue(deep)).toBe(false);
+    })
+  );
 
-  it('rejects a self-referential value rather than walking it forever', () => {
-    const cyclic: Record<string, unknown> = { a: 'x' };
-    cyclic['self'] = cyclic;
-    expect(isXmlValue(cyclic)).toBe(false);
-  });
+  it.effect('rejects a self-referential value rather than walking it forever', () =>
+    Effect.sync(() => {
+      const cyclic: Record<string, unknown> = { a: 'x' };
+      cyclic['self'] = cyclic;
+      expect(isXmlValue(cyclic)).toBe(false);
+    })
+  );
 
-  it('rejects a self-referential array rather than walking it forever', () => {
-    const cyclic: Array<unknown> = ['a'];
-    cyclic.push(cyclic);
-    expect(isXmlValue(cyclic)).toBe(false);
-  });
+  it.effect('rejects a self-referential array rather than walking it forever', () =>
+    Effect.sync(() => {
+      const cyclic: Array<unknown> = ['a'];
+      cyclic.push(cyclic);
+      expect(isXmlValue(cyclic)).toBe(false);
+    })
+  );
 });
 
 layer(Layer.empty)('the XmlValue schema', it => {
@@ -78,8 +88,10 @@ layer(Layer.empty)('the XmlValue schema', it => {
 });
 
 describe('the XmlRecord type', () => {
-  it('describes a document, so a value can be written without a cast', () => {
-    const document: XmlRecord = { book: { '@id': '1', title: 'Dune', tag: ['a', 'b'] } };
-    expect(Predicate.isReadonlyObject(document)).toBe(true);
-  });
+  it.effect('describes a document, so a value can be written without a cast', () =>
+    Effect.sync(() => {
+      const document: XmlRecord = { book: { '@id': '1', title: 'Dune', tag: ['a', 'b'] } };
+      expect(Predicate.isReadonlyObject(document)).toBe(true);
+    })
+  );
 });

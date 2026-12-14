@@ -22,10 +22,10 @@ const keysUrl = 'https://keys.test/webhooks/keys';
 const issuer = 'https://keys.test';
 // A fixed instant: `beforeEach` pins the system time and `TestClock` to it, so no fixture reads the wall clock.
 const now = 1_800_000_000;
-const encodeUnknownJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-const toJson = (value: unknown): string => Effect.runSync(encodeUnknownJson(value));
+// oxlint-disable-next-line effecttsgo/schema-sync -- signature() builds JWT segments synchronously with node:crypto; fixture text is encoded where it is built
+const encodeUnknownJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 // The spec keys the webhook as `...documents.new` but its payload enum, and its example, say `...document.new`.
-const body = toJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } });
+const body = encodeUnknownJson({ data: { id: 'event-1', type: 'eInvoicing.inbound.document.new' } });
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -48,7 +48,7 @@ interface Reply {
   readonly body: string;
 }
 
-const respond = vi.fn<() => Reply>(() => ({ status: 200, body: toJson({ keys: [jwk] }) }));
+const respond = vi.fn<() => Reply>(() => ({ status: 200, body: encodeUnknownJson({ keys: [jwk] }) }));
 
 const TestHttp = Layer.succeed(
   HttpClient.HttpClient,
@@ -68,40 +68,39 @@ const TestCrypto = Layer.mergeAll(Signature.layerWebCrypto, Digest.layerWebCrypt
 
 const TestWebhooks = Layer.mergeAll(TestKeys, TestCrypto);
 
-const encode = (value: unknown) => Buffer.from(toJson(value)).toString('base64url');
-
 const signature = (
   payload = body,
   options: { readonly header?: Record<string, unknown>; readonly claims?: Record<string, unknown>; readonly key?: typeof privateKey } = {}
 ) => {
-  const header = encode({ alg: 'RS512', kid: 'key-1', ...options.header });
-  const claims = encode({
-    aud: 'application-1',
-    iss: issuer,
-    iat: now,
-    exp: now + 60,
-    jti: 'delivery-1',
-    digest: createHash('sha512').update(payload).digest('base64'),
-    ...options.claims,
-  });
+  const header = Buffer.from(encodeUnknownJson({ alg: 'RS512', kid: 'key-1', ...options.header })).toString('base64url');
+  const claims = Buffer.from(
+    encodeUnknownJson({
+      aud: 'application-1',
+      iss: issuer,
+      iat: now,
+      exp: now + 60,
+      jti: 'delivery-1',
+      digest: createHash('sha512').update(payload).digest('base64'),
+      ...options.claims,
+    })
+  ).toString('base64url');
   const signed = `${header}.${claims}`;
   const key = options.key ?? privateKey;
   return `${signed}.${createSign('RSA-SHA512').update(signed).sign(key).toString('base64url')}`;
 };
 
-const verify = (overrides: Partial<Flowin.Webhooks.ConstructEventOptions> = {}) =>
-  Effect.gen(function* () {
-    // `@effect/vitest` starts a TestClock at epoch 0; JWT expiry checks need the real timestamp.
-    yield* TestClock.setTime(now * 1000);
-    return yield* Flowin.Webhooks.constructEvent({ payload: body, signature: signature(), issuer, keysUrl, ...overrides });
-  });
+const verify = Effect.fnUntraced(function* (overrides: Partial<Flowin.Webhooks.ConstructEventOptions> = {}) {
+  // `@effect/vitest` starts a TestClock at epoch 0; JWT expiry checks need the real timestamp.
+  yield* TestClock.setTime(now * 1000);
+  return yield* Flowin.Webhooks.constructEvent({ payload: body, signature: signature(), issuer, keysUrl, ...overrides });
+});
 
 layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
   it.beforeEach(() => {
     calls = [];
     vi.resetAllMocks();
     vi.setSystemTime(now * 1000);
-    respond.mockImplementation(() => ({ status: 200, body: toJson({ keys: [jwk] }) }));
+    respond.mockImplementation(() => ({ status: 200, body: encodeUnknownJson({ keys: [jwk] }) }));
   });
 
   it.effect('verifies the JWT against the signing key and returns the typed event', () =>
@@ -160,7 +159,7 @@ layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
 
   it.effect('rejects a payload that matches no event schema', () =>
     Effect.gen(function* () {
-      const payload = toJson({ data: { id: 'event-1', type: 'eInvoicing.unknown.event' } });
+      const payload = encodeUnknownJson({ data: { id: 'event-1', type: 'eInvoicing.unknown.event' } });
       const error = yield* Effect.flip(verify({ payload, signature: signature(payload) }));
       expect(isPayloadParseError(error)).toBe(true);
     })
@@ -168,7 +167,7 @@ layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
 
   it.effect('rejects a verified body that has no data.type', () =>
     Effect.gen(function* () {
-      const payload = toJson({ data: {} });
+      const payload = encodeUnknownJson({ data: {} });
       const error = yield* Effect.flip(verify({ payload, signature: signature(payload) }));
       expect(isPayloadParseError(error)).toBe(true);
     })
@@ -215,11 +214,13 @@ const eventNames: ReadonlyArray<Flowin.WebhookEventType> = [
   'eInvoicing.supplier.onboarded',
 ];
 
-it('generates a runtime schema for every webhook event', () => {
-  for (const event of eventNames) {
-    expect(Flowin.webhookPayloadSchema(event)).toBeDefined();
-  }
-});
+it.effect('generates a runtime schema for every webhook event', () =>
+  Effect.sync(() => {
+    for (const event of eventNames) {
+      expect(Flowin.webhookPayloadSchema(event)).toBeDefined();
+    }
+  })
+);
 
 it.effect('decodes a delivery body with the event schema', () =>
   Effect.gen(function* () {

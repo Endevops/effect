@@ -3,13 +3,6 @@ import { Effect, Layer, Result, Schema, pipe } from 'effect';
 
 import { toCodecXml } from '#/codec.ts';
 
-/**
- * @description A codec of any shape, for a table of cases that do not share one schema. `unknown` in both type positions rather than `any`, which
- * keeps the cases honest: a case's value is only ever passed in and compared against what comes back out, so nothing here needs the schema's type to
- * be known.
- */
-type AnyCodec = Schema.ConstraintCodec<unknown, unknown>;
-
 layer(Layer.empty)('toCodecXml() - the codec', it => {
   it.effect('returns a Schema whose encoded side is XML text', () =>
     Effect.gen(function* () {
@@ -96,62 +89,93 @@ layer(Layer.empty)('toCodecXml() - dual API', it => {
 });
 
 layer(Layer.empty)('toCodecXml() - schema shapes through the document', it => {
-  const roundTrip = (schema: AnyCodec, value: unknown) =>
-    Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))(value).pipe(
-      Effect.flatMap(value => Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(value))
-    );
-
   it.effect('handles a number field, as decimal text', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Finite }), { a: 1.5 })).toEqual({ a: 1.5 });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Finite }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Finite }), { rootName: 'r' }))({ a: 1.5 })
+        )
+      ).toEqual({ a: 1.5 });
     })
   );
 
   it.effect('handles an integer field', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Int }), { a: 42 })).toEqual({ a: 42 });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Int }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Int }), { rootName: 'r' }))({ a: 42 })
+        )
+      ).toEqual({ a: 42 });
     })
   );
 
   it.effect('handles a boolean field', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Boolean }), { a: false })).toEqual({ a: false });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Boolean }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Boolean }), { rootName: 'r' }))({ a: false })
+        )
+      ).toEqual({ a: false });
     })
   );
 
   it.effect('handles a null field', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Null }), { a: null })).toEqual({ a: null });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Null }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Null }), { rootName: 'r' }))({ a: null })
+        )
+      ).toEqual({ a: null });
     })
   );
 
   it.effect('handles a nullable field holding a value', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.NullOr(Schema.String) }), { a: 'x' })).toEqual({ a: 'x' });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.NullOr(Schema.String) }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.NullOr(Schema.String) }), { rootName: 'r' }))({ a: 'x' })
+        )
+      ).toEqual({ a: 'x' });
     })
   );
 
   it.effect('handles a literal field', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Literal('fixed') }), { a: 'fixed' })).toEqual({ a: 'fixed' });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Literal('fixed') }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Literal('fixed') }), { rootName: 'r' }))({ a: 'fixed' })
+        )
+      ).toEqual({ a: 'fixed' });
     })
   );
 
   it.effect('handles a transformed field, through the transformation', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Finite }), { a: 42 })).toEqual({ a: 42 });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Finite }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Finite }), { rootName: 'r' }))({ a: 42 })
+        )
+      ).toEqual({ a: 42 });
     })
   );
 
   it.effect('handles an optional field that is present', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.optional(Schema.String) }), { a: 'x' })).toEqual({ a: 'x' });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.optional(Schema.String) }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.optional(Schema.String) }), { rootName: 'r' }))({ a: 'x' })
+        )
+      ).toEqual({ a: 'x' });
     })
   );
 
   it.effect('handles a nested struct', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Struct({ b: Schema.String }) }), { a: { b: 'x' } })).toEqual({ a: { b: 'x' } });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Struct({ b: Schema.String }) }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Struct({ b: Schema.String }) }), { rootName: 'r' }))({ a: { b: 'x' } })
+        )
+      ).toEqual({ a: { b: 'x' } });
     })
   );
 
@@ -234,30 +258,48 @@ layer(Layer.empty)('toCodecXml() - schema shapes through the document', it => {
 
   it.effect('handles an array field with two or more members', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Array(Schema.String) }), { a: ['x', 'y'] })).toEqual({ a: ['x', 'y'] });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Array(Schema.String) }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Array(Schema.String) }), { rootName: 'r' }))({ a: ['x', 'y'] })
+        )
+      ).toEqual({ a: ['x', 'y'] });
     })
   );
 
   it.effect('handles an array of structs with two or more members', () =>
     Effect.gen(function* () {
       const schema = Schema.Struct({ a: Schema.Array(Schema.Struct({ b: Schema.String })) });
-      expect(yield* roundTrip(schema, { a: [{ b: '1' }, { b: '2' }] })).toEqual({ a: [{ b: '1' }, { b: '2' }] });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: [{ b: '1' }, { b: '2' }] })
+        )
+      ).toEqual({ a: [{ b: '1' }, { b: '2' }] });
     })
   );
 
   it.effect('handles a record field', () =>
     Effect.gen(function* () {
-      expect(yield* roundTrip(Schema.Struct({ a: Schema.Record(Schema.String, Schema.String) }), { a: { x: '1', y: '2' } })).toEqual({
-        a: { x: '1', y: '2' },
-      });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Schema.Struct({ a: Schema.Record(Schema.String, Schema.String) }), { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(Schema.Struct({ a: Schema.Record(Schema.String, Schema.String) }), { rootName: 'r' }))({
+            a: { x: '1', y: '2' },
+          })
+        )
+      ).toEqual({ a: { x: '1', y: '2' } });
     })
   );
 
   it.effect('handles a union field', () =>
     Effect.gen(function* () {
       const schema = Schema.Struct({ a: Schema.Union([Schema.String, Schema.Finite]) });
-      expect(yield* roundTrip(schema, { a: 'text' })).toEqual({ a: 'text' });
-      expect(yield* roundTrip(schema, { a: 5 })).toEqual({ a: 5 });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(
+          yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: 'text' })
+        )
+      ).toEqual({ a: 'text' });
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: 5 }))
+      ).toEqual({ a: 5 });
     })
   );
 
@@ -273,7 +315,9 @@ layer(Layer.empty)('toCodecXml() - schema shapes through the document', it => {
         Schema.Struct({ label: Schema.String, children: Schema.Array(Node).pipe(Schema.optional) })
       ) as Schema.Codec<Node>;
       const value: Node = { label: 'a', children: [{ label: 'b' }, { label: 'c' }] };
-      expect(yield* roundTrip(Node, value)).toEqual(value);
+      expect(
+        yield* Schema.decodeEffect(toCodecXml(Node, { rootName: 'r' }))(yield* Schema.encodeEffect(toCodecXml(Node, { rootName: 'r' }))(value))
+      ).toEqual(value);
     })
   );
 });
@@ -568,9 +612,11 @@ describe('toCodecXml() - xmlName', () => {
     })
   );
 
-  it('refuses an xmlName that carries a prefix', () => {
-    expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlName: 'soap:a' }) }))).toThrow(/must be a local name/);
-  });
+  it.effect('refuses an xmlName that carries a prefix', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlName: 'soap:a' }) }))).toThrow(/must be a local name/);
+    })
+  );
 
   it.effect('sets an element xmlName through annotateKey', () =>
     Effect.gen(function* () {
@@ -689,11 +735,13 @@ describe('toCodecXml() - xmlName', () => {
       })
     );
 
-    it('refuses two siblings renamed to the same xmlName', () => {
-      // A local name resolves to one field under one element, so two siblings cannot share a wire name.
-      const Shared = Schema.Struct({ c: Schema.String }).annotate({ xmlName: 'node' });
-      expect(() => toCodecXml(Schema.Struct({ b: Shared, d: Shared }))).toThrow(/both resolve to "node" under the same element/);
-    });
+    it.effect('refuses two siblings renamed to the same xmlName', () =>
+      Effect.sync(() => {
+        // A local name resolves to one field under one element, so two siblings cannot share a wire name.
+        const Shared = Schema.Struct({ c: Schema.String }).annotate({ xmlName: 'node' });
+        expect(() => toCodecXml(Schema.Struct({ b: Shared, d: Shared }))).toThrow(/both resolve to "node" under the same element/);
+      })
+    );
   });
 });
 
@@ -751,11 +799,13 @@ describe('toCodecXml() - xmlAttribute', () => {
     })
   );
 
-  it('refuses a namespaced attribute marked with xmlAttribute but no prefix', () => {
-    expect(() => toCodecXml(Schema.Struct({ version: Schema.String.annotate({ xmlAttribute: true, xmlNamespace: 'urn:meta' }) }))).toThrow(
-      /needs xmlPrefix/
-    );
-  });
+  it.effect('refuses a namespaced attribute marked with xmlAttribute but no prefix', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ version: Schema.String.annotate({ xmlAttribute: true, xmlNamespace: 'urn:meta' }) }))).toThrow(
+        /needs xmlPrefix/
+      );
+    })
+  );
 });
 
 describe('toCodecXml() - elements with only attributes', () => {
@@ -876,15 +926,19 @@ describe('toCodecXml() - xmlValue', () => {
     })
   );
 
-  it('refuses a field marked as both an attribute and the value', () => {
-    expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true, xmlAttribute: true }) }))).toThrow(
-      /both an attribute and the element's value/
-    );
-  });
+  it.effect('refuses a field marked as both an attribute and the value', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true, xmlAttribute: true }) }))).toThrow(
+        /both an attribute and the element's value/
+      );
+    })
+  );
 
-  it('refuses a value field with an xmlName', () => {
-    expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true, xmlName: 'x' }) }))).toThrow(/cannot have an xmlName/);
-  });
+  it.effect('refuses a value field with an xmlName', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true, xmlName: 'x' }) }))).toThrow(/cannot have an xmlName/);
+    })
+  );
 
   it.effect('writes a value field for each of two sibling elements', () =>
     Effect.gen(function* () {
@@ -940,11 +994,13 @@ describe('toCodecXml() - xmlValue', () => {
     })
   );
 
-  it('refuses two value fields on the same element', () => {
-    expect(() => toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true }), b: Schema.String.annotate({ xmlValue: true }) }))).toThrow(
-      /more than one value field/
-    );
-  });
+  it.effect('refuses two value fields on the same element', () =>
+    Effect.sync(() => {
+      expect(() =>
+        toCodecXml(Schema.Struct({ a: Schema.String.annotate({ xmlValue: true }), b: Schema.String.annotate({ xmlValue: true }) }))
+      ).toThrow(/more than one value field/);
+    })
+  );
 });
 
 describe('toCodecXml() - plain values with attributes', () => {

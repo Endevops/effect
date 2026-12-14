@@ -304,24 +304,32 @@ layer(Layer.empty)('renderXml(): key order', it => {
 });
 
 describe('the escaping helpers', () => {
-  it('escape the XML-unsafe characters and nothing else', () => {
-    expect(escapeText('a<b>&c"d\'e')).toBe('a&lt;b&gt;&amp;c&quot;d&apos;e');
-    expect(escapeAttribute('a<b>&c"d\'e')).toBe('a&lt;b&gt;&amp;c&quot;d&apos;e');
-  });
+  it.effect('escape the XML-unsafe characters and nothing else', () =>
+    Effect.sync(() => {
+      expect(escapeText('a<b>&c"d\'e')).toBe('a&lt;b&gt;&amp;c&quot;d&apos;e');
+      expect(escapeAttribute('a<b>&c"d\'e')).toBe('a&lt;b&gt;&amp;c&quot;d&apos;e');
+    })
+  );
 
-  it('leave a string with nothing to escape untouched', () => {
-    expect(escapeText('plain text')).toBe('plain text');
-  });
+  it.effect('leave a string with nothing to escape untouched', () =>
+    Effect.sync(() => {
+      expect(escapeText('plain text')).toBe('plain text');
+    })
+  );
 
-  it('escape an ampersand once, never twice', () => {
-    expect(escapeText('&amp;')).toBe('&amp;amp;');
-    expect(escapeText('&')).toBe('&amp;');
-  });
+  it.effect('escape an ampersand once, never twice', () =>
+    Effect.sync(() => {
+      expect(escapeText('&amp;')).toBe('&amp;amp;');
+      expect(escapeText('&')).toBe('&amp;');
+    })
+  );
 
-  it('return the very same string when there is nothing to escape, so a caller can skip a copy', () => {
-    const clean = 'nothing here needs escaping';
-    expect(escapeText(clean)).toBe(clean);
-    expect(escapeAttribute(clean)).toBe(clean);
-    expect(escapeText('')).toBe('');
-  });
+  it.effect('return the very same string when there is nothing to escape, so a caller can skip a copy', () =>
+    Effect.sync(() => {
+      const clean = 'nothing here needs escaping';
+      expect(escapeText(clean)).toBe(clean);
+      expect(escapeAttribute(clean)).toBe(clean);
+      expect(escapeText('')).toBe('');
+    })
+  );
 });

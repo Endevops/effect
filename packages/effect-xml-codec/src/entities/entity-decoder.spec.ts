@@ -17,7 +17,6 @@ import { assert, describe, expect, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, Record, Result, String } from 'effect';
 
 import type { ApplyLimitsTo, EntityDecoderOptions } from '#/index.ts';
-import type { XmlError } from '#/xml-error.ts';
 
 import { ENTITY_ACTION, EntityDecoder } from '#/entities/entity-decoder.ts';
 
@@ -72,27 +71,6 @@ const rejectingPostCheck = (): PostCheckSpy => {
 };
 
 /**
- * @description Hand `decode` a value its `string` signature forbids, which is the only way untyped caller code reaches the guard at the top of the
- * method.
- *
- * @param decoder - The decoder to call.
- * @param value - The value to pass in, whatever its type.
- *
- * @returns An effect producing whatever `decode` returns for it.
- */
-const decodeValue = (decoder: EntityDecoder, value: unknown): Effect.Effect<unknown, XmlError> => decoder.decode(value as string);
-
-/**
- * @description Tell a decoder about an XML version its `number` signature forbids, so the normalisation is observable from untyped code.
- *
- * @param decoder - The decoder to configure.
- * @param version - The version to hand it.
- */
-const setXmlVersionWith = (decoder: EntityDecoder, version: unknown): void => {
-  decoder.setXmlVersion(version as number);
-};
-
-/**
  * @description The codepoints of a string as four-digit uppercase hex, so an assertion about a character reads the way the XML specification writes
  * it. The step over a low surrogate makes a surrogate pair report as the one character it is rather than as two halves. That is the distinction the
  * whole numeric-reference pipeline turns on, and the reason `&#55348;&#56456;` produces nothing at all.
@@ -119,34 +97,12 @@ const codePointsOf = (value: string): Array<string> => {
  *
  * @returns An effect producing the configured decoder.
  */
-const decoderWithBothTiers = (options: EntityDecoderOptions = {}): Effect.Effect<EntityDecoder, XmlError> =>
-  Effect.gen(function* () {
-    const decoder = yield* EntityDecoder.make(options);
-    yield* decoder.setExternalEntities({ externalName: 'EXTERNAL' });
-    yield* decoder.addInputEntities({ inputName: 'INPUT' });
-    return decoder;
-  });
-
-/**
- * @description Build a decoder whose caller table holds entries its type forbids: a bare `val`, a number, a `null`, an `undefined`. That is the only
- * way a caller reaching past the signature reaches the merge's flattening branch and the drops it performs.
- *
- * @param entries - The table, untyped.
- *
- * @returns An effect producing the configured decoder.
- */
-const decoderWithRawEntities = (entries: Record<string, unknown>): Effect.Effect<EntityDecoder, XmlError> =>
-  EntityDecoder.make({ namedEntities: entries as Record<string, string> });
-
-/**
- * @description Give the constructor an option object carrying an explicit `undefined`, which `exactOptionalPropertyTypes` forbids and which generated
- * or untyped caller code produces anyway. The runtime treats an explicit `undefined` as an absent key.
- *
- * @param options - The option object, untyped.
- *
- * @returns The same object, typed as options.
- */
-const withExplicitUndefined = (options: Record<string, unknown>): EntityDecoderOptions => options as EntityDecoderOptions;
+const decoderWithBothTiers = Effect.fnUntraced(function* (options: EntityDecoderOptions = {}) {
+  const decoder = yield* EntityDecoder.make(options);
+  yield* decoder.setExternalEntities({ externalName: 'EXTERNAL' });
+  yield* decoder.addInputEntities({ inputName: 'INPUT' });
+  return decoder;
+});
 
 /**
  * @description Decode a string against a limit of one expansion and report whether it tripped, which is how a spec compares two `applyLimitsTo`
@@ -158,28 +114,11 @@ const withExplicitUndefined = (options: Record<string, unknown>): EntityDecoderO
  *
  * @returns An effect producing `true` when the limit threw.
  */
-const tripsExpansionLimit = (applyLimitsTo: ApplyLimitsTo, input: string): Effect.Effect<boolean> =>
-  Effect.gen(function* () {
-    const decoder = yield* decoderWithBothTiers({ limit: { maxTotalExpansions: 1, applyLimitsTo } }).pipe(Effect.orDie);
-    const result = yield* decoder.decode(input).pipe(Effect.result);
-    return Result.isFailure(result);
-  });
-
-/**
- * @description The message an effect failed with, computed inside the fiber. For the specs that collect error messages once and then assert on
- * several properties of them, for example that a message carries a given prefix or names a given character, where reaching the message is not the
- * thing under test.
- *
- * @param effect - The effect to run.
- *
- * @returns An effect producing the `XmlError`'s `message`, or a marker naming the success, so a spec that expected a failure fails on a mismatched
- *   message rather than silently comparing `'undefined'`.
- */
-const failureMessage = (effect: Effect.Effect<unknown, XmlError>): Effect.Effect<string> =>
-  effect.pipe(
-    Effect.result,
-    Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
-  );
+const tripsExpansionLimit = Effect.fnUntraced(function* (applyLimitsTo: ApplyLimitsTo, input: string) {
+  const decoder = yield* decoderWithBothTiers({ limit: { maxTotalExpansions: 1, applyLimitsTo } }).pipe(Effect.orDie);
+  const result = yield* decoder.decode(input).pipe(Effect.result);
+  return Result.isFailure(result);
+});
 
 // ─── The five predefined XML entities ──────────────────────────────────────────────────────────────────────
 
@@ -266,7 +205,7 @@ describe('the five predefined XML entities', () => {
 
   it.effect('drops a function value, because a function has no meaning without the regex it was matched against', () =>
     Effect.gen(function* () {
-      const decoder = yield* decoderWithRawEntities({ c: { val: () => 'CV' } });
+      const decoder = yield* EntityDecoder.make({ namedEntities: { c: { val: () => 'CV' } } as unknown as Record<string, string> });
       const hoisted11 = yield* decoder.decode('&c;');
       expect(hoisted11).toBe('&c;');
     })
@@ -274,7 +213,9 @@ describe('the five predefined XML entities', () => {
 
   it.effect('drops an entry whose value is not a string and not an envelope, rather than failing the construction', () =>
     Effect.gen(function* () {
-      const decoder = yield* decoderWithRawEntities({ ok: 'OK', count: 5, nothing: null, absent: undefined });
+      const decoder = yield* EntityDecoder.make({
+        namedEntities: { ok: 'OK', count: 5, nothing: null, absent: undefined } as unknown as Record<string, string>,
+      });
       const hoisted12 = yield* decoder.decode('&ok;&count;&nothing;&absent;');
       expect(hoisted12).toBe('OK&count;&nothing;&absent;');
     })
@@ -601,8 +542,8 @@ describe('preserved upstream quirk: postCheck never sees input that never reache
     Effect.gen(function* () {
       const spy = spyPostCheck();
       const decoder = yield* EntityDecoder.make({ postCheck: spy.postCheck });
-      yield* decodeValue(decoder, null);
-      yield* decodeValue(decoder, 0);
+      yield* decoder.decode(null as unknown as string);
+      yield* decoder.decode(0 as unknown as string);
       expect(spy.seen).toHaveLength(0);
     })
   );
@@ -1093,7 +1034,7 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
   it.effect('returns null for null, rather than the string "null"', () =>
     Effect.gen(function* () {
       const madeDecoder301 = yield* EntityDecoder.make();
-      const hoisted96 = yield* decodeValue(madeDecoder301, null);
+      const hoisted96 = yield* madeDecoder301.decode(null as unknown as string);
       expect(hoisted96).toBeNull();
     })
   );
@@ -1101,7 +1042,7 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
   it.effect('returns undefined for undefined', () =>
     Effect.gen(function* () {
       const madeDecoder302 = yield* EntityDecoder.make();
-      const hoisted97 = yield* decodeValue(madeDecoder302, undefined);
+      const hoisted97 = yield* madeDecoder302.decode(undefined as unknown as string);
       expect(hoisted97).toBeUndefined();
     })
   );
@@ -1109,11 +1050,11 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
   it.effect('returns a number for a number, so a falsy zero is not confused with the string "0"', () =>
     Effect.gen(function* () {
       const decoder = yield* EntityDecoder.make();
-      const hoisted98 = yield* decodeValue(decoder, 0);
+      const hoisted98 = yield* decoder.decode(0 as unknown as string);
       expect(hoisted98).toBe(0);
-      const hoisted99 = yield* decodeValue(decoder, 42);
+      const hoisted99 = yield* decoder.decode(42 as unknown as string);
       expect(hoisted99).toBe(42);
-      const hoisted100 = yield* decodeValue(decoder, 0);
+      const hoisted100 = yield* decoder.decode(0 as unknown as string);
       expect(hoisted100).not.toBe('0');
     })
   );
@@ -1122,7 +1063,7 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
     Effect.gen(function* () {
       const value = { a: 1 };
       const madeDecoder303 = yield* EntityDecoder.make();
-      const hoisted101 = yield* decodeValue(madeDecoder303, value);
+      const hoisted101 = yield* madeDecoder303.decode(value as unknown as string);
       expect(hoisted101).toBe(value);
     })
   );
@@ -1131,7 +1072,7 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
     Effect.gen(function* () {
       const value = ['1', '2'];
       const madeDecoder304 = yield* EntityDecoder.make();
-      const hoisted102 = yield* decodeValue(madeDecoder304, value);
+      const hoisted102 = yield* madeDecoder304.decode(value as unknown as string);
       expect(hoisted102).toBe(value);
     })
   );
@@ -1141,7 +1082,7 @@ describe('preserved upstream quirk: decode returns a non-string argument unchang
       // A budget of one, spent on nothing yet: the rejected value charged no expansion, or the `&amp;` after
       // it would be the second and would have thrown.
       const decoder = yield* EntityDecoder.make({ limit: { maxTotalExpansions: 1, applyLimitsTo: 'all' } });
-      const hoisted103 = yield* decodeValue(decoder, 123);
+      const hoisted103 = yield* decoder.decode(123 as unknown as string);
       expect(hoisted103).toBe(123);
       const hoisted104 = yield* decoder.decode('&amp;');
       expect(hoisted104).toBe('&');
@@ -1179,51 +1120,72 @@ describe('preserved upstream quirk: four error messages say EntityReplacer and t
     {
       label: 'a # in an entity name',
       prefix: '[EntityReplacer]',
-      message: () => failureMessage(EntityDecoder.make().pipe(Effect.flatMap(decoder => decoder.addExternalEntity('#x', 'V')))),
+      message: () =>
+        EntityDecoder.make().pipe(
+          Effect.flatMap(decoder => decoder.addExternalEntity('#x', 'V')),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
+        ),
     },
     {
       label: 'a special character in an entity name',
       prefix: '[EntityReplacer]',
-      message: () => failureMessage(EntityDecoder.make().pipe(Effect.flatMap(decoder => decoder.addExternalEntity('a&b', 'V')))),
+      message: () =>
+        EntityDecoder.make().pipe(
+          Effect.flatMap(decoder => decoder.addExternalEntity('a&b', 'V')),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
+        ),
     },
     {
       label: 'the expansion count limit',
       prefix: '[EntityReplacer]',
       message: () =>
-        failureMessage(
-          EntityDecoder.make({ limit: { maxTotalExpansions: 1, applyLimitsTo: 'all' } }).pipe(Effect.flatMap(decoder => decoder.decode('&amp;&lt;')))
+        EntityDecoder.make({ limit: { maxTotalExpansions: 1, applyLimitsTo: 'all' } }).pipe(
+          Effect.flatMap(decoder => decoder.decode('&amp;&lt;')),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
         ),
     },
     {
       label: 'the expanded length limit',
       prefix: '[EntityReplacer]',
       message: () =>
-        failureMessage(
-          EntityDecoder.make({ namedEntities: { x: 'abcdefghijkl' }, limit: { maxExpandedLength: 1, applyLimitsTo: 'all' } }).pipe(
-            Effect.flatMap(decoder => decoder.decode('&x;'))
-          )
+        EntityDecoder.make({ namedEntities: { x: 'abcdefghijkl' }, limit: { maxExpandedLength: 1, applyLimitsTo: 'all' } }).pipe(
+          Effect.flatMap(decoder => decoder.decode('&x;')),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
         ),
     },
     {
       label: 'an external registration the hook refused',
       prefix: '[EntityDecoder]',
       message: () =>
-        failureMessage(
-          EntityDecoder.make({ onExternalEntity: () => ENTITY_ACTION.THROW }).pipe(Effect.flatMap(decoder => decoder.setExternalEntities({ x: 'V' })))
+        EntityDecoder.make({ onExternalEntity: () => ENTITY_ACTION.THROW }).pipe(
+          Effect.flatMap(decoder => decoder.setExternalEntities({ x: 'V' })),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
         ),
     },
     {
       label: 'an input registration the hook refused',
       prefix: '[EntityDecoder]',
       message: () =>
-        failureMessage(
-          EntityDecoder.make({ onInputEntity: () => ENTITY_ACTION.THROW }).pipe(Effect.flatMap(decoder => decoder.addInputEntities({ x: 'V' })))
+        EntityDecoder.make({ onInputEntity: () => ENTITY_ACTION.THROW }).pipe(
+          Effect.flatMap(decoder => decoder.addInputEntities({ x: 'V' })),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
         ),
     },
     {
       label: 'a prohibited numeric reference',
       prefix: '[EntityDecoder]',
-      message: () => failureMessage(EntityDecoder.make({ ncr: { onNCR: 'throw' } }).pipe(Effect.flatMap(decoder => decoder.decode('&#1;')))),
+      message: () =>
+        EntityDecoder.make({ ncr: { onNCR: 'throw' } }).pipe(
+          Effect.flatMap(decoder => decoder.decode('&#1;')),
+          Effect.result,
+          Effect.map(result => (Result.isFailure(result) ? result.failure.message : '(nothing thrown)'))
+        ),
     },
   ] as const satisfies ReadonlyArray<ErrorCase>;
 
@@ -1236,10 +1198,12 @@ describe('preserved upstream quirk: four error messages say EntityReplacer and t
     })
   );
 
-  it('splits four ways to EntityReplacer and three ways to EntityDecoder, and no other way', () => {
-    expect(Array.filter(ERROR_CASES, entry => entry.prefix === '[EntityReplacer]')).toHaveLength(4);
-    expect(Array.filter(ERROR_CASES, entry => entry.prefix === '[EntityDecoder]')).toHaveLength(3);
-  });
+  it.effect('splits four ways to EntityReplacer and three ways to EntityDecoder, and no other way', () =>
+    Effect.sync(() => {
+      expect(Array.filter(ERROR_CASES, entry => entry.prefix === '[EntityReplacer]')).toHaveLength(4);
+      expect(Array.filter(ERROR_CASES, entry => entry.prefix === '[EntityDecoder]')).toHaveLength(3);
+    })
+  );
 
   it.effect.each(ERROR_CASES)('prefixes the error for $label with $prefix', ({ prefix, message }) =>
     Effect.gen(function* () {
@@ -1267,11 +1231,13 @@ describe('preserved upstream quirk: four error messages say EntityReplacer and t
     })
   );
 
-  it('exports no class by the name it prefixes its own errors with', () => {
-    // Nothing named `EntityReplacer` is exported, which is what makes the prefix a string a caller can only match on rather than a type they can
-    // check against.
-    expect((globalThis as Record<string, unknown>)['EntityReplacer']).toBeUndefined();
-  });
+  it.effect('exports no class by the name it prefixes its own errors with', () =>
+    Effect.sync(() => {
+      // Nothing named `EntityReplacer` is exported, which is what makes the prefix a string a caller can only match on rather than a type they can
+      // check against.
+      expect((globalThis as Record<string, unknown>)['EntityReplacer']).toBeUndefined();
+    })
+  );
 });
 
 // ─── Preserved upstream quirk: name validation refuses far less than it looks ───────────────────────────
@@ -1519,7 +1485,7 @@ describe('preserved upstream quirk: only the exact number 1.1 selects XML 1.1', 
   it.effect('selects XML 1.1 for the number 1.1, and keeps the C0 controls', () =>
     Effect.gen(function* () {
       const decoder = yield* EntityDecoder.make();
-      setXmlVersionWith(decoder, 1.1);
+      decoder.setXmlVersion(1.1 as number);
       const hoisted137 = yield* decoder.decode('a&#x1;b');
       expect(hoisted137).toBe('a\u0001b');
     })
@@ -1538,7 +1504,7 @@ describe('preserved upstream quirk: only the exact number 1.1 selects XML 1.1', 
       // XML 1.0 deletes the prohibited C0 controls and 1.1 keeps them, so the classification is how a spec
       // reads back which version the decoder settled on.
       const decoder = yield* EntityDecoder.make();
-      setXmlVersionWith(decoder, value);
+      decoder.setXmlVersion(value as number);
       const hoisted138 = yield* decoder.decode('a&#x1;b');
       expect(hoisted138).toBe('ab');
     })
@@ -1549,10 +1515,10 @@ describe('preserved upstream quirk: only the exact number 1.1 selects XML 1.1', 
       const decoder = yield* EntityDecoder.make();
       const hoisted139 = yield* decoder.decode('a&#x1;b');
       expect(hoisted139).toBe('ab');
-      setXmlVersionWith(decoder, 1.1);
+      decoder.setXmlVersion(1.1 as number);
       const hoisted140 = yield* decoder.decode('a&#x1;b');
       expect(hoisted140).toBe('a\u0001b');
-      setXmlVersionWith(decoder, 1.0);
+      decoder.setXmlVersion(1.0 as number);
       const hoisted141 = yield* decoder.decode('a&#x1;b');
       expect(hoisted141).toBe('ab');
     })
@@ -1851,7 +1817,9 @@ describe('construction', () => {
     Effect.gen(function* () {
       // `limit.maxTotalExpansions || 0` in the constructor, so an explicit `undefined` and an absent key land
       // on the same unlimited. Fifty expansions under `applyLimitsTo: 'all'` is what shows no ceiling landed.
-      const decoder = yield* EntityDecoder.make(withExplicitUndefined({ limit: { maxTotalExpansions: undefined, applyLimitsTo: 'all' } }));
+      const decoder = yield* EntityDecoder.make({
+        limit: { maxTotalExpansions: undefined, applyLimitsTo: 'all' },
+      } as unknown as EntityDecoderOptions);
       const hoisted169 = yield* decoder.decode(String.repeat(50)('&amp;'));
       expect(hoisted169).toBe(String.repeat(50)('&'));
     })
@@ -1859,7 +1827,7 @@ describe('construction', () => {
 
   it.effect('reads a missing remove or leave list as empty rather than as an error', () =>
     Effect.gen(function* () {
-      const decoder = yield* EntityDecoder.make(withExplicitUndefined({ remove: undefined, leave: undefined }));
+      const decoder = yield* EntityDecoder.make({ remove: undefined, leave: undefined } as unknown as EntityDecoderOptions);
       const hoisted170 = yield* decoder.decode('&amp;');
       expect(hoisted170).toBe('&');
     })

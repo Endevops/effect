@@ -9,54 +9,72 @@ import { Effect, Layer, Result } from 'effect';
 import { ATTRIBUTE_PREFIX, attributeName, isAttributeKey, isQName, isReservedKey, isTextKey, resolveName, TEXT_KEY } from '#/index.ts';
 
 describe('the attribute prefix', () => {
-  it('is the single character the convention documents', () => {
-    expect(ATTRIBUTE_PREFIX).toEqual('@');
-  });
+  it.effect('is the single character the convention documents', () =>
+    Effect.sync(() => {
+      expect(ATTRIBUTE_PREFIX).toEqual('@');
+    })
+  );
 
-  it('recognises a prefixed key', () => {
-    expect(isAttributeKey('@id')).toEqual(true);
-    expect(isAttributeKey('@xmlns')).toEqual(true);
-    expect(isAttributeKey('@a-b.c')).toEqual(true);
-  });
+  it.effect('recognises a prefixed key', () =>
+    Effect.sync(() => {
+      expect(isAttributeKey('@id')).toEqual(true);
+      expect(isAttributeKey('@xmlns')).toEqual(true);
+      expect(isAttributeKey('@a-b.c')).toEqual(true);
+    })
+  );
 
-  it('does not recognise a bare prefix, because it names nothing', () => {
-    // `@` on its own has no name after it, so treating it as an attribute would
-    // produce an attribute with an empty name — a document nothing can read.
-    expect(isAttributeKey('@')).toEqual(false);
-  });
+  it.effect('does not recognise a bare prefix, because it names nothing', () =>
+    Effect.sync(() => {
+      // `@` on its own has no name after it, so treating it as an attribute would
+      // produce an attribute with an empty name — a document nothing can read.
+      expect(isAttributeKey('@')).toEqual(false);
+    })
+  );
 
-  it('does not recognise an unprefixed key', () => {
-    expect(isAttributeKey('id')).toEqual(false);
-    expect(isAttributeKey('title')).toEqual(false);
-    expect(isAttributeKey('')).toEqual(false);
-  });
+  it.effect('does not recognise an unprefixed key', () =>
+    Effect.sync(() => {
+      expect(isAttributeKey('id')).toEqual(false);
+      expect(isAttributeKey('title')).toEqual(false);
+      expect(isAttributeKey('')).toEqual(false);
+    })
+  );
 
-  it('does not mistake a character data key for an attribute', () => {
-    expect(isAttributeKey(TEXT_KEY)).toEqual(false);
-  });
+  it.effect('does not mistake a character data key for an attribute', () =>
+    Effect.sync(() => {
+      expect(isAttributeKey(TEXT_KEY)).toEqual(false);
+    })
+  );
 
-  it('recovers the attribute name from the key', () => {
-    expect(attributeName('@id')).toEqual('id');
-    expect(attributeName('@xmlns')).toEqual('xmlns');
-  });
+  it.effect('recovers the attribute name from the key', () =>
+    Effect.sync(() => {
+      expect(attributeName('@id')).toEqual('id');
+      expect(attributeName('@xmlns')).toEqual('xmlns');
+    })
+  );
 });
 
 describe('the text key', () => {
-  it('is the reserved key the convention documents', () => {
-    expect(TEXT_KEY).toEqual('#text');
-  });
+  it.effect('is the reserved key the convention documents', () =>
+    Effect.sync(() => {
+      expect(TEXT_KEY).toEqual('#text');
+    })
+  );
 
-  it('recognises only itself', () => {
-    expect(isTextKey(TEXT_KEY)).toEqual(true);
-    expect(isTextKey('#text2')).toEqual(false);
-    expect(isTextKey('text')).toEqual(false);
-  });
+  it.effect('recognises only itself', () =>
+    Effect.sync(() => {
+      expect(isTextKey(TEXT_KEY)).toEqual(true);
+      expect(isTextKey('#text2')).toEqual(false);
+      expect(isTextKey('text')).toEqual(false);
+    })
+  );
 
-  it('is reserved', () => {
-    expect(isReservedKey(TEXT_KEY)).toEqual(true);
-    expect(isReservedKey('@id')).toEqual(false);
-    expect(isReservedKey('title')).toEqual(false);
-  });
+  it.effect('is reserved', () =>
+    Effect.sync(() => {
+      expect(isReservedKey(TEXT_KEY)).toEqual(true);
+      expect(isReservedKey('@id')).toEqual(false);
+      expect(isReservedKey('title')).toEqual(false);
+    })
+  );
 });
 
 layer(Layer.empty)('resolve()', it => {
@@ -146,16 +164,20 @@ describe('isQName()', () => {
     })
   );
 
-  it.each([
+  it.effect.each([
     ['a:b', true],
     ['a:b:c', false],
-  ] as const)('allows at most one colon, which is what separates a QName from a Name (%s = %b)', (name, expected) => {
-    expect(isQName(name)).toEqual(expected);
-  });
+  ] as const)('allows at most one colon, which is what separates a QName from a Name (%s = %b)', ([name, expected]) =>
+    Effect.sync(() => {
+      expect(isQName(name)).toEqual(expected);
+    })
+  );
 
-  it('agrees with the resolver about XML 1.1 names', () => {
-    // U+0487 is a combining mark: legal in 1.1, not in 1.0.
-    expect(isQName('a\u0487', { xmlVersion: '1.1' })).toEqual(true);
-    expect(isQName('a\u0487', { xmlVersion: '1.0' })).toEqual(false);
-  });
+  it.effect('agrees with the resolver about XML 1.1 names', () =>
+    Effect.sync(() => {
+      // U+0487 is a combining mark: legal in 1.1, not in 1.0.
+      expect(isQName('a\u0487', { xmlVersion: '1.1' })).toEqual(true);
+      expect(isQName('a\u0487', { xmlVersion: '1.0' })).toEqual(false);
+    })
+  );
 });

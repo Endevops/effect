@@ -26,15 +26,12 @@ interface Reply {
 type Handler = (request: Recorded) => Reply;
 
 const apiBaseUrl = 'https://flowin.test/einvoicing';
-const isTokenRequest = (request: Recorded) => request.url === `${apiBaseUrl}/oauth2/token`;
 
 // The one JSON encoder the fixtures use; `Schema` writes the text the scripted client sends, and fixtures are built before the runtime starts.
-const encodeUnknownJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-const toJson = (value: unknown): string => Effect.runSync(encodeUnknownJson(value));
+// oxlint-disable-next-line effecttsgo/schema-sync -- the scripted handlers and module fixtures are synchronous by contract
+const encodeUnknownJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
-const tokenReply: Reply = { status: 200, contentType: 'application/json', body: toJson({ access_token: 'token-1', expires_in: 3600 }) };
-
-const json = (body: unknown, status = 200): Reply => ({ status, contentType: 'application/vnd.api+json', body: toJson(body) });
+const tokenReply: Reply = { status: 200, contentType: 'application/json', body: encodeUnknownJson({ access_token: 'token-1', expires_in: 3600 }) };
 
 /**
  * @description Requests recorded by the scripted `HttpClient`, cleared before each test.
@@ -99,7 +96,11 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
 
   it.effect('mints the client-credentials token once and sends it as a bearer token', () =>
     Effect.gen(function* () {
-      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json(supplierList)));
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(supplierList) }
+      );
 
       const now = DateTime.makeUnsafe({ year: 2024, month: 1, day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }).pipe(DateTime.toEpochMillis);
       vi.setSystemTime(now);
@@ -107,16 +108,20 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       const result = yield* Flowin.listSuppliers({}).pipe(Effect.flatMap(() => Flowin.listSuppliers({})));
 
       expect(result).toEqual(supplierList);
-      expect(Arr.filter(calls, isTokenRequest)).toHaveLength(1);
+      expect(Arr.filter(calls, call => call.url === `${apiBaseUrl}/oauth2/token`)).toHaveLength(1);
       expect(calls[0]?.body).toBe('grant_type=client_credentials');
       expect(calls[0]?.headers['authorization']).toBe(`Basic ${btoa('client:secret')}`);
-      const apiCalls = Arr.filter(calls, call => !isTokenRequest(call));
+      const apiCalls = Arr.filter(calls, call => !(call.url === `${apiBaseUrl}/oauth2/token`));
       expect(Arr.map(apiCalls, call => call.headers['authorization'])).toEqual(['Bearer token-1', 'Bearer token-1']);
     })
   );
 
   it.effect('sends through the Flowin client, never an ambient HttpClient', () => {
-    respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json(supplierList)));
+    respond.mockImplementation(request =>
+      request.url === `${apiBaseUrl}/oauth2/token`
+        ? tokenReply
+        : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(supplierList) }
+    );
 
     const AmbientHttp = Layer.succeed(
       HttpClient.HttpClient,
@@ -132,7 +137,11 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
 
   it.effect('sends JSON:API bodies with the JSON:API media type', () =>
     Effect.gen(function* () {
-      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json({ data: {} })));
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson({ data: {} }) }
+      );
 
       const body = { data: { type: 'peppolCustomerSearch' as const, attributes: { customerReference: '0208:0123456789' } } };
       const result = yield* Flowin.createPeppolCustomerSearch({ data: body.data });
@@ -145,7 +154,11 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
 
   it.effect('sends an XML document verbatim under its own media type', () =>
     Effect.gen(function* () {
-      respond.mockImplementation(request => (isTokenRequest(request) ? tokenReply : json({ data: {} }, 202)));
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : { status: 202, contentType: 'application/vnd.api+json', body: encodeUnknownJson({ data: {} }) }
+      );
 
       const result = yield* Flowin.createPeppolOutboundInvoice({ supplierId: 'supplier-1', body: '<Invoice/>' });
 
@@ -173,7 +186,13 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
   it.effect('rejects a response outside the spec paging bounds under strict validation', () =>
     Effect.gen(function* () {
       respond.mockImplementation(request =>
-        isTokenRequest(request) ? tokenReply : json({ meta: { paging: { number: 0, size: 2001, total: 0 } }, data: [] })
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : {
+              status: 200,
+              contentType: 'application/vnd.api+json',
+              body: encodeUnknownJson({ meta: { paging: { number: 0, size: 2001, total: 0 } }, data: [] }),
+            }
       );
 
       const error = yield* Effect.flip(Flowin.listSuppliers({}).pipe(Effect.provide(ResponseValidation.strict)));
@@ -186,7 +205,13 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
   it.effect('turns a documented error response into its typed error', () =>
     Effect.gen(function* () {
       respond.mockImplementation(request =>
-        isTokenRequest(request) ? tokenReply : json({ errors: [{ code: 'not_found', detail: 'No supplier with that id' }] }, 404)
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : {
+              status: 404,
+              contentType: 'application/vnd.api+json',
+              body: encodeUnknownJson({ errors: [{ code: 'not_found', detail: 'No supplier with that id' }] }),
+            }
       );
 
       const error = yield* Effect.flip(Flowin.getPeppolInboundDocument({ documentId: 'document-1' }));
@@ -198,7 +223,7 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
 
   it.effect('fails with FlowinTokenRequestRejected when the token endpoint answers non-2xx', () =>
     Effect.gen(function* () {
-      respond.mockImplementation(() => ({ status: 401, contentType: 'application/json', body: toJson({ error: 'invalid_client' }) }));
+      respond.mockImplementation(() => ({ status: 401, contentType: 'application/json', body: encodeUnknownJson({ error: 'invalid_client' }) }));
 
       const error = yield* Effect.flip(Flowin.listSuppliers({}));
 
@@ -206,15 +231,19 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       expect(error).toMatchObject({
         _tag: 'FlowinTokenRequestRejected',
         status: 401,
-        body: toJson({ error: 'invalid_client' }),
-        message: expect.stringContaining(toJson({ error: 'invalid_client' })),
+        body: encodeUnknownJson({ error: 'invalid_client' }),
+        message: expect.stringContaining(encodeUnknownJson({ error: 'invalid_client' })),
       });
     })
   );
 
   it.effect('fails with FlowinTokenRequestServerError when the token endpoint answers 5xx', () =>
     Effect.gen(function* () {
-      respond.mockImplementation(() => ({ status: 503, contentType: 'application/json', body: toJson({ error: 'temporarily_unavailable' }) }));
+      respond.mockImplementation(() => ({
+        status: 503,
+        contentType: 'application/json',
+        body: encodeUnknownJson({ error: 'temporarily_unavailable' }),
+      }));
 
       const error = yield* Effect.flip(Flowin.listSuppliers({}));
 
@@ -222,8 +251,8 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       expect(error).toMatchObject({
         _tag: 'FlowinTokenRequestServerError',
         status: 503,
-        body: toJson({ error: 'temporarily_unavailable' }),
-        message: expect.stringContaining(toJson({ error: 'temporarily_unavailable' })),
+        body: encodeUnknownJson({ error: 'temporarily_unavailable' }),
+        message: expect.stringContaining(encodeUnknownJson({ error: 'temporarily_unavailable' })),
       });
     })
   );
@@ -231,7 +260,9 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
   it.effect('fails with FlowinTokenResponseUnreadable when the token body is not JSON', () =>
     Effect.gen(function* () {
       respond.mockImplementation(request =>
-        isTokenRequest(request) ? { status: 200, contentType: 'application/json', body: 'not json' } : json(supplierList)
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? { status: 200, contentType: 'application/json', body: 'not json' }
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(supplierList) }
       );
 
       const error = yield* Effect.flip(Flowin.listSuppliers({}));
@@ -244,7 +275,9 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
   it.effect('fails with FlowinTokenResponseInvalid when the token body misses the access token', () =>
     Effect.gen(function* () {
       respond.mockImplementation(request =>
-        isTokenRequest(request) ? { status: 200, contentType: 'application/json', body: toJson({ expires_in: 3600 }) } : json(supplierList)
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? { status: 200, contentType: 'application/json', body: encodeUnknownJson({ expires_in: 3600 }) }
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(supplierList) }
       );
 
       const error = yield* Effect.flip(Flowin.listSuppliers({}));

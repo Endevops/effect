@@ -4,8 +4,8 @@
  * `renderXml` is an `Effect` too but opens no span, and `parseXmlDocument` is left untraced.
  */
 
+import { describe, expect, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, Tracer } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
 
 import { parseXml } from '#/index.ts';
 
@@ -18,7 +18,7 @@ const isEnded = Predicate.isTagged('Ended');
  *
  * @returns The successful value and the spans, in creation order.
  */
-const traced = <A, E>(effect: Effect.Effect<A, E>): { readonly spans: ReadonlyArray<Tracer.NativeSpan>; readonly value: A } => {
+const traced = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
   const spans: Array<Tracer.NativeSpan> = [];
   const tracer = Tracer.make({
     span(options) {
@@ -27,44 +27,45 @@ const traced = <A, E>(effect: Effect.Effect<A, E>): { readonly spans: ReadonlyAr
       return span;
     },
   });
-  const value = Effect.runSync(effect.pipe(Effect.withTracer(tracer)));
+  const value = yield* effect.pipe(Effect.withTracer(tracer));
   return { spans, value };
-};
-
-/**
- * @description The one span with the given name, or `undefined`. A trace is a list, and a spec naming the span it wants to look at reads better than
- * an index into it.
- *
- * @param spans - Every span the run created.
- * @param name - The span name to find.
- *
- * @returns The span, or `Option.none()` when the run did not create one under that name.
- */
-const spanNamed = (spans: ReadonlyArray<Tracer.NativeSpan>, name: string): Option.Option<Tracer.NativeSpan> =>
-  Array.findFirst(spans, span => span.name === name);
+});
 
 describe('tracing: parseXml()', () => {
-  it('creates a span named for the operation', () => {
-    const { spans } = traced(parseXml('<r><a>1</a></r>'));
-    expect(Option.isSome(spanNamed(spans, 'XmlCodec.parseXml'))).toBe(true);
-  });
+  it.effect('creates a span named for the operation', () =>
+    Effect.gen(function* () {
+      const { spans } = yield* traced(parseXml('<r><a>1</a></r>'));
+      expect(Option.isSome(Array.findFirst(spans, span => span.name === 'XmlCodec.parseXml'))).toBe(true);
+    })
+  );
 
-  it('records the document length, so a slow parse is attributable to its input', () => {
-    const text = '<r><a>1</a></r>';
-    const { spans } = traced(parseXml(text));
-    expect(Option.getOrUndefined(spanNamed(spans, 'XmlCodec.parseXml'))?.attributes.get('xml.length')).toBe(text.length);
-  });
+  it.effect('records the document length, so a slow parse is attributable to its input', () =>
+    Effect.gen(function* () {
+      const text = '<r><a>1</a></r>';
+      const { spans } = yield* traced(parseXml(text));
+      expect(Option.getOrUndefined(Array.findFirst(spans, span => span.name === 'XmlCodec.parseXml'))?.attributes.get('xml.length')).toBe(
+        text.length
+      );
+    })
+  );
 
-  it('ends the span even when the parse fails, so a failed parse is still in the trace', () => {
-    const spans: Array<Tracer.NativeSpan> = [];
-    const tracer = Tracer.make({
-      span(options) {
-        const span = new Tracer.NativeSpan(options);
-        spans.push(span);
-        return span;
-      },
-    });
-    Effect.runSyncExit(parseXml('<r><a>1</b></r>').pipe(Effect.withTracer(tracer)));
-    expect(Option.exists(spanNamed(spans, 'XmlCodec.parseXml'), span => isEnded(span.status))).toBe(true);
-  });
+  it.effect('ends the span even when the parse fails, so a failed parse is still in the trace', () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.NativeSpan> = [];
+      const tracer = Tracer.make({
+        span(options) {
+          const span = new Tracer.NativeSpan(options);
+          spans.push(span);
+          return span;
+        },
+      });
+      yield* Effect.exit(parseXml('<r><a>1</b></r>').pipe(Effect.withTracer(tracer)));
+      expect(
+        Option.exists(
+          Array.findFirst(spans, span => span.name === 'XmlCodec.parseXml'),
+          span => isEnded(span.status)
+        )
+      ).toBe(true);
+    })
+  );
 });

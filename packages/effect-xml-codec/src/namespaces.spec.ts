@@ -112,11 +112,13 @@ describe('namespaces: default namespace and attributes', () => {
 });
 
 describe('namespaces: failures', () => {
-  it('refuses a key that already carries a prefix and an annotation', () => {
-    expect(() => toCodecXml(Schema.Struct({ 'a:b': Schema.String.annotate({ xmlNamespace: SOAP, xmlPrefix: 'soap' }) }))).toThrow(
-      /already carries a prefix/
-    );
-  });
+  it.effect('refuses a key that already carries a prefix and an annotation', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ 'a:b': Schema.String.annotate({ xmlNamespace: SOAP, xmlPrefix: 'soap' }) }))).toThrow(
+        /already carries a prefix/
+      );
+    })
+  );
 
   it.effect('keeps the same local name in two namespaces when it is nested differently', () =>
     Effect.gen(function* () {
@@ -132,9 +134,11 @@ describe('namespaces: failures', () => {
     })
   );
 
-  it('refuses an attribute namespace without a prefix', () => {
-    expect(() => toCodecXml(Schema.Struct({ '@id': Schema.String.annotate({ xmlNamespace: AUTH }) }))).toThrow(/needs xmlPrefix/);
-  });
+  it.effect('refuses an attribute namespace without a prefix', () =>
+    Effect.sync(() => {
+      expect(() => toCodecXml(Schema.Struct({ '@id': Schema.String.annotate({ xmlNamespace: AUTH }) }))).toThrow(/needs xmlPrefix/);
+    })
+  );
 
   it.effect('leaves an unannotated schema byte-for-byte as before', () =>
     Effect.gen(function* () {

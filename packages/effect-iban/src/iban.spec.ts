@@ -166,31 +166,35 @@ describe('IBAN', () => {
           )
         )
       );
-    const mod97 = (value: string): number => Number(BigInt(numeric(value)) % 97n);
-    const ibanRemainder = (iban: string): number => mod97(Str.slice(4)(iban) + Str.slice(0, 4)(iban));
 
-    it('matches BigInt for every country length in the registry', () => {
-      for (const [countryCode, spec] of Record_.toEntries(defaultCountryRegistry.countries)) {
-        if (spec.chars === undefined) continue;
-        const bban = Str.repeat(spec.chars - 4)('0');
-        const iban = `${countryCode}00${bban}`;
-        expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(ibanRemainder(iban));
-        const checkDigits = Str.padStart(2, '0')(`${98 - ibanRemainder(iban)}`);
-        expect(Checksums.isValidIBANChecksum(countryCode + checkDigits + bban)).toBe(true);
-      }
-    });
+    it.effect('matches BigInt for every country length in the registry', () =>
+      Effect.sync(() => {
+        for (const [countryCode, spec] of Record_.toEntries(defaultCountryRegistry.countries)) {
+          if (spec.chars === undefined) continue;
+          const bban = Str.repeat(spec.chars - 4)('0');
+          const iban = `${countryCode}00${bban}`;
+          expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(Number(BigInt(numeric(Str.slice(4)(iban) + Str.slice(0, 4)(iban))) % 97n));
+          const checkDigits = Str.padStart(2, '0')(`${98 - Number(BigInt(numeric(Str.slice(4)(iban) + Str.slice(0, 4)(iban))) % 97n)}`);
+          expect(Checksums.isValidIBANChecksum(countryCode + checkDigits + bban)).toBe(true);
+        }
+      })
+    );
 
-    it('matches BigInt for every valid registry sample', () => {
-      for (const [iban, expected] of validCases) {
-        if (!expected) continue;
-        expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(ibanRemainder(iban));
-      }
-    });
+    it.effect('matches BigInt for every valid registry sample', () =>
+      Effect.sync(() => {
+        for (const [iban, expected] of validCases) {
+          if (!expected) continue;
+          expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(Number(BigInt(numeric(Str.slice(4)(iban) + Str.slice(0, 4)(iban))) % 97n));
+        }
+      })
+    );
 
-    it('matches BigInt on a numeric string far beyond the safe integer range', () => {
-      const value = Str.repeat(30)('1234567890');
-      expect(Option.getOrThrow(Checksums.mod9710(value))).toBe(mod97(value));
-    });
+    it.effect('matches BigInt on a numeric string far beyond the safe integer range', () =>
+      Effect.sync(() => {
+        const value = Str.repeat(30)('1234567890');
+        expect(Option.getOrThrow(Checksums.mod9710(value))).toBe(Number(BigInt(numeric(value)) % 97n));
+      })
+    );
   });
 
   describe('validateIBAN', () => {
@@ -409,12 +413,14 @@ describe('IBAN', () => {
       })
     );
 
-    it('curries the registry helpers', () => {
-      expect(withCountry('XX', {})(defaultCountryRegistry).countries['XX']).toEqual({});
-      expect(Option.isSome(withBBANValidation('DE', () => false)(defaultCountryRegistry))).toBe(true);
-      expect(withoutBBANValidation('DE')(defaultCountryRegistry).countries['DE']?.bbanValidation).toBeUndefined();
-      expect(sliceIdentifierRange('4-7')('ABNA0417164300')).toEqual(sliceIdentifierRange('ABNA0417164300', '4-7'));
-    });
+    it.effect('curries the registry helpers', () =>
+      Effect.sync(() => {
+        expect(withCountry('XX', {})(defaultCountryRegistry).countries['XX']).toEqual({});
+        expect(Option.isSome(withBBANValidation('DE', () => false)(defaultCountryRegistry))).toBe(true);
+        expect(withoutBBANValidation('DE')(defaultCountryRegistry).countries['DE']?.bbanValidation).toBeUndefined();
+        expect(sliceIdentifierRange('4-7')('ABNA0417164300')).toEqual(sliceIdentifierRange('ABNA0417164300', '4-7'));
+      })
+    );
   });
 
   describe('country registry', () => {
