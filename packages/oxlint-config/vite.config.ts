@@ -5,13 +5,11 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   pack: {
     attw: true,
-    dts: { sourcemap: true },
+    dts: { generator: 'tsrs', sourcemap: true },
     entry: ['src/index.ts', 'src/plugin.ts'],
-    // `publishConfig.exports` points the tarball at `dist`; the workspace reads
-    // the source entry points directly, because Oxlint loads this config without
-    // the `development` condition.
-    exports: false,
-    platform: 'neutral',
+    exports: { packageJson: true, enabled: true, devExports: 'development' },
+    fixedExtension: true,
+    platform: 'node',
     publint: true,
     sourcemap: true,
     unbundle: true,

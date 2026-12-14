@@ -23,7 +23,7 @@
     "directory": "packages/effect-flowin"
   },
   "bin": {
-    "effect-flowin": "./src/cli.ts"
+    "flowin-cli": "./src/cli.ts"
   },
   "files": [
     "dist",
@@ -32,28 +32,23 @@
   ],
   "type": "module",
   "sideEffects": false,
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.mts",
   "imports": {
     "#/*": "./src/*"
   },
   "exports": {
     ".": {
       "development": "./src/index.ts",
-      "default": "./dist/index.js"
-    },
-    "./cli": {
-      "development": "./src/cli.ts",
-      "default": "./dist/cli.js"
+      "default": "./dist/index.mjs"
     },
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "bin": {
-      "effect-flowin": "./dist/cli.js"
+      "flowin-cli": "./dist/cli.mjs"
     },
     "exports": {
-      ".": "./dist/index.js",
-      "./cli": "./dist/cli.js",
+      ".": "./dist/index.mjs",
       "./package.json": "./package.json"
     },
     "access": "public",

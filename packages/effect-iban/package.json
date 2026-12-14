@@ -22,6 +22,9 @@
     "url": "git+https://github.com/Endevops/effect.git",
     "directory": "packages/effect-iban"
   },
+  "bin": {
+    "iban": "./src/cli.ts"
+  },
   "files": [
     "dist",
     "src/**/*.ts",
@@ -29,20 +32,23 @@
   ],
   "type": "module",
   "sideEffects": false,
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.mts",
   "imports": {
     "#/*": "./src/*"
   },
   "exports": {
     ".": {
       "development": "./src/index.ts",
-      "default": "./dist/index.js"
+      "default": "./dist/index.mjs"
     },
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "iban": "./dist/cli.mjs"
+    },
     "exports": {
-      ".": "./dist/index.js",
+      ".": "./dist/index.mjs",
       "./package.json": "./package.json"
     },
     "access": "public",
@@ -71,6 +77,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
+    "@effect/platform-node": "catalog:",
     "effect": "^4.1.0"
   },
   "engines": {

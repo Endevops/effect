@@ -241,6 +241,7 @@ export default defineConfig({
       yoda: 'warn',
     },
   },
+  pack: { workspace: ['packages/*'] },
   run: { cache: { scripts: true } },
   staged: {
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': [

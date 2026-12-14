@@ -4,11 +4,14 @@ import { defineConfig } from 'vite-plus';
 // `vite.config.ts`; `vp pack` reads this file for the package it builds.
 export default defineConfig({
   pack: {
+    attw: true,
     define: { 'import.meta.env.DEV': 'undefined' },
-    dts: { sourcemap: true },
-    entry: { index: './src/index.ts', cli: './src/cli.ts' },
-    exports: { devExports: 'development', packageJson: true },
+    dts: { generator: 'tsrs', sourcemap: true },
+    entry: { cli: './src/cli.ts', index: './src/index.ts' },
+    exports: { bin: { 'flowin-cli': './src/cli.ts' }, devExports: 'development', exclude: ['cli'], packageJson: true },
+    fixedExtension: true,
     platform: 'neutral',
+    publint: true,
     sourcemap: true,
     unbundle: true,
   },

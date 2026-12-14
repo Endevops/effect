@@ -27,16 +27,22 @@
   ],
   "type": "module",
   "sideEffects": false,
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./plugin": "./src/plugin.ts",
+    ".": {
+      "development": "./src/index.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./plugin": {
+      "development": "./src/plugin.ts",
+      "default": "./dist/plugin.mjs"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.js",
-      "./plugin": "./dist/plugin.js",
+      ".": "./dist/index.mjs",
+      "./plugin": "./dist/plugin.mjs",
       "./package.json": "./package.json"
     },
     "access": "public",
