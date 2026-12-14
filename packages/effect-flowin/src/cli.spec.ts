@@ -1,10 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
-import { describe, expect, it } from '@effect/vitest';
-import { ConfigProvider, Effect, Layer, Redacted } from 'effect';
+import { describe, expect, it, layer } from '@effect/vitest';
+import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Redacted } from 'effect';
 import * as Command from 'effect/cli/Command';
-import * as Fs from 'node:fs';
-import * as Os from 'node:os';
-import * as Path from 'node:path';
+import { createFsFromVolume, Volume } from 'memfs';
 
 import { cli } from './cli.ts';
 import * as Flowin from './index.ts';
@@ -57,11 +55,46 @@ knJLyJdI1AiW/W/Yw85/YheHyGT/ZVFtZYRYCaVDtA2r8SbsIIYQTVUIZ+M0WF84
 LkVzB2vdllOxipr+qh+RTQQ=
 -----END PRIVATE KEY-----`;
 
-const fixtureDir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'effect-flowin-cli-'));
-const certFile = Path.join(fixtureDir, 'cert.pem');
-const keyFile = Path.join(fixtureDir, 'key.pem');
-Fs.writeFileSync(certFile, certPem);
-Fs.writeFileSync(keyFile, keyPem);
+// The --cert-file flags read through the FileSystem service, so the fixtures live in a memfs volume, never on disk.
+const memFs = createFsFromVolume(Volume.fromJSON({ '/cert.pem': certPem, '/key.pem': keyPem }));
+const certFile = '/cert.pem';
+const keyFile = '/key.pem';
+
+const memFileSystem = FileSystem.makeNoop({
+  exists: path => Effect.sync(() => memFs.existsSync(path)),
+  readFileString: path =>
+    Effect.try({
+      try: () => String(memFs.readFileSync(path, 'utf8')),
+      catch: cause => PlatformError.badArgument({ module: 'FileSystem', method: 'readFileString', cause }),
+    }),
+  stat: path =>
+    Effect.try({
+      try: () => {
+        const stats = memFs.statSync(path);
+        const type: FileSystem.File.Type = stats.isFile() ? 'File' : stats.isDirectory() ? 'Directory' : 'Unknown';
+        const info: FileSystem.File.Info = {
+          type,
+          mtime: Option.some(stats.mtime),
+          atime: Option.some(stats.atime),
+          birthtime: Option.some(stats.birthtime),
+          dev: BigInt(stats.dev),
+          ino: Option.some(BigInt(stats.ino)),
+          mode: stats.mode,
+          nlink: Option.some(BigInt(stats.nlink)),
+          uid: Option.some(stats.uid),
+          gid: Option.some(stats.gid),
+          rdev: Option.some(BigInt(stats.rdev)),
+          size: ByteSize.fromInputUnsafe(stats.size),
+          blksize: Option.some(ByteSize.fromInputUnsafe(stats.blksize)),
+          blocks: Option.some(BigInt(stats.blocks)),
+        };
+        return info;
+      },
+      catch: cause => PlatformError.badArgument({ module: 'FileSystem', method: 'stat', cause }),
+    }),
+});
+
+const MemFileSystem = Layer.succeed(FileSystem.FileSystem, memFileSystem);
 
 const envConfig = {
   FLOWIN_BASE_URL: 'http://127.0.0.1:9',
@@ -74,26 +107,28 @@ const envConfig = {
 
 const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}) =>
   Command.runWith(cli, { version: '1.2.0' })(args).pipe(
-    Effect.provide([NodeServices.layer, Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord))])
+    Effect.provide([NodeServices.layer, MemFileSystem, Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord))])
   );
 
 describe('effect-flowin cli', () => {
-  it.effect('shows root, group and leaf help and the version without any credentials', () =>
-    Effect.gen(function* () {
-      yield* runCli(['--help']);
-      yield* runCli(['suppliers', '--help']);
-      yield* runCli(['peppol', 'inbound-documents', '--help']);
-      yield* runCli(['reporting', 'b2b-transactions', 'get', '--help']);
-      yield* runCli(['--version']);
-    })
-  );
+  layer(NodeServices.layer)('', it => {
+    it.effect('shows root, group and leaf help and the version without any credentials', () =>
+      Effect.gen(function* () {
+        yield* runCli(['--help']);
+        yield* runCli(['suppliers', '--help']);
+        yield* runCli(['peppol', 'inbound-documents', '--help']);
+        yield* runCli(['reporting', 'b2b-transactions', 'get', '--help']);
+        yield* runCli(['--version']);
+      })
+    );
 
-  it.effect('fails with ConfigError naming the missing FLOWIN_* variables when neither env nor flags supply them', () =>
-    Effect.gen(function* () {
-      const error = yield* Effect.flip(runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }));
-      expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
-    })
-  );
+    it.effect('fails with ConfigError naming the missing FLOWIN_* variables when neither env nor flags supply them', () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }));
+        expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
+      })
+    );
+  });
 
   it.live('a flag supplied set of credentials reaches the token endpoint', () =>
     Effect.gen(function* () {
