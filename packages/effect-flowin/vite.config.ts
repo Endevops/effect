@@ -6,6 +6,7 @@ export default defineConfig({
   pack: {
     define: { 'import.meta.env.DEV': 'undefined' },
     dts: { sourcemap: true },
+    entry: { index: './src/index.ts', cli: './src/cli.ts' },
     exports: { devExports: 'development', packageJson: true },
     platform: 'neutral',
     sourcemap: true,

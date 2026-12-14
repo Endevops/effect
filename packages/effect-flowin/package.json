@@ -22,6 +22,9 @@
     "url": "git+https://github.com/Endevops/effect.git",
     "directory": "packages/effect-flowin"
   },
+  "bin": {
+    "effect-flowin": "./src/cli.ts"
+  },
   "files": [
     "dist",
     "src/**/*.ts",
@@ -38,11 +41,19 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./cli": {
+      "development": "./src/cli.ts",
+      "default": "./dist/cli.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "effect-flowin": "./dist/cli.js"
+    },
     "exports": {
       ".": "./dist/index.js",
+      "./cli": "./dist/cli.js",
       "./package.json": "./package.json"
     },
     "access": "public",
@@ -50,6 +61,7 @@
   },
   "scripts": {
     "build": "vp pack",
+    "cli": "node ./dist/cli.js",
     "convert": "node --conditions=bun ./scripts/convert.ts",
     "dev": "vp pack --watch",
     "fallow": "fallow",

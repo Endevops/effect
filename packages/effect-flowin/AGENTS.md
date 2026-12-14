@@ -8,21 +8,22 @@ Effect SDK for the Wolters Kluwer Flowin e-invoicing API. Single private TypeScr
 
 Node >= 26 (pinned via `mise.toml`). Run `pnpm install` first: `prepare` patches `tsc` with `@effect/tsgo` and generates the Vite+ config, so `pnpm typecheck` is wrong without it.
 
-| Task                               | Command                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------- |
-| Full gate (fmt + lint + typecheck) | `pnpm check && pnpm typecheck`                                                         |
-| Auto-fix format/lint               | `pnpm check:fix`                                                                       |
-| Format / lint only                 | `pnpm fmt` / `pnpm lint`                                                               |
-| Typecheck only                     | `pnpm typecheck`                                                                       |
-| Tests (run once)                   | `pnpm test`                                                                            |
-| Single file / single test          | `pnpm test src/credentials.spec.ts` / `pnpm test src/credentials.spec.ts -t "pattern"` |
-| Coverage                           | `pnpm test:coverage`                                                                   |
-| Build                              | `pnpm build`                                                                           |
-| Regenerate the client              | `pnpm generate`                                                                        |
-| Convert the spec only              | `pnpm convert`                                                                         |
-| Refresh spec + regenerate          | `mise run spec:refresh`                                                                |
-| Fallow whole-project scan          | `pnpm fallow`                                                                          |
-| Fallow changed-code gate           | `pnpm fallow:audit --base master`                                                      |
+| Task                                       | Command                                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Full gate (fmt + lint + typecheck)         | `pnpm check && pnpm typecheck`                                                         |
+| Auto-fix format/lint                       | `pnpm check:fix`                                                                       |
+| Format / lint only                         | `pnpm fmt` / `pnpm lint`                                                               |
+| Typecheck only                             | `pnpm typecheck`                                                                       |
+| Tests (run once)                           | `pnpm test`                                                                            |
+| Single file / single test                  | `pnpm test src/credentials.spec.ts` / `pnpm test src/credentials.spec.ts -t "pattern"` |
+| Coverage                                   | `pnpm test:coverage`                                                                   |
+| Build                                      | `pnpm build`                                                                           |
+| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`                                                                   |
+| Regenerate the client                      | `pnpm generate`                                                                        |
+| Convert the spec only                      | `pnpm convert`                                                                         |
+| Refresh spec + regenerate                  | `mise run spec:refresh`                                                                |
+| Fallow whole-project scan                  | `pnpm fallow`                                                                          |
+| Fallow changed-code gate                   | `pnpm fallow:audit --base master`                                                      |
 
 `pnpm check` runs format + lint only (type-aware lint via `lint.options.typeAware`, but no `tsc`); `pnpm typecheck` is a separate step and must be run explicitly. Run the gate through the npm script, not `vp check` directly: only `effect-tsgo` resolves the patched type-aware linter.
 
@@ -47,19 +48,21 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 
 ## Architecture
 
-| Path                     | Role                                                                                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`           | Public surface: re-exports the hand-written modules and every generated operation and type.                                                                   |
-| `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                       |
-| `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables.                             |
-| `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`. |
-| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.              |
-| `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                      |
-| `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                       |
-| `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                              |
-| `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                              |
-| `spec/openapi.json`      | Upstream Flowin OpenAPI document.                                                                                                                             |
-| `patches/`               | JSON patches that model raw XML bodies, raw document responses, and the optional integrator header.                                                           |
+| Path                     | Role                                                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`           | Public surface: re-exports the hand-written modules and every generated operation and type.                                                                                   |
+| `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                                       |
+| `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables.                                             |
+| `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`.                 |
+| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                              |
+| `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                      |
+| `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                       |
+| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Provides credentials per leaf handler, so `--help` needs no env.                    |
+| `src/commands/`          | One command-group factory per domain (`suppliers`, `peppol`, `zoomit`, `reporting`) covering every GET operation, plus `run.ts` (run, print JSON, report failures on stderr). |
+| `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                              |
+| `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                              |
+| `spec/openapi.json`      | Upstream Flowin OpenAPI document.                                                                                                                                             |
+| `patches/`               | JSON patches that model raw XML bodies, raw document responses, and the optional integrator header.                                                                           |
 
 Domain gotchas:
 
@@ -81,6 +84,7 @@ Do not hand-edit `src/services/*`. Fix the Smithy model with a patch in `patches
 
 - `src/credentials.spec.ts` drives a scripted `HttpClient`: it asserts the token cache, the bearer header, JSON:API media types, verbatim XML bodies, typed errors, and that an ambient `HttpClient` is never used.
 - Tests provide `TestHttp`, `TestFlowinClient`, and `TestCredentials` rather than the production mutual-TLS layer.
+- `src/cli.spec.ts` runs the real command tree (`makeCli(testLayer)`) against the scripted client and asserts the request URL and query per command group. The `cli` script runs `dist/cli.js`, not `src/cli.ts`: Node cannot strip types from the vendored TS the bun-condition export resolves to.
 - `test.isolate` is off in `vite.config.ts`; don't rely on module-level mutable state across tests.
 - New protocol behaviour (media types, error envelopes, token caching) needs a spec in `credentials.spec.ts` or a new `src/*.spec.ts`.
 

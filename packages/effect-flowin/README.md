@@ -67,6 +67,22 @@ const FlowinLive = Flowin.credentials({
 
 `credentials` mints and caches the token per layer value, so provide the same layer to every call to reuse it.
 
+## CLI
+
+Installing the package also installs an `effect-flowin` binary with every GET operation, grouped by domain. Credentials come from the same `FLOWIN_*` variables as above. Results print as pretty JSON on stdout. Failures print as JSON on stderr and exit non-zero. A downloaded Peppol document prints verbatim instead of JSON.
+
+```sh
+effect-flowin suppliers list --onboarding-status ONBOARDED --page-size 50
+effect-flowin suppliers get <supplierId>
+effect-flowin peppol inbound-documents list --technical-status accepted --technical-status rejected
+effect-flowin peppol inbound-documents get <documentId> --format si-ubl
+effect-flowin peppol outbound-documents list --from-status-changed 2026-01-01T00:00:00+01:00
+effect-flowin reporting b2b-transactions get <supplierId> <id>
+effect-flowin --help   # every group and flag
+```
+
+In this repo, build first, then run the built file: `pnpm build && pnpm cli <command>`.
+
 ## Operations
 
 Operations are exported from the package root. Request and response types are exported alongside them.
