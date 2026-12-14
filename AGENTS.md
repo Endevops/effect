@@ -221,10 +221,10 @@ Shared package rules:
 
 Effect-native IBAN, BBAN and BIC library for TypeScript.
 
-| Task                         | Command                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| CLI                          | `pnpm cli <registry\|iban\|bic> ...`                                     |
-| Regenerate the registry JSON | `mise run registry:build`                                                |
+| Task                         | Command                              |
+| ---------------------------- | ------------------------------------ |
+| CLI                          | `pnpm cli <registry\|iban\|bic> ...` |
+| Regenerate the registry JSON | `mise run registry:build`            |
 
 Toolchain notes:
 
@@ -265,11 +265,11 @@ validation, extraction and parsing.
 Effect SDK for the Wolters Kluwer Flowin e-invoicing API. `src/services/` is
 generated from `spec/openapi.json`; everything else in `src/` is hand-written.
 
-| Task                                       | Command                |
-| ------------------------------------------ | ---------------------- |
-| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`   |
-| Regenerate the client                      | `pnpm generate`        |
-| Convert the spec only                      | `pnpm convert`         |
+| Task                                       | Command                 |
+| ------------------------------------------ | ----------------------- |
+| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`    |
+| Regenerate the client                      | `pnpm generate`         |
+| Convert the spec only                      | `pnpm convert`          |
 | Refresh spec + regenerate                  | `mise run spec:refresh` |
 
 Toolchain notes:
@@ -286,21 +286,21 @@ Toolchain notes:
 
 Architecture:
 
-| Path                     | Role                                                                                                                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/index.ts`           | Public surface: re-exports the hand-written modules and every generated operation and type.                                                                                                                                                      |
-| `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                                                                                                          |
-| `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables; `credentialsWithOverrides` merges per-value overrides (the CLI flags) over them.                               |
-| `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`.                                                                                    |
-| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                                                                                                 |
-| `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                                                                                         |
-| `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                                                                                          |
-| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                           |
+| Path                     | Role                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`           | Public surface: re-exports the hand-written modules and every generated operation and type.                                                                                                                                                                                                                      |
+| `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                                                                                                                                                                          |
+| `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables; `credentialsWithOverrides` merges per-value overrides (the CLI flags) over them.                                                                                               |
+| `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`.                                                                                                                                                    |
+| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                                                                                                                                                                 |
+| `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                                                                                                                                                         |
+| `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                                                                                                                                                          |
+| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                                                                                           |
 | `src/commands/`          | One command group per domain (`suppliers`, `peppol`, `zoomit`, `reporting`), every command described with its endpoint. `run.ts` holds the global credential settings, the shared described arguments, and `call` (resolve flags over env, run, print JSON, report failures on stderr). Factories take no layer. |
-| `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                                                                                                 |
-| `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                                                                                                 |
-| `spec/openapi.json`      | Upstream Flowin OpenAPI document.                                                                                                                                                                                                                |
-| `patches/`               | JSON patches that model raw XML bodies, raw document responses, and the optional integrator header.                                                                                                                                              |
+| `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                                                                                                                                                                 |
+| `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                                                                                                                                                                 |
+| `spec/openapi.json`      | Upstream Flowin OpenAPI document.                                                                                                                                                                                                                                                                                |
+| `patches/`               | JSON patches that model raw XML bodies, raw document responses, and the optional integrator header.                                                                                                                                                                                                              |
 
 Domain gotchas:
 

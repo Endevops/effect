@@ -18,20 +18,21 @@ const decodeBICString = Schema.decodeEffect(BICString);
 const decodeBIC = Schema.decodeEffect(BICFromString);
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
-const validate = Command.make('validate', { bic: Argument.String('bic') }, ({ bic }) =>
-  Effect.gen(function* () {
+const validate = Command.make(
+  'validate',
+  { bic: Argument.String('bic') },
+  Effect.fnUntraced(function* ({ bic }) {
     const result = yield* Effect.result(decodeBICString(bic));
     const output = yield* encodeJson(Result.isSuccess(result) ? { valid: true, issue: null } : { valid: false, issue: format(result.failure.issue) });
     yield* Console.log(output);
   })
 );
 
-const decode = (bic: string) =>
-  Effect.gen(function* () {
-    const result = yield* Effect.result(decodeBIC(bic));
-    const output = yield* encodeJson(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) });
-    yield* Console.log(output);
-  });
+const decode = Effect.fnUntraced(function* (bic: string) {
+  const result = yield* Effect.result(decodeBIC(bic));
+  const output = yield* encodeJson(Result.isSuccess(result) ? result.success : { _tag: result.failure._tag, issue: format(result.failure.issue) });
+  yield* Console.log(output);
+});
 
 const extract = Command.make('extract', { bic: Argument.String('bic') }, ({ bic }) => decode(bic));
 

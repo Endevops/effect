@@ -34,7 +34,8 @@
   "sideEffects": false,
   "types": "./dist/index.d.mts",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#/package.json": "./package.json"
   },
   "exports": {
     ".": {
