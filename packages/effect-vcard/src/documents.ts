@@ -4,7 +4,7 @@
  * One draft collects every property a card may carry; each version then projects the draft onto the properties its specification defines. The version
  * decoders reject a card whose `VERSION` is not their own, so they compose into a union that decodes any supported format.
  */
-import { Array, Option, Result, String } from 'effect';
+import { Array, Effect, Option, Result, String } from 'effect';
 
 import type { VCardEncoded } from './schema.ts';
 import type {
@@ -682,23 +682,28 @@ const parseAs = <A>(input: string, version: string, project: (draft: Draft, form
   return Result.succeed(project(parsed.success.draft, parsed.success.formattedName));
 };
 
-/**
- * @description Parses vCard 2.1 content, rejecting a card that declares another version.
- */
-export const parseVCard21 = (input: string): Result.Result<Card21, string> => parseAs(input, '2.1', toVCard21);
+// The public parsers hand back a deferred Effect so callers compose with `Effect.mapError` and friends
+// directly, without lifting a Result at every call site. Parsing still runs when the Effect does.
+const asEffect = <A>(parse: () => Result.Result<A, string>): Effect.Effect<A, string> => Effect.suspend(() => Effect.fromResult(parse()));
 
 /**
- * @description Parses vCard 3.0 content, rejecting a card that declares another version.
+ * @description Parses vCard 2.1 content, rejecting a card that declares another version. Deferred: the parse runs when the effect does, and fails
+ * with the first parse error, so callers compose with `Effect.mapError` directly.
  */
-export const parseVCard30 = (input: string): Result.Result<Card30, string> => parseAs(input, '3.0', toVCard30);
+export const parseVCard21 = (input: string): Effect.Effect<Card21, string> => asEffect(() => parseAs(input, '2.1', toVCard21));
 
 /**
- * @description Parses vCard 4.0 content, rejecting a card that declares another version.
+ * @description Parses vCard 3.0 content, rejecting a card that declares another version. Deferred, and fails with the first parse error.
  */
-export const parseVCard40 = (input: string): Result.Result<Card40, string> => parseAs(input, '4.0', toVCard40);
+export const parseVCard30 = (input: string): Effect.Effect<Card30, string> => asEffect(() => parseAs(input, '3.0', toVCard30));
 
 /**
- * @description Parses any supported vCard into the document type matching its `VERSION`.
+ * @description Parses vCard 4.0 content, rejecting a card that declares another version. Deferred, and fails with the first parse error.
+ */
+export const parseVCard40 = (input: string): Effect.Effect<Card40, string> => asEffect(() => parseAs(input, '4.0', toVCard40));
+
+/**
+ * @description Parses any supported vCard into the document type matching its `VERSION`. Deferred, and fails with the first parse error.
  */
 const projectParsed = (parsed: ParsedCard): Card21 | Card30 | Card40 => {
   const { draft, formattedName, version } = parsed;
@@ -707,11 +712,12 @@ const projectParsed = (parsed: ParsedCard): Card21 | Card30 | Card40 => {
   return toVCard40(draft, formattedName);
 };
 
-export const parseVCard = (input: string): Result.Result<Card21 | Card30 | Card40, string> => {
-  const parsed = parseCard(input);
-  if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
-  return Result.succeed(projectParsed(parsed.success));
-};
+export const parseVCard = (input: string): Effect.Effect<Card21 | Card30 | Card40, string> =>
+  asEffect(() => {
+    const parsed = parseCard(input);
+    if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+    return Result.succeed(projectParsed(parsed.success));
+  });
 
 /**
  * @description The outcome of importing a possibly multi-card file: the cards that decoded, and one issue per card (or stray line) that did not.

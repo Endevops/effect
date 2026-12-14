@@ -24,7 +24,7 @@ import { VCard, VCard21, VCard30, VCard40, VCardImportResult } from './schema.ts
 export const VCard21FromString = Schema.String.pipe(
   Schema.decodeTo(VCard21, {
     decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
-      Effect.fromResult(parseVCard21(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+      parseVCard21(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
     encode: SchemaGetter.transform((card: typeof VCard21.Encoded) => formatVCard21(card)),
   })
@@ -36,7 +36,7 @@ export const VCard21FromString = Schema.String.pipe(
 export const VCard30FromString = Schema.String.pipe(
   Schema.decodeTo(VCard30, {
     decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
-      Effect.fromResult(parseVCard30(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+      parseVCard30(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
     encode: SchemaGetter.transform((card: typeof VCard30.Encoded) => formatVCard30(card)),
   })
@@ -48,7 +48,7 @@ export const VCard30FromString = Schema.String.pipe(
 export const VCard40FromString = Schema.String.pipe(
   Schema.decodeTo(VCard40, {
     decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
-      Effect.fromResult(parseVCard40(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+      parseVCard40(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
     encode: SchemaGetter.transform((card: typeof VCard40.Encoded) => formatVCard40(card)),
   })
@@ -72,7 +72,7 @@ export const VCard40FromString = Schema.String.pipe(
 export const VCardFromString = Schema.String.pipe(
   Schema.decodeTo(VCard, {
     decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
-      Effect.fromResult(parseVCard(input)).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
+      parseVCard(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
     encode: SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)),
   })
