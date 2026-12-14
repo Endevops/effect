@@ -15,7 +15,7 @@
 // Each is called out where it appears, and none of them is repaired, because this class sits in front of XXE
 // and entity-expansion handling where a silent fix is a change to every consumer's output.
 
-import { Array, Effect, Match, Option, Predicate, Record, String } from 'effect';
+import { Array, Effect, Match, Number as Num, Option, Predicate, Record, String } from 'effect';
 
 import { XmlError } from '#/xml-error.ts';
 
@@ -1180,7 +1180,7 @@ export class EntityDecoder {
   #classifyNCR(cp: number): number {
     if (cp === 0) return this.#ncrNullLevel;
 
-    if (cp >= 0xd8_00 && cp <= 0xdf_ff) return NCR_LEVEL.remove;
+    if (Num.between({ minimum: 0xd8_00, maximum: 0xdf_ff })(cp)) return NCR_LEVEL.remove;
 
     if (this.#ncrXmlVersion === 1.0 && cp >= 0x01 && cp <= 0x1f && !XML10_ALLOWED_C0.has(cp)) {
       return NCR_LEVEL.remove;

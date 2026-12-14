@@ -336,7 +336,10 @@ export function composeIBAN(
   return Effect.sync(() => {
     const countryCode = params.countryCode;
     if (countryCode === undefined || countryCode === null) return Option.none();
-    const formattedBBAN = Option.getOrElse(electronicFormat(Option.fromNullishOr(params.bban)), () => '');
+    const formattedBBAN = Option.fromNullishOr(params.bban).pipe(
+      electronicFormat,
+      Option.getOrElse(() => '')
+    );
     const spec = registry.countries[countryCode];
     if (
       formattedBBAN === '' ||
@@ -371,7 +374,10 @@ export function friendlyFormatIBAN(
     return iban => friendlyFormatIBAN(iban, separator);
   }
   return Effect.sync(() =>
-    Option.map(electronicFormat(ibanOrSeparator), electronic => Str.replaceAll(/(.{4})(?!$)/g, `$1${maybeSeparator ?? ' '}`)(electronic))
+    ibanOrSeparator.pipe(
+      electronicFormat,
+      Option.map(electronic => Str.replaceAll(/(.{4})(?!$)/g, `$1${maybeSeparator ?? ' '}`)(electronic))
+    )
   );
 }
 

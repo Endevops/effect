@@ -624,5 +624,8 @@ const decodeEntities = (raw: string): string => {
   // reference by failing in its error channel, and a document containing a bare
   // `&` is far more likely to be worth reading than to be rejected. The `&` is
   // escaped on the way out, so the value still round-trips.
-  return Effect.runSync(Effect.orElseSucceed(decoder.decode(raw), () => raw));
+  return decoder.decode(raw).pipe(
+    Effect.orElseSucceed(() => raw),
+    Effect.runSync
+  );
 };

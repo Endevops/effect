@@ -38,7 +38,7 @@ const compose = Command.make(
   ({ country, bban }) =>
     Effect.gen(function* () {
       const result = yield* composeIBAN({ countryCode: Option.getOrNull(country), bban: Option.getOrNull(bban) });
-      yield* Console.log(Option.getOrElse(result, () => 'invalid country code or BBAN'));
+      yield* Console.log(result.pipe(Option.getOrElse(() => 'invalid country code or BBAN')));
     })
 );
 
@@ -48,7 +48,7 @@ const formatCommand = Command.make(
   ({ iban, separator }) =>
     Effect.gen(function* () {
       const result = yield* friendlyFormatIBAN(Option.some(iban), separator);
-      yield* Console.log(Option.getOrElse(result, () => 'not a string'));
+      yield* Console.log(result.pipe(Option.getOrElse(() => 'not a string')));
     })
 );
 

@@ -2,7 +2,7 @@
  * @description The vCard text layer shared by every version: unfolding content lines, reading properties and their parameters, resolving text
  * escapes, splitting structured values, and folding written lines.
  */
-import { Array, Function, Option, String } from 'effect';
+import { Array, Function, Number as Num, Option, String } from 'effect';
 
 /**
  * @description One parameter of a content line, in written order. Bare 2.1 parameters count as `TYPE`.
@@ -113,7 +113,7 @@ export const parseContentLine = (line: string): Option.Option<ContentLine> => {
   if (first === undefined) return Option.none();
 
   const dot = String.lastIndexOf('.')(first);
-  const name = String.toUpperCase(Option.match(dot, { onNone: () => first, onSome: index => String.slice(index + 1)(first) }));
+  const name = dot.pipe(Option.match({ onNone: () => first, onSome: index => String.slice(index + 1)(first) }), String.toUpperCase);
   if (name === '') return Option.none();
 
   const params: Record<string, Array<string>> = {};
@@ -204,7 +204,7 @@ export const encodeQuotedPrintable = (value: string): string => {
   let encoded = '';
   for (const byte of textEncoder.encode(value)) {
     if (byte === 0x3d) encoded += '=3D';
-    else if (byte === 0x20 || (byte >= 0x21 && byte <= 0x7e)) encoded += globalThis.String.fromCodePoint(byte);
+    else if (byte === 0x20 || Num.between({ minimum: 0x21, maximum: 0x7e })(byte)) encoded += globalThis.String.fromCodePoint(byte);
     else {
       const hex = byte.toString(16);
       encoded += `=${String.toUpperCase(hex.length === 1 ? `0${hex}` : hex)}`;

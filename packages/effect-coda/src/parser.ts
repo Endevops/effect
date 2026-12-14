@@ -729,8 +729,8 @@ const addInformation = (
 
   // Record 3.1 links to its movement by sequence number only; its
   // detail number counts information records, not movement details.
-  const found = Option.orElse(MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber)), () =>
-    MutableHashMap.get(context.movementsBySequence, sequenceNumber)
+  const found = MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber)).pipe(
+    Option.orElse(() => MutableHashMap.get(context.movementsBySequence, sequenceNumber))
   );
   if (Option.isNone(found)) {
     fail(
@@ -841,15 +841,18 @@ const buildMovements = (context: StatementContext): Array<Movement> =>
   }));
 
 const buildFreeCommunications = (context: StatementContext): Array<FreeCommunication> =>
-  Array.map(Array.fromIterable(context.freeCommunicationChunks), ([sequenceNumber, chunks]) => ({
-    sequenceNumber,
-    text: String.trim(
-      Array.join(
-        Array.map(chunks, chunk => String.trimEnd(chunk)),
-        ''
-      )
-    ),
-  }));
+  context.freeCommunicationChunks.pipe(
+    Array.fromIterable,
+    Array.map(([sequenceNumber, chunks]) => ({
+      sequenceNumber,
+      text: String.trim(
+        Array.join(
+          Array.map(chunks, chunk => String.trimEnd(chunk)),
+          ''
+        )
+      ),
+    }))
+  );
 
 const reportMissingRecords = (context: StatementContext): void => {
   if (Predicate.isNull(context.header)) {

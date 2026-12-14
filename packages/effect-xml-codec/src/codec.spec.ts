@@ -1240,7 +1240,7 @@ describe('toCodecXml() - empty elements under an array field', () => {
 
   it.effect('reads an empty root document as an empty array', () =>
     Effect.gen(function* () {
-      const codec = toCodecXml(Schema.Array(Schema.String), { rootName: 'r' });
+      const codec = Schema.Array(Schema.String).pipe(toCodecXml({ rootName: 'r' }));
       expect(yield* Schema.encodeEffect(codec)([])).toEqual('<r></r>');
       expect(yield* Schema.decodeEffect(codec)('<r></r>')).toEqual([]);
     })

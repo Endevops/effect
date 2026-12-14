@@ -7,7 +7,7 @@
  * Every digit is parsed through {@link IntFromDigits}: a missing or non-digit character fails the check instead of silently becoming `NaN`, and the
  * arithmetic is folded over `Option` so a bad character short-circuits the whole check.
  */
-import { Option, Schema } from 'effect';
+import { Number as Num, Option, Schema } from 'effect';
 import * as Arr from 'effect/Array';
 import * as Str from 'effect/String';
 
@@ -20,7 +20,7 @@ const digitAt = (value: string, index: number): Option.Option<number> => decodeI
 const weightedSum = (value: string, weights: ReadonlyArray<number>): Option.Option<number> =>
   Option.all(
     Arr.map(Arr.zip(Str.split('')(value), weights), ([character, weight]) => Option.map(digitAt(character, 0), digit => digit * weight))
-  ).pipe(Option.map(products => Arr.reduce(products, 0, (total, product) => total + product)));
+  ).pipe(Option.map(products => Num.sumAll(products)));
 
 /**
  * @description Turn letters into their IBAN numeric value (`A` = 10, ..., `Z` = 35), leaving digits and other characters as they are.

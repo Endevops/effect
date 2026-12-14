@@ -224,7 +224,7 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
       const schema = Schema.Struct({ a: Schema.Array(Schema.String) });
       const text = yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ a: ['only'] });
       expect(text).toEqual('<r><a>only</a></r>');
-      const tolerant = toCodecXml(Schema.toCodecArrayFromSingle(schema), { rootName: 'r' });
+      const tolerant = schema.pipe(Schema.toCodecArrayFromSingle, toCodecXml({ rootName: 'r' }));
       const result = yield* Schema.decodeEffect(tolerant)(text);
       expect(result).toEqual({ a: ['only'] });
     })

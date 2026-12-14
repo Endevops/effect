@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array as Arr, Effect, Option, Predicate, SchemaIssue } from 'effect';
+import { Array as Arr, Effect, Number as Num, Option, Predicate, SchemaIssue } from 'effect';
 import * as Record_ from 'effect/Record';
 import * as Str from 'effect/String';
 
@@ -160,7 +160,7 @@ describe('IBAN', () => {
       Arr.join('')(
         Arr.map(Str.split('')(value), character =>
           Str.charCodeAt(0)(character).pipe(
-            Option.filter(code => code >= 65 && code <= 90),
+            Option.filter(Num.between({ minimum: 65, maximum: 90 })),
             Option.map(code => (code - 55).toString()),
             Option.getOrElse(() => character)
           )
