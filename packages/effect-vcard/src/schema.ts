@@ -25,6 +25,10 @@ export class VCardEntry extends Schema.Opaque<VCardEntry, { readonly brand: uniq
      * @description The `PREF` parameter: 1 is the most preferred value.
      */
     pref: Schema.optional(Schema.Int),
+    /**
+     * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
+     */
+    encoding: Schema.optional(Schema.String),
   })
 ) {}
 
@@ -49,6 +53,10 @@ export class VCardMedia extends Schema.Opaque<VCardMedia, { readonly brand: uniq
      * @description The `PREF` parameter: 1 is the most preferred value.
      */
     pref: Schema.optional(Schema.Int),
+    /**
+     * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
+     */
+    encoding: Schema.optional(Schema.String),
   })
 ) {}
 
@@ -69,6 +77,10 @@ export class VCardTextList extends Schema.Opaque<VCardTextList, { readonly brand
      * @description The `PREF` parameter: 1 is the most preferred value.
      */
     pref: Schema.optional(Schema.Int),
+    /**
+     * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
+     */
+    encoding: Schema.optional(Schema.String),
   })
 ) {}
 
@@ -82,6 +94,10 @@ export class VCardName extends Schema.Opaque<VCardName, { readonly brand: unique
     additional: Schema.optional(Schema.String),
     prefix: Schema.optional(Schema.String),
     suffix: Schema.optional(Schema.String),
+    /**
+     * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
+     */
+    encoding: Schema.optional(Schema.String),
   })
 ) {}
 
@@ -105,6 +121,10 @@ export class VCardAddress extends Schema.Opaque<VCardAddress, { readonly brand: 
      * @description The `PREF` parameter: 1 is the most preferred address.
      */
     pref: Schema.optional(Schema.Int),
+    /**
+     * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
+     */
+    encoding: Schema.optional(Schema.String),
   })
 ) {}
 
@@ -172,7 +192,15 @@ export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique sym
     uid: Schema.optional(Schema.String),
     labels: Schema.Array(VCardEntry),
     mailer: Schema.optional(Schema.String),
+    mailerEncoding: Schema.optional(Schema.String),
     agents: Schema.Array(VCardEntry),
+    // Encodings of the single-valued text properties above (`formattedNameEncoding`, `titleEncoding`, ...): the `ENCODING` parameter when that
+    // property was quoted-printable and decoded. `organizationEncoding` covers the whole ORG line, department included.
+    formattedNameEncoding: Schema.optional(Schema.String),
+    titleEncoding: Schema.optional(Schema.String),
+    roleEncoding: Schema.optional(Schema.String),
+    organizationEncoding: Schema.optional(Schema.String),
+    noteEncoding: Schema.optional(Schema.String),
     extensions: Schema.Array(VCardExtension),
   })
 ) {}
@@ -214,6 +242,18 @@ export class VCard30 extends Schema.Opaque<VCard30, { readonly brand: unique sym
     cardName: Schema.optional(Schema.String),
     profile: Schema.optional(Schema.String),
     source: Schema.optional(Schema.String),
+    // Encodings of the single-valued text properties above: the `ENCODING` parameter when that property was quoted-printable and decoded.
+    // `organizationEncoding` covers the whole ORG line, department included.
+    formattedNameEncoding: Schema.optional(Schema.String),
+    titleEncoding: Schema.optional(Schema.String),
+    roleEncoding: Schema.optional(Schema.String),
+    organizationEncoding: Schema.optional(Schema.String),
+    noteEncoding: Schema.optional(Schema.String),
+    mailerEncoding: Schema.optional(Schema.String),
+    classificationEncoding: Schema.optional(Schema.String),
+    productIdEncoding: Schema.optional(Schema.String),
+    sortStringEncoding: Schema.optional(Schema.String),
+    cardNameEncoding: Schema.optional(Schema.String),
     extensions: Schema.Array(VCardExtension),
   })
 ) {}
@@ -260,6 +300,13 @@ export class VCard40 extends Schema.Opaque<VCard40, { readonly brand: unique sym
     xmls: Schema.Array(VCardEntry),
     source: Schema.optional(Schema.String),
     kind: Schema.optional(Schema.String),
+    // Encodings of the single-valued text properties above: the `ENCODING` parameter when that property was quoted-printable and decoded.
+    // `organizationEncoding` covers the whole ORG line, department included.
+    formattedNameEncoding: Schema.optional(Schema.String),
+    titleEncoding: Schema.optional(Schema.String),
+    roleEncoding: Schema.optional(Schema.String),
+    organizationEncoding: Schema.optional(Schema.String),
+    noteEncoding: Schema.optional(Schema.String),
     extensions: Schema.Array(VCardExtension),
   })
 ) {}

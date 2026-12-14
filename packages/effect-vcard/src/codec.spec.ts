@@ -357,6 +357,57 @@ describe('VCardFromString', () => {
     );
   });
 
+  describe('quoted-printable', () => {
+    it.effect('decodes a quoted-printable FN on 2.1 and re-emits it quoted-printable', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny('BEGIN:VCARD\r\nVERSION:2.1\r\nFN;ENCODING=QUOTED-PRINTABLE:J=C3=A9r=C3=B4me Doe\r\nEND:VCARD');
+
+        expect(card.formattedName).toBe('Jérôme Doe');
+        expect(card.formattedNameEncoding).toBe('QUOTED-PRINTABLE');
+
+        const encoded = yield* encodeAny(card);
+        expect(encoded).toContain('FN;ENCODING=QUOTED-PRINTABLE:J=C3=A9r=C3=B4me Doe');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+
+    it.effect('resolves quoted-printable soft line breaks while unfolding', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny('BEGIN:VCARD\r\nVERSION:3.0\r\nFN;ENCODING=QUOTED-PRINTABLE:J=C3=A9r=C3=B4me D=\r\n oe\r\nEND:VCARD');
+        expect(card.formattedName).toBe('Jérôme Doe');
+        expect(yield* decodeAny(yield* encodeAny(card))).toEqual(card);
+      })
+    );
+
+    it.effect('preserves quoted-printable encoding on entries', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny(
+          'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:José\r\nEMAIL;TYPE=WORK;ENCODING=QUOTED-PRINTABLE:jos=C3=A9@example.com\r\nEND:VCARD'
+        );
+
+        if (card.version !== '3.0') return;
+        expect(card.emails[0]?.value).toBe('josé@example.com');
+        expect(card.emails[0]?.encoding).toBe('QUOTED-PRINTABLE');
+
+        const encoded = yield* encodeAny(card);
+        expect(encoded).toContain('EMAIL;TYPE=work;ENCODING=QUOTED-PRINTABLE:jos=C3=A9@example.com');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+
+    it.effect('round-trips a long quoted-printable value through folding', () =>
+      Effect.gen(function* () {
+        const encodedNote = `x${String.repeat(40)('=C3=A9')}`;
+        const card = yield* decodeAny(`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Fold\r\nNOTE;ENCODING=QUOTED-PRINTABLE:${encodedNote}\r\nEND:VCARD`);
+
+        expect(card.note).toBe(`x${String.repeat(40)('é')}`);
+        const encoded = yield* encodeAny(card);
+        for (const line of String.split(encoded, '\r\n')) expect(line.length).toBeLessThanOrEqual(75);
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+  });
+
   describe('errors', () => {
     it.effect('reports every problem it finds', () =>
       Effect.gen(function* () {

@@ -56,6 +56,13 @@ const splitOutsideQuotes = (input: string, separator: string): Array<string> => 
 const unquote = (value: string): string =>
   value.length >= 2 && String.startsWith('"')(value) && String.endsWith('"')(value) ? String.slice(1, -1)(value) : value;
 
+// Whether a logical line (still folded parts aside) declares quoted-printable encoding, so its soft breaks can be resolved while unfolding.
+const isQuotedPrintableLine = (line: string): boolean => {
+  const colon = indexOutsideQuotes(line, ':');
+  const head = colon < 0 ? line : String.slice(0, colon)(line);
+  return /ENCODING="?QUOTED-PRINTABLE"?/i.test(head);
+};
+
 /**
  * @description One unfolded logical line, with the 1-based number of the first physical line it came from.
  */
@@ -76,7 +83,9 @@ export const unfoldLines = (input: string): Array<UnfoldedLine> => {
     const first = line[0];
     const previous = unfolded.at(-1);
     if ((first === ' ' || first === '\t') && previous !== undefined) {
-      unfolded[unfolded.length - 1] = { text: previous.text + String.slice(1)(line), line: previous.line };
+      // A quoted-printable soft break is a trailing `=` at the fold: it carries nothing and is dropped, unlike a fold after a complete `=XX`.
+      const base = isQuotedPrintableLine(previous.text) && String.endsWith('=')(previous.text) ? String.slice(0, -1)(previous.text) : previous.text;
+      unfolded[unfolded.length - 1] = { text: base + String.slice(1)(line), line: previous.line };
     } else {
       unfolded.push({ text: line, line: index + 1 });
     }
@@ -149,6 +158,59 @@ export const typesOf = (line: ContentLine): Array<string> =>
 export const prefOf = (line: ContentLine): Option.Option<number> => {
   const raw = paramValues(line, 'PREF')[0];
   return raw === undefined || !/^\d+$/.test(raw) ? Option.none() : Option.some(Number.parseInt(raw, 10));
+};
+
+/**
+ * @description The `ENCODING` of a line when it is quoted-printable (case-insensitive), normalized to `QUOTED-PRINTABLE`.
+ */
+export const quotedPrintableEncodingOf = (line: ContentLine): Option.Option<string> =>
+  Array.some(paramValues(line, 'ENCODING'), value => String.toUpperCase(String.trim(value)) === 'QUOTED-PRINTABLE')
+    ? Option.some('QUOTED-PRINTABLE')
+    : Option.none();
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder('utf-8');
+
+/**
+ * @description Decodes a quoted-printable value: `=XX` sequences become bytes, decoded as UTF-8 (the only charset scope; a `CHARSET` parameter is
+ * ignored). A stray `=` not followed by two hex digits is a soft break and carries nothing.
+ */
+export const decodeQuotedPrintable = (value: string): string => {
+  const bytes: Array<number> = [];
+  for (let index = 0; index < value.length;) {
+    const char = value[index]!;
+    if (char === '=') {
+      const hex = String.slice(index + 1, index + 3)(value);
+      if (/^[0-9A-Fa-f]{2}$/.test(hex)) {
+        bytes.push(Number.parseInt(hex, 16));
+        index += 3;
+      } else {
+        index += 1;
+      }
+      continue;
+    }
+    const codePoint = Option.getOrElse(String.codePointAt(value, index), () => 0);
+    const width = codePoint < 0x1_00_00 ? 1 : 2;
+    bytes.push(...textEncoder.encode(String.slice(index, index + width)(value)));
+    index += width;
+  }
+  return textDecoder.decode(Uint8Array.from(bytes));
+};
+
+/**
+ * @description Encodes a value as quoted-printable over its UTF-8 bytes: `=` and every byte outside printable ASCII (space excepted) become `=XX`.
+ */
+export const encodeQuotedPrintable = (value: string): string => {
+  let encoded = '';
+  for (const byte of textEncoder.encode(value)) {
+    if (byte === 0x3d) encoded += '=3D';
+    else if (byte === 0x20 || (byte >= 0x21 && byte <= 0x7e)) encoded += globalThis.String.fromCodePoint(byte);
+    else {
+      const hex = byte.toString(16);
+      encoded += `=${String.toUpperCase(hex.length === 1 ? `0${hex}` : hex)}`;
+    }
+  }
+  return encoded;
 };
 
 /**
@@ -229,15 +291,17 @@ export const component: {
 export const quoteParam = (value: string): string => (/^[A-Za-z0-9./+-]+$/.test(value) ? value : `"${value}"`);
 
 /**
- * @description Writes the `TYPE` and `PREF` parameters shared by every repeatable property, e.g. `;TYPE=work,voice;PREF=1`.
+ * @description Writes the `TYPE`, `PREF` and `ENCODING` parameters shared by every repeatable property, e.g.
+ * `;TYPE=work,voice;PREF=1;ENCODING=QUOTED-PRINTABLE`.
  */
 export const formatParams: {
-  (types: ReadonlyArray<string>, pref: Option.Option<number>): string;
-  (pref: Option.Option<number>): (types: ReadonlyArray<string>) => string;
-} = Function.dual(2, (types: ReadonlyArray<string>, pref: Option.Option<number>): string => {
+  (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>): string;
+  (pref: Option.Option<number>, encoding: Option.Option<string>): (types: ReadonlyArray<string>) => string;
+} = Function.dual(3, (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>): string => {
   const typeParam = types.length === 0 ? '' : `;TYPE=${Array.join(Array.map(types, quoteParam), ',')}`;
   const prefParam = Option.match(pref, { onNone: () => '', onSome: rank => `;PREF=${rank}` });
-  return `${typeParam}${prefParam}`;
+  const encodingParam = Option.match(encoding, { onNone: () => '', onSome: value => `;ENCODING=${quoteParam(value)}` });
+  return `${typeParam}${prefParam}${encodingParam}`;
 });
 
 // UTF-8 octet length of one code point, so folding counts bytes rather than UTF-16 units.
@@ -259,9 +323,25 @@ export const foldLine = (line: string): string => {
   for (const char of line) {
     const size = utf8Length(char);
     if (octets + size > 75) {
-      folded += `${current}\r\n `;
-      current = '';
-      octets = 1;
+      // Never end a physical line inside a quoted-printable `=XX` escape (a trailing `=` would read as a soft break on decode): fold before it.
+      let carry = '';
+      let base = current;
+      if (/=[0-9A-Fa-f]$/.test(current)) {
+        carry = String.slice(-2)(current);
+        base = String.slice(0, -2)(current);
+      } else if (String.endsWith('=')(current)) {
+        carry = '=';
+        base = String.slice(0, -1)(current);
+      }
+      if (base === '') {
+        folded += `${current}\r\n `;
+        current = '';
+        octets = 1;
+      } else {
+        folded += `${base}\r\n `;
+        current = carry;
+        octets = 1 + carry.length;
+      }
     }
     current += char;
     octets += size;

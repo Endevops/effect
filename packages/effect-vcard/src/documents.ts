@@ -13,6 +13,8 @@ import type { ContentLine, UnfoldedLine } from './text.ts';
 import {
   component,
   components,
+  decodeQuotedPrintable,
+  encodeQuotedPrintable,
   escapeText,
   formatParams,
   foldLines,
@@ -20,6 +22,7 @@ import {
   parseContentLine,
   prefOf,
   quoteParam,
+  quotedPrintableEncodingOf,
   splitEscaped,
   typesOf,
   unescapeText,
@@ -83,6 +86,16 @@ interface Draft {
   profile: string | undefined;
   agents: Array<Entry>;
   extensions: Array<Extension>;
+  formattedNameEncoding: string | undefined;
+  titleEncoding: string | undefined;
+  roleEncoding: string | undefined;
+  organizationEncoding: string | undefined;
+  noteEncoding: string | undefined;
+  mailerEncoding: string | undefined;
+  classificationEncoding: string | undefined;
+  productIdEncoding: string | undefined;
+  sortStringEncoding: string | undefined;
+  cardNameEncoding: string | undefined;
 }
 
 const makeDraft = (): Draft => ({
@@ -130,26 +143,43 @@ const makeDraft = (): Draft => ({
   profile: undefined,
   agents: [],
   extensions: [],
+  formattedNameEncoding: undefined,
+  titleEncoding: undefined,
+  roleEncoding: undefined,
+  organizationEncoding: undefined,
+  noteEncoding: undefined,
+  mailerEncoding: undefined,
+  classificationEncoding: undefined,
+  productIdEncoding: undefined,
+  sortStringEncoding: undefined,
+  cardNameEncoding: undefined,
 });
 
 const parseList = (value: string): Array<string> => Array.filter(Array.map(splitEscaped(value, ','), unescapeText), entry => entry !== '');
 
-const entryOf = (line: ContentLine, value: string): Entry => ({ value, types: typesOf(line), pref: Option.getOrUndefined(prefOf(line)) });
+const entryOf = (line: ContentLine, value: string): Entry => ({
+  value,
+  types: typesOf(line),
+  pref: Option.getOrUndefined(prefOf(line)),
+  encoding: line.encoding,
+});
 
 const mediaOf = (line: ContentLine): Media => ({
   value: line.value,
   mediaType: paramValues(line, 'MEDIATYPE')[0],
   types: typesOf(line),
   pref: Option.getOrUndefined(prefOf(line)),
+  encoding: line.encoding,
 });
 
 const textListOf = (line: ContentLine): TextList => ({
   values: parseList(line.value),
   types: typesOf(line),
   pref: Option.getOrUndefined(prefOf(line)),
+  encoding: line.encoding,
 });
 
-const parseName = (value: string): Name => {
+const parseName = (value: string, encoding: Option.Option<string>): Name => {
   const parts = components(value);
   return {
     family: Option.getOrUndefined(component(parts, 0)),
@@ -157,6 +187,7 @@ const parseName = (value: string): Name => {
     additional: Option.getOrUndefined(component(parts, 2)),
     prefix: Option.getOrUndefined(component(parts, 3)),
     suffix: Option.getOrUndefined(component(parts, 4)),
+    encoding: Option.getOrUndefined(encoding),
   };
 };
 
@@ -172,23 +203,29 @@ const parseAddress = (line: ContentLine): Address => {
     country: Option.getOrUndefined(component(parts, 6)),
     types: typesOf(line),
     pref: Option.getOrUndefined(prefOf(line)),
+    encoding: line.encoding,
   };
 };
 
-const addOrganization = (draft: Draft, value: string): void => {
-  const parts = components(value);
+const addOrganization = (draft: Draft, line: ContentLine): void => {
+  const won = draft.organization === undefined && draft.department === undefined;
+  const parts = components(line.value);
   draft.organization ??= Option.getOrUndefined(component(parts, 0));
   draft.department ??= Option.getOrUndefined(component(parts, 1));
+  if (won) draft.organizationEncoding = line.encoding;
 };
 
 // One handler per supported property. A property a version's document does not model (see MODELED_PROPERTIES below) is not dispatched to a handler:
 // it is kept, in order, as a VCardExtension instead.
 const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLine) => void>> = {
   FN: (draft, line) => {
-    draft.formattedName ??= unescapeText(line.value);
+    if (draft.formattedName === undefined) {
+      draft.formattedName = unescapeText(line.value);
+      draft.formattedNameEncoding = line.encoding;
+    }
   },
   N: (draft, line) => {
-    draft.name ??= parseName(line.value);
+    draft.name ??= parseName(line.value, Option.fromUndefinedOr(line.encoding));
   },
   NICKNAME: (draft, line) => {
     draft.nicknames.push(textListOf(line));
@@ -230,16 +267,22 @@ const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLin
     draft.geo ??= line.value;
   },
   TITLE: (draft, line) => {
-    draft.title ??= unescapeText(line.value);
+    if (draft.title === undefined) {
+      draft.title = unescapeText(line.value);
+      draft.titleEncoding = line.encoding;
+    }
   },
   ROLE: (draft, line) => {
-    draft.role ??= unescapeText(line.value);
+    if (draft.role === undefined) {
+      draft.role = unescapeText(line.value);
+      draft.roleEncoding = line.encoding;
+    }
   },
   LOGO: (draft, line) => {
     draft.logos.push(mediaOf(line));
   },
   ORG: (draft, line) => {
-    addOrganization(draft, line.value);
+    addOrganization(draft, line);
   },
   MEMBER: (draft, line) => {
     draft.members.push(entryOf(line, line.value));
@@ -251,10 +294,16 @@ const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLin
     draft.categories.push(textListOf(line));
   },
   NOTE: (draft, line) => {
-    draft.note ??= unescapeText(line.value);
+    if (draft.note === undefined) {
+      draft.note = unescapeText(line.value);
+      draft.noteEncoding = line.encoding;
+    }
   },
   PRODID: (draft, line) => {
-    draft.productId ??= unescapeText(line.value);
+    if (draft.productId === undefined) {
+      draft.productId = unescapeText(line.value);
+      draft.productIdEncoding = line.encoding;
+    }
   },
   REV: (draft, line) => {
     draft.rev ??= line.value;
@@ -293,16 +342,28 @@ const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLin
     draft.kind ??= unescapeText(line.value);
   },
   MAILER: (draft, line) => {
-    draft.mailer ??= unescapeText(line.value);
+    if (draft.mailer === undefined) {
+      draft.mailer = unescapeText(line.value);
+      draft.mailerEncoding = line.encoding;
+    }
   },
   CLASS: (draft, line) => {
-    draft.classification ??= unescapeText(line.value);
+    if (draft.classification === undefined) {
+      draft.classification = unescapeText(line.value);
+      draft.classificationEncoding = line.encoding;
+    }
   },
   'SORT-STRING': (draft, line) => {
-    draft.sortString ??= unescapeText(line.value);
+    if (draft.sortString === undefined) {
+      draft.sortString = unescapeText(line.value);
+      draft.sortStringEncoding = line.encoding;
+    }
   },
   NAME: (draft, line) => {
-    draft.cardName ??= unescapeText(line.value);
+    if (draft.cardName === undefined) {
+      draft.cardName = unescapeText(line.value);
+      draft.cardNameEncoding = line.encoding;
+    }
   },
   PROFILE: (draft, line) => {
     draft.profile ??= line.value;
@@ -439,11 +500,22 @@ const handleProperty = (state: CardState, line: ContentLine, lineNumber: number)
   state.content.push(line);
 };
 
+// Quoted-printable is a 2.1/3.0 encoding: on those versions the value is decoded (as UTF-8) before any further reading, and the encoding is carried
+// on the line so handlers and extensions can preserve it. On 4.0 the parameter is left alone.
+const effectiveLine = (line: ContentLine, version: string): ContentLine =>
+  version !== '2.1' && version !== '3.0'
+    ? line
+    : Option.match(quotedPrintableEncodingOf(line), {
+        onNone: () => line,
+        onSome: encoding => ({ ...line, value: decodeQuotedPrintable(line.value), encoding }),
+      });
+
 // Dispatches the collected properties once VERSION is known: modeled properties go to their handler, the rest are kept as extensions in order. An
 // unsupported or missing version models nothing precisely, so every handled property is dispatched and the card still fails validation below.
 const dispatchContent = (state: CardState): void => {
   const modeled = state.version === undefined ? undefined : MODELED_PROPERTIES[state.version];
-  for (const line of state.content) {
+  for (const rawLine of state.content) {
+    const line = effectiveLine(rawLine, state.version ?? '');
     const handler = PROPERTY_HANDLERS[line.name];
     if (handler !== undefined && (modeled === undefined || modeled.has(line.name))) handler(state.draft, line);
     else state.draft.extensions.push(extensionOf(line));
@@ -521,6 +593,11 @@ const commonFields = (draft: Draft, formattedName: string) => ({
   sounds: draft.sounds,
   keys: draft.keys,
   extensions: draft.extensions,
+  formattedNameEncoding: draft.formattedNameEncoding,
+  titleEncoding: draft.titleEncoding,
+  roleEncoding: draft.roleEncoding,
+  organizationEncoding: draft.organizationEncoding,
+  noteEncoding: draft.noteEncoding,
 });
 
 const toVCard21 = (draft: Draft, formattedName: string): Card21 => ({
@@ -528,6 +605,7 @@ const toVCard21 = (draft: Draft, formattedName: string): Card21 => ({
   ...commonFields(draft, formattedName),
   labels: draft.labels,
   mailer: draft.mailer,
+  mailerEncoding: draft.mailerEncoding,
   agents: draft.agents,
 });
 
@@ -538,12 +616,17 @@ const toVCard30 = (draft: Draft, formattedName: string): Card30 => ({
   emails: draft.emails,
   labels: draft.labels,
   mailer: draft.mailer,
+  mailerEncoding: draft.mailerEncoding,
   agents: draft.agents,
   classification: draft.classification,
+  classificationEncoding: draft.classificationEncoding,
   categories: draft.categories,
   productId: draft.productId,
+  productIdEncoding: draft.productIdEncoding,
   sortString: draft.sortString,
+  sortStringEncoding: draft.sortStringEncoding,
   cardName: draft.cardName,
+  cardNameEncoding: draft.cardNameEncoding,
   profile: draft.profile,
   source: draft.source,
 });
@@ -608,6 +691,7 @@ export const parseVCard = (input: string): Result.Result<Card21 | Card30 | Card4
 interface Parameterized {
   readonly types: ReadonlyArray<string>;
   readonly pref?: number | undefined;
+  readonly encoding?: string | undefined;
 }
 
 interface EntryLike extends Parameterized {
@@ -618,84 +702,109 @@ interface MediaLike extends EntryLike {
   readonly mediaType?: string | undefined;
 }
 
-const paramsOf = (entry: Parameterized): string => formatParams(entry.types, Option.fromUndefinedOr(entry.pref));
+const paramsOf = (entry: Parameterized): string =>
+  formatParams(entry.types, Option.fromUndefinedOr(entry.pref), Option.fromUndefinedOr(entry.encoding));
 
-const textLine = (name: string, value: Option.Option<string>): Array<string> =>
-  Option.match(value, { onNone: () => [], onSome: text => [`${name}:${escapeText(text)}`] });
+const encodingParamOf = (encoding: Option.Option<string>): string =>
+  Option.match(encoding, { onNone: () => '', onSome: value => `;ENCODING=${quoteParam(value)}` });
+
+// The written form of an already-escaped value: quoted-printable when the property carried that encoding, plain otherwise.
+const writtenValue = (escaped: string, encoding: Option.Option<string>): string =>
+  Option.match(encoding, { onNone: () => escaped, onSome: () => encodeQuotedPrintable(escaped) });
+
+const textLine = (name: string, value: Option.Option<string>, encoding: Option.Option<string> = Option.none()): Array<string> =>
+  Option.match(value, { onNone: () => [], onSome: text => [`${name}${encodingParamOf(encoding)}:${writtenValue(escapeText(text), encoding)}`] });
 
 const rawLine = (name: string, value: Option.Option<string>): Array<string> =>
   Option.match(value, { onNone: () => [], onSome: text => [`${name}:${text}`] });
 
 const textEntries = (name: string, entries: ReadonlyArray<EntryLike>, extra = ''): Array<string> =>
-  Array.map(entries, entry => `${name}${extra}${paramsOf(entry)}:${escapeText(entry.value)}`);
+  Array.map(entries, entry => `${name}${extra}${paramsOf(entry)}:${writtenValue(escapeText(entry.value), Option.fromUndefinedOr(entry.encoding))}`);
 
 const rawEntries = (name: string, entries: ReadonlyArray<EntryLike>): Array<string> =>
-  Array.map(entries, entry => `${name}${paramsOf(entry)}:${entry.value}`);
+  Array.map(entries, entry => `${name}${paramsOf(entry)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`);
 
 const mediaLines = (name: string, entries: ReadonlyArray<MediaLike>): Array<string> =>
   Array.map(
     entries,
-    entry => `${name}${entry.mediaType === undefined ? '' : `;MEDIATYPE=${quoteParam(entry.mediaType)}`}${paramsOf(entry)}:${entry.value}`
+    entry =>
+      `${name}${entry.mediaType === undefined ? '' : `;MEDIATYPE=${quoteParam(entry.mediaType)}`}${paramsOf(entry)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`
   );
 
 const textListLines = (name: string, lists: ReadonlyArray<typeof VCardTextList.Encoded>): Array<string> =>
-  Array.map(lists, list => `${name}${paramsOf(list)}:${Array.join(Array.map(list.values, escapeText), ',')}`);
+  Array.map(
+    lists,
+    list => `${name}${paramsOf(list)}:${writtenValue(Array.join(Array.map(list.values, escapeText), ','), Option.fromUndefinedOr(list.encoding))}`
+  );
 
 const nameLine = (name: Option.Option<typeof VCardName.Encoded>): Array<string> =>
   Option.match(name, {
     onNone: () => [],
-    onSome: value => [
-      `N:${Array.join(
+    onSome: value => {
+      const joined = Array.join(
         Array.map([value.family, value.given, value.additional, value.prefix, value.suffix], part => (part === undefined ? '' : escapeText(part))),
         ';'
-      )}`,
-    ],
+      );
+      return [`N${encodingParamOf(Option.fromUndefinedOr(value.encoding))}:${writtenValue(joined, Option.fromUndefinedOr(value.encoding))}`];
+    },
   });
 
-const extensionLines = (extensions: ReadonlyArray<Extension>): Array<string> =>
-  Array.map(
-    extensions,
-    extension =>
-      `${extension.name}${Array.join(
-        Array.map(extension.params, parameter => `;${parameter.name}=${Array.join(Array.map(parameter.values, quoteParam), ',')}`),
-        ''
-      )}:${extension.value}`
-  );
+const extensionLines = (extensions: ReadonlyArray<Extension>, quotedPrintable: boolean): Array<string> =>
+  Array.map(extensions, extension => {
+    const encoded =
+      quotedPrintable &&
+      Array.some(
+        extension.params,
+        parameter =>
+          parameter.name === 'ENCODING' && Array.some(parameter.values, value => String.toUpperCase(String.trim(value)) === 'QUOTED-PRINTABLE')
+      );
+    return `${extension.name}${Array.join(
+      Array.map(extension.params, parameter => `;${parameter.name}=${Array.join(Array.map(parameter.values, quoteParam), ',')}`),
+      ''
+    )}:${writtenValue(extension.value, encoded ? Option.some('QUOTED-PRINTABLE') : Option.none())}`;
+  });
 
 const addressLines = (addresses: ReadonlyArray<typeof VCardAddress.Encoded>): Array<string> =>
-  Array.map(
-    addresses,
-    address =>
-      `ADR${paramsOf(address)}:${Array.join(
-        Array.map([address.poBox, address.extended, address.street, address.locality, address.region, address.postalCode, address.country], part =>
-          part === undefined ? '' : escapeText(part)
-        ),
-        ';'
-      )}`
-  );
+  Array.map(addresses, address => {
+    const joined = Array.join(
+      Array.map([address.poBox, address.extended, address.street, address.locality, address.region, address.postalCode, address.country], part =>
+        part === undefined ? '' : escapeText(part)
+      ),
+      ';'
+    );
+    return `ADR${paramsOf(address)}:${writtenValue(joined, Option.fromUndefinedOr(address.encoding))}`;
+  });
 
-const commonLines = (card: VCardEncoded, telExtra: string): Array<string> => [
-  `FN:${escapeText(card.formattedName)}`,
-  ...nameLine(Option.fromUndefinedOr(card.name)),
-  ...(card.organization === undefined && card.department === undefined
-    ? []
-    : [`ORG:${escapeText(card.organization ?? '')}${card.department === undefined ? '' : `;${escapeText(card.department)}`}`]),
-  ...textLine('TITLE', Option.fromUndefinedOr(card.title)),
-  ...textLine('ROLE', Option.fromUndefinedOr(card.role)),
-  ...textEntries('TEL', card.telephones, telExtra),
-  ...addressLines(card.addresses),
-  ...rawEntries('URL', card.urls),
-  ...mediaLines('PHOTO', card.photos),
-  ...mediaLines('LOGO', card.logos),
-  ...mediaLines('SOUND', card.sounds),
-  ...mediaLines('KEY', card.keys),
-  ...rawLine('BDAY', Option.fromUndefinedOr(card.birthday)),
-  ...rawLine('TZ', Option.fromUndefinedOr(card.timezone)),
-  ...rawLine('GEO', Option.fromUndefinedOr(card.geo)),
-  ...textLine('NOTE', Option.fromUndefinedOr(card.note)),
-  ...rawLine('REV', Option.fromUndefinedOr(card.rev)),
-  ...rawLine('UID', Option.fromUndefinedOr(card.uid)),
-];
+const commonLines = (card: VCardEncoded, telExtra: string): Array<string> => {
+  const organization =
+    card.organization === undefined && card.department === undefined
+      ? undefined
+      : `${escapeText(card.organization ?? '')}${card.department === undefined ? '' : `;${escapeText(card.department)}`}`;
+  return [
+    `FN${encodingParamOf(Option.fromUndefinedOr(card.formattedNameEncoding))}:${writtenValue(escapeText(card.formattedName), Option.fromUndefinedOr(card.formattedNameEncoding))}`,
+    ...nameLine(Option.fromUndefinedOr(card.name)),
+    ...(organization === undefined
+      ? []
+      : [
+          `ORG${encodingParamOf(Option.fromUndefinedOr(card.organizationEncoding))}:${writtenValue(organization, Option.fromUndefinedOr(card.organizationEncoding))}`,
+        ]),
+    ...textLine('TITLE', Option.fromUndefinedOr(card.title), Option.fromUndefinedOr(card.titleEncoding)),
+    ...textLine('ROLE', Option.fromUndefinedOr(card.role), Option.fromUndefinedOr(card.roleEncoding)),
+    ...textEntries('TEL', card.telephones, telExtra),
+    ...addressLines(card.addresses),
+    ...rawEntries('URL', card.urls),
+    ...mediaLines('PHOTO', card.photos),
+    ...mediaLines('LOGO', card.logos),
+    ...mediaLines('SOUND', card.sounds),
+    ...mediaLines('KEY', card.keys),
+    ...rawLine('BDAY', Option.fromUndefinedOr(card.birthday)),
+    ...rawLine('TZ', Option.fromUndefinedOr(card.timezone)),
+    ...rawLine('GEO', Option.fromUndefinedOr(card.geo)),
+    ...textLine('NOTE', Option.fromUndefinedOr(card.note), Option.fromUndefinedOr(card.noteEncoding)),
+    ...rawLine('REV', Option.fromUndefinedOr(card.rev)),
+    ...rawLine('UID', Option.fromUndefinedOr(card.uid)),
+  ];
+};
 
 /**
  * @description Formats a vCard 2.1 document as vCard 2.1 text.
@@ -706,9 +815,9 @@ export const formatVCard21 = (card: typeof VCard21.Encoded): string =>
     'VERSION:2.1',
     ...commonLines(card, ''),
     ...textEntries('LABEL', card.labels),
-    ...textLine('MAILER', Option.fromUndefinedOr(card.mailer)),
+    ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
     ...rawEntries('AGENT', card.agents),
-    ...extensionLines(card.extensions),
+    ...extensionLines(card.extensions, true),
     'END:VCARD',
   ]);
 
@@ -723,16 +832,16 @@ export const formatVCard30 = (card: typeof VCard30.Encoded): string =>
     ...textListLines('NICKNAME', card.nicknames),
     ...textEntries('EMAIL', card.emails),
     ...textEntries('LABEL', card.labels),
-    ...textLine('MAILER', Option.fromUndefinedOr(card.mailer)),
+    ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
     ...rawEntries('AGENT', card.agents),
-    ...textLine('CLASS', Option.fromUndefinedOr(card.classification)),
+    ...textLine('CLASS', Option.fromUndefinedOr(card.classification), Option.fromUndefinedOr(card.classificationEncoding)),
     ...textListLines('CATEGORIES', card.categories),
-    ...textLine('PRODID', Option.fromUndefinedOr(card.productId)),
-    ...textLine('SORT-STRING', Option.fromUndefinedOr(card.sortString)),
-    ...textLine('NAME', Option.fromUndefinedOr(card.cardName)),
+    ...textLine('PRODID', Option.fromUndefinedOr(card.productId), Option.fromUndefinedOr(card.productIdEncoding)),
+    ...textLine('SORT-STRING', Option.fromUndefinedOr(card.sortString), Option.fromUndefinedOr(card.sortStringEncoding)),
+    ...textLine('NAME', Option.fromUndefinedOr(card.cardName), Option.fromUndefinedOr(card.cardNameEncoding)),
     ...rawLine('PROFILE', Option.fromUndefinedOr(card.profile)),
     ...rawLine('SOURCE', Option.fromUndefinedOr(card.source)),
-    ...extensionLines(card.extensions),
+    ...extensionLines(card.extensions, true),
     'END:VCARD',
   ]);
 
@@ -761,7 +870,7 @@ export const formatVCard40 = (card: typeof VCard40.Encoded): string =>
     ...rawEntries('XML', card.xmls),
     ...rawLine('SOURCE', Option.fromUndefinedOr(card.source)),
     ...textLine('KIND', Option.fromUndefinedOr(card.kind)),
-    ...extensionLines(card.extensions),
+    ...extensionLines(card.extensions, false),
     'END:VCARD',
   ]);
 
