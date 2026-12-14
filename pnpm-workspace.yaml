@@ -10,23 +10,21 @@ allowBuilds:
 catalog:
   '@arethetypeswrong/core': ^0.18.5
   '@effect/platform-node': 4.1.7
-  '@effect/tsgo': 0.74.3
+  '@effect/tsgo': 0.78.0
   '@effect/vitest': 4.1.7
-  '@oxlint/plugins': ^1.96.0
-  oxlint: ^1.96.0
-  '@types/node': ^26.6.11
+  '@oxlint/plugins': ^1.97.0
+  oxlint: ^1.97.0
+  '@types/node': ^26.6.12
   '@vitest/coverage-v8': ^5.1.2
   effect: 4.1.7
-  fallow: ^3.55.0
-  fallow-type-aware: ^3.55.0
+  fallow: ^3.57.0
+  fallow-type-aware: ^3.57.0
   publint: ^0.3.25
   typescript: ^7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 
 minimumReleaseAgeExclude:
-  - effect@4.0.0
-  - '@effect/vitest@4.0.0'
   # The Vite+ 1.9 / tsgo 0.74 line ships faster than the default release-age gate.
   - vite-plus
   - '@voidzero-dev/vite-plus-core'
