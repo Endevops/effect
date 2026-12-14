@@ -24,7 +24,14 @@ import * as Redacted from 'effect/Redacted';
 import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
-import { TokenRequestNetworkError, TokenRequestRejected, TokenRequestTimedOut, TokenResponseInvalid, TokenResponseUnreadable } from './errors.ts';
+import {
+  FlowinTokenRequestNetworkError,
+  FlowinTokenRequestRejected,
+  FlowinTokenRequestServerError,
+  FlowinTokenRequestTimedOut,
+  FlowinTokenResponseInvalid,
+  FlowinTokenResponseUnreadable,
+} from './errors.ts';
 
 /**
  * @description Mint a new token when the cached one has less than this left.
@@ -60,11 +67,12 @@ export interface Config {
  * class you handle.
  */
 export type CredentialsError =
-  | TokenRequestNetworkError
-  | TokenRequestRejected
-  | TokenResponseUnreadable
-  | TokenResponseInvalid
-  | TokenRequestTimedOut;
+  | FlowinTokenRequestNetworkError
+  | FlowinTokenRequestRejected
+  | FlowinTokenRequestServerError
+  | FlowinTokenResponseUnreadable
+  | FlowinTokenResponseInvalid
+  | FlowinTokenRequestTimedOut;
 
 /**
  * @description Resolves the current credentials on every request. The layer reads and checks what it is given when it is built, so this effect fails
@@ -177,21 +185,25 @@ export const makeClientCredentials = (
           );
           const response = yield* client.execute(request).pipe(
             Effect.track(flowinTokenRequestCount),
-            Effect.mapError(cause => new TokenRequestNetworkError({ message: `Unable to request a Flowin access token: ${cause.message}`, cause }))
+            Effect.mapError(
+              cause => new FlowinTokenRequestNetworkError({ message: `Unable to request a Flowin access token: ${cause.message}`, cause })
+            )
           );
           if (response.status < 200 || response.status >= 300) {
-            return yield* new TokenRequestRejected({ message: `Flowin rejected the token request (${response.status})`, status: response.status });
+            return yield* response.status >= 500 && response.status < 600
+              ? new FlowinTokenRequestServerError({ message: `Flowin failed the token request (${response.status})`, status: response.status })
+              : new FlowinTokenRequestRejected({ message: `Flowin rejected the token request (${response.status})`, status: response.status });
           }
 
           const parsed = yield* response.json.pipe(
             Effect.mapError(
-              cause => new TokenResponseUnreadable({ message: 'Unable to read the Flowin token response', status: response.status, cause })
+              cause => new FlowinTokenResponseUnreadable({ message: 'Unable to read the Flowin token response', status: response.status, cause })
             ),
             Effect.flatMap(json =>
               decodeTokenResponse(json).pipe(
                 Effect.mapError(
                   cause =>
-                    new TokenResponseInvalid({
+                    new FlowinTokenResponseInvalid({
                       message: 'The Flowin token response does not match the documented schema',
                       status: response.status,
                       cause,
@@ -217,7 +229,7 @@ export const makeClientCredentials = (
         },
         {
           onTimeout: timeoutMs =>
-            new TokenRequestTimedOut({
+            new FlowinTokenRequestTimedOut({
               message: `The Flowin token request timed out after ${Duration.millis(timeoutMs).pipe(Duration.format)}`,
               timeoutMs,
             }),

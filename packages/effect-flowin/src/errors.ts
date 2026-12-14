@@ -46,19 +46,32 @@ export class FlowinParseError
 /**
  * @description The token request never reached Flowin: the transport failed before a response arrived.
  */
-export class TokenRequestNetworkError
-  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestNetworkError>()('TokenRequestNetworkError', {
+export class FlowinTokenRequestNetworkError
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestNetworkError>()('FlowinTokenRequestNetworkError', {
     message: Schema.String,
     cause: Schema.Unknown,
   }).pipe(Category.withNetworkError) {}
 
 /**
- * @description Flowin answered the token request with a non-2xx status, e.g. rejected client credentials.
+ * @description Flowin answered the token request with a non-2xx, non-5xx status, e.g. rejected client credentials.
  */
-export class TokenRequestRejected
-  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestRejected>()('TokenRequestRejected', { message: Schema.String, status: Schema.Number }).pipe(
-    Category.withAuthError
-  )
+export class FlowinTokenRequestRejected
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestRejected>()('FlowinTokenRequestRejected', {
+    message: Schema.String,
+    status: Schema.Number,
+  }).pipe(Category.withAuthError)
+{
+  override readonly [ErrorReporter.attributes] = { status: this.status };
+}
+
+/**
+ * @description Flowin answered the token request with a 5xx status: a server-side failure, not rejected credentials.
+ */
+export class FlowinTokenRequestServerError
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestServerError>()('FlowinTokenRequestServerError', {
+    message: Schema.String,
+    status: Schema.Number,
+  }).pipe(Category.withServerError)
 {
   override readonly [ErrorReporter.attributes] = { status: this.status };
 }
@@ -66,8 +79,8 @@ export class TokenRequestRejected
 /**
  * @description The token endpoint answered 2xx but its body could not be read as JSON.
  */
-export class TokenResponseUnreadable
-  extends /*@__PURE__*/ Schema.TaggedError<TokenResponseUnreadable>()('TokenResponseUnreadable', {
+export class FlowinTokenResponseUnreadable
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenResponseUnreadable>()('FlowinTokenResponseUnreadable', {
     message: Schema.String,
     status: Schema.Number,
     cause: Schema.Unknown,
@@ -79,8 +92,8 @@ export class TokenResponseUnreadable
 /**
  * @description The token endpoint answered 2xx with JSON that does not match the documented token response.
  */
-export class TokenResponseInvalid
-  extends /*@__PURE__*/ Schema.TaggedError<TokenResponseInvalid>()('TokenResponseInvalid', {
+export class FlowinTokenResponseInvalid
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenResponseInvalid>()('FlowinTokenResponseInvalid', {
     message: Schema.String,
     status: Schema.Number,
     cause: Schema.Unknown,
@@ -92,10 +105,11 @@ export class TokenResponseInvalid
 /**
  * @description Minting a token ran past its time limit; every caller waiting on that mint fails with this.
  */
-export class TokenRequestTimedOut
-  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestTimedOut>()('TokenRequestTimedOut', { message: Schema.String, timeoutMs: Schema.Number }).pipe(
-    Category.withTimeoutError
-  )
+export class FlowinTokenRequestTimedOut
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestTimedOut>()('FlowinTokenRequestTimedOut', {
+    message: Schema.String,
+    timeoutMs: Schema.Number,
+  }).pipe(Category.withTimeoutError)
 {
   override readonly [ErrorReporter.attributes] = { timeoutMs: this.timeoutMs };
 }
