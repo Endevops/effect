@@ -1,9 +1,10 @@
 /**
  * @description `zoomit` command group -- the Zoomit GET operations: one invoice, one credit note, and the document list.
  */
-import { Option } from 'effect';
+
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
+import * as Option from 'effect/Option';
 
 import * as Flowin from '#/index.ts';
 

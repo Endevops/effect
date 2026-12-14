@@ -1,5 +1,9 @@
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Result, Schema, pipe } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import { toCodecXml } from '#/codec.ts';
 
@@ -68,14 +72,14 @@ layer(Layer.empty)('toCodecXml() - dual API', it => {
 
   it.effect('writes the codec data-last from options in a pipe', () =>
     Effect.gen(function* () {
-      const codec = pipe(Book, toCodecXml({ rootName: 'book' }));
+      const codec = Function.pipe(Book, toCodecXml({ rootName: 'book' }));
       expect(yield* Schema.encodeEffect(codec)(value)).toEqual(text);
     })
   );
 
   it.effect('writes the codec data-last with no options, naming the root from the schema', () =>
     Effect.gen(function* () {
-      const codec = pipe(Book, toCodecXml());
+      const codec = Function.pipe(Book, toCodecXml());
       expect(yield* Schema.encodeEffect(codec)(value)).toEqual(text);
     })
   );

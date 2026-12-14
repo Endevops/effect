@@ -1,4 +1,3 @@
-// fallow-ignore-file duplicate-export -- the generated per-status classes share these names by design.
 /**
  * @description Flowin-specific error types.
  *
@@ -6,6 +5,8 @@
  * its own per-status matcher classes (`BadRequest`, `NotFound`, ...) for the statuses each operation declares; those share `_tag`s with the core
  * classes here, so `catchTag` works against either.
  */
+
+// fallow-ignore-file duplicate-export -- the generated per-status classes share these names by design.
 export {
   BadGateway,
   BadRequest,

@@ -1,8 +1,19 @@
-import { NodeServices } from '@effect/platform-node';
+import * as NodeServices from '@effect/platform-node/NodeServices';
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Predicate, Redacted, Result, Sink, Stdio } from 'effect';
+import * as ByteSize from 'effect/ByteSize';
 import * as Command from 'effect/cli/Command';
-import { TestConsole } from 'effect/testing';
+import * as ConfigProvider from 'effect/ConfigProvider';
+import * as Effect from 'effect/Effect';
+import * as FileSystem from 'effect/FileSystem';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+import * as PlatformError from 'effect/PlatformError';
+import * as Predicate from 'effect/Predicate';
+import * as Redacted from 'effect/Redacted';
+import * as Result from 'effect/Result';
+import * as Sink from 'effect/Sink';
+import * as Stdio from 'effect/Stdio';
+import * as TestConsole from 'effect/testing/TestConsole';
 import { createFsFromVolume, Volume } from 'memfs';
 
 import { cli } from './cli.ts';

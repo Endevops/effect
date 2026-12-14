@@ -1,32 +1,3 @@
-import type * as Signature from 'effect/crypto/Signature';
-import type * as HttpClient from 'effect/http/HttpClient';
-
-import * as Digest from 'effect/crypto/Digest';
-import * as Duration from 'effect/Duration';
-import * as Effect from 'effect/Effect';
-import { Base64 } from 'effect/encoding';
-import * as JoseError from 'effect/jose/JoseError';
-import * as Jwks from 'effect/jose/Jwks';
-import * as Jwt from 'effect/jose/Jwt';
-import * as Layer from 'effect/Layer';
-import * as Predicate from 'effect/Predicate';
-import * as Schema from 'effect/Schema';
-import * as Str from 'effect/String';
-
-import type { FlowinWebhookSignatureError } from './errors.ts';
-import type { WebhookEvent } from './services/webhook_events.ts';
-
-import {
-  FlowinWebhookPayloadParseError,
-  FlowinWebhookSignatureAlgorithmUnsupported,
-  FlowinWebhookSignatureKeyIdMissing,
-  FlowinWebhookSignatureKeysUnavailable,
-  FlowinWebhookSignatureMalformed,
-  FlowinWebhookSignatureMissing,
-  FlowinWebhookSignatureRejected,
-  FlowinWebhookBodyDigestMismatch,
-  FlowinWebhookSigningKeyNotFound,
-} from './errors.ts';
 /**
  * @description Flowin webhook verification -- hand-written.
  *
@@ -52,6 +23,36 @@ import {
  *   if (event.data?.type === 'eInvoicing.inbound.documents.new') event.data.id;
  *   ```;
  */
+
+import type * as Signature from 'effect/crypto/Signature';
+import type * as HttpClient from 'effect/http/HttpClient';
+
+import * as Digest from 'effect/crypto/Digest';
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
+import * as Base64 from 'effect/encoding/Base64';
+import * as JoseError from 'effect/jose/JoseError';
+import * as Jwks from 'effect/jose/Jwks';
+import * as Jwt from 'effect/jose/Jwt';
+import * as Layer from 'effect/Layer';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as Str from 'effect/String';
+
+import type { FlowinWebhookSignatureError } from './errors.ts';
+import type { WebhookEvent } from './services/webhook_events.ts';
+
+import {
+  FlowinWebhookPayloadParseError,
+  FlowinWebhookSignatureAlgorithmUnsupported,
+  FlowinWebhookSignatureKeyIdMissing,
+  FlowinWebhookSignatureKeysUnavailable,
+  FlowinWebhookSignatureMalformed,
+  FlowinWebhookSignatureMissing,
+  FlowinWebhookSignatureRejected,
+  FlowinWebhookBodyDigestMismatch,
+  FlowinWebhookSigningKeyNotFound,
+} from './errors.ts';
 import { WebhookEventSchema } from './services/webhook_events.ts';
 
 /**

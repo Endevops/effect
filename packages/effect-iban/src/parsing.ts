@@ -4,7 +4,8 @@
  * The IBAN world is mostly numeric strings: BBAN digits, check digits and identifier ranges. These schemas decode them without the silent coercions
  * of `Number.parseInt` -- only a non-empty run of decimal digits parses, anything else is a Schema failure.
  */
-import { Schema } from 'effect';
+
+import * as Schema from 'effect/Schema';
 
 /**
  * @description A non-empty string of decimal digits.

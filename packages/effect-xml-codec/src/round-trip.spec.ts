@@ -7,7 +7,12 @@
  */
 
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Record, Result, Schema, String } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import { toCodecXml } from '#/codec.ts';
 import { parseXml } from '#/parse.ts';

@@ -106,13 +106,17 @@ const isFixable = (rule: ReturnType<typeof ruleFor>): boolean => rule.meta?.fixa
  *
  * @returns The invalid test case `RuleTester` expects.
  */
-const invalidCase = (name: string, source: string, count: number, filename: string) => ({
-  code: source,
-  errors: count,
-  filename,
-  // `RuleTester` requires the fixed output whenever the rule advertises a fix.
-  ...(isFixable(ruleFor(name)) ? { output: fixedSource(name, source, filename) } : {}),
-});
+const invalidCase = (name: string, source: string, count: number, filename: string) => {
+  const fixed = isFixable(ruleFor(name)) ? fixedSource(name, source, filename) : undefined;
+  return {
+    code: source,
+    errors: count,
+    filename,
+    // `RuleTester` requires the fixed output whenever the rule advertises a fix,
+    // and `null` when a particular report has no fix.
+    ...(fixed === undefined ? {} : { output: fixed === source ? null : fixed }),
+  };
+};
 
 /**
  * @description Assert that a fixture produces no report for the rule.
@@ -168,9 +172,10 @@ export const expectReported = (name: string, source: string, expected: RegExp, f
  * @param filename - The fixture's name.
  */
 export const expectFixed = (name: string, source: string, expected: string, filename = 'fixture.ts') => {
+  const count = reportCount(name, lint(name, source, filename).output);
   const fixed = fixedSource(name, source, filename);
   expect(fixed).toContain(expected);
   // The CLI run above is out of process; repeat the case in process so the fixer
   // contributes to coverage. `RuleTester` requires the output when a rule fixes.
-  runRule(name, { invalid: [{ code: source, errors: 1, filename, output: fixed }], valid: [] });
+  runRule(name, { invalid: [{ code: source, errors: count, filename, output: fixed }], valid: [] });
 };

@@ -1,4 +1,11 @@
-import { Array, Effect, Function, Option, Predicate, Result, Schema, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';

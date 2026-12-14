@@ -3,7 +3,12 @@
  */
 
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Cause, Effect, Exit, Predicate, Result, String } from 'effect';
+import * as Cause from 'effect/Cause';
+import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as String from 'effect/String';
 
 import { XmlParseError } from '#/errors.ts';
 import { parseXml, parseXmlDocument } from '#/parse.ts';

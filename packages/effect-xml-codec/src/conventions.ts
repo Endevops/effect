@@ -1,4 +1,9 @@
-import { Effect, Function, Predicate, Result, Schema, String } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import type { XmlVersion } from './naming.ts';
 

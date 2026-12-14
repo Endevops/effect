@@ -1,4 +1,8 @@
-import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { decodeCodaResult } from './parser.ts';
 import { CodaDocument } from './schema.ts';

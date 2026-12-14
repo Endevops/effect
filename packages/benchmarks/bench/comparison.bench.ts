@@ -3,7 +3,9 @@
 
 import { toCodecXml } from '@endevops/effect-codec-xml';
 import { XMLParser as NodableXMLParser } from '@nodable/flexible-xml-parser';
-import { Effect, Schema, String } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 import UpstreamXMLBuilder from 'fast-xml-builder';
 import { XMLParser as UpstreamXMLParser } from 'fast-xml-parser';
 import { describe, expect, test } from 'vite-plus/test';

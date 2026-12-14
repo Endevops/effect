@@ -8,6 +8,7 @@
  * `call` and `stream` route the send path through {@link FlowinHttpClient} (the client carrying the client certificate), overriding whatever
  * `HttpClient.HttpClient` is ambient. Retries and telemetry stay where core applies them.
  */
+
 import type { EncodeArgs, ErrorOf, Operation, Protocol, ProtocolOf } from '@distilled.cloud/core/protocol';
 import type { RestErrorEnvelope } from '@distilled.cloud/core/protocol-rest';
 

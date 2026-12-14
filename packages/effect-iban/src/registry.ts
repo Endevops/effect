@@ -4,7 +4,11 @@
  * The original library exposed a mutable global object and a `setCountryBBANValidation` function that wrote into it. Here the registry is plain data:
  * extension returns a new registry and callers pass it to the operation they want to use it with.
  */
-import { Effect, Option, Record as Record_, Schema } from 'effect';
+
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Record_ from 'effect/Record';
+import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
 import type { BBANValidator, CountryDefinition, CountryInfoMap, CountryRegistry } from './country.ts';

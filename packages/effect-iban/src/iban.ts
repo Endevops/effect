@@ -1,5 +1,3 @@
-import type { SchemaAST } from 'effect';
-
 /**
  * @description IBAN validation, extraction, composition and formatting.
  *
@@ -10,7 +8,14 @@ import type { SchemaAST } from 'effect';
  * The API is Effect-native: operations return `Effect`, absent values are `Option`, and the data types are `Schema` classes. Validation is a Schema
  * check that reports every failure as a structured issue, and parsing is a Schema decode from the string form into {@link IBAN}.
  */
-import { Effect, Option, Schema, SchemaIssue, SchemaTransformation } from 'effect';
+
+import type * as SchemaAST from 'effect/SchemaAST';
+
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as SchemaTransformation from 'effect/SchemaTransformation';
 import * as Str from 'effect/String';
 
 import type { CountryRegistry } from './country.ts';

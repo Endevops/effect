@@ -16,7 +16,9 @@
 import type { Production, ValidationOptions } from '@endevops/effect-codec-xml';
 
 import { isName, isNcName, isNmToken, isNmTokens, isQName } from '@endevops/effect-codec-xml';
-import { Array, Record, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Record from 'effect/Record';
+import * as String from 'effect/String';
 import { test } from 'vite-plus/test';
 
 /**

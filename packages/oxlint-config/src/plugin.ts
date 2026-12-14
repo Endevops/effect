@@ -1,5 +1,7 @@
 import { definePlugin } from '@oxlint/plugins';
 
+import effectNamespaceImport from './rules/effect-namespace-import.ts';
+import moduleDocComment from './rules/module-doc-comment.ts';
 import noEmDashCopy from './rules/no-em-dash-copy.ts';
 import noInlineSchemaCompile from './rules/no-inline-schema-compile.ts';
 import noPiiInEffectAnnotations from './rules/no-pii-in-effect-annotations.ts';
@@ -24,6 +26,8 @@ import requireSuppressionReason from './rules/require-suppression-reason.ts';
 export default definePlugin({
   meta: { name: 'endevops' },
   rules: {
+    'effect-namespace-import': effectNamespaceImport,
+    'module-doc-comment': moduleDocComment,
     'no-em-dash-copy': noEmDashCopy,
     'no-inline-schema-compile': noInlineSchemaCompile,
     'no-pii-in-effect-annotations': noPiiInEffectAnnotations,

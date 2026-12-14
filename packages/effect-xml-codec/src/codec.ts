@@ -22,7 +22,16 @@
 // has one, and from the `rootName` option otherwise; it defaults to `'root'`,
 // the same name Effect's own XML encoder uses.
 
-import { Array, Effect, Function, Option, Predicate, Schema, SchemaAST, SchemaIssue, SchemaTransformation, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as SchemaAST from 'effect/SchemaAST';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as SchemaTransformation from 'effect/SchemaTransformation';
+import * as String from 'effect/String';
 
 import type { NamespacePlan } from './namespaces.ts';
 import type { XmlParseOptions } from './parse.ts';

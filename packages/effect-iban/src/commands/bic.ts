@@ -1,9 +1,14 @@
 /**
  * @description `bic` command group -- validate and decode BIC/SWIFT codes from the shell, straight through the BIC schemas.
  */
-import { Console, Effect, Result, Schema, SchemaIssue } from 'effect';
+
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
+import * as Console from 'effect/Console';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { BICFromString, BICString } from '#/index.ts';
 

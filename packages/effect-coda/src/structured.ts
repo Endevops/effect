@@ -1,4 +1,8 @@
-import { Number, Option, Result, Schema, String } from 'effect';
+import * as Number from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import type { CodaStructuredCommunication } from './schema.ts';
 

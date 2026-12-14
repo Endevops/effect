@@ -158,6 +158,8 @@ export default defineConfig({
       'effecttsgo/unsafe-effect-type-assertion': 'error',
       'effecttsgo/unstable-api-usage': 'off',
       'effecttsgo/yield-in-call-argument': 'error',
+      'endevops/effect-namespace-import': 'error',
+      'endevops/module-doc-comment': 'error',
       'endevops/no-em-dash-copy': 'error',
       'endevops/no-inline-schema-compile': 'error',
       'endevops/no-pii-in-effect-annotations': 'warn',

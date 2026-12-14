@@ -5,16 +5,17 @@
  * that resolves the current credentials on every request (the protocol resolves it per request on the calling fiber), so a token minted here is
  * reused until just before the server expiry.
  */
+
 import * as EffectConfig from '@distilled.cloud/core/config';
 import * as DistilledErrors from '@distilled.cloud/core/errors';
 import * as DistilledTokenCache from '@distilled.cloud/core/token-cache';
-import { NodeHttpClient } from '@effect/platform-node';
+import * as NodeHttpClient from '@effect/platform-node/NodeHttpClient';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
-import { Base64 } from 'effect/encoding';
+import * as Base64 from 'effect/encoding/Base64';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
 import * as Layer from 'effect/Layer';

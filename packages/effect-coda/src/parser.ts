@@ -1,6 +1,14 @@
-import type { SchemaAST } from 'effect';
+import type * as SchemaAST from 'effect/SchemaAST';
 
-import { Array, MutableHashMap, Number, Option, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as MutableHashMap from 'effect/MutableHashMap';
+import * as Number from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as String from 'effect/String';
 
 import type { CodaAccountStructure, CodaSign } from './schema.ts';
 import type {

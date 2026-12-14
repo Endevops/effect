@@ -5,7 +5,11 @@
  */
 
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Option, Predicate, Tracer } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Tracer from 'effect/Tracer';
 
 import { parseXml } from '#/index.ts';
 

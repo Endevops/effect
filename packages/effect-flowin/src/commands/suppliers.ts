@@ -1,10 +1,11 @@
 /**
  * @description `suppliers` command group -- the supplier GET operations: `listSuppliers`, `getSupplier` and `getSupplierEnrollment`.
  */
-import { Option } from 'effect';
+
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
+import * as Option from 'effect/Option';
 
 import * as Flowin from '#/index.ts';
 

@@ -2,7 +2,12 @@
  * @description The vCard text layer shared by every version: unfolding content lines, reading properties and their parameters, resolving text
  * escapes, splitting structured values, and folding written lines.
  */
-import { Array, Function, Number as Num, Option, String } from 'effect';
+
+import * as Array from 'effect/Array';
+import * as Function from 'effect/Function';
+import * as Num from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 /**
  * @description One parameter of a content line, in written order. Bare 2.1 parameters count as `TYPE`.

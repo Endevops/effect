@@ -5,6 +5,8 @@
 export const strict = {
   jsPlugins: [{ name: 'endevops', specifier: '@endevops/oxlint-config/plugin' }],
   rules: {
+    'endevops/effect-namespace-import': 'error',
+    'endevops/module-doc-comment': 'error',
     'endevops/no-em-dash-copy': 'error',
     'endevops/no-inline-schema-compile': 'error',
     'endevops/no-pii-in-effect-annotations': 'error',

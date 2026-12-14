@@ -5,7 +5,7 @@
 // part Effect knows nothing about: a document that is not well-formed XML, and a
 // field name that cannot be written as one.
 
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 /**
  * @description A document could not be read as XML.

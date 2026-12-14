@@ -7,8 +7,11 @@
  * Every digit is parsed through {@link IntFromDigits}: a missing or non-digit character fails the check instead of silently becoming `NaN`, and the
  * arithmetic is folded over `Option` so a bad character short-circuits the whole check.
  */
-import { Number as Num, Option, Schema } from 'effect';
+
 import * as Arr from 'effect/Array';
+import * as Num from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
 import { IntFromDigits } from './parsing.ts';

@@ -5,7 +5,12 @@
  */
 
 import { expect, layer } from '@effect/vitest';
-import { Effect, Layer, Option, Result, Schema, pipe } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import { resolveName, resolveNameSync } from '#/conventions.ts';
 import { ROOT_ELEMENT, decodeNames, encodeNames, namespacePlan } from '#/namespaces.ts';
@@ -60,22 +65,22 @@ layer(Layer.empty)('data-last forms', it => {
   it.effect('parseXml() reads the document from the curried call', () =>
     Effect.gen(function* () {
       const text = '<r><a>1</a></r>';
-      expect(yield* pipe(text, parseXml({ preserveWhitespace: true }))).toEqual(yield* parseXml(text, { preserveWhitespace: true }));
-      expect(yield* pipe(text, parseXml())).toEqual({ a: '1' });
+      expect(yield* Function.pipe(text, parseXml({ preserveWhitespace: true }))).toEqual(yield* parseXml(text, { preserveWhitespace: true }));
+      expect(yield* Function.pipe(text, parseXml())).toEqual({ a: '1' });
     })
   );
 
   it.effect('parseXmlDocument() reads the document from the curried call', () =>
     Effect.sync(() => {
-      expect(pipe('<r/>', parseXmlDocument({ preserveWhitespace: true }))).toEqual(parseXmlDocument('<r/>', { preserveWhitespace: true }));
-      expect(pipe('<r/>', parseXmlDocument()).value).toEqual('');
+      expect(Function.pipe('<r/>', parseXmlDocument({ preserveWhitespace: true }))).toEqual(parseXmlDocument('<r/>', { preserveWhitespace: true }));
+      expect(Function.pipe('<r/>', parseXmlDocument()).value).toEqual('');
     })
   );
 
   it.effect('normalizePlainValue() reads the value from the curried call', () =>
     Effect.sync(() => {
-      expect(pipe({ a: 'x' }, normalizePlainValue(stringTree.ast, ''))).toEqual(normalizePlainValue({ a: 'x' }, stringTree.ast, ''));
-      expect(Result.isSuccess(pipe({ a: 'x' }, normalizePlainValue(stringTree.ast, '')))).toEqual(true);
+      expect(Function.pipe({ a: 'x' }, normalizePlainValue(stringTree.ast, ''))).toEqual(normalizePlainValue({ a: 'x' }, stringTree.ast, ''));
+      expect(Result.isSuccess(Function.pipe({ a: 'x' }, normalizePlainValue(stringTree.ast, '')))).toEqual(true);
     })
   );
 
@@ -83,9 +88,9 @@ layer(Layer.empty)('data-last forms', it => {
     Effect.sync(() => {
       const value = { a: 'x' };
       const encoded = encodeNames(value, plan, Option.none(), {}, ROOT_ELEMENT);
-      expect(pipe(value, encodeNames(plan, Option.none(), {}, ROOT_ELEMENT))).toEqual(encoded);
-      expect(pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(decodeNames(encoded, plan, {}, ROOT_ELEMENT));
-      expect(pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(value);
+      expect(Function.pipe(value, encodeNames(plan, Option.none(), {}, ROOT_ELEMENT))).toEqual(encoded);
+      expect(Function.pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(decodeNames(encoded, plan, {}, ROOT_ELEMENT));
+      expect(Function.pipe(encoded, decodeNames(plan, {}, ROOT_ELEMENT))).toEqual(value);
     })
   );
 });

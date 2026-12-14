@@ -5,7 +5,9 @@
  * every failure at once -- the path to each offending value, what was expected, and the input when the parser was asked to keep it -- so callers can
  * format, filter or inspect it instead of matching on a flat list of codes.
  */
-import { Schema, SchemaIssue } from 'effect';
+
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 /**
  * @description A Schema issue as data: the structured failure tree produced by decoding.

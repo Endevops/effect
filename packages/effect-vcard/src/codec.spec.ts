@@ -1,5 +1,9 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Result, Schema, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import { VCard21FromString, VCard30FromString, VCard40FromString, VCardFromString, VCardsFromString, parseVCards } from './index.ts';
 

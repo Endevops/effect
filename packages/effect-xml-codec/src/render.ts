@@ -25,7 +25,14 @@
 // the same five characters that encoder escaped, and the explicit expectations
 // in `test/render.spec.ts` pin the fast path.
 
-import { Array, Effect, Option, Predicate, Record, Result, Schema, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';

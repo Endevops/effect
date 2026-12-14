@@ -14,7 +14,13 @@
  */
 
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Option, Predicate, Record, Result, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
+import * as String from 'effect/String';
 
 import type { ApplyLimitsTo, EntityDecoderOptions } from '#/index.ts';
 

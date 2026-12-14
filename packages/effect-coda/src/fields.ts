@@ -1,6 +1,14 @@
-import type { SchemaAST } from 'effect';
+import type * as SchemaAST from 'effect/SchemaAST';
 
-import { DateTime, Effect, Number, Option, Result, Schema, SchemaIssue, SchemaTransformation, String } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Number from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as SchemaTransformation from 'effect/SchemaTransformation';
+import * as String from 'effect/String';
 
 /**
  * @description Base year added to two-digit CODA years. The standard does not define the century, so this is an application choice.

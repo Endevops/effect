@@ -1,7 +1,9 @@
 import type { XmlValue } from '@endevops/effect-codec-xml';
 
 import { parseXml, renderXml, toCodecXml } from '@endevops/effect-codec-xml';
-import { Effect, Schema, String } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 import { describe, test } from 'vite-plus/test';
 
 /**

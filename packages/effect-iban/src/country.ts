@@ -4,7 +4,8 @@
  * A country's IBAN is a fixed-length string made of a two-letter country code, two check digits and a country-specific BBAN. This module models that
  * specification with `Schema` so both the bundled registry and any registry a caller builds are validated the same way.
  */
-import { Schema } from 'effect';
+
+import * as Schema from 'effect/Schema';
 
 /**
  * @description A two-letter ISO 3166-1 alpha-2 code, as used at the start of an IBAN and in the fifth and sixth characters of a BIC.

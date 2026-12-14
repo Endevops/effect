@@ -35,9 +35,15 @@
 // local name cannot belong to two namespaces in one codec; the plan reports that
 // when the codec is built rather than guessing.
 
-import type { Schema } from 'effect';
+import type * as Schema from 'effect/Schema';
 
-import { Array, Function, Option, Predicate, Record, SchemaAST, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as SchemaAST from 'effect/SchemaAST';
+import * as String from 'effect/String';
 
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 

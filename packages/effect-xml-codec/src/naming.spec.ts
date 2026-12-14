@@ -5,7 +5,8 @@
  */
 
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { Production, ValidationResult } from '#/naming.ts';
 

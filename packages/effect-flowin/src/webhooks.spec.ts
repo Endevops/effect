@@ -1,13 +1,20 @@
-import type { HttpClientRequest } from 'effect/http';
+import type * as HttpClientRequest from 'effect/http/HttpClientRequest';
 
 import { vi, expect, it, layer } from '@effect/vitest';
-import { Duration, Effect, Layer, Result, Schema } from 'effect';
-import { Digest, SecureRandom, Signature } from 'effect/crypto';
+import * as Digest from 'effect/crypto/Digest';
+import * as SecureRandom from 'effect/crypto/SecureRandom';
+import * as Signature from 'effect/crypto/Signature';
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
 import * as ErrorReporter from 'effect/ErrorReporter';
-import { HttpClient, HttpClientResponse } from 'effect/http';
+import * as HttpClient from 'effect/http/HttpClient';
+import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Jwks from 'effect/jose/Jwks';
+import * as Layer from 'effect/Layer';
 import * as Predicate from 'effect/Predicate';
-import { TestClock } from 'effect/testing';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as TestClock from 'effect/testing/TestClock';
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 
 import * as Flowin from './index.ts';

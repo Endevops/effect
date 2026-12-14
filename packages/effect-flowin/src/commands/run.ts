@@ -1,16 +1,21 @@
-import type * as HttpClient from 'effect/http/HttpClient';
-import type { PlatformError } from 'effect/PlatformError';
-
-import * as EffectConfig from '@distilled.cloud/core/config';
 /**
  * @description Shared plumbing for the CLI command groups: run one Flowin GET operation and print its result as pretty JSON on stdout. A raw string
  * result (a downloaded Peppol document) is printed verbatim instead. Command factories take no layer: handlers read the global credential settings,
  * which override the `FLOWIN_*` environment (see `credentialsWithOverrides`).
  */
-import { Effect, Option, Redacted, Runtime, Schema } from 'effect';
+
+import type * as HttpClient from 'effect/http/HttpClient';
+import type * as PlatformError from 'effect/PlatformError';
+
+import * as EffectConfig from '@distilled.cloud/core/config';
 import * as Arr from 'effect/Array';
+import * as Effect from 'effect/Effect';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
+import * as Option from 'effect/Option';
 import * as Rec from 'effect/Record';
+import * as Redacted from 'effect/Redacted';
+import * as Runtime from 'effect/Runtime';
+import * as Schema from 'effect/Schema';
 import * as Stdio from 'effect/Stdio';
 import * as Stream from 'effect/Stream';
 import * as Str from 'effect/String';
@@ -180,7 +185,7 @@ export const call = <A, E, R>(
   effect: Effect.Effect<A, E, R>
 ): Effect.Effect<
   void,
-  E | ConfigError | Schema.SchemaError | PlatformError,
+  E | ConfigError | Schema.SchemaError | PlatformError.PlatformError,
   Exclude<R, Credentials | FlowinHttpClient | HttpClient.HttpClient> | CredentialSettingIds | Stdio.Stdio
 > =>
   Effect.gen(function* () {

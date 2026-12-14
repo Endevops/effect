@@ -2,10 +2,15 @@
  * @description `iban` command group -- validate, extract, compose and format IBANs from the shell using the same Effect-native API the library
  * exports.
  */
-import { Console, Effect, Option, Schema, SchemaIssue } from 'effect';
+
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
+import * as Console from 'effect/Console';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { composeIBAN, extractIBAN, friendlyFormatIBAN, parseIBAN, validateIBAN } from '#/index.ts';
 

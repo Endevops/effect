@@ -11,6 +11,8 @@
 export const recommended = {
   jsPlugins: [{ name: 'endevops', specifier: '@endevops/oxlint-config/plugin' }],
   rules: {
+    'endevops/effect-namespace-import': 'warn',
+    'endevops/module-doc-comment': 'warn',
     'endevops/no-em-dash-copy': 'warn',
     'endevops/no-inline-schema-compile': 'warn',
     'endevops/no-pii-in-effect-annotations': 'warn',

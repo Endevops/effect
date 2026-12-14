@@ -6,7 +6,8 @@
  * a property repeats; single-valued text properties keep just their value. Every property a version document does not model is kept, in order, as a
  * {@link VCardExtension}.
  */
-import { Schema } from 'effect';
+
+import * as Schema from 'effect/Schema';
 
 /**
  * @description A property value that can repeat (email, phone, URL, IMPP, ...), with its vCard `TYPE` values and optional `PREF` rank.

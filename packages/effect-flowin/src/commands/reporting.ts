@@ -1,6 +1,7 @@
 /**
  * @description `reporting` command group -- the B2B and B2C reporting GET operations, one transaction or payment lookup each.
  */
+
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 

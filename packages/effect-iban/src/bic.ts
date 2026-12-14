@@ -7,7 +7,10 @@
  * The schemas are the API: {@link BICString} validates a BIC and reports every failure as a structured issue, and {@link BICFromString} decodes it
  * into {@link BIC} with the parts already split.
  */
-import { Schema, SchemaIssue, SchemaTransformation } from 'effect';
+
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as SchemaTransformation from 'effect/SchemaTransformation';
 import * as Str from 'effect/String';
 
 import { CountryCode } from './country.ts';

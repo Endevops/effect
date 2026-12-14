@@ -25,7 +25,7 @@
  *   rather than rewording it.
  */
 
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 /**
  * @description The specific cause of an {@link XmlError}, as a tagged union. The `_tag` on each member is the discriminant `Effect.catchReason`

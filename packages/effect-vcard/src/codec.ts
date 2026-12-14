@@ -2,7 +2,11 @@
  * @description The public codecs: one per vCard version, a union codec that decodes any supported format, and a plural codec for multi-card files
  * with partial success.
  */
-import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect';
+
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import {
   formatVCard,

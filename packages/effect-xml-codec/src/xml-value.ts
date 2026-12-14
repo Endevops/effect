@@ -1,4 +1,7 @@
-import { Array, Predicate, Record, Schema } from 'effect';
+import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Schema from 'effect/Schema';
 
 /**
  * @description A record of child elements, attributes and character data. A key starting with `@` is an attribute, the reserved `#text` key is

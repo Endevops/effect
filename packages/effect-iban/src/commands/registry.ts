@@ -4,10 +4,17 @@
  * The text is decoded into `[label, cells]` lines by Schema, assembled into rows, and the rows are decoded again against the row schema before
  * anything is written.
  */
-import { Console, Effect, FileSystem, Option, Path, Schema, SchemaTransformation } from 'effect';
+
 import * as Arr from 'effect/Array';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
+import * as Console from 'effect/Console';
+import * as Effect from 'effect/Effect';
+import * as FileSystem from 'effect/FileSystem';
+import * as Option from 'effect/Option';
+import * as Path from 'effect/Path';
+import * as Schema from 'effect/Schema';
+import * as SchemaTransformation from 'effect/SchemaTransformation';
 import * as Str from 'effect/String';
 
 import { IntFromDigits } from '#/index.ts';

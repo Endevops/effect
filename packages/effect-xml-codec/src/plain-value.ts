@@ -35,7 +35,13 @@
 // so it is the same shape the decoder is about to read; this pass only rewrites
 // the value, it does not derive a schema.
 
-import { Array, Function, Option, Predicate, Record, Result, SchemaAST } from 'effect';
+import * as Array from 'effect/Array';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
+import * as SchemaAST from 'effect/SchemaAST';
 
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 

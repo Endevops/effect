@@ -15,7 +15,11 @@
 // channel is that {@link XmlError}. The value it produces is still a plain
 // result.
 
-import { Array, Effect, Function, Option, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 import { XmlError } from '#/xml-error.ts';
 

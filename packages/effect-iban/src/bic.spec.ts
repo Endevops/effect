@@ -1,5 +1,9 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Option, Predicate, Schema, SchemaIssue } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { BICFromString, BICString } from './index.ts';
 

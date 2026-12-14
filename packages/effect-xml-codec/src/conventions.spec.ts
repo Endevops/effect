@@ -4,7 +4,9 @@
  */
 
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
 
 import { ATTRIBUTE_PREFIX, attributeName, isAttributeKey, isQName, isReservedKey, isTextKey, resolveName, TEXT_KEY } from '#/index.ts';
 

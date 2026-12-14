@@ -1,6 +1,7 @@
 /**
  * @description Shared CLI flags and arguments: the global credential override flags and the flags/arguments shared by command groups.
  */
+
 import * as Argument from 'effect/cli/Argument';
 import * as Flag from 'effect/cli/Flag';
 import * as GlobalFlag from 'effect/cli/GlobalFlag';

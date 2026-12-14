@@ -1,5 +1,14 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Effect, Number, Option, pipe, Predicate, Result, Schema, SchemaIssue, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Number from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as SchemaIssue from 'effect/SchemaIssue';
+import * as String from 'effect/String';
 import { readFileSync } from 'node:fs';
 
 import { CodaDocumentsFromString } from '#/index.ts';
@@ -188,7 +197,7 @@ describe('decodeCodaResult', () => {
     Effect.sync(() => {
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8'), { yearBase: 300_000 }),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -200,7 +209,7 @@ describe('decodeCodaResult', () => {
 
   it.effect('collects every record-level issue instead of stopping at the first', () =>
     Effect.sync(() => {
-      const messages = pipe(
+      const messages = Function.pipe(
         decodeCodaResult(readFileSync(new URL(`./fixtures/errors.coda`, import.meta.url), 'utf8')),
         Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
       );
@@ -242,7 +251,10 @@ describe('decodeCodaResult', () => {
       const headerOnly = Array.fromIterable(
         String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8')))
       )[0]!;
-      const messages = pipe(decodeCodaResult(headerOnly), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+      const messages = Function.pipe(
+        decodeCodaResult(headerOnly),
+        Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+      );
 
       expect(Array.filter(messages, message => String.includes('Missing required')(message))).toHaveLength(2);
     })
@@ -256,7 +268,10 @@ describe('decodeCodaResult', () => {
 
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(lines, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer debit total is 0.001')(message)
         )
       ).toBe(true);
@@ -270,13 +285,19 @@ describe('decodeCodaResult', () => {
 
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(lines, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('must contain digits only')(message)
         )
       ).toBe(true);
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(lines, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer debit total')(message)
         )
       ).toBe(false);
@@ -288,13 +309,19 @@ describe('decodeCodaResult', () => {
 
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(truncated, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(truncated, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('expected 128 characters')(message)
         )
       ).toBe(true);
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(truncated, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(truncated, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer debit total')(message)
         )
       ).toBe(false);
@@ -308,7 +335,10 @@ describe('decodeCodaResult', () => {
 
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(lines, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('another file follows')(message)
         )
       ).toBe(true);
@@ -319,7 +349,10 @@ describe('decodeCodaResult', () => {
       ];
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(extra, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(extra, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('last file')(message)
         )
       ).toBe(true);
@@ -329,12 +362,13 @@ describe('decodeCodaResult', () => {
   it.effect('collects per-field issues from structured communications', () =>
     Effect.sync(() => {
       const input = String.replace('123456789002', '123456789003')(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8'));
-      const messages = pipe(decodeCodaResult(input), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+      const messages = Function.pipe(decodeCodaResult(input), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
 
       expect(Array.filter(messages, message => String.includes('structured communication')(message))).toHaveLength(1);
       expect(
-        Array.some(pipe(decodeCodaResult(input), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })), message =>
-          String.includes('field "reference" must be a valid structured communication (check digits do not match)')(message)
+        Array.some(
+          Function.pipe(decodeCodaResult(input), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          message => String.includes('field "reference" must be a valid structured communication (check digits do not match)')(message)
         )
       ).toBe(true);
     })
@@ -418,7 +452,7 @@ describe('sample fixtures', () => {
   it.effect.each(Array.map(rejectedSamples, ([name, messages]) => ({ name, messages })))('rejects $name', ({ name, messages }) =>
     Effect.sync(() => {
       expect(
-        pipe(
+        Function.pipe(
           decodeCodaResult(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')),
           Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
         )
@@ -499,7 +533,10 @@ describe('record validation', () => {
       structure[1] = `${String.slice(0, 1)(structure[1]!)}9${String.slice(1 + '9'.length)(structure[1]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(structure, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(structure, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('field "account structure" must be 0, 1, 2 or 3')(message)
         )
       ).toBe(true);
@@ -510,7 +547,10 @@ describe('record validation', () => {
       );
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(currency, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(currency, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('field "currency" must be a 3-letter ISO currency code')(message)
         )
       ).toBe(true);
@@ -520,7 +560,10 @@ describe('record validation', () => {
       empty[1] = `${String.slice(0, 5)(empty[1]!)}${String.repeat(37)(' ')}${String.slice(5 + String.repeat(37)(' ').length)(empty[1]!)}`;
       empty[9] = `${String.slice(0, 4)(empty[9]!)}${String.repeat(37)(' ')}${String.slice(4 + String.repeat(37)(' ').length)(empty[9]!)}`;
       const accountNumberMessages = Array.filter(
-        pipe(decodeCodaResult(Array.join(empty, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+        Function.pipe(
+          decodeCodaResult(Array.join(empty, '\n')),
+          Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+        ),
         message => String.includes('field "account number" is empty')(message)
       );
       expect(accountNumberMessages).toHaveLength(2);
@@ -689,7 +732,10 @@ describe('record validation', () => {
       mutate(lines);
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(lines, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           issueMessage => String.includes(message)(issueMessage)
         )
       ).toBe(true);
@@ -710,7 +756,7 @@ describe('record validation', () => {
       invalidDate[2] = `${String.slice(0, 47)(invalidDate[2]!)}999999${String.slice(47 + '999999'.length)(invalidDate[2]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(invalidDate, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -728,7 +774,7 @@ describe('record validation', () => {
       duplicateHeader.splice(1, 0, duplicateHeader[0]!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(duplicateHeader, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -743,7 +789,7 @@ describe('record validation', () => {
       headerNotFirst.splice(1, 0, header!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(headerNotFirst, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -757,7 +803,7 @@ describe('record validation', () => {
       duplicateOldBalance.splice(2, 0, duplicateOldBalance[1]!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(duplicateOldBalance, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -771,7 +817,7 @@ describe('record validation', () => {
       duplicateNewBalance.splice(10, 0, duplicateNewBalance[9]!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(duplicateNewBalance, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -786,7 +832,7 @@ describe('record validation', () => {
       movementFirst.splice(1, 0, movement!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(movementFirst, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -801,7 +847,10 @@ describe('record validation', () => {
       freeFirst.splice(9, 0, freeCommunication!);
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(freeFirst, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(freeFirst, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('must follow the new balance record 8')(message)
         )
       ).toBe(true);
@@ -813,7 +862,7 @@ describe('record validation', () => {
       newBalanceFirst.splice(1, 0, newBalance!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(newBalanceFirst, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -827,7 +876,7 @@ describe('record validation', () => {
       missingNewBalance.splice(9, 1);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(missingNewBalance, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -842,7 +891,7 @@ describe('record validation', () => {
       movementAfterNewBalance.splice(9, 0, lateMovement!);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(movementAfterNewBalance, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -858,7 +907,10 @@ describe('record validation', () => {
       credit[12] = `${String.slice(0, 37)(credit[12]!)}000000000000001${String.slice(37 + '000000000000001'.length)(credit[12]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(credit, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(credit, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer credit total')(message)
         )
       ).toBe(true);
@@ -867,7 +919,10 @@ describe('record validation', () => {
       code[12] = `${String.slice(0, 127)(code[12]!)}3${String.slice(127 + '3'.length)(code[12]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(code, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(code, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('field "multiple file code" must be 1 or 2')(message)
         )
       ).toBe(true);
@@ -878,7 +933,7 @@ describe('record validation', () => {
       invalidCount[12] = `${String.slice(0, 16)(invalidCount[12]!)}XXXXXX${String.slice(16 + 'XXXXXX'.length)(invalidCount[12]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(invalidCount, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -894,7 +949,10 @@ describe('record validation', () => {
       totals[12] = `${String.slice(0, 37)(totals[12]!)}000000000000001${String.slice(37 + '000000000000001'.length)(totals[12]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(totals, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(totals, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer credit total')(message)
         )
       ).toBe(true);
@@ -904,7 +962,10 @@ describe('record validation', () => {
       count[12] = `${String.slice(0, 16)(count[12]!)}000010${String.slice(16 + '000010'.length)(count[12]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(count, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(count, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('trailer reports')(message)
         )
       ).toBe(true);
@@ -914,7 +975,10 @@ describe('record validation', () => {
       code[12] = `${String.slice(0, 127)(code[12]!)}3${String.slice(127 + '3'.length)(code[12]!)}`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(code, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(code, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('multiple file code')(message)
         )
       ).toBe(true);
@@ -924,7 +988,10 @@ describe('record validation', () => {
       marker[12] = `${String.slice(0, 127)(marker[12]!)}1`;
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(marker, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(marker, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('another file follows')(message)
         )
       ).toBe(true);
@@ -934,12 +1001,12 @@ describe('record validation', () => {
 
   it.effect('handles empty input, BOM and CRLF line endings', () =>
     Effect.sync(() => {
-      const messages = pipe(decodeCodaResult(''), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+      const messages = Function.pipe(decodeCodaResult(''), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
       expect(Array.filter(messages, message => String.includes('Missing required')(message))).toHaveLength(3);
 
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(
               Array.join(
                 [
@@ -970,7 +1037,10 @@ describe('record validation', () => {
       orphan.splice(5, 1);
       expect(
         Array.some(
-          pipe(decodeCodaResult(Array.join(orphan, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })),
+          Function.pipe(
+            decodeCodaResult(Array.join(orphan, '\n')),
+            Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
+          ),
           message => String.includes('no information record 3.1')(message)
         )
       ).toBe(true);
@@ -981,7 +1051,7 @@ describe('record validation', () => {
       badInfoSequence[5] = `${String.slice(0, 2)(badInfoSequence[5]!)}00X1${String.slice(2 + '00X1'.length)(badInfoSequence[5]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(badInfoSequence, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -995,7 +1065,7 @@ describe('record validation', () => {
       badInfoCommunication[5] = `${String.slice(0, 39)(badInfoCommunication[5]!)}X${String.slice(39 + 'X'.length)(badInfoCommunication[5]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(badInfoCommunication, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -1009,7 +1079,7 @@ describe('record validation', () => {
       unknownInfo[5] = `${String.slice(0, 1)(unknownInfo[5]!)}9${String.slice(1 + '9'.length)(unknownInfo[5]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(unknownInfo, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -1018,7 +1088,7 @@ describe('record validation', () => {
       ).toBe(true);
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(unknownInfo, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),
@@ -1032,7 +1102,7 @@ describe('record validation', () => {
       unknownMovement[2] = `${String.slice(0, 1)(unknownMovement[2]!)}9${String.slice(1 + '9'.length)(unknownMovement[2]!)}`;
       expect(
         Array.some(
-          pipe(
+          Function.pipe(
             decodeCodaResult(Array.join(unknownMovement, '\n')),
             Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) })
           ),

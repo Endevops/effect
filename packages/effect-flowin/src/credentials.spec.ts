@@ -1,10 +1,18 @@
-import type { HttpClientRequest } from 'effect/http';
+import type * as HttpClientRequest from 'effect/http/HttpClientRequest';
 
 import { ResponseValidation } from '@distilled.cloud/core';
 import { vi, expect, layer } from '@effect/vitest';
-import { Array as Arr, ConfigProvider, DateTime, Effect, Layer, Redacted, Schema } from 'effect';
-import { HttpClient, HttpClientResponse, UrlParams } from 'effect/http';
-import { TestClock } from 'effect/testing';
+import * as Arr from 'effect/Array';
+import * as ConfigProvider from 'effect/ConfigProvider';
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as HttpClient from 'effect/http/HttpClient';
+import * as HttpClientResponse from 'effect/http/HttpClientResponse';
+import * as UrlParams from 'effect/http/UrlParams';
+import * as Layer from 'effect/Layer';
+import * as Redacted from 'effect/Redacted';
+import * as Schema from 'effect/Schema';
+import * as TestClock from 'effect/testing/TestClock';
 
 import * as Flowin from './index.ts';
 

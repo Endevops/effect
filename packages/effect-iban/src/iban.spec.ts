@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array as Arr, Effect, Number as Num, Option, Predicate, SchemaIssue } from 'effect';
+import * as Arr from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Num from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
 import * as Record_ from 'effect/Record';
+import * as SchemaIssue from 'effect/SchemaIssue';
 import * as Str from 'effect/String';
 
 import {

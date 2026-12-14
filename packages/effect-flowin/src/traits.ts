@@ -5,6 +5,7 @@
  * bespoke: bearer auth, JSON:API documents and raw XML payloads, so the generic REST vocabulary covers the whole surface. It also supplies
  * {@link Validate}, which turns the OpenAPI field constraints carried as Smithy traits into runtime schema checks.
  */
+
 import type { Lite, Node } from '@distilled.cloud/core/schema-lite-impl';
 
 import { fromNode } from '@distilled.cloud/core/schema-lite-impl';

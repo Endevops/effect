@@ -1,5 +1,9 @@
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Predicate, Result, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import type { XmlRecord } from '#/xml-value.ts';
 
