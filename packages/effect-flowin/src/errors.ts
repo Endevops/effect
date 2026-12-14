@@ -44,16 +44,60 @@ export class FlowinParseError
   ) {}
 
 /**
- * @description A token request against Flowin's OAuth2 endpoint failed.
+ * @description The token request never reached Flowin: the transport failed before a response arrived.
  */
-export class TokenRequestFailed
-  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestFailed>()('TokenRequestFailed', {
+export class TokenRequestNetworkError
+  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestNetworkError>()('TokenRequestNetworkError', {
     message: Schema.String,
-    status: /*@__PURE__*/ Schema.optional(Schema.Number),
-    code: /*@__PURE__*/ Schema.optional(Schema.String),
-  }).pipe(Category.withAuthError)
+    cause: Schema.Unknown,
+  }).pipe(Category.withNetworkError) {}
+
+/**
+ * @description Flowin answered the token request with a non-2xx status, e.g. rejected client credentials.
+ */
+export class TokenRequestRejected
+  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestRejected>()('TokenRequestRejected', { message: Schema.String, status: Schema.Number }).pipe(
+    Category.withAuthError
+  )
 {
-  override readonly [ErrorReporter.attributes] = { status: this.status, code: this.code };
+  override readonly [ErrorReporter.attributes] = { status: this.status };
+}
+
+/**
+ * @description The token endpoint answered 2xx but its body could not be read as JSON.
+ */
+export class TokenResponseUnreadable
+  extends /*@__PURE__*/ Schema.TaggedError<TokenResponseUnreadable>()('TokenResponseUnreadable', {
+    message: Schema.String,
+    status: Schema.Number,
+    cause: Schema.Unknown,
+  }).pipe(Category.withParseError)
+{
+  override readonly [ErrorReporter.attributes] = { status: this.status };
+}
+
+/**
+ * @description The token endpoint answered 2xx with JSON that does not match the documented token response.
+ */
+export class TokenResponseInvalid
+  extends /*@__PURE__*/ Schema.TaggedError<TokenResponseInvalid>()('TokenResponseInvalid', {
+    message: Schema.String,
+    status: Schema.Number,
+    cause: Schema.Unknown,
+  }).pipe(Category.withParseError)
+{
+  override readonly [ErrorReporter.attributes] = { status: this.status };
+}
+
+/**
+ * @description Minting a token ran past its time limit; every caller waiting on that mint fails with this.
+ */
+export class TokenRequestTimedOut
+  extends /*@__PURE__*/ Schema.TaggedError<TokenRequestTimedOut>()('TokenRequestTimedOut', { message: Schema.String, timeoutMs: Schema.Number }).pipe(
+    Category.withTimeoutError
+  )
+{
+  override readonly [ErrorReporter.attributes] = { timeoutMs: this.timeoutMs };
 }
 
 /**

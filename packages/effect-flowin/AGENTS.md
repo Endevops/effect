@@ -53,7 +53,7 @@ All lint, format, test, and pack config lives **only** in the root `vite.config.
 | `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                       |
 | `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables.                             |
 | `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`. |
-| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, `TokenRequestFailed`, and the service error union.                   |
+| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.              |
 | `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                      |
 | `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                       |
 | `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                              |

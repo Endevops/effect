@@ -24,7 +24,7 @@ import * as Redacted from 'effect/Redacted';
 import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
 
-import { TokenRequestFailed } from './errors.ts';
+import { TokenRequestNetworkError, TokenRequestRejected, TokenRequestTimedOut, TokenResponseInvalid, TokenResponseUnreadable } from './errors.ts';
 
 /**
  * @description Mint a new token when the cached one has less than this left.
@@ -56,13 +56,19 @@ export interface Config {
 }
 
 /**
- * @description Errors resolving credentials can raise: the token request's.
+ * @description Errors resolving credentials can raise: the token request's, one class per failure kind. Narrow with `catchTag` on the `_tag` of the
+ * class you handle.
  */
-export type CredentialsError = TokenRequestFailed;
+export type CredentialsError =
+  | TokenRequestNetworkError
+  | TokenRequestRejected
+  | TokenResponseUnreadable
+  | TokenResponseInvalid
+  | TokenRequestTimedOut;
 
 /**
  * @description Resolves the current credentials on every request. The layer reads and checks what it is given when it is built, so this effect fails
- * only when the token request it makes at run time fails, with {@link TokenRequestFailed}.
+ * only when the token request it makes at run time fails, with {@link CredentialsError}.
  */
 export class Credentials
   extends /*@__PURE__*/ Context.Service<Credentials, Effect.Effect<Config, CredentialsError>>()('@endevops/effect-flowin/credentials') {}
@@ -161,36 +167,46 @@ export const makeClientCredentials = (
       const tokenUrl = config.tokenUrl ?? `${apiBaseUrl}/oauth2/token`;
       const refreshWindow = Duration.millis(config.refreshWindowMillis ?? TOKEN_REFRESH_WINDOW_MS);
 
-      const mint = Effect.gen(function* () {
-        yield* Effect.logTrace(`Requesting token from ${tokenUrl}`);
-        const request = HttpClientRequest.post(tokenUrl).pipe(
-          HttpClientRequest.setHeader('Authorization', `Basic ${Base64.encode(`${config.clientId}:${Redacted.value(config.clientSecret)}`)}`),
-          HttpClientRequest.bodyUrlParams({ grant_type: 'client_credentials' })
-        );
-        const response = yield* client.execute(request).pipe(
-          Effect.track(flowinTokenRequestCount),
-          Effect.mapError(cause => new TokenRequestFailed({ message: `Unable to request a Flowin access token: ${cause.message}` }))
-        );
-        if (response.status < 200 || response.status >= 300) {
-          return yield* new TokenRequestFailed({ message: `Flowin rejected the token request (${response.status})`, status: response.status });
-        }
+      // Widened to `CredentialsError` so `refreshing`'s timeout error (below) is in the mint's error union.
+      const mint: Effect.Effect<{ readonly token: Redacted.Redacted; readonly expiresAt: DateTime.DateTime }, CredentialsError> = Effect.gen(
+        function* () {
+          yield* Effect.logTrace(`Requesting token from ${tokenUrl}`);
+          const request = HttpClientRequest.post(tokenUrl).pipe(
+            HttpClientRequest.setHeader('Authorization', `Basic ${Base64.encode(`${config.clientId}:${Redacted.value(config.clientSecret)}`)}`),
+            HttpClientRequest.bodyUrlParams({ grant_type: 'client_credentials' })
+          );
+          const response = yield* client.execute(request).pipe(
+            Effect.track(flowinTokenRequestCount),
+            Effect.mapError(cause => new TokenRequestNetworkError({ message: `Unable to request a Flowin access token: ${cause.message}`, cause }))
+          );
+          if (response.status < 200 || response.status >= 300) {
+            return yield* new TokenRequestRejected({ message: `Flowin rejected the token request (${response.status})`, status: response.status });
+          }
 
-        const parsed = yield* response.json.pipe(
-          Effect.mapError(() => new TokenRequestFailed({ message: 'Unable to read the Flowin token response', status: response.status })),
-          Effect.flatMap(json =>
-            decodeTokenResponse(json).pipe(
-              Effect.mapError(
-                () => new TokenRequestFailed({ message: 'The Flowin token response does not match the documented schema', status: response.status })
+          const parsed = yield* response.json.pipe(
+            Effect.mapError(
+              cause => new TokenResponseUnreadable({ message: 'Unable to read the Flowin token response', status: response.status, cause })
+            ),
+            Effect.flatMap(json =>
+              decodeTokenResponse(json).pipe(
+                Effect.mapError(
+                  cause =>
+                    new TokenResponseInvalid({
+                      message: 'The Flowin token response does not match the documented schema',
+                      status: response.status,
+                      cause,
+                    })
+                )
               )
             )
-          )
-        );
+          );
 
-        return yield* DateTime.now.pipe(
-          Effect.map(now => DateTime.add(now, { seconds: parsed.expires_in ?? 3600 })),
-          Effect.map(expiresIn => ({ token: Redacted.make(parsed.access_token), expiresAt: expiresIn }))
-        );
-      });
+          return yield* DateTime.now.pipe(
+            Effect.map(now => DateTime.add(now, { seconds: parsed.expires_in ?? 3600 })),
+            Effect.map(expiresIn => ({ token: Redacted.make(parsed.access_token), expiresAt: expiresIn }))
+          );
+        }
+      );
 
       // Concurrent calls on a cold or stale cache share one mint (core `refreshing`).
       return DistilledTokenCache.refreshing(
@@ -201,7 +217,10 @@ export const makeClientCredentials = (
         },
         {
           onTimeout: timeoutMs =>
-            new TokenRequestFailed({ message: `The Flowin token request timed out after ${Duration.millis(timeoutMs).pipe(Duration.format)}` }),
+            new TokenRequestTimedOut({
+              message: `The Flowin token request timed out after ${Duration.millis(timeoutMs).pipe(Duration.format)}`,
+              timeoutMs,
+            }),
         }
       ).pipe(Effect.map(cached => ({ token: cached.token, apiBaseUrl })));
     })

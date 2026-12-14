@@ -195,4 +195,41 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       expect(error).toMatchObject({ _tag: 'NotFound', body: { errors: [{ code: 'not_found', detail: 'No supplier with that id' }] } });
     })
   );
+
+  it.effect('fails with TokenRequestRejected when the token endpoint answers non-2xx', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(() => ({ status: 401, contentType: 'application/json', body: toJson({ error: 'invalid_client' }) }));
+
+      const error = yield* Effect.flip(Flowin.listSuppliers({}));
+
+      expect(error).toBeInstanceOf(Flowin.TokenRequestRejected);
+      expect(error).toMatchObject({ _tag: 'TokenRequestRejected', status: 401 });
+    })
+  );
+
+  it.effect('fails with TokenResponseUnreadable when the token body is not JSON', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        isTokenRequest(request) ? { status: 200, contentType: 'application/json', body: 'not json' } : json(supplierList)
+      );
+
+      const error = yield* Effect.flip(Flowin.listSuppliers({}));
+
+      expect(error).toBeInstanceOf(Flowin.TokenResponseUnreadable);
+      expect(error).toMatchObject({ _tag: 'TokenResponseUnreadable', status: 200 });
+    })
+  );
+
+  it.effect('fails with TokenResponseInvalid when the token body misses the access token', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        isTokenRequest(request) ? { status: 200, contentType: 'application/json', body: toJson({ expires_in: 3600 }) } : json(supplierList)
+      );
+
+      const error = yield* Effect.flip(Flowin.listSuppliers({}));
+
+      expect(error).toBeInstanceOf(Flowin.TokenResponseInvalid);
+      expect(error).toMatchObject({ _tag: 'TokenResponseInvalid', status: 200 });
+    })
+  );
 });
