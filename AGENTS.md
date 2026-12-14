@@ -58,8 +58,8 @@ top of it, both found the hard way while building
 # Packages
 
 This is a pnpm workspace. Each library under `packages/` was its own repository
-before the monorepo and keeps its own `README.md`, `LICENSE`, `CHANGELOG.md`,
-and, where it had one, `AGENTS.md` with package-specific rules:
+before the monorepo and keeps its own `README.md`, `LICENSE`, and
+`CHANGELOG.md`; package-specific rules live in this file below.
 
 - `packages/effect-coda` — `@endevops/effect-coda`, the CODA parser.
 - `packages/effect-flowin` — `@endevops/effect-flowin`, the Flowin SDK. It vendors
@@ -179,3 +179,265 @@ characters, and no line in the body exceeds 100 characters.
 - Match the existing history: `refactor(parser): make XMLParser an Effect service`,
   `fix(parser): stop the parse benchmarks timing out`, and
   `docs: record the effect-services refactor progress`.
+
+# Package rules
+
+Each package below is a single private TypeScript package (despite the monorepo
+layout) using `pnpm` + Vite+ (`vp`). Node >= 26 is pinned via `mise.toml`. Run
+`pnpm install` first: `prepare` patches `tsc` with `@effect/tsgo` and generates
+the Vite+ config, so `pnpm typecheck` is wrong without it.
+
+Shared package rules:
+
+- `pnpm check` runs format + lint only (type-aware lint via
+  `lint.options.typeAware`, but no `tsc`); `pnpm typecheck` is a separate step
+  and must be run explicitly. Run the gate through the npm script
+  (`pnpm check && pnpm typecheck`), not `vp check` directly: only `effect-tsgo`
+  resolves the patched type-aware linter. `pnpm check:fix` auto-fixes
+  format/lint; `pnpm fmt` / `pnpm lint` run either alone.
+- Tests run with `pnpm test` (single file / test:
+  `pnpm test src/<file>.spec.ts [-t "pattern"]`), coverage with
+  `pnpm test:coverage`, build with `pnpm build`.
+- `test.isolate` is off in `vite.config.ts`; don't rely on module-level mutable
+  state across tests.
+- Import rules (enforced as errors): always include the `.ts` extension;
+  cross-directory imports in `src/` must use the `#/*` alias (`#/index.ts`),
+  never relative parent paths (`import/no-relative-parent-imports`); type-only
+  imports must be separate `import type { … }` statements;
+  `typescript/no-explicit-any` is an error; `noUncheckedIndexedAccess` +
+  `exactOptionalPropertyTypes` are on, so tests use `!`/assertions rather than
+  relaxed tsconfig options. Packages are ESM (`"type": "module"`); do not
+  introduce CommonJS.
+- Quality gates: the pre-commit hook runs `vp staged`, which includes
+  `effect-tsgo vp check --fix` (or `vp check --fix` in `effect-coda`) and a
+  `fallow --changed-since HEAD --type-aware --fail-on-issues` pass. If a change
+  trips fallow, fix the issue rather than raising thresholds or adding an
+  override. Fallow commands: whole-project scan `pnpm fallow`, changed-code gate
+  `pnpm fallow:audit --base master`.
+- Never commit `dist/`, `coverage/`, `.generated-specs/`, or generated
+  `.vite-hooks/_` output.
+
+## effect-iban
+
+Effect-native IBAN, BBAN and BIC library for TypeScript.
+
+| Task                         | Command                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| CLI                          | `pnpm cli <registry\|iban\|bic> ...`                                     |
+| Regenerate the registry JSON | `mise run registry:build`                                                |
+
+Toolchain notes:
+
+- Tests use `@effect/vitest` (`it.effect`) and are colocated as `src/*.spec.ts`.
+- `effect/cli` is part of Effect v4 (`effect/cli/Command`), not a separate package.
+
+Architecture:
+
+| Path                       | Role                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`             | Public surface.                                                                                                                   |
+| `src/country.ts`           | `Schema` models for country specifications, the registry type, and the public country view.                                       |
+| `src/data/countrySpecs.ts` | The country table. Data only.                                                                                                     |
+| `src/registry.ts`          | `defaultCountryRegistry`, immutable extension helpers, and identifier-range slicing.                                              |
+| `src/checksums.ts`         | MOD-97-10 and the national BBAN check digits (Norway, Belgium, Spain, France, ...).                                               |
+| `src/errors.ts`            | Validation error literals, validation result classes, and `Schema.TaggedError` failures.                                          |
+| `src/iban.ts`              | `isValidIBAN`, `validateIBAN`, `isValidBBAN`, `isSEPACountry`, `isQRIBAN`, `composeIBAN`, `extractIBAN`, formatting, `parseIBAN`. |
+| `src/bic.ts`               | BIC validation, extraction and parsing.                                                                                           |
+| `src/cli.ts`               | `effect/cli` entry point.                                                                                                         |
+| `src/commands/`            | `registry build` (parses the SWIFT registry text) and the `iban`/`bic` utility commands.                                          |
+| `registry/registry.txt`    | The SWIFT IBAN registry text file (ISO-8859-1), input of `registry build`.                                                        |
+
+Domain gotchas:
+
+- `isValidIBAN` does **not** normalize input: spaces and dashes make it invalid.
+  `extractIBAN` and `electronicFormatIBAN` do normalize. Keep that split.
+- The registry is immutable. Extend it with `withCountry` / `withBBANValidation`
+  and pass it through `{ registry }`; never reintroduce a mutable global.
+- `CountrySpec` is optional-field data; the BBAN validator is separate because
+  functions cannot live in a `Schema`.
+
+Tests: `src/iban.spec.ts` covers all registry samples, error codes, extraction
+and formatting, plus the registry extension tests. `src/bic.spec.ts` covers BIC
+validation, extraction and parsing.
+
+## effect-flowin
+
+Effect SDK for the Wolters Kluwer Flowin e-invoicing API. `src/services/` is
+generated from `spec/openapi.json`; everything else in `src/` is hand-written.
+
+| Task                                       | Command                |
+| ------------------------------------------ | ---------------------- |
+| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`   |
+| Regenerate the client                      | `pnpm generate`        |
+| Convert the spec only                      | `pnpm convert`         |
+| Refresh spec + regenerate                  | `mise run spec:refresh` |
+
+Toolchain notes:
+
+- `vendor/**` and `src/services/**` are excluded from format and lint.
+  `vendor/distilled` is the upstream codegen submodule; `src/services` is
+  generated.
+- Tests use `@effect/vitest` (`it.effect`, `layer`) and are colocated as
+  `src/*.spec.ts`.
+- Effect HTTP and `@effect/platform-node` APIs still live in Effect's unstable
+  namespace, which the client intentionally uses. `effecttsgo/unstable-api-usage`
+  is off for `src/**/*.ts`; the generation scripts also disable the
+  parent-import and `any` rules because they call vendored code.
+
+Architecture:
+
+| Path                     | Role                                                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`           | Public surface: re-exports the hand-written modules and every generated operation and type.                                                                                                                                                      |
+| `src/services/flowin.ts` | **Generated** operations, request/response types, per-status error classes. Never edit.                                                                                                                                                          |
+| `src/credentials.ts`     | OAuth2 client-credentials token cache and the mutual-TLS `FlowinHttpClient`; `CredentialsFromEnv` reads the `FLOWIN_*` variables; `credentialsWithOverrides` merges per-value overrides (the CLI flags) over them.                               |
+| `src/protocol.ts`        | Flowin's JSON:API wire details over the distilled REST protocol: bearer token, media type, error envelope, and routing every send through `FlowinHttpClient`.                                                                                    |
+| `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                                                                                                 |
+| `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                                                                                         |
+| `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                                                                                          |
+| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                           |
+| `src/commands/`          | One command group per domain (`suppliers`, `peppol`, `zoomit`, `reporting`), every command described with its endpoint. `run.ts` holds the global credential settings, the shared described arguments, and `call` (resolve flags over env, run, print JSON, report failures on stderr). Factories take no layer. |
+| `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                                                                                                 |
+| `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                                                                                                 |
+| `spec/openapi.json`      | Upstream Flowin OpenAPI document.                                                                                                                                                                                                                |
+| `patches/`               | JSON patches that model raw XML bodies, raw document responses, and the optional integrator header.                                                                                                                                              |
+
+Domain gotchas:
+
+- Flowin requires mutual TLS on every request, including the token request.
+  `FlowinHttpClient` exists so an ambient `HttpClient.HttpClient` is never used;
+  keep it that way when adding transport code.
+- The generated operations take a JSON:API `data` member. Outbound Peppol
+  document operations take a pre-serialized XML string and must send it verbatim
+  as `application/xml` (the `bodyMediaType` patch and the protocol's media-type
+  filter).
+- `Credentials` resolves a token effect per request; the token cache is per
+  layer value, so token reuse depends on providing the same layer.
+- Telemetry values are set explicitly in `scripts/convert.ts`. The converter's
+  defaults derive them from the package name, which would produce awkward span
+  names.
+
+Generation:
+
+- Do not hand-edit `src/services/*`. Fix the Smithy model with a patch in
+  `patches/` and rerun `pnpm generate`.
+- The converter and compiler live in the `vendor/distilled` git submodule:
+  `.generated-specs/` is gitignored.
+- `git submodule update --init` is required before `pnpm generate`; keep the
+  submodule pinned to the commit the generated output was produced against.
+- The OpenAPI converter only understands `application/json`, so
+  `scripts/convert.ts` rekeys `application/vnd.api+json` before conversion and
+  the XML patches restore the real media type.
+- Regeneration formats `src/services` with Oxfmt defaults, then the file is
+  excluded from the repo formatter. Do not commit unrelated whitespace changes
+  to the generated module.
+
+Tests:
+
+- `src/credentials.spec.ts` drives a scripted `HttpClient`: it asserts the token
+  cache, the bearer header, JSON:API media types, verbatim XML bodies, typed
+  errors, and that an ambient `HttpClient` is never used.
+- Tests provide `TestHttp`, `TestFlowinClient`, and `TestCredentials` rather
+  than the production mutual-TLS layer.
+- `src/cli.spec.ts` runs the real command tree with no injected layer (commands
+  take none): help paths, the missing-config error, flag-over-env precedence
+  against a closed local port, and `resolveCredentialsConfig` merging.
+  Network-touching cases use `it.live`; under `it.effect` the TestClock blocks
+  the token cache timeout. The `cli` script runs `dist/cli.js`, not
+  `src/cli.ts`: Node cannot strip types from the vendored TS the bun-condition
+  export resolves to.
+- New protocol behaviour (media types, error envelopes, token caching) needs a
+  spec in `credentials.spec.ts` or a new `src/*.spec.ts`.
+
+Quality gates: `.fallowrc.jsonc` keeps its exclusions narrow and reasoned:
+`vendor/**` is the upstream submodule, generated output and tooling are outside
+the health budget, and `src/protocol.ts` has one explicit CRAP override because
+static CRAP has no coverage input in the hook. Do not widen these without a
+matching note.
+
+## effect-coda
+
+Effect-based parser for CODA files (Belgian bank statements). No `.github`
+workflows exist; the gate is local plus the pre-commit hook.
+
+This package's auto-fix command is `pnpm exec vp check --fix`.
+
+Architecture:
+
+| File                 | Role                                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/parser.ts`      | Ordered record state machine over fixed 128-character records; record types `0,1,2,3,4,8,9`. Contains `decodeCodaResult` (internal, collects every `SchemaIssue`).                             |
+| `src/structured.ts`  | Annex III structured-communication decoder: one Match table over format codes (100–127, non-contiguous), field offsets inline. Unknown codes decode to `unknownStructured` instead of failing. |
+| `src/fields.ts`      | Shared scalar `Schema` codecs for fixed-width fields (digits, amounts, signs, dates, times, currencies, account structures).                                                                   |
+| `src/schema.ts`      | Effect `Schema` models for documents and decoded payloads. This is the public model surface.                                                                                                   |
+| `src/from-string.ts` | `CodaDocumentsFromString(options?)`, decode-only Schema factory (encoding back to text is intentionally forbidden).                                                                            |
+| `src/index.ts`       | Public surface: the model schemas plus the `CodaDocumentsFromString` codec factory. Everything else is internal.                                                                               |
+
+Domain gotchas:
+
+- CODA dates are `DDMMYY` with no century; `yearBase` (default `2000`) is an
+  application choice, not part of the standard. It is threaded into
+  `structured.ts` too.
+- Amounts are parsed as integer thousandths (`milli`) for exact debit/credit
+  totals; trailer totals are verified against the detail-0000 movement sums, and
+  the trailer record count against the number of countable records.
+- Any new record-type behavior must keep the ordered state machine: errors are
+  reported as `SchemaIssue` values, not thrown, per record.
+- Public failures are standard `SchemaError` values. Do not reintroduce tagged
+  error classes or public parse functions; the public API is only the model
+  schemas and `CodaDocumentsFromString`.
+
+Tests and fixtures:
+
+- Fixtures in `src/fixtures/*.coda` are real fixed-width files: **every line
+  must be exactly 128 characters**. Build modified lines with the existing
+  `pad`/`replaceAt` helpers in `parser.spec.ts` instead of retyping them.
+- Assert issue messages through `decodeCodaResult` (internal) or
+  `Schema.decodeEffect(CodaDocumentsFromString())(input, { errors: 'all' })`.
+  Format `SchemaIssue` values with `SchemaIssue.makeFormatterDefault()`.
+
+Quality gates: `src/parser.ts` splits the record-ordering state machine into one
+handler per record type (`RECORD_HANDLERS`), and `src/structured.ts` keeps one
+entry per Annex III format code (`FORMAT_DECODERS`). Both stay under the default
+fallow health thresholds, so `.fallowrc.jsonc` carries no `thresholdOverrides`.
+
+## Fallow task map
+
+Use fallow for code-quality, cleanup, and setup tasks in this repository.
+Fallow checks the changed code before each `git commit` and `git push`. In
+Claude Code and Codex, a PreToolUse hook from `fallow agent install` runs this
+check and blocks the command when the verdict is `fail`. Other agents run the
+check themselves: `fallow audit --format json --quiet --explain --gate-marker agent`.
+If the verdict is `fail`, fix the reported findings before you try again. A JSON
+runtime error such as `{ "error": true, ... }` does not block.
+
+Audit defaults to `gate=new-only`: only findings introduced by the current
+changeset affect the verdict. Inherited findings on touched files are reported
+under `attribution` and annotated with `introduced: false`, but do not block
+the commit. Set `[audit] gate = "all"` in `fallow.toml` to gate every finding
+in changed files.
+
+For non-skill agents, treat the task map below as the local onboarding source:
+run the listed fallow command before destructive edits, before commits, and
+before pull request handoff.
+
+| When the agent is about to...                                        | Run                                                                                                                                                             |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| delete an "unused" export or file                                    | `fallow dead-code --trace <file>:<export>`                                                                                                                      |
+| prove a TypeScript symbol's exact consumers before refactoring       | `fallow dead-code --type-aware --symbol-impact <file>:<export-or-class.method>`                                                                                 |
+| find how one module reaches another                                  | `fallow trace --path <from> <to>` (Reports `reachable: false` instead of failing when no import path exists; type-only hops are reported, not skipped.)         |
+| delete an "unused" dependency                                        | `fallow dead-code --trace-dependency <name>`                                                                                                                    |
+| migrate a dependency                                                 | `fallow trace --dependency <name> --sites` (Counts each imported name, follows one hop through project wrappers, and counts each use that it cannot resolve.)   |
+| commit or open a PR                                                  | `fallow audit --base <ref>`                                                                                                                                     |
+| read a diff before approving it                                      | `fallow review --base <ref> --brief` (orientation, never gates: deterministic and always exit 0, unlike the audit row)                                          |
+| prioritize refactoring                                               | `fallow health --hotspots --targets`                                                                                                                            |
+| ask who owns code                                                    | `fallow health --ownership`                                                                                                                                     |
+| check untested-but-reachable code                                    | `fallow health --coverage-gaps`                                                                                                                                 |
+| improve or check the tests of a change                               | `fallow mutation --plan --base <ref>` (The plan runs no code. Without `--plan`, the command runs the project tests against each mutant, so ask the user first.) |
+| consolidate duplication                                              | `fallow dupes --trace dup:<fingerprint>`                                                                                                                        |
+| find feature flags                                                   | `fallow flags`                                                                                                                                                  |
+| check which architecture rules apply to a file before changing it    | `fallow guard <files>`                                                                                                                                          |
+| check import cycles, boundaries and policy rules after changing code | `fallow architecture`                                                                                                                                           |
+| surface security candidates                                          | `fallow security`                                                                                                                                               |
+| understand a finding                                                 | `fallow explain <issue-type>`                                                                                                                                   |
+| scope a monorepo                                                     | `--workspace <glob> / --changed-workspaces <ref>` (global flags, prefix any command)                                                                            |
