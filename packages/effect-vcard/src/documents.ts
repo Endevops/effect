@@ -7,8 +7,8 @@
 import { Array, Option, Result, String } from 'effect';
 
 import type { VCardEncoded } from './schema.ts';
-import type { VCard21, VCard30, VCard40, VCardAddress, VCardEntry, VCardMedia, VCardName, VCardTextList } from './schema.ts';
-import type { ContentLine } from './text.ts';
+import type { VCard21, VCard30, VCard40, VCardAddress, VCardEntry, VCardExtension, VCardMedia, VCardName, VCardTextList } from './schema.ts';
+import type { ContentLine, UnfoldedLine } from './text.ts';
 
 import {
   component,
@@ -23,10 +23,11 @@ import {
   splitEscaped,
   typesOf,
   unescapeText,
-  unfold,
+  unfoldLines,
 } from './text.ts';
 
 type Entry = typeof VCardEntry.Encoded;
+type Extension = typeof VCardExtension.Encoded;
 type Media = typeof VCardMedia.Encoded;
 type TextList = typeof VCardTextList.Encoded;
 type Name = typeof VCardName.Encoded;
@@ -81,6 +82,7 @@ interface Draft {
   cardName: string | undefined;
   profile: string | undefined;
   agents: Array<Entry>;
+  extensions: Array<Extension>;
 }
 
 const makeDraft = (): Draft => ({
@@ -127,6 +129,7 @@ const makeDraft = (): Draft => ({
   cardName: undefined,
   profile: undefined,
   agents: [],
+  extensions: [],
 });
 
 const parseList = (value: string): Array<string> => Array.filter(Array.map(splitEscaped(value, ','), unescapeText), entry => entry !== '');
@@ -178,7 +181,8 @@ const addOrganization = (draft: Draft, value: string): void => {
   draft.department ??= Option.getOrUndefined(component(parts, 1));
 };
 
-// One handler per supported property. Unknown properties and parameters are ignored: a version document models the properties its spec defines.
+// One handler per supported property. A property a version's document does not model (see MODELED_PROPERTIES below) is not dispatched to a handler:
+// it is kept, in order, as a VCardExtension instead.
 const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLine) => void>> = {
   FN: (draft, line) => {
     draft.formattedName ??= unescapeText(line.value);
@@ -308,6 +312,73 @@ const PROPERTY_HANDLERS: Readonly<Record<string, (draft: Draft, line: ContentLin
   },
 };
 
+const extensionOf = (line: ContentLine): Extension => ({
+  name: line.name,
+  params: Array.map(line.parameters, parameter => ({ name: parameter.name, values: [...parameter.values] })),
+  value: line.value,
+});
+
+// The properties each version document models. Anything else on a card of that version — X-* properties included — becomes an extension. EMAIL on
+// 2.1 and LANG on 3.0 are deliberate deviations, added here when those fields land on their documents.
+const COMMON_MODELED = [
+  'FN',
+  'N',
+  'TEL',
+  'ADR',
+  'URL',
+  'PHOTO',
+  'TZ',
+  'GEO',
+  'LOGO',
+  'SOUND',
+  'KEY',
+  'BDAY',
+  'TITLE',
+  'ROLE',
+  'ORG',
+  'NOTE',
+  'REV',
+  'UID',
+];
+const MODELED_PROPERTIES: Readonly<Record<string, ReadonlySet<string>>> = {
+  '2.1': new Set([...COMMON_MODELED, 'LABEL', 'MAILER', 'AGENT']),
+  '3.0': new Set([
+    ...COMMON_MODELED,
+    'LABEL',
+    'MAILER',
+    'AGENT',
+    'NICKNAME',
+    'EMAIL',
+    'CLASS',
+    'CATEGORIES',
+    'PRODID',
+    'SORT-STRING',
+    'NAME',
+    'PROFILE',
+    'SOURCE',
+  ]),
+  '4.0': new Set([
+    ...COMMON_MODELED,
+    'NICKNAME',
+    'ANNIVERSARY',
+    'GENDER',
+    'EMAIL',
+    'IMPP',
+    'LANG',
+    'MEMBER',
+    'RELATED',
+    'CATEGORIES',
+    'PRODID',
+    'CLIENTPIDMAP',
+    'FBURL',
+    'CALADRURI',
+    'CALURI',
+    'XML',
+    'SOURCE',
+    'KIND',
+  ]),
+};
+
 // The display name a card without FN implies from N, in the order a person reads it.
 const composeName = (name: Option.Option<Name>): Option.Option<string> =>
   Option.flatMap(name, value => {
@@ -327,12 +398,13 @@ interface ParsedCard {
 interface CardState {
   readonly errors: Array<string>;
   readonly draft: Draft;
+  readonly content: Array<ContentLine>;
   version: string | undefined;
   started: boolean;
   ended: boolean;
 }
 
-const makeCardState = (): CardState => ({ errors: [], draft: makeDraft(), version: undefined, started: false, ended: false });
+const makeCardState = (): CardState => ({ errors: [], draft: makeDraft(), content: [], version: undefined, started: false, ended: false });
 
 const handleBoundary = (state: CardState, line: ContentLine, lineNumber: number): void => {
   if (String.toUpperCase(line.value) !== 'VCARD') {
@@ -364,7 +436,18 @@ const handleProperty = (state: CardState, line: ContentLine, lineNumber: number)
     state.version ??= String.trim(line.value);
     return;
   }
-  PROPERTY_HANDLERS[line.name]?.(state.draft, line);
+  state.content.push(line);
+};
+
+// Dispatches the collected properties once VERSION is known: modeled properties go to their handler, the rest are kept as extensions in order. An
+// unsupported or missing version models nothing precisely, so every handled property is dispatched and the card still fails validation below.
+const dispatchContent = (state: CardState): void => {
+  const modeled = state.version === undefined ? undefined : MODELED_PROPERTIES[state.version];
+  for (const line of state.content) {
+    const handler = PROPERTY_HANDLERS[line.name];
+    if (handler !== undefined && (modeled === undefined || modeled.has(line.name))) handler(state.draft, line);
+    else state.draft.extensions.push(extensionOf(line));
+  }
 };
 
 const handleLine = (state: CardState, raw: string, lineNumber: number): void => {
@@ -393,6 +476,7 @@ const finishCard = (state: CardState): Result.Result<ParsedCard, string> => {
   const { draft, errors, version } = state;
   validateStructure(state);
   validateVersion(state);
+  dispatchContent(state);
 
   const formattedName = draft.formattedName ?? Option.fromUndefinedOr(draft.name).pipe(composeName, Option.getOrUndefined);
   if (formattedName === undefined) {
@@ -404,16 +488,17 @@ const finishCard = (state: CardState): Result.Result<ParsedCard, string> => {
   return Result.succeed({ version, draft, formattedName });
 };
 
-// Reads one card: structure (BEGIN/END, one card), VERSION, every property, and the display name.
-const parseCard = (input: string): Result.Result<ParsedCard, string> => {
+// Reads one card from unfolded lines carrying their original line numbers: structure (BEGIN/END, one card), VERSION, every property, and the
+// display name.
+const parseCardLines = (lines: ReadonlyArray<UnfoldedLine>): Result.Result<ParsedCard, string> => {
   const state = makeCardState();
-  const lines = unfold(input);
-  for (let index = 0; index < lines.length; index++) {
-    const raw = lines[index]!;
-    if (!String.isEmpty(raw)) handleLine(state, raw, index + 1);
+  for (const line of lines) {
+    if (!String.isEmpty(line.text)) handleLine(state, line.text, line.line);
   }
   return finishCard(state);
 };
+
+const parseCard = (input: string): Result.Result<ParsedCard, string> => parseCardLines(unfoldLines(input));
 
 const commonFields = (draft: Draft, formattedName: string) => ({
   formattedName,
@@ -435,6 +520,7 @@ const commonFields = (draft: Draft, formattedName: string) => ({
   logos: draft.logos,
   sounds: draft.sounds,
   keys: draft.keys,
+  extensions: draft.extensions,
 });
 
 const toVCard21 = (draft: Draft, formattedName: string): Card21 => ({
@@ -566,6 +652,16 @@ const nameLine = (name: Option.Option<typeof VCardName.Encoded>): Array<string> 
     ],
   });
 
+const extensionLines = (extensions: ReadonlyArray<Extension>): Array<string> =>
+  Array.map(
+    extensions,
+    extension =>
+      `${extension.name}${Array.join(
+        Array.map(extension.params, parameter => `;${parameter.name}=${Array.join(Array.map(parameter.values, quoteParam), ',')}`),
+        ''
+      )}:${extension.value}`
+  );
+
 const addressLines = (addresses: ReadonlyArray<typeof VCardAddress.Encoded>): Array<string> =>
   Array.map(
     addresses,
@@ -612,6 +708,7 @@ export const formatVCard21 = (card: typeof VCard21.Encoded): string =>
     ...textEntries('LABEL', card.labels),
     ...textLine('MAILER', Option.fromUndefinedOr(card.mailer)),
     ...rawEntries('AGENT', card.agents),
+    ...extensionLines(card.extensions),
     'END:VCARD',
   ]);
 
@@ -635,6 +732,7 @@ export const formatVCard30 = (card: typeof VCard30.Encoded): string =>
     ...textLine('NAME', Option.fromUndefinedOr(card.cardName)),
     ...rawLine('PROFILE', Option.fromUndefinedOr(card.profile)),
     ...rawLine('SOURCE', Option.fromUndefinedOr(card.source)),
+    ...extensionLines(card.extensions),
     'END:VCARD',
   ]);
 
@@ -663,6 +761,7 @@ export const formatVCard40 = (card: typeof VCard40.Encoded): string =>
     ...rawEntries('XML', card.xmls),
     ...rawLine('SOURCE', Option.fromUndefinedOr(card.source)),
     ...textLine('KIND', Option.fromUndefinedOr(card.kind)),
+    ...extensionLines(card.extensions),
     'END:VCARD',
   ]);
 

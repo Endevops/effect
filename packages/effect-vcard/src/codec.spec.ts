@@ -311,6 +311,52 @@ describe('VCardFromString', () => {
     );
   });
 
+  describe('extensions', () => {
+    it.effect('preserves unknown and X- properties in order, with duplicates and parameters', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny(
+          join(
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            'FN:Boulangerie Dupont SA',
+            'X-CUSTOM:one',
+            'X-VAT-NUMBER:BE 0123.456.749',
+            'X-CUSTOM;TYPE=work;X-FLAG=a,b:two',
+            'END:VCARD'
+          )
+        );
+
+        expect(card.extensions).toEqual([
+          { name: 'X-CUSTOM', params: [], value: 'one' },
+          { name: 'X-VAT-NUMBER', params: [], value: 'BE 0123.456.749' },
+          {
+            name: 'X-CUSTOM',
+            params: [
+              { name: 'TYPE', values: ['work'] },
+              { name: 'X-FLAG', values: ['a', 'b'] },
+            ],
+            value: 'two',
+          },
+        ]);
+
+        const encoded = yield* encodeAny(card);
+        expect(encoded).toContain('X-CUSTOM:one\r\nX-VAT-NUMBER:BE 0123.456.749\r\nX-CUSTOM;TYPE=work;X-FLAG=a,b:two\r\n');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+
+    it.effect('keeps a property its version does not model as an extension, not a typed field', () =>
+      Effect.gen(function* () {
+        const card21 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:2.1\r\nFN:Jane Doe\r\nNICKNAME:Janie\r\nEND:VCARD');
+        expect(card21.extensions).toEqual([{ name: 'NICKNAME', params: [], value: 'Janie' }]);
+        expect(yield* decodeAny(yield* encodeAny(card21))).toEqual(card21);
+
+        const card40 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada\r\nLABEL;TYPE=home:Somewhere\r\nEND:VCARD');
+        expect(card40.extensions).toEqual([{ name: 'LABEL', params: [{ name: 'TYPE', values: ['home'] }], value: 'Somewhere' }]);
+      })
+    );
+  });
+
   describe('errors', () => {
     it.effect('reports every problem it finds', () =>
       Effect.gen(function* () {

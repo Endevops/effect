@@ -5,12 +5,25 @@
 import { Array, Function, Option, String } from 'effect';
 
 /**
- * @description One unfolded vCard content line: `[group.]name *(";" param) ":" value`, with the parameters collected by name.
+ * @description One parameter of a content line, in written order. Bare 2.1 parameters count as `TYPE`.
+ */
+export interface ContentParameter {
+  readonly name: string;
+  readonly values: ReadonlyArray<string>;
+}
+
+/**
+ * @description One unfolded vCard content line: `[group.]name *(";" param) ":" value`, with the parameters collected by name and in written order.
  */
 export interface ContentLine {
   readonly name: string;
   readonly params: Readonly<Record<string, ReadonlyArray<string>>>;
+  readonly parameters: ReadonlyArray<ContentParameter>;
   readonly value: string;
+  /**
+   * @description The applicable value encoding (`QUOTED-PRINTABLE`) when the line carried one and it was decoded, otherwise undefined.
+   */
+  readonly encoding?: string | undefined;
 }
 
 // Index of the first `target` outside a double-quoted section, or -1. Parameter values may be quoted and may contain `:` and `;` inside the quotes.
@@ -44,19 +57,28 @@ const unquote = (value: string): string =>
   value.length >= 2 && String.startsWith('"')(value) && String.endsWith('"')(value) ? String.slice(1, -1)(value) : value;
 
 /**
+ * @description One unfolded logical line, with the 1-based number of the first physical line it came from.
+ */
+export interface UnfoldedLine {
+  readonly text: string;
+  readonly line: number;
+}
+
+/**
  * @description Splits vCard text into logical lines, joining folded continuations (a line starting with space or tab) onto the previous line and
  * dropping a leading byte-order mark.
  */
-export const unfold = (input: string): Array<string> => {
+export const unfoldLines = (input: string): Array<UnfoldedLine> => {
   const lines = String.split(/\r\n|\r|\n/)(String.replace(/^\uFEFF/, '')(input));
-  const unfolded: Array<string> = [];
-  for (const line of lines) {
+  const unfolded: Array<UnfoldedLine> = [];
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
     const first = line[0];
     const previous = unfolded.at(-1);
     if ((first === ' ' || first === '\t') && previous !== undefined) {
-      unfolded[unfolded.length - 1] = previous + String.slice(1)(line);
+      unfolded[unfolded.length - 1] = { text: previous.text + String.slice(1)(line), line: previous.line };
     } else {
-      unfolded.push(line);
+      unfolded.push({ text: line, line: index + 1 });
     }
   }
   return unfolded;
@@ -86,20 +108,24 @@ export const parseContentLine = (line: string): Option.Option<ContentLine> => {
   if (name === '') return Option.none();
 
   const params: Record<string, Array<string>> = {};
+  const parameters: Array<ContentParameter> = [];
   for (const segment of segments.slice(1)) {
     const equals = indexOutsideQuotes(segment, '=');
     if (equals < 0) {
-      addParam(params, 'TYPE', [unquote(segment)]);
+      const parameter: ContentParameter = { name: 'TYPE', values: [unquote(segment)] };
+      parameters.push(parameter);
+      addParam(params, parameter.name, parameter.values);
       continue;
     }
-    addParam(
-      params,
-      String.toUpperCase(String.slice(0, equals)(segment)),
-      Array.map(splitOutsideQuotes(String.slice(equals + 1)(segment), ','), unquote)
-    );
+    const parameter: ContentParameter = {
+      name: String.toUpperCase(String.slice(0, equals)(segment)),
+      values: Array.map(splitOutsideQuotes(String.slice(equals + 1)(segment), ','), unquote),
+    };
+    parameters.push(parameter);
+    addParam(params, parameter.name, parameter.values);
   }
 
-  return Option.some({ name, params, value });
+  return Option.some({ name, params, parameters, value });
 };
 
 /**

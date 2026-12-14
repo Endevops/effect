@@ -1,9 +1,10 @@
 /**
  * @description The vCard document model: shared value classes, one schema per vCard version, and the union that covers all of them.
  *
- * The version schemas are faithful to their specifications: each one carries the properties its version defines, tagged with a `version` literal, so
- * `Schema.Union` tells them apart. Parameters are preserved as `TYPE`, `PREF` and `MEDIATYPE` where a property repeats; single-valued text properties
- * keep just their value.
+ * The version schemas carry the properties their version defines, tagged with a `version` literal, so `Schema.Union` tells them apart (plus small,
+ * documented deviations for import compatibility: `EMAIL` on 2.1 and `LANG` on 3.0). Parameters are preserved as `TYPE`, `PREF` and `MEDIATYPE` where
+ * a property repeats; single-valued text properties keep just their value. Every property a version document does not model is kept, in order, as a
+ * {@link VCardExtension}.
  */
 import { Schema } from 'effect';
 
@@ -108,6 +109,43 @@ export class VCardAddress extends Schema.Opaque<VCardAddress, { readonly brand: 
 ) {}
 
 /**
+ * @description One parameter of an extension property, in the order it was written, e.g. `TYPE=work` on `X-...;TYPE=work:...`.
+ */
+export class VCardParameter extends Schema.Opaque<VCardParameter, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    /**
+     * @description The parameter name, uppercased.
+     */
+    name: Schema.String,
+    /**
+     * @description The parameter values, unquoted and split on commas outside quotes.
+     */
+    values: Schema.Array(Schema.String),
+  })
+) {}
+
+/**
+ * @description A property the version document does not model, such as an `X-*` property: preserved verbatim (order, duplicates and parameters) and
+ * emitted again on encode. `value` is the raw property value as written; text escapes are not resolved.
+ */
+export class VCardExtension extends Schema.Opaque<VCardExtension, { readonly brand: unique symbol }>()(
+  Schema.Struct({
+    /**
+     * @description The property name, uppercased, e.g. `X-VAT-NUMBER`.
+     */
+    name: Schema.String,
+    /**
+     * @description The parameters, in the order written.
+     */
+    params: Schema.Array(VCardParameter),
+    /**
+     * @description The raw property value.
+     */
+    value: Schema.String,
+  })
+) {}
+
+/**
  * @description A vCard 2.1 document, the properties defined by the vCard 2.1 specification.
  */
 export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique symbol }>()(
@@ -135,6 +173,7 @@ export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique sym
     labels: Schema.Array(VCardEntry),
     mailer: Schema.optional(Schema.String),
     agents: Schema.Array(VCardEntry),
+    extensions: Schema.Array(VCardExtension),
   })
 ) {}
 
@@ -175,6 +214,7 @@ export class VCard30 extends Schema.Opaque<VCard30, { readonly brand: unique sym
     cardName: Schema.optional(Schema.String),
     profile: Schema.optional(Schema.String),
     source: Schema.optional(Schema.String),
+    extensions: Schema.Array(VCardExtension),
   })
 ) {}
 
@@ -220,6 +260,7 @@ export class VCard40 extends Schema.Opaque<VCard40, { readonly brand: unique sym
     xmls: Schema.Array(VCardEntry),
     source: Schema.optional(Schema.String),
     kind: Schema.optional(Schema.String),
+    extensions: Schema.Array(VCardExtension),
   })
 ) {}
 
