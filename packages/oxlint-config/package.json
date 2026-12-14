@@ -51,7 +51,6 @@
   "scripts": {
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "generate:pipeable-functions": "node --conditions=bun ./scripts/generate-pipeable-functions.ts",
     "prepublishOnly": "vp pack",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json"
@@ -63,7 +62,6 @@
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",
     "@types/node": "catalog:",
-    "effect": "catalog:",
     "publint": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

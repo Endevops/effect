@@ -56,9 +56,8 @@ Effect-native rules, ported from `@invoicify/oxlint-plugin` (including
 | `endevops/require-suppression-reason`         | Every suppression says why.                                         |
 
 `prefer-effect-pipe` resolves modules from `effect`, `effect/cli` and
-`@effect/platform-node` import specifiers, and carries a table of pipeable
-functions (`src/rules/effect-pipeable-functions.ts`) generated from the
-installed packages' declarations: run `pnpm
-generate:pipeable-functions` in this package after an `effect` upgrade to
-regenerate it from each package's `exports` wildcard, so new modules and
-functions are picked up without editing the table by hand.
+`@effect/platform-node` import specifiers, and carries a hand-maintained table
+of pipeable modules and functions (`src/rules/effect-pipeable-functions.ts`).
+The table is pinned to the installed `effect` version: on an upgrade, re-read
+the affected `dist/*.d.ts` declarations and add the new module, function or
+dual overload yourself, or the rule silently misses it.
