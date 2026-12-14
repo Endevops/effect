@@ -1,11 +1,5 @@
 import type { CountryDefinition } from '#/country.ts';
 
-/*!
- * @license
- * Country specifications for the IBAN library.
- *
- * SPDX-License-Identifier: MIT
- */
 import {
   checkBelgianBBAN,
   checkCroatianBBAN,
