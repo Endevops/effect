@@ -329,3 +329,19 @@ export type VCard = typeof VCard.Type;
  * @description The encoded (plain data) type of {@link VCard}: the union of the three version structs.
  */
 export type VCardEncoded = typeof VCard.Encoded;
+
+/**
+ * @description One problem found while importing a possibly multi-card file: a malformed card, stray content, or the absence of any card. `line` is
+ * the 1-based line in the input where available; `cardIndex` is the 0-based index of the `BEGIN:VCARD` block the problem belongs to.
+ */
+export class VCardImportIssue extends Schema.Opaque<VCardImportIssue, { readonly brand: unique symbol }>()(
+  Schema.Struct({ message: Schema.String, line: Schema.optional(Schema.Int), cardIndex: Schema.optional(Schema.Int) })
+) {}
+
+/**
+ * @description The result of importing a file that may hold several cards: every card that decoded, plus one issue per card (or strayline) that did
+ * not. A malformed card never fails the whole file.
+ */
+export class VCardImportResult extends Schema.Opaque<VCardImportResult, { readonly brand: unique symbol }>()(
+  Schema.Struct({ cards: Schema.Array(VCard), issues: Schema.Array(VCardImportIssue) })
+) {}

@@ -7,7 +7,18 @@
 import { Array, Option, Result, String } from 'effect';
 
 import type { VCardEncoded } from './schema.ts';
-import type { VCard21, VCard30, VCard40, VCardAddress, VCardEntry, VCardExtension, VCardMedia, VCardName, VCardTextList } from './schema.ts';
+import type {
+  VCard21,
+  VCard30,
+  VCard40,
+  VCardAddress,
+  VCardEntry,
+  VCardExtension,
+  VCardImportIssue,
+  VCardMedia,
+  VCardName,
+  VCardTextList,
+} from './schema.ts';
 import type { ContentLine, UnfoldedLine } from './text.ts';
 
 import {
@@ -31,6 +42,7 @@ import {
 
 type Entry = typeof VCardEntry.Encoded;
 type Extension = typeof VCardExtension.Encoded;
+type Issue = typeof VCardImportIssue.Encoded;
 type Media = typeof VCardMedia.Encoded;
 type TextList = typeof VCardTextList.Encoded;
 type Name = typeof VCardName.Encoded;
@@ -688,14 +700,86 @@ export const parseVCard40 = (input: string): Result.Result<Card40, string> => pa
 /**
  * @description Parses any supported vCard into the document type matching its `VERSION`.
  */
+const projectParsed = (parsed: ParsedCard): Card21 | Card30 | Card40 => {
+  const { draft, formattedName, version } = parsed;
+  if (version === '2.1') return toVCard21(draft, formattedName);
+  if (version === '3.0') return toVCard30(draft, formattedName);
+  return toVCard40(draft, formattedName);
+};
+
 export const parseVCard = (input: string): Result.Result<Card21 | Card30 | Card40, string> => {
   const parsed = parseCard(input);
   if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+  return Result.succeed(projectParsed(parsed.success));
+};
 
-  const { draft, formattedName, version } = parsed.success;
-  if (version === '2.1') return Result.succeed(toVCard21(draft, formattedName));
-  if (version === '3.0') return Result.succeed(toVCard30(draft, formattedName));
-  return Result.succeed(toVCard40(draft, formattedName));
+/**
+ * @description The outcome of importing a possibly multi-card file: the cards that decoded, and one issue per card (or stray line) that did not.
+ */
+export interface ParsedVCards {
+  readonly cards: Array<VCardEncoded>;
+  readonly issues: Array<typeof VCardImportIssue.Encoded>;
+}
+
+const firstLineNumberOf = (message: string, fallback: number): number => {
+  const match = /Line (\d+):/.exec(message);
+  return match === null ? fallback : Number.parseInt(match[1]!, 10);
+};
+
+interface BlockState {
+  block: Array<UnfoldedLine>;
+  blockCount: number;
+  readonly cards: Array<VCardEncoded>;
+  readonly issues: Array<Issue>;
+}
+
+const finishBlock = (state: BlockState, lines: ReadonlyArray<UnfoldedLine>): void => {
+  if (lines.length === 0) return;
+  const cardIndex = state.blockCount;
+  state.blockCount++;
+  const parsed = parseCardLines(lines);
+  if (Result.isSuccess(parsed)) state.cards.push(projectParsed(parsed.success));
+  else state.issues.push({ message: parsed.failure, line: firstLineNumberOf(parsed.failure, lines[0]!.line), cardIndex });
+};
+
+const advanceBlock = (state: BlockState, line: UnfoldedLine): void => {
+  const parsed = parseContentLine(line.text);
+  if (Option.isNone(parsed)) {
+    if (state.block.length > 0) state.block.push(line);
+    else state.issues.push({ message: `Line ${line.line}: expected "name:value", got "${line.text}".`, line: line.line });
+    return;
+  }
+  const content = parsed.value;
+  const boundary = String.toUpperCase(String.trim(content.value));
+  if (content.name === 'BEGIN' && boundary === 'VCARD') {
+    finishBlock(state, state.block);
+    state.block = [line];
+    return;
+  }
+  if (state.block.length === 0) {
+    state.issues.push({ message: `Line ${line.line}: property "${content.name}" appears outside a vCard block.`, line: line.line });
+    return;
+  }
+  state.block.push(line);
+  if (content.name === 'END' && boundary === 'VCARD') {
+    finishBlock(state, state.block);
+    state.block = [];
+  }
+};
+
+/**
+ * @description Parses every `BEGIN:VCARD` block in a file independently. Good cards decode; a malformed card becomes an issue (with its card index
+ * and, where the failure carries one, its line in the input) instead of failing the file. Content outside a block is reported per line, and a file
+ * with no vCard block yields zero cards plus issues — never a crash.
+ */
+export const parseVCards = (input: string): ParsedVCards => {
+  const state: BlockState = { block: [], blockCount: 0, cards: [], issues: [] };
+  for (const line of unfoldLines(input)) {
+    if (!String.isEmpty(line.text)) advanceBlock(state, line);
+  }
+  finishBlock(state, state.block);
+  if (state.blockCount === 0) state.issues.push({ message: 'No vCard block found.' });
+  return { cards: state.cards, issues: state.issues };
 };
 
 interface Parameterized {
@@ -894,3 +978,8 @@ export const formatVCard = (card: VCardEncoded): string => {
   if (card.version === '3.0') return formatVCard30(card);
   return formatVCard40(card);
 };
+
+/**
+ * @description Formats several documents as one multi-card file, each in its own version, concatenated.
+ */
+export const formatVCards = (cards: ReadonlyArray<VCardEncoded>): string => Array.join(Array.map(cards, formatVCard), '');

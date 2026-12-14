@@ -1,12 +1,24 @@
 /**
- * @description The public codecs: one per vCard version, plus the union codec that decodes any supported format.
+ * @description The public codecs: one per vCard version, a union codec that decodes any supported format, and a plural codec for multi-card files
+ * with partial success.
  */
 import type { Result } from 'effect';
 
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect';
 
-import { formatVCard, formatVCard21, formatVCard30, formatVCard40, parseVCard, parseVCard21, parseVCard30, parseVCard40 } from './documents.ts';
-import { VCard, VCard21, VCard30, VCard40 } from './schema.ts';
+import {
+  formatVCard,
+  formatVCard21,
+  formatVCard30,
+  formatVCard40,
+  formatVCards,
+  parseVCard,
+  parseVCard21,
+  parseVCard30,
+  parseVCard40,
+  parseVCards,
+} from './documents.ts';
+import { VCard, VCard21, VCard30, VCard40, VCardImportResult } from './schema.ts';
 
 const fromString = <A>(parse: (input: string) => Result.Result<A, string>) =>
   SchemaGetter.transformEffect((input: string, parseOptions) =>
@@ -60,4 +72,25 @@ export const VCard40FromString = Schema.String.pipe(
  */
 export const VCardFromString = Schema.String.pipe(
   Schema.decodeTo(VCard, { decode: fromString(parseVCard), encode: SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)) })
+);
+
+/**
+ * @description A `Schema` from a possibly multi-card file to a {@link VCardImportResult}: every `BEGIN:VCARD` block decoded independently, good cards
+ * in `cards` and one issue per malformed card (or stray line) in `issues`, never failing the file. Encoding writes the cards back as one concatenated
+ * multi-card file; issues are not written.
+ *
+ * @example
+ *   ```typescript
+ *   import { VCardsFromString } from '@endevops/effect-vcard';
+ *   import { Schema } from 'effect';
+ *
+ *   const result = Schema.decodeSync(VCardsFromString)(fileText);
+ *   // result.cards holds every card that decoded; result.issues the rest
+ *   ```;
+ */
+export const VCardsFromString = Schema.String.pipe(
+  Schema.decodeTo(VCardImportResult, {
+    decode: SchemaGetter.transformEffect((input: string) => Effect.succeed(parseVCards(input))),
+    encode: SchemaGetter.transform((result: typeof VCardImportResult.Encoded) => formatVCards(result.cards)),
+  })
 );

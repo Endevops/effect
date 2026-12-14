@@ -1,9 +1,11 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Array, Effect, Result, Schema, String } from 'effect';
 
-import { VCard21FromString, VCard30FromString, VCard40FromString, VCardFromString } from './index.ts';
+import { VCard21FromString, VCard30FromString, VCard40FromString, VCardFromString, VCardsFromString, parseVCards } from './index.ts';
 
 const decodeAny = Schema.decodeEffect(VCardFromString);
+const decodeMany = Schema.decodeEffect(VCardsFromString);
+const encodeMany = Schema.encodeEffect(VCardsFromString);
 const encodeAny = Schema.encodeEffect(VCardFromString);
 const decode21 = Schema.decodeEffect(VCard21FromString);
 const decode30Result = Schema.decodeResult(VCard30FromString);
@@ -478,6 +480,65 @@ describe('VCardFromString', () => {
         const card40 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada\r\nEMAIL;TYPE=work;PREF=1:ada@example.com\r\nEND:VCARD');
         if (card40.version === '4.0') expect(card40.emails[0]?.pref).toBe(1);
         expect(yield* encodeAny(card40)).toContain('EMAIL;TYPE=work;PREF=1:ada@example.com');
+      })
+    );
+  });
+
+  describe('multi-card files', () => {
+    const COMPANY_3_0 = join(
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'N:;Boulangerie Dupont SA;;;',
+      'FN:Boulangerie Dupont SA',
+      'EMAIL;TYPE=WORK;TYPE=PREF:compta@boulangerie-dupont.example',
+      'X-VAT-NUMBER:BE 0123.456.749',
+      'END:VCARD'
+    );
+    const INDIVIDUAL_4_0 = join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Hugo Moreau', 'EMAIL;PREF=1;TYPE=work:hugo.moreau@example.com', 'END:VCARD');
+
+    it.effect('decodes a concatenated 3.0 company and 4.0 individual card', () =>
+      Effect.gen(function* () {
+        const result = yield* decodeMany(`${COMPANY_3_0}\r\n${INDIVIDUAL_4_0}`);
+
+        expect(result.issues).toEqual([]);
+        expect(result.cards).toHaveLength(2);
+        expect(result.cards[0]?.version).toBe('3.0');
+        expect(result.cards[0]?.extensions).toEqual([{ name: 'X-VAT-NUMBER', params: [], value: 'BE 0123.456.749' }]);
+        expect(result.cards[1]?.version).toBe('4.0');
+        expect(result.cards[1]?.formattedName).toBe('Hugo Moreau');
+
+        const encoded = yield* encodeMany(result);
+        expect(String.split(encoded, 'BEGIN:VCARD')).toHaveLength(3);
+        expect(yield* decodeMany(encoded)).toEqual(result);
+      })
+    );
+
+    it.effect('keeps good cards and reports a broken card as an issue with its line and index', () =>
+      Effect.gen(function* () {
+        const broken = join('BEGIN:VCARD', 'VERSION:3.0', 'END:VCARD');
+        const result = yield* decodeMany(`${COMPANY_3_0}\r\n${broken}`);
+
+        expect(result.cards).toHaveLength(1);
+        expect(result.cards[0]?.formattedName).toBe('Boulangerie Dupont SA');
+        expect(result.issues).toHaveLength(1);
+        expect(result.issues[0]?.message).toContain('Missing FN property');
+        expect(result.issues[0]?.cardIndex).toBe(1);
+        expect(result.issues[0]?.line).toBe(8);
+      })
+    );
+
+    it.effect('yields zero cards plus issues for a non-vCard file and for an empty file', () =>
+      Effect.gen(function* () {
+        const notACard = yield* decodeMany('This file is not a vCard.\r\nSelect it to check the toast.\r\n');
+        expect(notACard.cards).toEqual([]);
+        expect(notACard.issues.length).toBeGreaterThan(0);
+        expect(notACard.issues[0]?.line).toBe(1);
+
+        const empty = yield* decodeMany('');
+        expect(empty.cards).toEqual([]);
+        expect(empty.issues).toEqual([{ message: 'No vCard block found.', line: undefined, cardIndex: undefined }]);
+
+        expect(parseVCards('nope').cards).toEqual([]);
       })
     );
   });
