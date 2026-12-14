@@ -408,6 +408,38 @@ describe('VCardFromString', () => {
     );
   });
 
+  describe('pragmatic version fields', () => {
+    it.effect('decodes EMAIL on a 2.1 card as a typed field, not an extension', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny('BEGIN:VCARD\r\nVERSION:2.1\r\nFN:Jane Doe\r\nEMAIL;TYPE=HOME:jane@example.com\r\nEND:VCARD');
+
+        expect(card.version).toBe('2.1');
+        if (card.version !== '2.1') return;
+        expect(card.emails).toEqual([{ value: 'jane@example.com', types: ['home'], pref: undefined, encoding: undefined }]);
+        expect(card.extensions).toEqual([]);
+
+        const encoded = yield* encodeAny(card);
+        expect(encoded).toContain('EMAIL;TYPE=home:jane@example.com');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+
+    it.effect('decodes LANG on a 3.0 card as a typed field, not an extension', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John Doe\r\nLANG:en-GB\r\nEND:VCARD');
+
+        expect(card.version).toBe('3.0');
+        if (card.version !== '3.0') return;
+        expect(card.languages[0]?.value).toBe('en-GB');
+        expect(card.extensions).toEqual([]);
+
+        const encoded = yield* encodeAny(card);
+        expect(encoded).toContain('LANG:en-GB');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+  });
+
   describe('errors', () => {
     it.effect('reports every problem it finds', () =>
       Effect.gen(function* () {

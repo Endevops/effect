@@ -166,7 +166,8 @@ export class VCardExtension extends Schema.Opaque<VCardExtension, { readonly bra
 ) {}
 
 /**
- * @description A vCard 2.1 document, the properties defined by the vCard 2.1 specification.
+ * @description A vCard 2.1 document, the properties defined by the vCard 2.1 specification — plus `emails`, a documented deviation: real-world 2.1
+ * cards routinely carry `EMAIL`, and importers need it typed rather than extension-shaped.
  */
 export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique symbol }>()(
   Schema.Struct({
@@ -174,6 +175,7 @@ export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique sym
     formattedName: Schema.String,
     name: Schema.optional(VCardName),
     telephones: Schema.Array(VCardEntry),
+    emails: Schema.Array(VCardEntry),
     addresses: Schema.Array(VCardAddress),
     urls: Schema.Array(VCardEntry),
     photos: Schema.Array(VCardMedia),
@@ -206,7 +208,8 @@ export class VCard21 extends Schema.Opaque<VCard21, { readonly brand: unique sym
 ) {}
 
 /**
- * @description A vCard 3.0 document (RFC 2426).
+ * @description A vCard 3.0 document (RFC 2426) — plus `languages`, a documented deviation: `LANG` is a 4.0 property, but 3.0 cards in the wild carry
+ * it and importers need it typed rather than extension-shaped.
  */
 export class VCard30 extends Schema.Opaque<VCard30, { readonly brand: unique symbol }>()(
   Schema.Struct({
@@ -220,6 +223,7 @@ export class VCard30 extends Schema.Opaque<VCard30, { readonly brand: unique sym
     labels: Schema.Array(VCardEntry),
     telephones: Schema.Array(VCardEntry),
     emails: Schema.Array(VCardEntry),
+    languages: Schema.Array(VCardEntry),
     mailer: Schema.optional(Schema.String),
     timezone: Schema.optional(Schema.String),
     geo: Schema.optional(Schema.String),

@@ -380,7 +380,7 @@ const extensionOf = (line: ContentLine): Extension => ({
 });
 
 // The properties each version document models. Anything else on a card of that version — X-* properties included — becomes an extension. EMAIL on
-// 2.1 and LANG on 3.0 are deliberate deviations, added here when those fields land on their documents.
+// 2.1 and LANG on 3.0 are deliberate deviations from strict per-version spec-faithfulness, for import compatibility.
 const COMMON_MODELED = [
   'FN',
   'N',
@@ -402,9 +402,10 @@ const COMMON_MODELED = [
   'UID',
 ];
 const MODELED_PROPERTIES: Readonly<Record<string, ReadonlySet<string>>> = {
-  '2.1': new Set([...COMMON_MODELED, 'LABEL', 'MAILER', 'AGENT']),
+  '2.1': new Set([...COMMON_MODELED, 'EMAIL', 'LABEL', 'MAILER', 'AGENT']),
   '3.0': new Set([
     ...COMMON_MODELED,
+    'LANG',
     'LABEL',
     'MAILER',
     'AGENT',
@@ -603,6 +604,7 @@ const commonFields = (draft: Draft, formattedName: string) => ({
 const toVCard21 = (draft: Draft, formattedName: string): Card21 => ({
   version: '2.1',
   ...commonFields(draft, formattedName),
+  emails: draft.emails,
   labels: draft.labels,
   mailer: draft.mailer,
   mailerEncoding: draft.mailerEncoding,
@@ -614,6 +616,7 @@ const toVCard30 = (draft: Draft, formattedName: string): Card30 => ({
   ...commonFields(draft, formattedName),
   nicknames: draft.nicknames,
   emails: draft.emails,
+  languages: draft.languages,
   labels: draft.labels,
   mailer: draft.mailer,
   mailerEncoding: draft.mailerEncoding,
@@ -814,6 +817,7 @@ export const formatVCard21 = (card: typeof VCard21.Encoded): string =>
     'BEGIN:VCARD',
     'VERSION:2.1',
     ...commonLines(card, ''),
+    ...textEntries('EMAIL', card.emails),
     ...textEntries('LABEL', card.labels),
     ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
     ...rawEntries('AGENT', card.agents),
@@ -831,6 +835,7 @@ export const formatVCard30 = (card: typeof VCard30.Encoded): string =>
     ...commonLines(card, ''),
     ...textListLines('NICKNAME', card.nicknames),
     ...textEntries('EMAIL', card.emails),
+    ...rawEntries('LANG', card.languages),
     ...textEntries('LABEL', card.labels),
     ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
     ...rawEntries('AGENT', card.agents),
