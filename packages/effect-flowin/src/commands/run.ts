@@ -1,4 +1,5 @@
 import type * as HttpClient from 'effect/http/HttpClient';
+import type { PlatformError } from 'effect/PlatformError';
 
 import * as EffectConfig from '@distilled.cloud/core/config';
 /**
@@ -6,10 +7,12 @@ import * as EffectConfig from '@distilled.cloud/core/config';
  * result (a downloaded Peppol document) is printed verbatim instead. Command factories take no layer: handlers read the global credential settings,
  * which override the `FLOWIN_*` environment (see `credentialsWithOverrides`).
  */
-import { Console, Effect, Option, Redacted, Runtime, Schema } from 'effect';
+import { Effect, Option, Redacted, Runtime, Schema } from 'effect';
 import * as Arr from 'effect/Array';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
 import * as Rec from 'effect/Record';
+import * as Stdio from 'effect/Stdio';
+import * as Stream from 'effect/Stream';
 import * as Str from 'effect/String';
 
 import type { Credentials, CredentialsOverrides, FlowinHttpClient } from '#/credentials.ts';
@@ -146,14 +149,17 @@ const agentEnvironmentVariables = [
  * @description Whether the CLI is driven by an AI agent or a non-interactive pipe instead of a human terminal. Agents get machine-readable JSON
  * failures on stderr; humans get the runtime's pretty console error report.
  */
-const isAgentInvocation = Effect.gen(function* () {
-  if (!process.stdout.isTTY) return true;
-  for (const name of agentEnvironmentVariables) {
-    const value = yield* EffectConfig.option(EffectConfig.String(name)).pipe(Effect.orElseSucceed(() => Option.none<string>()));
-    if (Option.isSome(value)) return true;
-  }
-  return false;
-});
+const isAgentInvocation = (stdio: Stdio.Stdio) =>
+  Effect.gen(function* () {
+    if (!(yield* stdio.stdoutIsTerminal)) return true;
+    for (const name of agentEnvironmentVariables) {
+      const value = yield* EffectConfig.option(EffectConfig.String(name)).pipe(Effect.orElseSucceed(() => Option.none<string>()));
+      if (Option.isSome(value)) return true;
+    }
+    return false;
+  });
+
+const writeLine = (stdio: Stdio.Stdio, output: 'stdout' | 'stderr', text: string) => Stream.make(`${text}\n`).pipe(Stream.run(stdio[output]()));
 
 // `call` already prints the failure as JSON on stderr; stop `runMain` from logging the same failure again.
 const markReported = (error: unknown): void => {
@@ -174,22 +180,24 @@ export const call = <A, E, R>(
   effect: Effect.Effect<A, E, R>
 ): Effect.Effect<
   void,
-  E | ConfigError | Schema.SchemaError,
-  Exclude<R, Credentials | FlowinHttpClient | HttpClient.HttpClient> | CredentialSettingIds
+  E | ConfigError | Schema.SchemaError | PlatformError,
+  Exclude<R, Credentials | FlowinHttpClient | HttpClient.HttpClient> | CredentialSettingIds | Stdio.Stdio
 > =>
   Effect.gen(function* () {
+    const stdio = yield* Stdio.Stdio;
     const overrides = yield* readOverrides;
     // oxlint-disable-next-line effecttsgo/strict-effect-provide -- leaf CLI handlers are the entry point; providing credentials here, after flag parsing, keeps --help working without any FLOWIN_* set
     const result = yield* effect.pipe(Effect.provide(credentialsWithOverrides(overrides)));
     const text = typeof result === 'string' ? result : yield* encodeJson(result);
-    yield* Console.log(text);
+    yield* writeLine(stdio, 'stdout', text);
   }).pipe(
     Effect.matchEffect({
       onFailure: error =>
         Effect.gen(function* () {
-          if (yield* isAgentInvocation) {
+          const stdio = yield* Stdio.Stdio;
+          if (yield* isAgentInvocation(stdio)) {
             const text = yield* errorText(error);
-            yield* Console.error(text);
+            yield* writeLine(stdio, 'stderr', text);
             markReported(error);
           }
           return yield* Effect.fail(error);

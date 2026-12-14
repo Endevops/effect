@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Predicate, Redacted, Result } from 'effect';
+import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Predicate, Redacted, Result, Sink, Stdio } from 'effect';
 import * as Command from 'effect/cli/Command';
 import { TestConsole } from 'effect/testing';
 import { createFsFromVolume, Volume } from 'memfs';
@@ -112,6 +112,7 @@ const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> =
   Command.runWith(cli, { version: '1.2.0' })(args).pipe(
     Effect.provide([
       NodeServices.layer,
+      Stdio.layerTest({}),
       MemFileSystem,
       TestConsole.layer,
       Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord)),
@@ -183,13 +184,18 @@ describe('effect-flowin cli', () => {
 
   it.live('prints a failure on stderr as JSON with its cause chain and no credentials', () =>
     Effect.gen(function* () {
-      const [result, lines] = yield* Effect.gen(function* () {
-        const result = yield* Command.runWith(cli, { version: '1.2.0' })(['suppliers', 'list']).pipe(Effect.result);
-        const lines = yield* TestConsole.errorLines;
-        return [result, lines] as const;
-      }).pipe(
+      const lines: Array<string> = [];
+      const stderr = () =>
+        Sink.forEach((chunk: string | Uint8Array) =>
+          Effect.sync(() => {
+            lines.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
+          })
+        );
+      const result = yield* Command.runWith(cli, { version: '1.2.0' })(['suppliers', 'list']).pipe(
+        Effect.result,
         Effect.provide([
           NodeServices.layer,
+          Stdio.layerTest({ stderr }),
           MemFileSystem,
           TestConsole.layer,
           Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...envConfig, OPENCODE_SESSION_ID: 'test' })),
