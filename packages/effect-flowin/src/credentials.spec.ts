@@ -203,7 +203,12 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       const error = yield* Effect.flip(Flowin.listSuppliers({}));
 
       expect(error).toBeInstanceOf(Flowin.FlowinTokenRequestRejected);
-      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected', status: 401 });
+      expect(error).toMatchObject({
+        _tag: 'FlowinTokenRequestRejected',
+        status: 401,
+        body: toJson({ error: 'invalid_client' }),
+        message: expect.stringContaining(toJson({ error: 'invalid_client' })),
+      });
     })
   );
 
@@ -214,7 +219,12 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       const error = yield* Effect.flip(Flowin.listSuppliers({}));
 
       expect(error).toBeInstanceOf(Flowin.FlowinTokenRequestServerError);
-      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestServerError', status: 503 });
+      expect(error).toMatchObject({
+        _tag: 'FlowinTokenRequestServerError',
+        status: 503,
+        body: toJson({ error: 'temporarily_unavailable' }),
+        message: expect.stringContaining(toJson({ error: 'temporarily_unavailable' })),
+      });
     })
   );
 

@@ -59,6 +59,7 @@ export class FlowinTokenRequestRejected
   extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestRejected>()('FlowinTokenRequestRejected', {
     message: Schema.String,
     status: Schema.Number,
+    body: Schema.String,
   }).pipe(Category.withAuthError)
 {
   override readonly [ErrorReporter.attributes] = { status: this.status };
@@ -71,6 +72,7 @@ export class FlowinTokenRequestServerError
   extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestServerError>()('FlowinTokenRequestServerError', {
     message: Schema.String,
     status: Schema.Number,
+    body: Schema.String,
   }).pipe(Category.withServerError)
 {
   override readonly [ErrorReporter.attributes] = { status: this.status };

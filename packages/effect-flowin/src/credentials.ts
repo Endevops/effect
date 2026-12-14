@@ -190,9 +190,20 @@ export const makeClientCredentials = (
             )
           );
           if (response.status < 200 || response.status >= 300) {
+            // Best-effort body for the error; a failed read must not mask the status failure.
+            const body = yield* response.text.pipe(Effect.orElseSucceed(() => ''));
+            const detail = Str.isEmpty(body) ? '' : `: ${body}`;
             return yield* response.status >= 500 && response.status < 600
-              ? new FlowinTokenRequestServerError({ message: `Flowin failed the token request (${response.status})`, status: response.status })
-              : new FlowinTokenRequestRejected({ message: `Flowin rejected the token request (${response.status})`, status: response.status });
+              ? new FlowinTokenRequestServerError({
+                  message: `Flowin failed the token request (${response.status})${detail}`,
+                  status: response.status,
+                  body,
+                })
+              : new FlowinTokenRequestRejected({
+                  message: `Flowin rejected the token request (${response.status})${detail}`,
+                  status: response.status,
+                  body,
+                });
           }
 
           const parsed = yield* response.json.pipe(
