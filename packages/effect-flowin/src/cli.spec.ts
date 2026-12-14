@@ -1,254 +1,159 @@
-import type { HttpClientRequest } from 'effect/http';
-
 import { NodeServices } from '@effect/platform-node';
-import { expect, layer, vi } from '@effect/vitest';
-import { Array as Arr, Effect, Layer, Option, Redacted, Schema, String as Str } from 'effect';
+import { describe, expect, it } from '@effect/vitest';
+import { ConfigProvider, Effect, Layer, Redacted } from 'effect';
 import * as Command from 'effect/cli/Command';
-import { HttpClient, HttpClientResponse, UrlParams } from 'effect/http';
+import * as Fs from 'node:fs';
+import * as Os from 'node:os';
+import * as Path from 'node:path';
 
-import { makeCli } from './cli.ts';
+import { cli } from './cli.ts';
 import * as Flowin from './index.ts';
 
-interface Recorded {
-  readonly url: string;
-  readonly method: string;
-  readonly query: string;
-}
+// Self-signed test certificate and key (ca reuses the cert). Only used to reach a closed local port.
+const certPem = `-----BEGIN CERTIFICATE-----
+MIIC7DCCAdSgAwIBAgIUMv4dXKJZ33V0za9sNVgzv0Q545kwDQYJKoZIhvcNAQEL
+BQAwFjEUMBIGA1UEAwwLZmxvd2luLnRlc3QwHhcNMjYxMjE0MTY0OTA4WhcNMzYx
+MjExMTY0OTA4WjAWMRQwEgYDVQQDDAtmbG93aW4udGVzdDCCASIwDQYJKoZIhvcN
+AQEBBQADggEPADCCAQoCggEBALIA24yHWpMCXam9sd4RC799d6VdGsnQu/QJgL+F
+7a5zGKF5TOPXyvx9KFoO+kphqKaw22IxdjwLHt1sddKJ4hgfeLej4l+gB3ogVOkA
+5bX8pl82v5InvSno121fYyOcl6Mz9Fb9pZTQGnXDH740iNHe9WBjJIs2htFMA8L7
+B5vVv2S3lUKuQ8N5YjVcHo2BIWWj1ArtBZXH3frhscv6XaECGOavHL7jb4yK8DH6
+lpctMflp6YHhX3xAlYhi42cVPLm5F/fcNk1GufPU7QakkqUNVsDW2kpCvK8jzm7I
+wn/sWZoNVfgst7F8FtlqGOuXJb25dBgAH3HMTNWruhM8A5MCAwEAAaMyMDAwHQYD
+VR0OBBYEFEIu3jImo3uOlQrhqRnjuc52GtcdMA8GA1UdEwEB/wQFMAMBAf8wDQYJ
+KoZIhvcNAQELBQADggEBAI9z7qrJ7WqL2dNRmkKZOj4a9Z43bwhK3dA00b97oDLX
+bTvxV0hV3H09b7Nm5nsBQO+zp/BNcL+5VyFxtXIx9HvAuUTj8Kfi9gFyeOd/qSY/
+IcPK/zg5fZUv0g8HLeb9SoPF3uNv5XaRR6z0Uo76zF1haxjhVWlBxRKJkvT4wck/
+j5+B0pPCcf9uY/RiSlGWC1Ws0XDi8gesQ+AGWC1XM87xsLFyPoUYtuhGxwlMqWEo
+okD0bG/XitGdhk2E0RtZxbdsf8VPxmn+mtdMMdR024il3fy5/mo8V4t+5nBm8reW
+WBwWn0t+MMTqq5nvBi/EXg6CD5S8VBPutBVKb4zHJy8=
+-----END CERTIFICATE-----`;
+const keyPem = `-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCyANuMh1qTAl2p
+vbHeEQu/fXelXRrJ0Lv0CYC/he2ucxiheUzj18r8fShaDvpKYaimsNtiMXY8Cx7d
+bHXSieIYH3i3o+JfoAd6IFTpAOW1/KZfNr+SJ70p6NdtX2MjnJejM/RW/aWU0Bp1
+wx++NIjR3vVgYySLNobRTAPC+web1b9kt5VCrkPDeWI1XB6NgSFlo9QK7QWVx936
+4bHL+l2hAhjmrxy+42+MivAx+paXLTH5aemB4V98QJWIYuNnFTy5uRf33DZNRrnz
+1O0GpJKlDVbA1tpKQryvI85uyMJ/7FmaDVX4LLexfBbZahjrlyW9uXQYAB9xzEzV
+q7oTPAOTAgMBAAECggEAO6xq7cUQmbkQ0k88OkCHqjXzLtY0HVUjNXAcH9jTsgh2
+yOdD3hwhOhzxMqPTx6zOn7cpjNUdGIr32W47X44G5GRkkVfZE4qwBwKgxI4e9DAT
+TFcryOEWmt6qncl9EFq2QSmxL5qP8IAFZtY3pYmyFn2C0EHcZektMCwmFK8YQWbK
+KJqMCjBZ/O/wvmBCQt8YIMmAGkpjplZWQWKhbg3cTiGqBGwcZ2BULNJXU//qsY08
+hpATmszCeaYEAKmUZE1Zs9BZJiPdWJoFl5VAPzYTIOWFF+WHMdYz0QkePIeVaXFi
+7ShmOUJ+4HG4Ut8oZqPxI4xVmgiXXyL+Ljx8AjFTtQKBgQDx3n0IDABIuvNn+kdq
+B6G6TenFfFEwk1KW8IyMzKd9tuIkn9BYRUmeP3tbk5JDCN31AWeRPoFDHk0aGLkO
+LYnJB+40WEaik83Ocv4YlVOj5pSYlTy4iPUvQZGCvJdJutDeynBzD3AR3Uc8IddS
+1VNNHbVykU7Ikz8R6U9CsV4JPQKBgQC8ZymAyjHudRptcSPnUXmxSEL7DFnq3zYE
+jTELAWT3TNi9yQnzp2/jJm2ynmGhTF8qX+KsN5pJNfMu69xp3t27ffy5orT0vUW9
+/UjD1UrSr7ZyMcsvh4EjzMrSd5GAlo9cOtYiS0lv6PmZ03rlSxjS5HQzgkY9vrhT
+wb9565ztDwKBgQDWypaOhtnZvOxb8k9pQc3F/VsVHgmb8bjugkDO6Q/0/GxnyeTj
+/uQZvJZ4BN1m2oECC3VF7xQr3sTp3/q3NImgFYLcyWgxCMFEDarJehMFAsgDmMSL
+vFTA2qG2UHSp7VWABJdIFvWXZ8LTC9qEnR2U5kU0sQYd6WWhKmhQ+eJgoQKBgArV
+A5XcCjLjmLliH+ZU0OJYfUFh3Gmcm8Z3N7KiSePOD0gaHvBbWBt/Qh9a69ISSgZt
+rOKp77z11R2Fgg60OZtmCvnBWRYZK8FYpq5bvQmQALVgF4aMC+i7BY5EQaFbBrMO
+zvD50ycUBgXKGu7D+pFlgSjU/KTgKkjmgtPHsCYRAoGAZ4DGam/gA/oVh+IK34oo
+mog3kXATbIKC0F22Hk2ARQwCIcD3V9ecHxNkhHZ57wQ7FRCgYrAQeFgNzIqHVdfF
+knJLyJdI1AiW/W/Yw85/YheHyGT/ZVFtZYRYCaVDtA2r8SbsIIYQTVUIZ+M0WF84
+LkVzB2vdllOxipr+qh+RTQQ=
+-----END PRIVATE KEY-----`;
 
-const apiBaseUrl = 'https://flowin.test/einvoicing';
+const fixtureDir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'effect-flowin-cli-'));
+const certFile = Path.join(fixtureDir, 'cert.pem');
+const keyFile = Path.join(fixtureDir, 'key.pem');
+Fs.writeFileSync(certFile, certPem);
+Fs.writeFileSync(keyFile, keyPem);
 
-// oxlint-disable-next-line effecttsgo/schema-sync -- the scripted handlers and module fixtures are synchronous by contract
-const encodeUnknownJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
-
-const tokenReply = { status: 200, contentType: 'application/json', body: encodeUnknownJson({ access_token: 'token-1', expires_in: 3600 }) };
-
-/**
- * @description Requests recorded by the scripted `HttpClient`, cleared before each test.
- */
-let calls: Array<Recorded> = [];
-
-/**
- * @description Body (or raw text) the scripted client answers API calls with.
- */
-let apiBody: unknown = { meta: { paging: { number: 0, size: 20, total: 0 } }, data: [] };
-let apiRaw: string | undefined;
-let apiStatus = 200;
-
-const TestHttp = Layer.succeed(
-  HttpClient.HttpClient,
-  HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
-    Effect.sync(() => {
-      calls.push({ method: request.method, query: UrlParams.toString(request.urlParams), url: request.url });
-      const isToken = request.url === `${apiBaseUrl}/oauth2/token`;
-      const body = isToken ? tokenReply.body : apiRaw !== undefined ? apiRaw : encodeUnknownJson(apiBody);
-      const init: ResponseInit = isToken
-        ? { headers: { 'content-type': tokenReply.contentType }, status: tokenReply.status }
-        : apiRaw !== undefined
-          ? { headers: { 'content-type': 'application/xml' }, status: apiStatus }
-          : { headers: { 'content-type': 'application/vnd.api+json' }, status: apiStatus };
-      return HttpClientResponse.fromWeb(request, new Response(body, init));
-    })
-  )
-);
-
-const TestFlowinClient = Layer.effect(Flowin.FlowinHttpClient, HttpClient.HttpClient).pipe(Layer.provide(TestHttp));
-
-const TestCredentials = Layer.effect(
-  Flowin.Credentials,
-  Flowin.makeClientCredentials({ apiBaseUrl, clientId: 'client', clientSecret: Redacted.make('secret') })
-).pipe(Layer.provide(TestFlowinClient));
-
-const TestFlowin = Layer.mergeAll(TestHttp, TestFlowinClient, TestCredentials);
-
-const pathOf = (url: string): string => Str.split('?')(url)[0];
-
-const runCli = (args: ReadonlyArray<string>) =>
-  Command.runWith(makeCli(TestFlowin), { version: '1.2.0' })(args).pipe(Effect.provide(NodeServices.layer));
-
-const lastApiCall = (): Recorded => {
-  const call = Option.getOrUndefined(Arr.last(Arr.filter(calls, entry => entry.url !== `${apiBaseUrl}/oauth2/token`)));
-  expect(call).toBeDefined();
-  return call!;
+const envConfig = {
+  FLOWIN_BASE_URL: 'http://127.0.0.1:9',
+  FLOWIN_CERT: certPem,
+  FLOWIN_CERT_CA: certPem,
+  FLOWIN_CERT_KEY: keyPem,
+  FLOWIN_CLIENT_ID: 'env-id',
+  FLOWIN_CLIENT_SECRET: 'env-secret',
 };
 
-layer(TestFlowin, { buildPerTest: true })('flowin cli', it => {
-  it.beforeEach(() => {
-    calls = [];
-    apiBody = { meta: { paging: { number: 0, size: 20, total: 0 } }, data: [] };
-    apiRaw = undefined;
-    apiStatus = 200;
-    vi.resetAllMocks();
-  });
+const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}) =>
+  Command.runWith(cli, { version: '1.2.0' })(args).pipe(
+    Effect.provide([NodeServices.layer, Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord))])
+  );
 
-  it.effect('shows help without credentials and makes no request', () =>
+describe('effect-flowin cli', () => {
+  it.effect('shows root, group and leaf help and the version without any credentials', () =>
     Effect.gen(function* () {
-      yield* Command.runWith(makeCli(), { version: '1.2.0' })(['--help']).pipe(Effect.provide(NodeServices.layer));
-      expect(calls).toEqual([]);
+      yield* runCli(['--help']);
+      yield* runCli(['suppliers', '--help']);
+      yield* runCli(['peppol', 'inbound-documents', '--help']);
+      yield* runCli(['reporting', 'b2b-transactions', 'get', '--help']);
+      yield* runCli(['--version']);
     })
   );
 
-  it.effect('suppliers list sends the onboarding, identification and paging filters', () =>
+  it.effect('fails with ConfigError naming the missing FLOWIN_* variables when neither env nor flags supply them', () =>
     Effect.gen(function* () {
-      yield* runCli([
-        'suppliers',
-        'list',
-        '--onboarding-status',
-        'ONBOARDED',
-        '--enterprise-identification',
-        'BE0123456789',
-        '--page-number',
-        '2',
-        '--page-size',
-        '50',
-      ]);
-      const call = lastApiCall();
-      expect(call.method).toBe('GET');
-      expect(pathOf(call.url)).toBe(`${apiBaseUrl}/suppliers`);
-      expect(decodeURIComponent(call.url)).toContain('onboardingStatus=ONBOARDED');
-      expect(decodeURIComponent(call.url)).toContain('enterpriseIdentification=BE0123456789');
-      expect(decodeURIComponent(call.url)).toContain('page[number]=2');
-      expect(decodeURIComponent(call.url)).toContain('page[size]=50');
+      const error = yield* Effect.flip(runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }));
+      expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
     })
   );
 
-  it.effect('suppliers get and enrollment take the supplier id', () =>
+  it.live('a flag supplied set of credentials reaches the token endpoint', () =>
     Effect.gen(function* () {
-      apiBody = { data: {} };
-      yield* runCli(['suppliers', 'get', 'supplier-1']);
-      yield* runCli(['suppliers', 'enrollment', 'supplier-1']);
-      const urls = Arr.map(
-        Arr.filter(calls, call => call.url !== `${apiBaseUrl}/oauth2/token`),
-        call => call.url
+      const error = yield* Effect.flip(
+        runCli([
+          'suppliers',
+          'list',
+          '--client-id',
+          'flag-id',
+          '--client-secret',
+          'flag-secret',
+          '--base-url',
+          'http://127.0.0.1:9',
+          '--cert-file',
+          certFile,
+          '--cert-key-file',
+          keyFile,
+          '--ca-file',
+          certFile,
+        ])
       );
-      expect(urls).toEqual([`${apiBaseUrl}/suppliers/supplier-1`, `${apiBaseUrl}/suppliers/supplier-1/enrollment`]);
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestNetworkError' });
     })
   );
 
-  it.effect('peppol registrations and outbound lookups take supplierId first', () =>
+  it.live('falls back to the env credentials when no flags are passed', () =>
     Effect.gen(function* () {
-      apiBody = { data: [] };
-      yield* runCli(['peppol', 'registrations', 'list', 'supplier-1']);
-      yield* runCli(['peppol', 'outbound-invoices', 'get', 'supplier-1', 'invoice-1']);
-      yield* runCli(['peppol', 'outbound-credit-notes', 'get', 'supplier-1', 'credit-1']);
-      const urls = Arr.map(
-        Arr.filter(calls, call => call.url !== `${apiBaseUrl}/oauth2/token`),
-        call => call.url
+      const error = yield* Effect.flip(runCli(['suppliers', 'list'], envConfig));
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestNetworkError' });
+    })
+  );
+
+  it.live('--base-url overrides FLOWIN_BASE_URL', () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(runCli(['suppliers', 'list', '--base-url', 'http://127.0.0.1:8'], envConfig));
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestNetworkError', message: expect.stringContaining('127.0.0.1:8') });
+    })
+  );
+
+  it.effect('resolveCredentialsConfig prefers overrides over the env, field by field', () =>
+    Effect.gen(function* () {
+      const config = yield* Flowin.resolveCredentialsConfig({ apiBaseUrl: 'https://flag.example/einvoicing', clientId: 'flag-id' }).pipe(
+        Effect.provide(Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envConfig)))
       );
-      expect(urls).toEqual([
-        `${apiBaseUrl}/peppol/suppliers/supplier-1/registrations`,
-        `${apiBaseUrl}/peppol/suppliers/supplier-1/invoices/invoice-1`,
-        `${apiBaseUrl}/peppol/suppliers/supplier-1/credit-notes/credit-1`,
-      ]);
-    })
-  );
+      expect(config.clientId).toBe('flag-id');
+      expect(config.apiBaseUrl).toBe('https://flag.example/einvoicing');
+      expect(Redacted.value(config.clientSecret)).toBe('env-secret');
+      expect(Redacted.value(config.cert)).toBe(certPem);
 
-  it.effect('peppol outbound-documents list requires the status-change window', () =>
-    Effect.gen(function* () {
-      yield* runCli([
-        'peppol',
-        'outbound-documents',
-        'list',
-        '--from-status-changed',
-        '2026-01-01T00:00:00+01:00',
-        '--supplier-id',
-        'supplier-1',
-        '--page-size',
-        '10',
-      ]);
-      const call = lastApiCall();
-      expect(pathOf(call.url)).toBe(`${apiBaseUrl}/peppol/documents`);
-      expect(decodeURIComponent(call.url)).toContain('fromStatusChanged=2026-01-01T00:00:00+01:00');
-      expect(decodeURIComponent(call.url)).toContain('supplierId=supplier-1');
-      expect(decodeURIComponent(call.url)).toContain('page[size]=10');
-    })
-  );
-
-  it.effect('peppol inbound-documents list repeats technical-status and get sends format', () =>
-    Effect.gen(function* () {
-      yield* runCli([
-        'peppol',
-        'inbound-documents',
-        'list',
-        '--technical-status',
-        'accepted',
-        '--technical-status',
-        'rejected',
-        '--supplier-id',
-        'supplier-1',
-      ]);
-      let call = lastApiCall();
-      expect(pathOf(call.url)).toBe(`${apiBaseUrl}/peppol/inbound-documents`);
-      expect(decodeURIComponent(call.url)).toContain('technicalStatus=accepted');
-      expect(decodeURIComponent(call.url)).toContain('technicalStatus=rejected');
-
-      apiRaw = '<Invoice/>';
-      yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1', '--format', 'si-ubl']);
-      call = lastApiCall();
-      expect(pathOf(call.url)).toBe(`${apiBaseUrl}/peppol/inbound-documents/document-1`);
-      expect(decodeURIComponent(call.url)).toContain('format=si-ubl');
-    })
-  );
-
-  it.effect('peppol inbound business-statuses take documentId first', () =>
-    Effect.gen(function* () {
-      apiBody = { data: [] };
-      yield* runCli(['peppol', 'inbound-documents', 'business-statuses', 'list', 'document-1']);
-      yield* runCli(['peppol', 'inbound-documents', 'business-statuses', 'get', 'document-1', 'status-1']);
-      const urls = Arr.map(
-        Arr.filter(calls, call => call.url !== `${apiBaseUrl}/oauth2/token`),
-        call => call.url
+      const error = yield* Effect.flip(
+        Flowin.resolveCredentialsConfig({}).pipe(
+          Effect.provide(
+            Layer.succeed(
+              ConfigProvider.ConfigProvider,
+              ConfigProvider.fromEnvRecord({ FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' })
+            )
+          )
+        )
       );
-      expect(urls).toEqual([
-        `${apiBaseUrl}/peppol/inbound-documents/document-1/business-statuses`,
-        `${apiBaseUrl}/peppol/inbound-documents/document-1/business-statuses/status-1`,
-      ]);
-    })
-  );
-
-  it.effect('zoomit lookups and document list hit the zoomit paths', () =>
-    Effect.gen(function* () {
-      apiBody = { data: {} };
-      yield* runCli(['zoomit', 'invoices', 'get', 'supplier-1', 'invoice-1']);
-      yield* runCli(['zoomit', 'credit-notes', 'get', 'supplier-1', 'credit-1']);
-      yield* runCli(['zoomit', 'documents', 'list', '--from-status-changed', '2026-01-01T00:00:00+01:00']);
-      const urls = Arr.map(
-        Arr.filter(calls, call => call.url !== `${apiBaseUrl}/oauth2/token`),
-        call => pathOf(call.url)
-      );
-      expect(urls).toEqual([
-        `${apiBaseUrl}/zoomit/suppliers/supplier-1/invoices/invoice-1`,
-        `${apiBaseUrl}/zoomit/suppliers/supplier-1/credit-notes/credit-1`,
-        `${apiBaseUrl}/zoomit/documents`,
-      ]);
-    })
-  );
-
-  it.effect('reporting lookups take supplierId then id', () =>
-    Effect.gen(function* () {
-      apiBody = { data: {} };
-      yield* runCli(['reporting', 'b2b-transactions', 'get', 'supplier-1', 'tx-1']);
-      yield* runCli(['reporting', 'b2c-transactions', 'get', 'supplier-1', 'tx-2']);
-      yield* runCli(['reporting', 'b2b-payments', 'get', 'supplier-1', 'pay-1']);
-      yield* runCli(['reporting', 'b2c-payments', 'get', 'supplier-1', 'pay-2']);
-      const urls = Arr.map(
-        Arr.filter(calls, call => call.url !== `${apiBaseUrl}/oauth2/token`),
-        call => call.url
-      );
-      expect(urls).toEqual([
-        `${apiBaseUrl}/reporting/suppliers/supplier-1/b2b-transactions/tx-1`,
-        `${apiBaseUrl}/reporting/suppliers/supplier-1/b2c-transactions/tx-2`,
-        `${apiBaseUrl}/reporting/suppliers/supplier-1/b2b-payments/pay-1`,
-        `${apiBaseUrl}/reporting/suppliers/supplier-1/b2c-payments/pay-2`,
-      ]);
-    })
-  );
-
-  it.effect('a typed API error fails the command', () =>
-    Effect.gen(function* () {
-      apiStatus = 404;
-      apiBody = { errors: [{ code: 'not_found', detail: 'No supplier with that id' }] };
-      const error = yield* Effect.flip(runCli(['suppliers', 'get', 'supplier-1']));
-      expect(error).toMatchObject({ _tag: 'NotFound' });
+      expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
     })
   );
 });

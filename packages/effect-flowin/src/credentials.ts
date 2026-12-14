@@ -9,6 +9,7 @@ import * as EffectConfig from '@distilled.cloud/core/config';
 import * as DistilledErrors from '@distilled.cloud/core/errors';
 import * as DistilledTokenCache from '@distilled.cloud/core/token-cache';
 import { NodeHttpClient } from '@effect/platform-node';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Duration from 'effect/Duration';
@@ -269,11 +270,84 @@ const EnvConfig = /*@__PURE__*/ EffectConfig.all({
   clientSecret: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CLIENT_SECRET')),
   apiBaseUrl: /*@__PURE__*/ EffectConfig.String('FLOWIN_BASE_URL').pipe(EffectConfig.withDefault(DEFAULT_API_BASE_URL)),
   tokenUrl: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.String('FLOWIN_TOKEN_URL')),
-  cert: /*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT'),
-  certKey: /*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT_KEY'),
-  ca: /*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT_CA'),
+  cert: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT')),
+  certKey: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT_KEY')),
+  ca: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT_CA')),
   certPassphrase: /*@__PURE__*/ EffectConfig.option(/*@__PURE__*/ EffectConfig.Redacted('FLOWIN_CERT_PASSPHRASE')),
 });
+
+/**
+ * @description Per-value overrides for the credential configuration, as the CLI's flags supply them. Every field is optional; an `undefined` field
+ * falls back to the matching `FLOWIN_*` environment variable.
+ */
+export interface CredentialsOverrides {
+  readonly clientId?: string | undefined;
+  readonly clientSecret?: Redacted.Redacted | undefined;
+  readonly apiBaseUrl?: string | undefined;
+  readonly tokenUrl?: string | undefined;
+  readonly ca?: Redacted.Redacted | undefined;
+  readonly cert?: Redacted.Redacted | undefined;
+  readonly key?: Redacted.Redacted | undefined;
+  readonly passphrase?: Redacted.Redacted | undefined;
+}
+
+/**
+ * @description Merge `overrides` over the `FLOWIN_*` environment (read through the current `ConfigProvider`) and check the result. An override wins
+ * over its environment variable. Fails with {@link DistilledErrors.ConfigError} naming what is still missing.
+ */
+const pick = <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => Option.orElse(override, () => fromEnv);
+
+export const resolveCredentialsConfig = (
+  overrides: CredentialsOverrides
+): Effect.Effect<ClientCredentialsConfig & ClientCertificateConfig, DistilledErrors.ConfigError> =>
+  Effect.gen(function* () {
+    const env = yield* EnvConfig.pipe(
+      Effect.mapError(cause => new DistilledErrors.ConfigError({ message: `Failed to read the Flowin configuration: ${cause.message}` }))
+    );
+    const clientId = pick(Option.fromUndefinedOr(overrides.clientId), env.clientId);
+    const clientSecret = pick(Option.fromUndefinedOr(overrides.clientSecret), env.clientSecret);
+    if (Option.isNone(clientId) || Option.isNone(clientSecret)) {
+      return yield* new DistilledErrors.ConfigError({ message: 'FLOWIN_CLIENT_ID and FLOWIN_CLIENT_SECRET are both required' });
+    }
+    const ca = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.ca), env.ca));
+    const cert = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.cert), env.cert));
+    const key = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.key), env.certKey));
+    const certEntries: ReadonlyArray<readonly [string, Redacted.Redacted | undefined]> = [
+      ['FLOWIN_CERT', cert],
+      ['FLOWIN_CERT_KEY', key],
+      ['FLOWIN_CERT_CA', ca],
+    ];
+    const missing = Arr.map(
+      Arr.filter(certEntries, ([, value]) => value === undefined),
+      ([label]) => label
+    );
+    if (cert === undefined || key === undefined || ca === undefined) {
+      return yield* new DistilledErrors.ConfigError({
+        message: `Failed to read the Flowin configuration: Expected ${Arr.join(', ')(missing)} to be set`,
+      });
+    }
+    const tokenUrl = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.tokenUrl), env.tokenUrl));
+    const passphrase = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.passphrase), env.certPassphrase));
+    return {
+      clientId: clientId.value,
+      clientSecret: clientSecret.value,
+      apiBaseUrl: overrides.apiBaseUrl ?? env.apiBaseUrl,
+      ...(tokenUrl === undefined ? {} : { tokenUrl }),
+      ca,
+      cert,
+      key,
+      ...(passphrase === undefined ? {} : { passphrase }),
+    };
+  });
+
+/**
+ * @description Like {@link CredentialsFromEnv}, but each value in `overrides` wins over its `FLOWIN_*` environment variable. The CLI builds its layer
+ * from this, with the overrides read from its flags.
+ */
+export const credentialsWithOverrides = (
+  overrides: CredentialsOverrides
+): Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> =>
+  Layer.unwrap(resolveCredentialsConfig(overrides).pipe(Effect.map(a => credentials(a))));
 
 /**
  * @description Reads `FLOWIN_CLIENT_ID`, `FLOWIN_CLIENT_SECRET`, `FLOWIN_CERT`, `FLOWIN_CERT_KEY`, `FLOWIN_CERT_CA`, `FLOWIN_CERT_PASSPHRASE`,
@@ -281,27 +355,4 @@ const EnvConfig = /*@__PURE__*/ EffectConfig.all({
  * checked once, when the layer is built, and the client certificate is presented on every request.
  */
 export const CredentialsFromEnv: Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> =
-  /*@__PURE__*/ Layer.unwrap(
-    Effect.gen(function* () {
-      const env = yield* EnvConfig.pipe(
-        Effect.mapError(cause => new DistilledErrors.ConfigError({ message: `Failed to read the Flowin configuration: ${cause.message}` }))
-      );
-      const clientId = Option.getOrUndefined(env.clientId);
-      const clientSecret = Option.getOrUndefined(env.clientSecret);
-      if (Predicate.isUndefined(clientId) || Predicate.isUndefined(clientSecret)) {
-        return yield* new DistilledErrors.ConfigError({ message: 'FLOWIN_CLIENT_ID and FLOWIN_CLIENT_SECRET are both required' });
-      }
-      const tokenUrl = Option.getOrUndefined(env.tokenUrl);
-      const passphrase = Option.getOrUndefined(env.certPassphrase);
-      return credentials({
-        clientId,
-        clientSecret,
-        apiBaseUrl: env.apiBaseUrl,
-        ...(tokenUrl === undefined ? {} : { tokenUrl }),
-        ca: env.ca,
-        cert: env.cert,
-        key: env.certKey,
-        ...(passphrase === undefined ? {} : { passphrase }),
-      });
-    })
-  );
+  /*@__PURE__*/ credentialsWithOverrides({});

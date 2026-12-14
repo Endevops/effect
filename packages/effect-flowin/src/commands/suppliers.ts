@@ -8,18 +8,18 @@ import * as Flag from 'effect/cli/Flag';
 
 import * as Flowin from '#/index.ts';
 
-import type { FlowinLayer } from './run.ts';
-
 import { call } from './run.ts';
 
 /**
  * @description The `suppliers` command group.
  */
-export const suppliersCommand = (layer: FlowinLayer) => {
+export const suppliersCommand = () => {
   const list = Command.make(
     'list',
     {
-      enterpriseIdentification: Flag.optional(Flag.String('enterprise-identification')),
+      enterpriseIdentification: Flag.optional(
+        Flag.String('enterprise-identification').pipe(Flag.withDescription('Only suppliers with this enterprise identification'))
+      ),
       onboardingStatus: Flag.optional(
         Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
           Flag.withDescription('Only suppliers with this onboarding status')
@@ -35,18 +35,20 @@ export const suppliersCommand = (layer: FlowinLayer) => {
           onboardingStatus: Option.getOrUndefined(onboardingStatus),
           page_number_: Option.getOrUndefined(pageNumber),
           page_size_: Option.getOrUndefined(pageSize),
-        }),
-        layer
+        })
       )
-  ).pipe(Command.withDescription('List suppliers'));
+  ).pipe(Command.withDescription('List suppliers (GET /suppliers)'));
 
-  const get = Command.make('get', { id: Argument.String('id') }, ({ id }) => call(Flowin.getSupplier({ id }), layer)).pipe(
-    Command.withDescription('Get one supplier by id')
+  const get = Command.make('get', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
+    call(Flowin.getSupplier({ id }))
+  ).pipe(Command.withDescription('Get one supplier by id (GET /suppliers/{id})'));
+
+  const enrollment = Command.make('enrollment', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
+    call(Flowin.getSupplierEnrollment({ id }))
+  ).pipe(Command.withDescription('Get a supplier enrollment (GET /suppliers/{id}/enrollment)'));
+
+  return Command.make('suppliers').pipe(
+    Command.withDescription('Suppliers: list, get one, and enrollment'),
+    Command.withSubcommands([list, get, enrollment])
   );
-
-  const enrollment = Command.make('enrollment', { id: Argument.String('id') }, ({ id }) => call(Flowin.getSupplierEnrollment({ id }), layer)).pipe(
-    Command.withDescription('Get a supplier enrollment')
-  );
-
-  return Command.make('suppliers').pipe(Command.withSubcommands([list, get, enrollment]));
 };

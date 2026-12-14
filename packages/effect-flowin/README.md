@@ -69,11 +69,31 @@ const FlowinLive = Flowin.credentials({
 
 ## CLI
 
-Installing the package also installs an `effect-flowin` binary with every GET operation, grouped by domain. Credentials come from the same `FLOWIN_*` variables as above. Results print as pretty JSON on stdout. Failures print as JSON on stderr and exit non-zero. A downloaded Peppol document prints verbatim instead of JSON.
+Installing the package also installs an `effect-flowin` binary with every GET operation, grouped by domain. Results print as pretty JSON on stdout. Failures print as JSON on stderr and exit non-zero. A downloaded Peppol document prints verbatim instead of JSON. Every command and flag documents itself in `--help`; the tables below mirror that help.
+
+| Command                                                                          | Description                                                     |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `suppliers list`                                                                 | List suppliers (GET /suppliers)                                 |
+| `suppliers get <id>`                                                             | Get one supplier by id (GET /suppliers/{id})                    |
+| `suppliers enrollment <id>`                                                      | Get a supplier enrollment (GET /suppliers/{id}/enrollment)      |
+| `peppol registrations list <supplierId>`                                         | List the Peppol registrations of a supplier                     |
+| `peppol outbound-invoices get <supplierId> <invoiceId>`                          | Get one outbound Peppol invoice                                 |
+| `peppol outbound-credit-notes get <supplierId> <creditNoteId>`                   | Get one outbound Peppol credit note                             |
+| `peppol outbound-documents list`                                                 | List outbound Peppol documents whose status changed in a window |
+| `peppol inbound-documents list`                                                  | List inbound Peppol documents                                   |
+| `peppol inbound-documents get <documentId>`                                      | Download one inbound Peppol document                            |
+| `peppol inbound-documents business-statuses list <documentId>`                   | List the business statuses of an inbound document               |
+| `peppol inbound-documents business-statuses get <documentId> <businessStatusId>` | Get one business status of an inbound document                  |
+| `zoomit invoices get <supplierId> <invoiceId>`                                   | Get one Zoomit invoice                                          |
+| `zoomit credit-notes get <supplierId> <creditNoteId>`                            | Get one Zoomit credit note                                      |
+| `zoomit documents list`                                                          | List Zoomit documents whose status changed in a window          |
+| `reporting b2b-transactions get <supplierId> <id>`                               | Get one B2B reporting transaction                               |
+| `reporting b2c-transactions get <supplierId> <id>`                               | Get one B2C reporting transaction                               |
+| `reporting b2b-payments get <supplierId> <id>`                                   | Get one B2B reporting payment                                   |
+| `reporting b2c-payments get <supplierId> <id>`                                   | Get one B2C reporting payment                                   |
 
 ```sh
 effect-flowin suppliers list --onboarding-status ONBOARDED --page-size 50
-effect-flowin suppliers get <supplierId>
 effect-flowin peppol inbound-documents list --technical-status accepted --technical-status rejected
 effect-flowin peppol inbound-documents get <documentId> --format si-ubl
 effect-flowin peppol outbound-documents list --from-status-changed 2026-01-01T00:00:00+01:00
@@ -82,6 +102,25 @@ effect-flowin --help   # every group and flag
 ```
 
 In this repo, build first, then run the built file: `pnpm build && pnpm cli <command>`.
+
+Credentials come from the `FLOWIN_*` variables above by default. The global flags below override them per invocation, field by field, and can be placed anywhere after the binary name. Certificate values come from files, since a PEM block passed as a flag value would be read as more flags.
+
+| Flag                | Overrides                | Value                                   |
+| ------------------- | ------------------------ | --------------------------------------- |
+| `--client-id`       | `FLOWIN_CLIENT_ID`       | OAuth2 client id                        |
+| `--client-secret`   | `FLOWIN_CLIENT_SECRET`   | OAuth2 client secret                    |
+| `--base-url`        | `FLOWIN_BASE_URL`        | API root                                |
+| `--token-url`       | `FLOWIN_TOKEN_URL`       | OAuth2 token endpoint                   |
+| `--cert-file`       | `FLOWIN_CERT`            | Client certificate file, PEM encoded    |
+| `--cert-key-file`   | `FLOWIN_CERT_KEY`        | Private key file for `--cert-file`, PEM |
+| `--ca-file`         | `FLOWIN_CERT_CA`         | Certificate authority file, PEM encoded |
+| `--cert-passphrase` | `FLOWIN_CERT_PASSPHRASE` | Passphrase of an encrypted private key  |
+
+```sh
+effect-flowin --base-url https://flowin-einvoicing.api.wolterskluwer.cloud/einvoicing \
+  --cert-file ./cert.pem --cert-key-file ./key.pem --ca-file ./ca.pem \
+  suppliers list
+```
 
 ## Operations
 

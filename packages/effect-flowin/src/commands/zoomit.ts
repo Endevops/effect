@@ -7,29 +7,34 @@ import * as Command from 'effect/cli/Command';
 
 import * as Flowin from '#/index.ts';
 
-import type { FlowinLayer } from './run.ts';
-
-import { call, statusChangedFlags } from './run.ts';
+import { call, statusChangedFlags, supplierIdArgument } from './run.ts';
 
 /**
  * @description The `zoomit` command group.
  */
-export const zoomitCommand = (layer: FlowinLayer) => {
+export const zoomitCommand = () => {
   const invoice = Command.make('invoices').pipe(
+    Command.withDescription('Outbound Zoomit invoices sent through Flowin'),
     Command.withSubcommands([
-      Command.make('get', { supplierId: Argument.String('supplierId'), invoiceId: Argument.String('invoiceId') }, ({ supplierId, invoiceId }) =>
-        call(Flowin.getZoomitInvoice({ invoiceId, supplierId }), layer)
-      ).pipe(Command.withDescription('Get one Zoomit invoice')),
+      Command.make(
+        'get',
+        { supplierId: supplierIdArgument, invoiceId: Argument.String('invoiceId').pipe(Argument.withDescription('UUID of the Zoomit invoice')) },
+        ({ supplierId, invoiceId }) => call(Flowin.getZoomitInvoice({ invoiceId, supplierId }))
+      ).pipe(Command.withDescription('Get one Zoomit invoice (GET /zoomit/suppliers/{supplierId}/invoices/{invoiceId})')),
     ])
   );
 
   const creditNote = Command.make('credit-notes').pipe(
+    Command.withDescription('Outbound Zoomit credit notes sent through Flowin'),
     Command.withSubcommands([
       Command.make(
         'get',
-        { supplierId: Argument.String('supplierId'), creditNoteId: Argument.String('creditNoteId') },
-        ({ supplierId, creditNoteId }) => call(Flowin.getZoomitCreditNote({ creditNoteId, supplierId }), layer)
-      ).pipe(Command.withDescription('Get one Zoomit credit note')),
+        {
+          supplierId: supplierIdArgument,
+          creditNoteId: Argument.String('creditNoteId').pipe(Argument.withDescription('UUID of the Zoomit credit note')),
+        },
+        ({ supplierId, creditNoteId }) => call(Flowin.getZoomitCreditNote({ creditNoteId, supplierId }))
+      ).pipe(Command.withDescription('Get one Zoomit credit note (GET /zoomit/suppliers/{supplierId}/credit-notes/{creditNoteId})')),
     ])
   );
 
@@ -41,12 +46,17 @@ export const zoomitCommand = (layer: FlowinLayer) => {
         page_size_: Option.getOrUndefined(pageSize),
         supplierId: Option.getOrUndefined(supplierId),
         toStatusChanged: Option.getOrUndefined(toStatusChanged),
-      }),
-      layer
+      })
     )
-  ).pipe(Command.withDescription('List Zoomit documents whose status changed in a window'));
+  ).pipe(Command.withDescription('List Zoomit documents whose status changed in a window (GET /zoomit/documents)'));
 
-  const documents = Command.make('documents').pipe(Command.withSubcommands([documentsList]));
+  const documents = Command.make('documents').pipe(
+    Command.withDescription('Zoomit documents, listed by status change'),
+    Command.withSubcommands([documentsList])
+  );
 
-  return Command.make('zoomit').pipe(Command.withSubcommands([invoice, creditNote, documents]));
+  return Command.make('zoomit').pipe(
+    Command.withDescription('Zoomit: invoices, credit notes, and documents'),
+    Command.withSubcommands([invoice, creditNote, documents])
+  );
 };
