@@ -157,10 +157,17 @@ const makeDraft = (): Draft => ({
 
 const parseList = (value: string): Array<string> => Array.filter(Array.map(splitEscaped(value, ','), unescapeText), entry => entry !== '');
 
+// The `PREF` rank of a line: an explicit PREF parameter wins; otherwise a legacy `TYPE=PREF` means rank 1 (types are left unchanged).
+const prefValueOf = (line: ContentLine): Option.Option<number> => {
+  const explicit = prefOf(line);
+  if (Option.isSome(explicit)) return explicit;
+  return Array.some(typesOf(line), type => type === 'pref') ? Option.some(1) : Option.none();
+};
+
 const entryOf = (line: ContentLine, value: string): Entry => ({
   value,
   types: typesOf(line),
-  pref: Option.getOrUndefined(prefOf(line)),
+  pref: Option.getOrUndefined(prefValueOf(line)),
   encoding: line.encoding,
 });
 
@@ -168,14 +175,14 @@ const mediaOf = (line: ContentLine): Media => ({
   value: line.value,
   mediaType: paramValues(line, 'MEDIATYPE')[0],
   types: typesOf(line),
-  pref: Option.getOrUndefined(prefOf(line)),
+  pref: Option.getOrUndefined(prefValueOf(line)),
   encoding: line.encoding,
 });
 
 const textListOf = (line: ContentLine): TextList => ({
   values: parseList(line.value),
   types: typesOf(line),
-  pref: Option.getOrUndefined(prefOf(line)),
+  pref: Option.getOrUndefined(prefValueOf(line)),
   encoding: line.encoding,
 });
 
@@ -202,7 +209,7 @@ const parseAddress = (line: ContentLine): Address => {
     postalCode: Option.getOrUndefined(component(parts, 5)),
     country: Option.getOrUndefined(component(parts, 6)),
     types: typesOf(line),
-    pref: Option.getOrUndefined(prefOf(line)),
+    pref: Option.getOrUndefined(prefValueOf(line)),
     encoding: line.encoding,
   };
 };

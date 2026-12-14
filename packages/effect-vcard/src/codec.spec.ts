@@ -440,6 +440,48 @@ describe('VCardFromString', () => {
     );
   });
 
+  describe('TYPE=PREF', () => {
+    it.effect('normalizes TYPE=PREF to pref 1 on 3.0, types unchanged, and stays valid and stable on encode', () =>
+      Effect.gen(function* () {
+        const card = yield* decodeAny(
+          join(
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            'FN:Elke Peeters',
+            'EMAIL;TYPE=WORK;TYPE=PREF:elke@atelier-peeters.example',
+            'TEL;TYPE=CELL;TYPE=PREF:tel:+32 470 12 34 56',
+            'END:VCARD'
+          )
+        );
+
+        expect(card.version).toBe('3.0');
+        if (card.version !== '3.0') return;
+        expect(card.emails[0]?.types).toEqual(['work', 'pref']);
+        expect(card.emails[0]?.pref).toBe(1);
+        expect(card.telephones[0]?.types).toEqual(['cell', 'pref']);
+        expect(card.telephones[0]?.pref).toBe(1);
+
+        const encoded = yield* encodeAny(card);
+        // 3.0 has no PREF parameter; TYPE=pref already says rank 1, so no redundant (and invalid there) PREF=1 is written.
+        expect(encoded).toContain('EMAIL;TYPE=work,pref:elke@atelier-peeters.example');
+        expect(encoded).not.toContain(';PREF=');
+        expect(yield* decodeAny(encoded)).toEqual(card);
+      })
+    );
+
+    it.effect('keeps an explicit PREF over the TYPE=PREF derivation and on 4.0 explicit PREF', () =>
+      Effect.gen(function* () {
+        const card30 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John\r\nEMAIL;TYPE=PREF;PREF=2:john@example.com\r\nEND:VCARD');
+        if (card30.version === '3.0') expect(card30.emails[0]?.pref).toBe(2);
+        expect(yield* decodeAny(yield* encodeAny(card30))).toEqual(card30);
+
+        const card40 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada\r\nEMAIL;TYPE=work;PREF=1:ada@example.com\r\nEND:VCARD');
+        if (card40.version === '4.0') expect(card40.emails[0]?.pref).toBe(1);
+        expect(yield* encodeAny(card40)).toContain('EMAIL;TYPE=work;PREF=1:ada@example.com');
+      })
+    );
+  });
+
   describe('errors', () => {
     it.effect('reports every problem it finds', () =>
       Effect.gen(function* () {

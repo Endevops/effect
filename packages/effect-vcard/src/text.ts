@@ -299,7 +299,11 @@ export const formatParams: {
   (pref: Option.Option<number>, encoding: Option.Option<string>): (types: ReadonlyArray<string>) => string;
 } = Function.dual(3, (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>): string => {
   const typeParam = types.length === 0 ? '' : `;TYPE=${Array.join(Array.map(types, quoteParam), ',')}`;
-  const prefParam = Option.match(pref, { onNone: () => '', onSome: rank => `;PREF=${rank}` });
+  // A rank of 1 already carried by a `pref` type needs no PREF parameter: TYPE=pref says it in 2.1/3.0, and decoding restores rank 1 everywhere.
+  const prefParam = Option.match(pref, {
+    onNone: () => '',
+    onSome: rank => (rank === 1 && Array.some(types, type => String.toLowerCase(type) === 'pref') ? '' : `;PREF=${rank}`),
+  });
   const encodingParam = Option.match(encoding, { onNone: () => '', onSome: value => `;ENCODING=${quoteParam(value)}` });
   return `${typeParam}${prefParam}${encodingParam}`;
 });
