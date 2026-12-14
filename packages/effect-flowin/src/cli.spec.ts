@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
-import { describe, expect, it, layer } from '@effect/vitest';
-import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Redacted } from 'effect';
+import { assert, describe, expect, it, layer } from '@effect/vitest';
+import { ByteSize, ConfigProvider, Effect, FileSystem, Layer, Option, PlatformError, Predicate, Redacted, Result } from 'effect';
 import * as Command from 'effect/cli/Command';
+import { TestConsole } from 'effect/testing';
 import { createFsFromVolume, Volume } from 'memfs';
 
 import { cli } from './cli.ts';
@@ -60,6 +61,8 @@ const memFs = createFsFromVolume(Volume.fromJSON({ '/cert.pem': certPem, '/key.p
 const certFile = '/cert.pem';
 const keyFile = '/key.pem';
 
+const isConfigError = Predicate.isTagged('ConfigError');
+
 const memFileSystem = FileSystem.makeNoop({
   exists: path => Effect.sync(() => memFs.existsSync(path)),
   readFileString: path =>
@@ -107,25 +110,35 @@ const envConfig = {
 
 const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}) =>
   Command.runWith(cli, { version: '1.2.0' })(args).pipe(
-    Effect.provide([NodeServices.layer, MemFileSystem, Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord))])
+    Effect.provide([
+      NodeServices.layer,
+      MemFileSystem,
+      TestConsole.layer,
+      Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord)),
+    ])
   );
 
 describe('effect-flowin cli', () => {
-  layer(NodeServices.layer)('', it => {
-    it.effect('shows root, group and leaf help and the version without any credentials', () =>
+  layer(NodeServices.layer)(it => {
+    it.effect.each([
+      ['--help'],
+      ['suppliers', '--help'],
+      ['peppol', 'inbound-documents', '--help'],
+      ['reporting', 'b2b-transactions', 'get', '--help'],
+      ['--version'],
+    ])('shows root, group and leaf help and the version without any credentials (%j)', args =>
       Effect.gen(function* () {
-        yield* runCli(['--help']);
-        yield* runCli(['suppliers', '--help']);
-        yield* runCli(['peppol', 'inbound-documents', '--help']);
-        yield* runCli(['reporting', 'b2b-transactions', 'get', '--help']);
-        yield* runCli(['--version']);
+        const result = yield* runCli(args).pipe(Effect.result);
+        assert(Result.isSuccess(result));
       })
     );
 
     it.effect('fails with ConfigError naming the missing FLOWIN_* variables when neither env nor flags supply them', () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }));
-        expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
+        const result = yield* runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }).pipe(Effect.result);
+        assert(Result.isFailure(result));
+        assert(isConfigError(result.failure));
+        expect(result.failure.message).toEqual(expect.stringContaining('FLOWIN_CERT'));
       })
     );
   });
@@ -165,6 +178,31 @@ describe('effect-flowin cli', () => {
     Effect.gen(function* () {
       const error = yield* Effect.flip(runCli(['suppliers', 'list', '--base-url', 'http://127.0.0.1:8'], envConfig));
       expect(error).toMatchObject({ _tag: 'FlowinTokenRequestNetworkError', message: expect.stringContaining('127.0.0.1:8') });
+    })
+  );
+
+  it.live('prints a failure on stderr as JSON with its cause chain and no credentials', () =>
+    Effect.gen(function* () {
+      const [result, lines] = yield* Effect.gen(function* () {
+        const result = yield* Command.runWith(cli, { version: '1.2.0' })(['suppliers', 'list']).pipe(Effect.result);
+        const lines = yield* TestConsole.errorLines;
+        return [result, lines] as const;
+      }).pipe(
+        Effect.provide([
+          NodeServices.layer,
+          MemFileSystem,
+          TestConsole.layer,
+          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envConfig)),
+        ])
+      );
+      assert(Result.isFailure(result));
+      expect(lines).toHaveLength(1);
+      const output = String(lines[0]);
+      expect(output).toEqual(expect.stringContaining('"FlowinTokenRequestNetworkError"'));
+      expect(output).toEqual(expect.stringContaining('"code": "ECONNREFUSED"'));
+      expect(output).toEqual(expect.stringContaining('"url": "http://127.0.0.1:9/oauth2/token"'));
+      expect(output).not.toEqual(expect.stringContaining('env-secret'));
+      expect(output).not.toEqual(expect.stringContaining('authorization'));
     })
   );
 
