@@ -75,6 +75,17 @@ describe('endevops/no-inline-schema-compile', () => {
       export const parseUser = (input: unknown) => Schema.decodeUnknownEffect('User')(input);
     `,
       },
+      {
+        name: 'allows schema compilers hoisted to module scope with a namespace import',
+        code: `
+      import * as Schema from 'effect/Schema';
+
+      const User = Schema.Struct({ name: Schema.String });
+      const decodeUser = Schema.decodeUnknownEffect(User);
+
+      export const parseUser = (input: unknown) => decodeUser(input);
+    `,
+      },
     ],
     invalid: [
       {
@@ -113,6 +124,28 @@ describe('endevops/no-inline-schema-compile', () => {
         name: 'reports a compiler reached through an aliased import',
         code: `
       import { Schema as S } from 'effect';
+
+      const User = S.Struct({ name: S.String });
+
+      export const parseUser = (input: unknown) => S.decodeUnknownEffect(User)(input);
+    `,
+        errors: [{ message: /Hoist Schema\.decodeUnknownEffect/u }],
+      },
+      {
+        name: 'reports a compiler reached through a namespace import from effect/Schema',
+        code: `
+      import * as Schema from 'effect/Schema';
+
+      const User = Schema.Struct({ name: Schema.String });
+
+      export const parseUser = (input: unknown) => Schema.decodeUnknownEffect(User)(input);
+    `,
+        errors: [{ message: /Hoist Schema\.decodeUnknownEffect/u }],
+      },
+      {
+        name: 'reports a compiler reached through an aliased namespace import from effect/Schema',
+        code: `
+      import * as S from 'effect/Schema';
 
       const User = S.Struct({ name: S.String });
 

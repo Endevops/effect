@@ -55,19 +55,24 @@ export const isTagAccess = (node: unknown): boolean => {
   return property !== undefined && property.type === 'Literal' && property.value === TAG_PROPERTY;
 };
 
+const EFFECT_SUBMODULE = /^effect\/(?:cli\/)?(\w+)$/;
+
 // Resolve the identifier to the binding it reads, so `import { Predicate as P }` is
 // caught and a parameter or local named `Predicate` is not. Comparing names confuses both.
 // Local names bound to the `Effect` export, so an unrelated `Effect` is not reported.
+// A namespace import from `effect/Effect` binds the module itself, so its local name counts too.
 export const effectAliases = (program: ESTree.Program): Set<string> => {
   const aliases = new Set<string>();
   for (const statement of program.body) {
-    if (statement.type !== 'ImportDeclaration' || statement.source.value !== 'effect') continue;
+    if (statement.type !== 'ImportDeclaration') continue;
+    const source = statement.source.value;
+    if (source !== 'effect' && source !== 'effect/Effect') continue;
     for (const specifier of statement.specifiers) {
       if (specifier.type === 'ImportNamespaceSpecifier') {
         aliases.add(specifier.local.name);
         continue;
       }
-      if (specifier.type !== 'ImportSpecifier') continue;
+      if (source !== 'effect' || specifier.type !== 'ImportSpecifier') continue;
       const imported = specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value;
       if (imported === 'Effect') aliases.add(specifier.local.name);
     }
@@ -203,8 +208,6 @@ export const isInsideDevGuard = (node: ESTree.Node, sourceCode: SourceCode): boo
   return false;
 };
 
-const EFFECT_SUBMODULE = /^effect\/(?:cli\/)?(\w+)$/;
-
 const PLATFORM_NODE_SUBMODULE = /^@effect\/platform-node\/(\w+)$/;
 
 const NAMED_IMPORT_SOURCES = new Set(['effect', 'effect/cli', '@effect/platform-node']);
@@ -231,6 +234,10 @@ export const effectImportName = (sourceCode: SourceCode, identifier: ESTree.Node
   const variable = scope.references.find(reference => reference.identifier === identifier)?.resolved;
   const definition = variable?.defs[0];
   if (definition?.type !== 'ImportBinding' || definition.parent?.type !== 'ImportDeclaration') return undefined;
+  // A namespace import names the module itself: `import * as Schema from 'effect/Schema'` is `Schema`.
+  if (definition.node.type === 'ImportNamespaceSpecifier') {
+    return EFFECT_SUBMODULE.exec(definition.parent.source.value)?.[1];
+  }
   if (definition.parent.source.value !== 'effect' || definition.node.type !== 'ImportSpecifier') return undefined;
   const { imported } = definition.node;
   return imported.type === 'Literal' ? imported.value : imported.name;

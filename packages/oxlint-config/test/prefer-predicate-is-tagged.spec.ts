@@ -40,6 +40,10 @@ describe('endevops/prefer-predicate-is-tagged', () => {
       },
       { name: 'allows a hoisted predicate declared at module scope', code: `${imp}const isNotFound = Predicate.isTagged('NotFound');\n` },
       {
+        name: 'allows a hoisted predicate declared at module scope with a namespace import',
+        code: `import * as Predicate from 'effect/Predicate';\nconst isNotFound = Predicate.isTagged('NotFound');\n`,
+      },
+      {
         name: 'allows an inline predicate whose tag is dynamic',
         code: `${imp}const check = (error: unknown, tag: string) => Predicate.isTagged(tag)(error);\n`,
       },
@@ -135,6 +139,16 @@ describe('endevops/prefer-predicate-is-tagged', () => {
       {
         name: 'reports the predicate through an aliased import',
         code: `import { Predicate as P } from 'effect';\nconst check = (error: unknown) => P.isTagged('NotFound')(error);\n`,
+        errors: buildsPredicate,
+      },
+      {
+        name: 'reports an inline curried predicate through a namespace import from effect/Predicate',
+        code: `import * as Predicate from 'effect/Predicate';\nconst check = (error: unknown) => Predicate.isTagged('NotFound')(error);\n`,
+        errors: buildsPredicate,
+      },
+      {
+        name: 'reports the predicate through an aliased namespace import from effect/Predicate',
+        code: `import * as P from 'effect/Predicate';\nconst check = (error: unknown) => P.isTagged('NotFound')(error);\n`,
         errors: buildsPredicate,
       },
     ],

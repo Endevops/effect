@@ -21,6 +21,16 @@ describe('endevops/no-pii-in-effect-annotations', () => {
     invalid: [
       { name: 'reports PII attached to logs', code: `${effect}Effect.annotateLogs({ email });`, errors: personalData },
       { name: 'reports PII attached to spans', code: `${effect}Effect.annotateCurrentSpan({ ipAddress });`, errors: personalData },
+      {
+        name: 'resolves a namespace import from effect/Effect',
+        code: `import * as Effect from 'effect/Effect';\nEffect.annotateLogs({ email });`,
+        errors: personalData,
+      },
+      {
+        name: 'resolves an aliased namespace import from effect/Effect',
+        code: `import * as E from 'effect/Effect';\nE.annotateCurrentSpan({ ipAddress });`,
+        errors: personalData,
+      },
     ],
   });
 });
