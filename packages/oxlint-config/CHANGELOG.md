@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/Endevops/effect/compare/oxlint-config-v1.0.0...oxlint-config-v1.1.0) (2026-12-15)
+
+
+### Features
+
+* **oxlint-config:** cover effect/cli and platform-node in prefer-effect-pipe (@TheYoxy) ([e6bda03](https://github.com/Endevops/effect/commit/e6bda03a52b9cfce83d2fb6fcb93c2907d96fef2))
+* **oxlint-config:** enforce Effect namespace imports and module docs (@TheYoxy) ([5b851f3](https://github.com/Endevops/effect/commit/5b851f3268e01a70c20acd15f8cdd32a590786f7))
+
 ## 1.0.0 (2026-12-13)
 
 ### Features

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/Endevops/effect/compare/effect-codec-xml-v1.0.0...effect-codec-xml-v1.1.0) (2026-12-15)
+
+
+### Features
+
+* **oxlint-config:** enforce Effect namespace imports and module docs (@TheYoxy) ([5b851f3](https://github.com/Endevops/effect/commit/5b851f3268e01a70c20acd15f8cdd32a590786f7))
+
+
+### Bug Fixes
+
+* resolve all lint errors and warnings (@TheYoxy) ([74d4d0c](https://github.com/Endevops/effect/commit/74d4d0c9b2af1d45316960c8bc2a7a7e43f6bce9))
+
 ## [1.0.0](https://github.com/Endevops/effect/compare/effect-codec-xml-v0.1.3...effect-codec-xml-v1.0.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES
