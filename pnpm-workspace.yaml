@@ -51,6 +51,8 @@ overrides:
   vite@*: 'catalog:'
 
 permissions:
+  '@tanstack/oracles':
+    skills: [oracles-design, oracles-evaluate-review, oracles-explore, oracles-review, oracles-setup]
   fallow:
     skills: true
 
