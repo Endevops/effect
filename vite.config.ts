@@ -276,43 +276,43 @@ export default defineConfig({
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-coda/src/**/*.spec.ts'],
-          name: 'effect-coda',
+          include: ['packages/effect-coda/src/**/*.{spec,test}.ts'],
+          name: '@endevops/effect-coda',
         },
       },
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-flowin/src/**/*.spec.ts'],
-          name: 'effect-flowin',
+          include: ['packages/effect-flowin/src/**/*.{spec,test}.ts'],
+          name: '@endevops/effect-flowin',
         },
       },
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-xml-codec/src/**/*.spec.ts'],
-          name: 'effect-xml-codec',
+          include: ['packages/effect-xml-codec/src/**/*.{spec,test}.ts'],
+          name: '@endevops/effect-xml-codec',
         },
       },
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-iban/src/**/*.spec.ts'],
-          name: 'effect-iban',
+          include: ['packages/effect-iban/src/**/*.{spec,test}.ts'],
+          name: '@endevops/effect-iban',
         },
       },
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/effect-vcard/src/**/*.spec.ts'],
-          name: 'effect-vcard',
+          include: ['packages/effect-vcard/src/**/*.{spec,test}.ts'],
+          name: '@endevops/effect-vcard',
         },
       },
       {
         test: {
           exclude: ['**/node_modules/**', '**/vendor/**', '**/dist/**'],
-          include: ['packages/oxlint-config/test/**/*.spec.ts'],
-          name: 'oxlint-config',
+          include: ['packages/oxlint-config/test/**/*.{spec,test}.ts'],
+          name: '@endevops/oxlint-config',
         },
       },
     ],
