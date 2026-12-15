@@ -204,6 +204,8 @@ export const verifySignature = Effect.fn('FlowinWebhooks.verifySignature')(funct
   }
 });
 
+const decodeWebhookEvent = Schema.decodeEffect(Schema.fromJsonString(WebhookEventSchema));
+
 /**
  * @description Verifies the delivery, then decodes its body against {@link WebhookEventSchema}, the union of every event Flowin delivers, so an
  * unknown or malformed payload fails here instead of reaching the handler as a cast.
@@ -212,7 +214,7 @@ export const constructEvent = Effect.fn('FlowinWebhooks.constructEvent')(functio
   options: ConstructEventOptions
 ): Effect.fn.Return<WebhookEvent, FlowinWebhookSignatureError | FlowinWebhookPayloadParseError, Jwks.Jwks | WebhookCrypto> {
   yield* verifySignature(options);
-  return yield* Schema.decodeEffect(Schema.fromJsonString(WebhookEventSchema))(decoder.decode(payloadBytes(options.payload))).pipe(
+  return yield* decodeWebhookEvent(decoder.decode(payloadBytes(options.payload))).pipe(
     Effect.mapError(cause => new FlowinWebhookPayloadParseError({ message: 'Flowin webhook payload does not match a webhook event schema', cause }))
   );
 });
