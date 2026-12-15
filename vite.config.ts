@@ -15,6 +15,7 @@ export default defineConfig({
       'packages/effect-iban/registry/**',
       // Oracle files state laws against independent models in plain arithmetic; production style rules do not apply.
       '**/*.oracle.property.test.ts',
+      '**/CHANGELOG.md',
     ],
     importOrderCaseSensitive: false,
     jsdoc: {
