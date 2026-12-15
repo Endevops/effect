@@ -60,7 +60,7 @@ jobs:
       # path changed since its last tag. Merging it writes the version bump and
       # changelog, then creates a `<component>-v<version>` tag and GitHub
       # Release.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
