@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Endevops/effect/compare/oxlint-config-v1.1.0...oxlint-config-v1.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **oxlint-config:** resolve namespace imports in effect helpers (@TheYoxy) ([5d4c7ba](https://github.com/Endevops/effect/commit/5d4c7ba1bd3a99b271737da222637f7afb3409da))
+
 ## [1.1.0](https://github.com/Endevops/effect/compare/oxlint-config-v1.0.0...oxlint-config-v1.1.0) (2026-12-15)
 
 
