@@ -3,6 +3,7 @@
   "release-type": "node",
   "plugins": ["node-workspace"],
   "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
   "include-commit-authors": true,
   "packages": {
     "packages/effect-coda": { "component": "effect-coda" },
