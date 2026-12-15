@@ -1,42 +1,35 @@
-import { describe, it } from 'vite-plus/test';
+import { describe } from 'vite-plus/test';
 
-import { expectClean as expectCleanWith, expectReported as expectReportedWith } from './harness.ts';
-
-const rule = 'no-inline-schema-compile';
+import { runRule } from './harness.ts';
 
 describe('endevops/no-inline-schema-compile', () => {
-  it('allows schema compilers hoisted to module scope', () => {
-    expectCleanWith(
-      rule,
-      `
+  runRule('no-inline-schema-compile', {
+    valid: [
+      {
+        name: 'allows schema compilers hoisted to module scope',
+        code: `
       import { Schema } from 'effect';
 
       const User = Schema.Struct({ name: Schema.String });
       const decodeUser = Schema.decodeUnknownEffect(User);
 
       export const parseUser = (input: unknown) => decodeUser(input);
-    `
-    );
-  });
-
-  it('allows factory helpers that return a precompiled decoder', () => {
-    expectCleanWith(
-      rule,
-      `
+    `,
+      },
+      {
+        name: 'allows factory helpers that return a precompiled decoder',
+        code: `
       import { Schema } from 'effect';
 
       export const makeParser = <A, I>(schema: Schema.Codec<A, I>) => {
         const decode = Schema.decodeUnknownEffect(schema);
         return (input: unknown) => decode(input);
       };
-    `
-    );
-  });
-
-  it('allows schema construction helpers that use encode transformations', () => {
-    expectCleanWith(
-      rule,
-      `
+    `,
+      },
+      {
+        name: 'allows schema construction helpers that use encode transformations',
+        code: `
       import { Schema } from 'effect';
 
       export const makePrettyJson = <S extends Schema.Top>(schema: S) =>
@@ -46,108 +39,87 @@ describe('endevops/no-inline-schema-compile', () => {
             encode: Schema.String,
           }),
         );
-    `
-    );
-  });
-
-  it('allows dynamic schema parameters that cannot be hoisted to module scope', () => {
-    expectCleanWith(
-      rule,
-      `
+    `,
+      },
+      {
+        name: 'allows dynamic schema parameters that cannot be hoisted to module scope',
+        code: `
       import { Schema } from 'effect';
 
       export const parseWith = <A, I>(schema: Schema.Codec<A, I>, input: unknown) =>
         Schema.decodeUnknownEffect(schema)(input);
-    `
-    );
-  });
+    `,
+      },
+      {
+        name: 'allows a local object named `Schema`',
+        code: `
+      const Schema = { decodeUnknownEffect: (schema: unknown) => (input: unknown) => ({ schema, input }) };
 
-  it('reports schema compilers inside function bodies', () => {
-    expectReportedWith(
-      rule,
-      `
+      export const parseUser = (input: unknown) => Schema.decodeUnknownEffect('User')(input);
+    `,
+      },
+      {
+        name: 'allows a parameter shadowing the import',
+        code: `
+      import { Schema } from 'effect';
+
+      export const parseWith = (Schema: { decodeUnknownEffect: (schema: unknown) => (input: unknown) => unknown }, input: unknown) =>
+        Schema.decodeUnknownEffect('User')(input);
+    `,
+      },
+      {
+        name: 'allows a same-named import from another module',
+        code: `
+      import { Schema } from '#/schema';
+
+      export const parseUser = (input: unknown) => Schema.decodeUnknownEffect('User')(input);
+    `,
+      },
+    ],
+    invalid: [
+      {
+        name: 'reports schema compilers inside function bodies',
+        code: `
       import { Schema } from 'effect';
 
       const User = Schema.Struct({ name: Schema.String });
 
       export const parseUser = (input: unknown) => Schema.decodeUnknownEffect(User)(input);
     `,
-      /Hoist Schema\.decodeUnknownEffect/u
-    );
-  });
-
-  it('reports inline schema literals as high confidence findings', () => {
-    expectReportedWith(
-      rule,
-      `
+        errors: [{ message: /Hoist Schema\.decodeUnknownEffect/u }],
+      },
+      {
+        name: 'reports inline schema literals as high confidence findings',
+        code: `
       import { Schema } from 'effect';
 
       export const parseUser = (input: unknown) =>
         Schema.decodeUnknownEffect(Schema.Struct({ name: Schema.String }))(input);
     `,
-      /inline schema literal and the compiled function/u
-    );
-  });
-
-  it('reports a compiler reached through a computed string key', () => {
-    expectReportedWith(
-      rule,
-      `
+        errors: [{ message: /inline schema literal and the compiled function/u }],
+      },
+      {
+        name: 'reports a compiler reached through a computed string key',
+        code: `
       import { Schema } from 'effect';
 
       const User = Schema.Struct({ name: Schema.String });
 
       export const parseUser = (input: unknown) => Schema['decodeUnknownSync'](User)(input);
     `,
-      /Hoist Schema\.decodeUnknownSync/u
-    );
-  });
-
-  it('reports a compiler reached through an aliased import', () => {
-    expectReportedWith(
-      rule,
-      `
+        errors: [{ message: /Hoist Schema\.decodeUnknownSync/u }],
+      },
+      {
+        name: 'reports a compiler reached through an aliased import',
+        code: `
       import { Schema as S } from 'effect';
 
       const User = S.Struct({ name: S.String });
 
       export const parseUser = (input: unknown) => S.decodeUnknownEffect(User)(input);
     `,
-      /Hoist Schema\.decodeUnknownEffect/u
-    );
-  });
-
-  it('allows a local object named `Schema`', () => {
-    expectCleanWith(
-      rule,
-      `
-      const Schema = { decodeUnknownEffect: (schema: unknown) => (input: unknown) => ({ schema, input }) };
-
-      export const parseUser = (input: unknown) => Schema.decodeUnknownEffect('User')(input);
-    `
-    );
-  });
-
-  it('allows a parameter shadowing the import', () => {
-    expectCleanWith(
-      rule,
-      `
-      import { Schema } from 'effect';
-
-      export const parseWith = (Schema: { decodeUnknownEffect: (schema: unknown) => (input: unknown) => unknown }, input: unknown) =>
-        Schema.decodeUnknownEffect('User')(input);
-    `
-    );
-  });
-
-  it('allows a same-named import from another module', () => {
-    expectCleanWith(
-      rule,
-      `
-      import { Schema } from '#/schema';
-
-      export const parseUser = (input: unknown) => Schema.decodeUnknownEffect('User')(input);
-    `
-    );
+        errors: [{ message: /Hoist Schema\.decodeUnknownEffect/u }],
+      },
+    ],
   });
 });

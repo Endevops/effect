@@ -89,7 +89,7 @@ export default defineConfig({
       // Vitest 5's bench fixtures are async by contract (`bench.compare` returns a promise), so the
       // Effect-native replacement does not apply to benchmark bodies.
       { files: ['**/*.bench.ts'], rules: { 'effecttsgo/async-function': 'off', 'vitest/expect-expect': 'off' } },
-      // The rule tests assert through the shared harness helpers, which expect-expect cannot see into.
+      // The rule tests assert through RuleTester cases, which expect-expect cannot see into.
       { files: ['**/test/**/*.spec.ts'], rules: { 'vitest/expect-expect': 'off' } },
       // `@effect/vitest` is marked unstable, and the specs assert on the sync schema API on purpose.
       {

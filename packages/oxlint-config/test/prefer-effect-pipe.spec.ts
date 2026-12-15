@@ -1,191 +1,190 @@
-import { describe, it } from 'vite-plus/test';
+import { describe } from 'vite-plus/test';
 
-import { expectClean as expectCleanWith, expectFixed, expectReported as expectReportedWith } from './harness.ts';
-
-const rule = 'prefer-effect-pipe';
+import { runRule } from './harness.ts';
 
 const module = "import { Array as Arr, Effect, Layer, Option, Schema } from 'effect';\n";
 
 describe('endevops/prefer-effect-pipe', () => {
-  it('allows a call already written as a pipe chain', () => {
-    expectCleanWith(
-      rule,
-      `${module}
+  runRule('prefer-effect-pipe', {
+    valid: [
+      {
+        name: 'allows a call already written as a pipe chain',
+        code: `${module}
       export const run = (organization: Option.Option<{ id: string }>) => organization.pipe(Option.map(one => one.id), Option.getOrNull);
-    `
-    );
-  });
-
-  it('allows a subject passed to a function without the data-last form', () => {
-    // `Schema.decodeEffect(schema, options)` builds a decoder; the schema is not its subject.
-    expectCleanWith(
-      rule,
-      `${module}
+    `,
+      },
+      {
+        name: 'allows a subject passed to a function without the data-last form',
+        // `Schema.decodeEffect(schema, options)` builds a decoder; the schema is not its subject.
+        code: `${module}
       export const decode = Schema.decodeEffect(Schema.Array(Schema.String), { errors: 'all' });
-    `
-    );
-  });
-
-  it('allows the data-last form of a dual, which is already pipeable', () => {
-    expectCleanWith(
-      rule,
-      `${module}
+    `,
+      },
+      {
+        name: 'allows the data-last form of a dual, which is already pipeable',
+        code: `${module}
       export const layer = Layer.provide(Layer.mergeAll(Layer.empty, Layer.empty));
-    `
-    );
-  });
-
-  it('allows another object named Option', () => {
-    expectCleanWith(
-      rule,
-      `
+    `,
+      },
+      {
+        name: 'allows another object named Option',
+        code: `
       import { Option } from 'somewhere-else';
 
       export const value = Option.getOrNull(Option.map(input, one => one.id));
-    `
-    );
-  });
+    `,
+      },
+      {
+        name: 'allows nesting on a module whose values are plain arrays',
+        // `effect/Array` functions take and return plain arrays, which carry no `.pipe` method.
+        code: `${module}
+      export const joined = Arr.join(Arr.map(Arr.filter(rows, row => row.kept), row => row.name), ',');
+    `,
+      },
+      {
+        name: 'allows a module call around a pipe chain on another module',
+        code: `
+      import { Effect, Option } from 'effect';
 
-  it('reports a nested call', () => {
-    expectReportedWith(
-      rule,
-      `${module}
+      export const value = Option.getOrNull(Effect.succeed(1).pipe(Effect.map(value => value + 1)));
+    `,
+      },
+    ],
+    invalid: [
+      {
+        name: 'reports a nested call',
+        code: `${module}
       export const fifth = Option.getOrNull(Option.map(organization, one => one.id));
     `,
-      /Option\.getOrNull.*Option\.map.*pipe/s
-    );
-  });
-
-  it('hoists the subject out of the nest', () => {
-    expectFixed(
-      rule,
-      `${module}
+        errors: [{ message: /Option\.getOrNull.*Option\.map.*pipe/s }],
+        output: `${module}
+      export const fifth = organization.pipe(Option.map(one => one.id), Option.getOrNull);
+    `,
+      },
+      {
+        name: 'hoists the subject out of the nest',
+        code: `${module}
       export const decodeThird = Option.getOrNull(Option.map(organization, one => one.id));
     `,
-      'organization.pipe(Option.map(one => one.id), Option.getOrNull);'
-    );
-  });
-
-  it('keeps a call that has no data-last form as the head of the pipe', () => {
-    expectFixed(
-      rule,
-      `${module}
+        errors: [{ message: /Option\.getOrNull.*Option\.map.*pipe/s }],
+        output: `${module}
+      export const decodeThird = organization.pipe(Option.map(one => one.id), Option.getOrNull);
+    `,
+      },
+      {
+        name: 'keeps a call that has no data-last form as the head of the pipe',
+        code: `${module}
       export const fifth = Schema.NullOr(Schema.Union([Schema.String, Schema.Number]));
     `,
-      'Schema.Union([Schema.String, Schema.Number]).pipe(Schema.NullOr);'
-    );
-  });
-
-  it('folds a three level nest into one chain', () => {
-    expectFixed(
-      rule,
-      `${module}
+        errors: 1,
+        output: `${module}
+      export const fifth = Schema.Union([Schema.String, Schema.Number]).pipe(Schema.NullOr);
+    `,
+      },
+      {
+        name: 'folds a three level nest into one chain',
+        code: `${module}
       export const cancelAt = Schema.optional(Schema.NullOr(Schema.Union([Schema.Date, Schema.DateFromString])));
     `,
-      'Schema.Union([Schema.Date, Schema.DateFromString]).pipe(Schema.NullOr, Schema.optional);'
-    );
-  });
-
-  it('allows nesting on a module whose values are plain arrays', () => {
-    // `effect/Array` functions take and return plain arrays, which carry no `.pipe` method.
-    expectCleanWith(
-      rule,
-      `${module}
-      export const joined = Arr.join(Arr.map(Arr.filter(rows, row => row.kept), row => row.name), ',');
-    `
-    );
-  });
-
-  it('joins the pipe the call already ends in', () => {
-    expectFixed(
-      rule,
-      `${module}
+        errors: 1,
+        output: `${module}
+      export const cancelAt = Schema.Union([Schema.Date, Schema.DateFromString]).pipe(Schema.NullOr, Schema.optional);
+    `,
+      },
+      {
+        name: 'joins the pipe the call already ends in',
+        code: `${module}
       export const cancelAt = Schema.NullOr(Schema.Union([Schema.Date, Schema.DateFromString])).pipe(Schema.optional);
     `,
-      'Schema.Union([Schema.Date, Schema.DateFromString]).pipe(Schema.NullOr, Schema.optional);'
-    );
-  });
-
-  it('reports a nested cli Command call', () => {
-    expectReportedWith(
-      rule,
-      `
+        errors: 1,
+        output: `${module}
+      export const cancelAt = Schema.Union([Schema.Date, Schema.DateFromString]).pipe(Schema.NullOr, Schema.optional);
+    `,
+      },
+      {
+        name: 'reports a nested cli Command call',
+        code: `
       import * as Command from 'effect/cli/Command';
 
       export const cmd = Command.withDescription(Command.make('deploy'), 'Ship it');
     `,
-      /Command\.withDescription.*Command\.make.*pipe/s
-    );
-  });
+        errors: [{ message: /Command\.withDescription.*Command\.make.*pipe/s }],
+        output: `
+      import * as Command from 'effect/cli/Command';
 
-  it('resolves Command named from effect/cli', () => {
-    expectFixed(
-      rule,
-      `
+      export const cmd = Command.make('deploy').pipe(Command.withDescription('Ship it'));
+    `,
+      },
+      {
+        name: 'resolves Command named from effect/cli',
+        code: `
       import { Command } from 'effect/cli';
 
       export const cmd = Command.withDescription(Command.make('deploy'), 'Ship it');
     `,
-      "Command.make('deploy').pipe(Command.withDescription('Ship it'));"
-    );
-  });
+        errors: [{ message: /Command\.withDescription.*Command\.make.*pipe/s }],
+        output: `
+      import { Command } from 'effect/cli';
 
-  it('reports a nested cli Flag call', () => {
-    expectFixed(
-      rule,
-      `
+      export const cmd = Command.make('deploy').pipe(Command.withDescription('Ship it'));
+    `,
+      },
+      {
+        name: 'reports a nested cli Flag call',
+        code: `
       import * as Flag from 'effect/cli/Flag';
 
       export const flag = Flag.withDescription(Flag.withAlias(Flag.String('host'), 'h'), 'The host');
     `,
-      "Flag.String('host').pipe(Flag.withAlias('h'), Flag.withDescription('The host'));"
-    );
-  });
+        errors: [{ message: /Flag\.withDescription.*Flag\.withAlias.*pipe/s }],
+        output: `
+      import * as Flag from 'effect/cli/Flag';
 
-  it('reports a module call around an existing pipe chain on the same module', () => {
-    expectFixed(
-      rule,
-      `
+      export const flag = Flag.String('host').pipe(Flag.withAlias('h'), Flag.withDescription('The host'));
+    `,
+      },
+      {
+        name: 'reports a module call around an existing pipe chain on the same module',
+        code: `
       import * as Flag from 'effect/cli/Flag';
 
       export const baseUrl = Flag.optional(Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)')));
     `,
-      "Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional);"
-    );
-  });
+        errors: 1,
+        output: `
+      import * as Flag from 'effect/cli/Flag';
 
-  it('allows a module call around a pipe chain on another module', () => {
-    expectCleanWith(
-      rule,
-      `
-      import { Effect, Option } from 'effect';
-
-      export const value = Option.getOrNull(Effect.succeed(1).pipe(Effect.map(value => value + 1)));
-    `
-    );
-  });
-
-  it('resolves NodeRuntime named from @effect/platform-node', () => {
-    expectFixed(
-      rule,
-      `
+      export const baseUrl = Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional);
+    `,
+      },
+      {
+        name: 'resolves NodeRuntime named from @effect/platform-node',
+        code: `
       import { Effect } from 'effect';
 
       import { NodeRuntime } from '@effect/platform-node';
 
       export const main = NodeRuntime.runMain(NodeRuntime.runMain(Effect.succeed(1)), { disableErrorReporting: true });
     `,
-      'Effect.succeed(1).pipe(NodeRuntime.runMain, NodeRuntime.runMain({ disableErrorReporting: true }));'
-    );
-  });
+        errors: 1,
+        output: `
+      import { Effect } from 'effect';
 
-  it('reports the map that supplies a nested effect', () => {
-    expectFixed(
-      rule,
-      `${module}
+      import { NodeRuntime } from '@effect/platform-node';
+
+      export const main = Effect.succeed(1).pipe(NodeRuntime.runMain, NodeRuntime.runMain({ disableErrorReporting: true }));
+    `,
+      },
+      {
+        name: 'reports the map that supplies a nested effect',
+        code: `${module}
       export const program = Effect.map(Effect.succeed(1), value => value + 1);
     `,
-      'Effect.succeed(1).pipe(Effect.map(value => value + 1));'
-    );
+        errors: 1,
+        output: `${module}
+      export const program = Effect.succeed(1).pipe(Effect.map(value => value + 1));
+    `,
+      },
+    ],
   });
 });

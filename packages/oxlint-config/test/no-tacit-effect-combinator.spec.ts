@@ -1,120 +1,111 @@
-import { describe, it } from 'vite-plus/test';
+import { describe } from 'vite-plus/test';
 
-import { expectClean as expectCleanWith, expectFixed, expectReported as expectReportedWith } from './harness.ts';
-
-const rule = 'no-tacit-effect-combinator';
+import { runRule } from './harness.ts';
 
 const module = "import { Effect } from 'effect';\n";
 
 describe('endevops/no-tacit-effect-combinator', () => {
-  it('allows an arrow function as the callback', () => {
-    expectCleanWith(
-      rule,
-      `${module}
+  runRule('no-tacit-effect-combinator', {
+    valid: [
+      {
+        name: 'allows an arrow function as the callback',
+        code: `${module}
       export const program = Effect.succeed(1).pipe(
         Effect.map(value => decode(value)),
         Effect.flatMap(value => decode(value)),
         Effect.tapError(error => report(error)),
       );
-    `
-    );
-  });
-
-  it('allows a call expression as the callback', () => {
-    expectCleanWith(
-      rule,
-      `${module}
+    `,
+      },
+      {
+        name: 'allows a call expression as the callback',
+        code: `${module}
       export const program = Effect.map(decodeOptions(options));
-    `
-    );
-  });
-
-  it('allows a function passed outside the callback position', () => {
-    expectCleanWith(
-      rule,
-      `${module}
+    `,
+      },
+      {
+        name: 'allows a function passed outside the callback position',
+        code: `${module}
       export const program = Effect.forEach(rows, decodeRow);
       export const other = Effect.catchTag('Tag', handle);
-    `
-    );
-  });
-
-  it('allows another object named map', () => {
-    expectCleanWith(
-      rule,
-      `
+    `,
+      },
+      {
+        name: 'allows another object named map',
+        code: `
       import { Effect } from 'somewhere-else';
       import { Array } from 'effect';
 
       export const a = Effect.map(decode);
       export const b = Array.map(decode);
-    `
-    );
-  });
-
-  it('reports a bare function reference', () => {
-    expectReportedWith(
-      rule,
-      `${module}
+    `,
+      },
+    ],
+    invalid: [
+      {
+        name: 'reports and wraps a bare function reference',
+        code: `${module}
       export const program = Effect.flatMap(decodeAdminPeppolMessageStatusDistribution);
     `,
-      /Effect\.flatMap\(a => fn\(a\)\)/u
-    );
-  });
-
-  it('reports a dot access', () => {
-    expectReportedWith(
-      rule,
-      `${module}
+        errors: [{ message: /Effect\.flatMap\(a => fn\(a\)\)/u }],
+        output: `${module}
+      export const program = Effect.flatMap(a => decodeAdminPeppolMessageStatusDistribution(a));
+    `,
+      },
+      {
+        name: 'reports and wraps a dot access',
+        code: `${module}
       export const program = Effect.map(DateTime.toDateUtc);
     `,
-      /Effect\.map\(a => fn\(a\)\)|bare function reference/u
-    );
-  });
-
-  it('reports inside a pipe', () => {
-    expectReportedWith(
-      rule,
-      `${module}
+        errors: [{ message: /Effect\.map\(a => fn\(a\)\)|bare function reference/u }],
+        output: `${module}
+      export const program = Effect.map(a => DateTime.toDateUtc(a));
+    `,
+      },
+      {
+        name: 'reports inside a pipe',
+        code: `${module}
       export const program = Effect.succeed(1).pipe(Effect.map(decode));
     `,
-      /bare function reference/u
-    );
-  });
-
-  it('reports an aliased import and a namespace import', () => {
-    expectReportedWith(
-      rule,
-      `
+        errors: [{ message: /bare function reference/u }],
+        output: `${module}
+      export const program = Effect.succeed(1).pipe(Effect.map(a => decode(a)));
+    `,
+      },
+      {
+        name: 'reports and wraps an aliased import',
+        code: `
       import { Effect as E } from 'effect';
       export const program = E.flatMap(decode);
     `,
-      /Effect\.flatMap/u
-    );
-    expectReportedWith(
-      rule,
-      `
+        errors: [{ message: /Effect\.flatMap/u }],
+        output: `
+      import { Effect as E } from 'effect';
+      export const program = E.flatMap(a => decode(a));
+    `,
+      },
+      {
+        name: 'reports and wraps a namespace import',
+        code: `
       import * as Effect from 'effect';
       export const program = Effect.flatMap(decode);
     `,
-      /Effect\.flatMap/u
-    );
-  });
-
-  it('wraps the reference in an arrow fix', () => {
-    expectFixed(
-      rule,
-      `${module}
+        errors: [{ message: /Effect\.flatMap/u }],
+        output: `
+      import * as Effect from 'effect';
+      export const program = Effect.flatMap(a => decode(a));
+    `,
+      },
+      {
+        name: 'wraps a bare function reference in an arrow fix',
+        code: `${module}
       export const program = Effect.flatMap(decodeThing);
     `,
-      'Effect.flatMap(a => decodeThing(a))'
-    );
-    expectFixed(
-      rule,
-      `${module}
-      export const program = Effect.map(DateTime.toDateUtc);
+        errors: [{ message: /Effect\.flatMap\(a => fn\(a\)\)/u }],
+        output: `${module}
+      export const program = Effect.flatMap(a => decodeThing(a));
     `,
-      'Effect.map(a => DateTime.toDateUtc(a))'
-    );
+      },
+    ],
   });
 });
