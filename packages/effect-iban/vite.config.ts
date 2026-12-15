@@ -10,6 +10,7 @@ export default defineConfig({
     entry: { cli: './src/cli.ts', index: './src/index.ts' },
     exports: { bin: { iban: './src/cli.ts' }, devExports: 'development', exclude: ['cli'], packageJson: true },
     fixedExtension: true,
+    outputOptions: { comments: { annotation: true, jsdoc: false, legal: true } },
     platform: 'node',
     publint: true,
     sourcemap: true,

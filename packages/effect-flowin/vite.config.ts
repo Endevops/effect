@@ -10,6 +10,7 @@ export default defineConfig({
     entry: { cli: './src/cli.ts', index: './src/index.ts' },
     exports: { bin: { 'flowin-cli': './src/cli.ts' }, devExports: 'development', exclude: ['cli'], packageJson: true },
     fixedExtension: true,
+    outputOptions: { comments: { annotation: true, jsdoc: false, legal: true } },
     platform: 'neutral',
     publint: true,
     sourcemap: true,
