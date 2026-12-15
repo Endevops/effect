@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/Endevops/effect/compare/effect-flowin-v2.0.0...effect-flowin-v2.0.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* correcting findings from lint (@TheYoxy) ([7b7be7e](https://github.com/Endevops/effect/commit/7b7be7e25d60efdbcc90ab5e90d065ffab52ccba))
+
 ## [2.0.0](https://github.com/Endevops/effect/compare/effect-flowin-v1.2.0...effect-flowin-v2.0.0) (2026-12-15)
 
 
