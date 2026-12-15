@@ -50,6 +50,7 @@
   "health": {
     "ignore": [
       "**/*.spec.ts",
+      "**/*.oracle.property.test.ts",
       "**/test/**",
       "**/scripts/**",
       // The IBAN registry builder is a dev-only converter; it lived under scripts/ before the CLI moved into src.

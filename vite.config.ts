@@ -9,7 +9,13 @@ export default defineConfig({
     bracketSameLine: true,
     bracketSpacing: true,
     htmlWhitespaceSensitivity: 'css',
-    ignorePatterns: ['packages/effect-flowin/vendor/**', 'packages/effect-flowin/src/services/**', 'packages/effect-iban/registry/**'],
+    ignorePatterns: [
+      'packages/effect-flowin/vendor/**',
+      'packages/effect-flowin/src/services/**',
+      'packages/effect-iban/registry/**',
+      // Oracle files state laws against independent models in plain arithmetic; production style rules do not apply.
+      '**/*.oracle.property.test.ts',
+    ],
     importOrderCaseSensitive: false,
     jsdoc: {
       capitalizeDescriptions: true,
@@ -61,6 +67,8 @@ export default defineConfig({
       // The Oxlint plugin rules are vendored from Invoicify's plugin; they are not
       // Effect code, so the Effect-native rules do not apply to their sources.
       'packages/oxlint-config/src/rules/**',
+      // Oracle files state laws against independent models in plain arithmetic; production style rules do not apply.
+      '**/*.oracle.property.test.ts',
     ],
     jsPlugins: [
       { name: 'endevops', specifier: '@endevops/oxlint-config/plugin' },

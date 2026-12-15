@@ -35,13 +35,16 @@
   "devDependencies": {
     "@effect/tsgo": "catalog:",
     "@endevops/oxlint-config": "workspace:*",
+    "@tanstack/oracles": "^0.0.7",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "fallow": "catalog:",
     "fallow-type-aware": "catalog:",
+    "fast-check": "^4.11.0",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=26"
