@@ -1,5 +1,6 @@
 import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
@@ -11,6 +12,39 @@ import { XmlParseError } from './errors.ts';
 import { isQName, sanitize, validate } from './naming.ts';
 
 const isXmlParseError = Schema.is(XmlParseError);
+
+/**
+ * @description A character that cannot appear in an XML 1.0 document: its code unit and where it was found.
+ */
+export interface ForbiddenCharacter {
+  readonly code: number;
+  readonly index: number;
+}
+
+const isHighSurrogate = (code: number): boolean => code >= 0xd8_00 && code <= 0xdb_ff;
+const isLowSurrogate = (code: number): boolean => code >= 0xdc_00 && code <= 0xdf_ff;
+const isForbiddenCode = (code: number): boolean =>
+  (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0xff_fe || code === 0xff_ff;
+
+/**
+ * @description The first character that cannot appear in an XML 1.0 document, if any: a C0 control other than tab, newline, and carriage return, a
+ * lone surrogate, or U+FFFE/U+FFFF.
+ */
+export const firstForbiddenCharacter = (value: string): Option.Option<ForbiddenCharacter> => {
+  for (let index = 0; index < value.length; index++) {
+    const code = Option.getOrElse(String.charCodeAt(index)(value), () => -1);
+    if (isHighSurrogate(code)) {
+      const next = Option.getOrElse(String.charCodeAt(index + 1)(value), () => -1);
+      if (isLowSurrogate(next)) {
+        index += 1;
+        continue;
+      }
+      return Option.some({ code, index });
+    }
+    if (isForbiddenCode(code) || isLowSurrogate(code)) return Option.some({ code, index });
+  }
+  return Option.none();
+};
 
 /**
  * @description The key prefix that marks a field as an XML attribute. `@xmlns` is written as `xmlns="…"`.

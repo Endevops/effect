@@ -38,7 +38,16 @@ import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 
-import { attributeName, DEFAULT_ITEM_NAME, DEFAULT_ROOT_NAME, isAttributeKey, isTextKey, resolveNameSync, TEXT_KEY } from './conventions.ts';
+import {
+  attributeName,
+  DEFAULT_ITEM_NAME,
+  DEFAULT_ROOT_NAME,
+  firstForbiddenCharacter,
+  isAttributeKey,
+  isTextKey,
+  resolveNameSync,
+  TEXT_KEY,
+} from './conventions.ts';
 import { XmlRenderError } from './errors.ts';
 
 const isXmlRenderError = Schema.is(XmlRenderError);
@@ -51,8 +60,8 @@ const XML_PREDEFINED = { 34: '&quot;', 38: '&amp;', 39: '&apos;', 60: '&lt;', 62
 
 /**
  * @description The character references for the whitespace XML normalizes inside an attribute value. A parser replaces a literal newline, carriage
- * return or tab in an attribute with a space, so a value that has to survive a round trip has to spell them as references. They are in the attribute
- * table and not the text one: in character data they are content, and only an attribute value is normalized.
+ * return or tab in an attribute with a space, so a value that has to survive a round trip has to spell them as references. Carriage return is also
+ * escaped in text, because parsers normalize a literal carriage return to a line feed; tab and newline are content there and stay literal.
  */
 const ATTRIBUTE_WHITESPACE = { 9: '&#9;', 10: '&#10;', 13: '&#13;' } as const;
 
@@ -70,7 +79,7 @@ const buildTable = (extra: globalThis.Record<number, string>): ReadonlyArray<str
   return table;
 };
 
-const TEXT_TABLE = buildTable({});
+const TEXT_TABLE = buildTable({ 13: '&#13;' });
 const ATTRIBUTE_TABLE = buildTable(ATTRIBUTE_WHITESPACE);
 
 /**
@@ -81,7 +90,7 @@ const ATTRIBUTE_TABLE = buildTable(ATTRIBUTE_WHITESPACE);
  * global, so `exec` ignores `lastIndex` and always starts at the beginning. One module-level instance of each is therefore safe to reuse, and nothing
  * has to be reset between calls.
  */
-const TEXT_UNSAFE = /[<>&"']/;
+const TEXT_UNSAFE = /[<>&"'\r]/;
 const ATTRIBUTE_UNSAFE = /[<>&"'\n\r\t]/;
 
 /**
@@ -287,7 +296,15 @@ export const escapeAttribute = (value: string): string => escape(value, ATTRIBUT
  *
  * @returns The escaped text, or `value` itself when there is nothing to escape.
  */
+const assertLegalCharacters = (value: string): void => {
+  const found = Option.getOrNull(firstForbiddenCharacter(value));
+  if (found !== null) {
+    throw XmlRenderError.make({ message: `Character U+${String.toUpperCase(found.code.toString(16))} cannot appear in XML 1.0` });
+  }
+};
+
 const escape = (value: string, pattern: RegExp, table: ReadonlyArray<string | undefined>): string => {
+  assertLegalCharacters(value);
   const found = pattern.exec(value);
   if (found === null) return value; // nothing to escape: hand back the same string
 
@@ -297,8 +314,7 @@ const escape = (value: string, pattern: RegExp, table: ReadonlyArray<string | un
   let copied = start;
 
   for (let index = start; index < length; index++) {
-    // oxlint-disable-next-line effecttsgo/prefer-effect-string -- per-character loop, Option allocation on the hot path
-    const code = value.charCodeAt(index);
+    const code = Option.getOrElse(String.charCodeAt(index)(value), () => -1);
     const entity = code < 128 ? table[code] : undefined;
     if (entity !== undefined) {
       out += String.slice(copied, index)(value) + entity;

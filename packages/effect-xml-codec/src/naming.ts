@@ -521,24 +521,31 @@ export const sanitize: {
   (str: string, production: Production = 'name', { replacement = '_', asciiOnly = false }: SanitizeOptions = {}): string => {
     if (str === '') return replacement;
 
-    let result = str;
+    const clean = (value: string): string =>
+      Array.join('')(
+        Array.map([...value], character => (asciiOnly && character > '\u007f' ? replacement : isNmToken(character) ? character : replacement))
+      );
+    const fixStart = (value: string): string => {
+      if (value === '' || production === 'nmToken' || production === 'nmTokens') return value;
+      const first = String.slice(0, 1)(value);
+      const validStart = production === 'name' ? isNcName(first) || first === ':' : isNcName(first);
+      return validStart ? value : replacement + value;
+    };
 
-    // Strip colons for NCName
+    if (production === 'qName') {
+      const parts = Array.filter(
+        Array.map(String.split(':')(str), part => fixStart(clean(part))),
+        part => part !== ''
+      );
+      if (parts.length === 0) return replacement;
+      if (parts.length === 1) return parts[0]!;
+      return `${parts[0]}:${parts[1]}${Array.join('')(Array.drop(2)(parts))}`;
+    }
     if (production === 'ncName') {
-      result = String.replaceAll(':', '')(result);
+      const joined = fixStart(clean(String.replaceAll(':', '')(str)));
+      return joined === '' ? replacement : joined;
     }
-
-    // Replace illegal characters
-    const allowedCharPattern = asciiOnly ? /[^\w\-.:]/g : /[^\w\-.:\u00B7\u00C0-\uFFFD]/g;
-    result = String.replace(allowedCharPattern, replacement)(result);
-
-    // Fix invalid start character for Name / NCName / QName
-    if (production !== 'nmToken' && production !== 'nmTokens') {
-      if (/^[-.\d]/.test(result)) {
-        result = replacement + result;
-      }
-    }
-
-    return result === '' ? replacement : result;
+    const fixed = fixStart(clean(str));
+    return fixed === '' ? replacement : fixed;
   }
 );

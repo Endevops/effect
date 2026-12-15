@@ -664,6 +664,7 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
   scanNode(scan, schema.ast, Option.none(), ROOT_ELEMENT);
 
   const byResolved = new Map<string, string>();
+  const byWire = new Map<string, string>();
   for (const path of new Set([...scan.byKey.keys(), ...scan.nameByKey.keys(), ...scan.attributeKeys])) {
     const key = pathKey(path);
     const namespace = scan.byKey.get(path);
@@ -671,7 +672,14 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
     const local = scan.nameByKey.get(path) ?? localName(key);
     const resolved = lookupKey(parentPath(path), resolvedKey(isAttribute, Option.fromUndefinedOr(namespace?.uri), local));
     const previous = byResolved.get(resolved);
+    const wireKey = lookupKey(parentPath(path), resolvedKey(isAttribute, Option.none(), local));
+    const previousWire = byWire.get(wireKey);
 
+    if (previousWire !== undefined && previousWire !== key) {
+      scan.problems.push(`"${previousWire}" and "${key}" both resolve to "${local}" under the same element`);
+    } else {
+      byWire.set(wireKey, key);
+    }
     if (previous !== undefined && previous !== key) {
       scan.problems.push(`"${previous}" and "${key}" both resolve to "${local}" under the same element`);
     } else {

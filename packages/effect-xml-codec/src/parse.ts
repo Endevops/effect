@@ -11,7 +11,7 @@ import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
 import type { XmlValue } from './xml-value.ts';
 
-import { ATTRIBUTE_PREFIX, resolveNameSync, TEXT_KEY } from './conventions.ts';
+import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, resolveNameSync, TEXT_KEY } from './conventions.ts';
 import { EntityDecoder } from './entities/entity-decoder.ts';
 import { XmlParseError } from './errors.ts';
 
@@ -220,7 +220,20 @@ interface Content {
  *
  * @throws {XmlParseError} When the document is not well-formed.
  */
-const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
+const assertNoForbiddenCharacters = (text: string): void => {
+  const found = Option.getOrNull(firstForbiddenCharacter(text));
+  if (found !== null) {
+    throw XmlParseError.make({
+      message: `Forbidden character U+${String.toUpperCase(found.code.toString(16))} in document`,
+      position: found.index,
+      input: text,
+    });
+  }
+};
+
+const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument => {
+  const text = String.replaceAll(/\r\n?/g, '\n')(rawText);
+  assertNoForbiddenCharacters(text);
   const resolved: ResolvedOptions = {
     preserveWhitespace: options.preserveWhitespace ?? false,
     maxDepth: options.maxDepth ?? 256,
@@ -353,6 +366,18 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
     while (at < text.length && isWhitespace(text.charCodeAt(at))) at++;
   };
 
+  const normalizeAttributeWhitespace = (raw: string): string => {
+    const reference = /&(?:#\d+|#[xX][0-9A-Fa-f]+|[A-Za-z_][\w.:-]*);/g;
+    let out = '';
+    let last = 0;
+    let match: RegExpExecArray | null;
+    while ((match = reference.exec(raw)) !== null) {
+      out += String.replaceAll(/[\t\n]/g, ' ')(String.slice(last, match.index)(raw)) + match[0];
+      last = match.index + match[0].length;
+    }
+    return out + String.replaceAll(/[\t\n]/g, ' ')(String.slice(last)(raw));
+  };
+
   const readAttributeValue = (name: string, nameStart: number): string => {
     const quote = text[at];
     // `indexOf` below is only reached once `quote` is known to be a real quote,
@@ -374,7 +399,7 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
     const raw = String.slice(at, end)(text);
     at = end + 1;
 
-    return decodeEntities(raw);
+    return decodeEntities(normalizeAttributeWhitespace(raw));
   };
 
   const readStartTag = (): StartTag => {
@@ -401,6 +426,9 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
         throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: text });
       at++;
       skipSpaces();
+      if (record[ATTRIBUTE_PREFIX + name] !== undefined) {
+        throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: text });
+      }
       record[ATTRIBUTE_PREFIX + name] = readAttributeValue(name, nameStart);
       hasAttributes = true;
     }
@@ -499,9 +527,10 @@ const parseDocument = (text: string, options: XmlParseOptions): XmlDocument => {
   const readClosingTag = (name: string): void => {
     const closeStart = at;
     at += 2;
-    const closing = readName('element name');
+    const closingRaw = readName('element name');
+    const closing = nameCache.get(closingRaw) ?? resolveUncached(closingRaw, 'Element', closeStart);
     if (closing !== name) {
-      throw XmlParseError.make({ message: `Closing tag </${closing}> does not match <${name}>`, position: closeStart, input: text });
+      throw XmlParseError.make({ message: `Closing tag </${closingRaw}> does not match <${name}>`, position: closeStart, input: text });
     }
     skipSpaces();
     if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== GT) {
