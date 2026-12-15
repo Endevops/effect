@@ -1,5 +1,6 @@
 import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
+import * as Num from 'effect/Number';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
@@ -21,8 +22,8 @@ export interface ForbiddenCharacter {
   readonly index: number;
 }
 
-const isHighSurrogate = (code: number): boolean => code >= 0xd8_00 && code <= 0xdb_ff;
-const isLowSurrogate = (code: number): boolean => code >= 0xdc_00 && code <= 0xdf_ff;
+const isHighSurrogate = Num.between({ minimum: 0xd8_00, maximum: 0xdb_ff });
+const isLowSurrogate = Num.between({ minimum: 0xdc_00, maximum: 0xdf_ff });
 const isForbiddenCode = (code: number): boolean =>
   (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0xff_fe || code === 0xff_ff;
 

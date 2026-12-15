@@ -32,7 +32,7 @@ export const replaceCharacterWithCode = (value: string): string =>
   Arr.join('')(
     Arr.map(Str.split('')(value), character =>
       Str.charCodeAt(0)(character).pipe(
-        Option.filter(code => (code >= 65 && code <= 90) || (code >= 97 && code <= 122)),
+        Option.filter(code => Num.between({ minimum: 65, maximum: 90 })(code) || Num.between({ minimum: 97, maximum: 122 })(code)),
         Option.map(code => (code >= 97 ? code - 87 : code - 55).toString()),
         Option.getOrElse(() => character)
       )

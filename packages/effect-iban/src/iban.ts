@@ -255,7 +255,7 @@ export function validateIBAN(
     return iban => validateIBAN(iban, options);
   }
   return Effect.match(
-    Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(
+    Schema.decodeEffect(Schema.String.check(...ibanChecks(maybeOptions)))(
       Option.getOrElse(ibanOrOptions, () => ''),
       allErrors
     ),
