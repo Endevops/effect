@@ -48,7 +48,7 @@ export const DEFAULT_API_BASE_URL = 'https://flowin-einvoicing-int.api.wolterskl
 /**
  * @description The OAuth2 token response the client reads. Only the access token and its lifetime are used.
  */
-const TokenResponse = Schema.Struct({ access_token: Schema.String, expires_in: Schema.optional(Schema.Finite) });
+const TokenResponse = Schema.Struct({ access_token: Schema.NonEmptyString, expires_in: Schema.optional(Schema.Finite) });
 
 /**
  * @description What a call sends and resolves its token with.
@@ -296,7 +296,30 @@ export interface CredentialsOverrides {
  * @description Merge `overrides` over the `FLOWIN_*` environment (read through the current `ConfigProvider`) and check the result. An override wins
  * over its environment variable. Fails with {@link DistilledErrors.ConfigError} naming what is still missing.
  */
-const pick = <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => Option.orElse(override, () => fromEnv);
+const pick = <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => {
+  const present = (value: A): boolean =>
+    typeof value === 'string' ? value !== '' : Redacted.isRedacted(value) ? Redacted.value(value) !== '' : true;
+  return override.pipe(
+    Option.filter(present),
+    Option.orElse(() => Option.filter(fromEnv, present))
+  );
+};
+
+const missingCertificateLabels = (
+  cert: Option.Option<Redacted.Redacted>,
+  key: Option.Option<Redacted.Redacted>,
+  ca: Option.Option<Redacted.Redacted>
+): ReadonlyArray<string> => {
+  const entries: ReadonlyArray<readonly [string, Option.Option<Redacted.Redacted>]> = [
+    ['FLOWIN_CERT', cert],
+    ['FLOWIN_CERT_KEY', key],
+    ['FLOWIN_CERT_CA', ca],
+  ];
+  return Arr.map(
+    Arr.filter(entries, ([, value]) => Option.isNone(value)),
+    ([label]) => label
+  );
+};
 
 export const resolveCredentialsConfig = (
   overrides: CredentialsOverrides
@@ -313,16 +336,8 @@ export const resolveCredentialsConfig = (
     const ca = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.ca), env.ca));
     const cert = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.cert), env.cert));
     const key = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.key), env.certKey));
-    const certEntries: ReadonlyArray<readonly [string, Redacted.Redacted | undefined]> = [
-      ['FLOWIN_CERT', cert],
-      ['FLOWIN_CERT_KEY', key],
-      ['FLOWIN_CERT_CA', ca],
-    ];
-    const missing = Arr.map(
-      Arr.filter(certEntries, ([, value]) => value === undefined),
-      ([label]) => label
-    );
-    if (cert === undefined || key === undefined || ca === undefined) {
+    const missing = missingCertificateLabels(Option.fromUndefinedOr(cert), Option.fromUndefinedOr(key), Option.fromUndefinedOr(ca));
+    if (missing.length > 0) {
       return yield* new DistilledErrors.ConfigError({
         message: `Failed to read the Flowin configuration: Expected ${Arr.join(', ')(missing)} to be set`,
       });
@@ -332,11 +347,11 @@ export const resolveCredentialsConfig = (
     return {
       clientId: clientId.value,
       clientSecret: clientSecret.value,
-      apiBaseUrl: overrides.apiBaseUrl ?? env.apiBaseUrl,
+      apiBaseUrl: (overrides.apiBaseUrl === '' ? undefined : overrides.apiBaseUrl) ?? env.apiBaseUrl,
       ...(tokenUrl === undefined ? {} : { tokenUrl }),
-      ca,
-      cert,
-      key,
+      ca: ca!,
+      cert: cert!,
+      key: key!,
       ...(passphrase === undefined ? {} : { passphrase }),
     };
   });
