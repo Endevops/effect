@@ -62,6 +62,7 @@
     "prepublishOnly": "vp pack",
     "test": "vp test",
     "test:coverage": "vp test run --coverage",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

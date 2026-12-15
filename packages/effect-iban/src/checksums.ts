@@ -26,14 +26,14 @@ const weightedSum = (value: string, weights: ReadonlyArray<number>): Option.Opti
   ).pipe(Option.map(products => Num.sumAll(products)));
 
 /**
- * @description Turn letters into their IBAN numeric value (`A` = 10, ..., `Z` = 35), leaving digits and other characters as they are.
+ * @description Turn letters into their IBAN numeric value (`A`/`a` = 10, ..., `Z`/`z` = 35), leaving digits and other characters as they are.
  */
 export const replaceCharacterWithCode = (value: string): string =>
   Arr.join('')(
     Arr.map(Str.split('')(value), character =>
       Str.charCodeAt(0)(character).pipe(
-        Option.filter(code => code >= 65),
-        Option.map(code => (code - 55).toString()),
+        Option.filter(code => (code >= 65 && code <= 90) || (code >= 97 && code <= 122)),
+        Option.map(code => (code >= 97 ? code - 87 : code - 55).toString()),
         Option.getOrElse(() => character)
       )
     )

@@ -11,6 +11,7 @@
 
 import type * as SchemaAST from 'effect/SchemaAST';
 
+import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
@@ -18,7 +19,7 @@ import * as SchemaIssue from 'effect/SchemaIssue';
 import * as SchemaTransformation from 'effect/SchemaTransformation';
 import * as Str from 'effect/String';
 
-import type { CountryRegistry } from './country.ts';
+import type { CountryDefinition, CountryRegistry } from './country.ts';
 
 import { isValidIBANChecksum, mod9710Iban } from './checksums.ts';
 import { CountryCode } from './country.ts';
@@ -213,35 +214,13 @@ const IBANFromString = (options?: IBANOptions) =>
     Schema.decodeTo(IBAN, toIBAN(options?.registry ?? defaultCountryRegistry))
   );
 
-const BBANChecks = (countryCode: string, registry: CountryRegistry) =>
-  Schema.makeFilter<string>((bban, _ast, parseOptions) => {
-    const issue = (value: unknown, annotations: Schema.Annotations.Issue): Schema.FilterIssue => ({
-      path: [],
-      issue: new SchemaIssue.InvalidValue(annotations, value, parseOptions),
-    });
-
-    const spec = registry.countries[countryCode];
-    if (spec === undefined || spec.bbanRegexp === undefined || spec.chars === undefined) {
-      return issue(countryCode, { message: `Unknown BBAN country "${countryCode}"`, expected: 'a country with BBAN rules' });
-    }
-
-    const issues: Array<Schema.FilterIssue> = [];
-    if (spec.chars - 4 !== Str.length(bban)) {
-      issues.push(
-        issue(bban, {
-          message: `Wrong BBAN length: expected ${spec.chars - 4} characters, got ${Str.length(bban)}`,
-          expected: `${spec.chars - 4} characters`,
-        })
-      );
-    }
-    if (!new RegExp(spec.bbanRegexp).test(bban)) {
-      issues.push(issue(bban, { message: 'Wrong BBAN format', expected: spec.bbanRegexp }));
-    }
-    if (spec.bbanValidation !== undefined && !spec.bbanValidation(Str.replaceAll(/[\s.]+/g, '')(bban))) {
-      issues.push(issue(bban, { message: 'Wrong account, bank or branch checksum', expected: 'a BBAN that satisfies the national check digits' }));
-    }
-    return issues;
-  });
+const isValidBBANValue = (countryCode: string, bban: string, registry: CountryRegistry): boolean => {
+  const spec = registry.countries[countryCode];
+  if (spec === undefined || spec.bbanRegexp === undefined || spec.chars === undefined) return false;
+  if (spec.chars - 4 !== Str.length(bban)) return false;
+  if (!new RegExp(spec.bbanRegexp).test(bban)) return false;
+  return spec.bbanValidation === undefined || spec.bbanValidation(Str.replaceAll(/[\s.]+/g, '')(bban));
+};
 
 /**
  * @description Whether `iban` is fully valid. Spaces and dashes are not accepted here; use {@link electronicFormatIBAN} first. `Option.none()` is
@@ -275,10 +254,13 @@ export function validateIBAN(
     const options = ibanOrOptions;
     return iban => validateIBAN(iban, options);
   }
-  return Effect.match(Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(Option.getOrUndefined(ibanOrOptions), allErrors), {
-    onFailure: error => Option.some(error.issue),
-    onSuccess: () => Option.none(),
-  });
+  return Effect.match(
+    Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(
+      Option.getOrElse(ibanOrOptions, () => ''),
+      allErrors
+    ),
+    { onFailure: error => Option.some(error.issue), onSuccess: () => Option.none() }
+  );
 }
 
 /**
@@ -298,9 +280,7 @@ export function isValidBBAN(
   }
   const bban = bbanOrCountryCode;
   if (bban === undefined || Option.isNone(bban) || Option.isNone(countryCodeOrRegistry)) return Effect.succeed(false);
-  return Effect.isSuccess(
-    Schema.decodeEffect(Schema.String.check(BBANChecks(countryCodeOrRegistry.value, maybeRegistry ?? defaultCountryRegistry)))(bban.value, allErrors)
-  );
+  return Effect.sync(() => isValidBBANValue(countryCodeOrRegistry.value, bban.value, maybeRegistry ?? defaultCountryRegistry));
 }
 
 /**
@@ -326,6 +306,18 @@ export interface ComposeIBANParams {
  * @description Build an IBAN from a country code and BBAN, computing the check digits. Returns `Option.none()` when the country is unknown, the BBAN
  * is invalid, or the length does not match the country's specification.
  */
+const canComposeIBAN = (spec: Option.Option<CountryDefinition>, formattedBBAN: string): boolean =>
+  Option.exists(
+    spec,
+    spec =>
+      formattedBBAN !== '' &&
+      spec.chars !== undefined &&
+      spec.chars === formattedBBAN.length + 4 &&
+      spec.bbanRegexp !== undefined &&
+      new RegExp(spec.bbanRegexp).test(formattedBBAN) &&
+      (spec.bbanValidation === undefined || spec.bbanValidation(formattedBBAN))
+  );
+
 export function composeIBAN(registry?: CountryRegistry): (params: ComposeIBANParams) => Effect.Effect<Option.Option<string>>;
 export function composeIBAN(params: ComposeIBANParams, registry?: CountryRegistry): Effect.Effect<Option.Option<string>>;
 export function composeIBAN(
@@ -340,21 +332,12 @@ export function composeIBAN(
   const registry = maybeRegistry ?? defaultCountryRegistry;
   return Effect.sync(() => {
     const countryCode = params.countryCode;
-    if (countryCode === undefined || countryCode === null) return Option.none();
     const formattedBBAN = Option.fromNullishOr(params.bban).pipe(
       electronicFormat,
       Option.getOrElse(() => '')
     );
-    const spec = registry.countries[countryCode];
-    if (
-      formattedBBAN === '' ||
-      spec === undefined ||
-      spec.chars === undefined ||
-      spec.chars !== formattedBBAN.length + 4 ||
-      spec.bbanRegexp === undefined ||
-      !new RegExp(spec.bbanRegexp).test(formattedBBAN)
-    )
-      return Option.none();
+    const spec = registry.countries[countryCode ?? ''];
+    if (!canComposeIBAN(Option.fromUndefinedOr(spec), formattedBBAN)) return Option.none();
     return Option.map(mod9710Iban(`${countryCode}00${formattedBBAN}`), checksum => countryCode + Str.slice(-2)(`0${98 - checksum}`) + formattedBBAN);
   });
 }
@@ -381,7 +364,13 @@ export function friendlyFormatIBAN(
   return Effect.sync(() =>
     ibanOrSeparator.pipe(
       electronicFormat,
-      Option.map(electronic => Str.replaceAll(/(.{4})(?!$)/g, `$1${maybeSeparator ?? ' '}`)(electronic))
+      Option.map(electronic => {
+        const groups: Array<string> = [];
+        for (let index = 0; index < Str.length(electronic); index += 4) {
+          groups.push(Str.slice(index, index + 4)(electronic));
+        }
+        return Arr.join(maybeSeparator ?? ' ')(groups);
+      })
     )
   );
 }
