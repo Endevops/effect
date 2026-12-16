@@ -14,16 +14,15 @@ Run them when:
 
 Do not run them as part of a routine change: `pnpm test` skips `*.bench.ts` by design, and they are not needed to validate correctness.
 
-## Prerequisites: build first
+## Prerequisites
 
 From a fresh clone:
 
 ```sh
 pnpm install
-pnpm build
 ```
 
-Build before benchmarking. `@endevops/effect-codec-xml` maps its `development` export condition to `./src/index.ts` and its default condition to `./dist/index.mjs`, and `dist/` is gitignored — so an unbuilt clone either resolves to source through the development condition or to a stale/missing `dist/` through the default one, depending on the runner. Building first means every resolution path measures the current code.
+No build step is needed before benchmarking: `vp test bench` runs under Vite, which resolves `@endevops/effect-codec-xml` through its `development` export condition to `./src/index.ts` — always, even when `dist/` exists (only `NODE_ENV=production` would switch resolution to the default condition's `./dist/index.mjs`). Benchmarks therefore always measure current source. `pnpm build` only matters for running the package outside Vite, where plain Node resolution uses the default condition and the gitignored `dist/`.
 
 ## Running
 

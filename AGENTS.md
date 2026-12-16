@@ -93,10 +93,11 @@ Benchmarks are **manual-only** (maintainer decision): CI never runs them, no
 threshold gates them, and no baseline is stored — results exist only for the
 person running them. Run them by hand when a change touches codec, render,
 parse, or naming performance, or when investigating a reported slowdown.
-Build first (`pnpm install`, then `pnpm build`): package exports resolve
-`development` to `src/` and the default condition to the gitignored `dist/`,
-so an unbuilt clone measures stale output or fails. Full steps and how to
-read the comparison rows live in `packages/benchmarks/README.md`.
+No build is needed first: `vp test bench` runs under Vite, which always
+resolves workspace packages through the `development` condition to `src/`
+(only `NODE_ENV=production` would select the default condition's gitignored
+`dist/`), so benchmarks measure current source. Full steps and how to read
+the comparison rows live in `packages/benchmarks/README.md`.
 
 - `vp run bench` — every benchmark in the workspace (`vp test bench` under the hood).
 - `vp -C packages/benchmarks test bench` — the benchmark project. `vp -C packages/benchmarks test bench -t <name>` narrows by test name.

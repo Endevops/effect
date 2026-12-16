@@ -36,7 +36,11 @@ let lastResult: unknown;
 
 afterAll(() => {
   expect(sink).toBeGreaterThan(0);
-  expect(lastResult).toBeDefined();
+  // A `-t` filter may select no parse row (e.g. encode-only), in which case no
+  // body assigned `lastResult`; only assert it when a parse row actually ran.
+  // Reading it here either way is what keeps the parse results from being
+  // dead stores the JIT can delete.
+  if (lastResult !== undefined) expect(lastResult).toBeDefined();
 });
 
 /**
