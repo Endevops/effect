@@ -278,7 +278,7 @@ describe('effect-flowin cli', () => {
         const result = yield* runCli(['suppliers', 'list'], { FLOWIN_CLIENT_ID: 'env-id', FLOWIN_CLIENT_SECRET: 'env-secret' }).pipe(Effect.result);
         assert(Result.isFailure(result));
         assert(isConfigError(result.failure));
-        expect(result.failure.message).toEqual(expect.stringContaining('FLOWIN_CERT'));
+        expect(result.failure).toMatchObject({ message: expect.stringContaining('FLOWIN_CERT') });
       })
     );
   });
@@ -671,6 +671,38 @@ describe('effect-flowin cli', () => {
         )
       );
       expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_CERT') });
+
+      const withEnvTimeout = yield* Flowin.resolveCredentialsConfig({}).pipe(
+        Effect.provide(
+          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...envConfig, FLOWIN_REQUEST_TIMEOUT_MS: '2500' }))
+        )
+      );
+      expect(withEnvTimeout.requestTimeoutMillis).toBe(2500);
+
+      const withOverrideTimeout = yield* Flowin.resolveCredentialsConfig({ requestTimeoutMillis: 100 }).pipe(
+        Effect.provide(
+          Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...envConfig, FLOWIN_REQUEST_TIMEOUT_MS: '2500' }))
+        )
+      );
+      expect(withOverrideTimeout.requestTimeoutMillis).toBe(100);
+
+      const badEnvTimeout = yield* Effect.flip(
+        Flowin.resolveCredentialsConfig({}).pipe(
+          Effect.provide(
+            Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...envConfig, FLOWIN_REQUEST_TIMEOUT_MS: 'abc' }))
+          )
+        )
+      );
+      expect(badEnvTimeout).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('FLOWIN_REQUEST_TIMEOUT_MS') });
+    })
+  );
+
+  it.effect('--request-timeout-ms reaches resolution and is validated there', () =>
+    Effect.gen(function* () {
+      const result = yield* runCli(['suppliers', 'list', '--request-timeout-ms', '-1'], envConfig).pipe(Effect.result);
+      assert(Result.isFailure(result));
+      assert(isConfigError(result.failure));
+      expect(result.failure).toMatchObject({ message: expect.stringContaining('requestTimeoutMillis') });
     })
   );
 });

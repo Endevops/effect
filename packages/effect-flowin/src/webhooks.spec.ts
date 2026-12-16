@@ -205,6 +205,31 @@ layer(TestWebhooks, { buildPerTest: true })('flowin webhooks', it => {
       expect(ErrorReporter.getAttributes(error)).toEqual({ keysUrl });
     })
   );
+
+  it.effect('rejects plain-http keys urls at layer build, localhost included', () =>
+    Effect.gen(function* () {
+      const error = yield* Layer.build(Flowin.Webhooks.webhookKeys({ url: 'http://example.com/keys' })).pipe(
+        Effect.provide(TestHttp),
+        Effect.scoped,
+        Effect.flip
+      );
+      expect(error).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('https') });
+
+      // http on localhost gets the base/token URLs' ConfigError too, not Jwks.makeRemote's JoseError.
+      const localError = yield* Layer.build(Flowin.Webhooks.webhookKeys({ url: 'http://127.0.0.1:9/keys' })).pipe(
+        Effect.provide(TestHttp),
+        Effect.scoped,
+        Effect.flip
+      );
+      expect(localError).toMatchObject({ _tag: 'ConfigError', message: expect.stringContaining('https') });
+
+      const built = yield* Layer.build(Flowin.Webhooks.webhookKeys({ url: 'https://127.0.0.1:9/keys' })).pipe(
+        Effect.provide(TestHttp),
+        Effect.scoped
+      );
+      expect(built).toBeDefined();
+    })
+  );
 });
 
 const eventNames: ReadonlyArray<Flowin.WebhookEventType> = [

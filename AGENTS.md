@@ -329,8 +329,11 @@ Domain gotchas:
   document operations take a pre-serialized XML string and must send it verbatim
   as `application/xml` (the `bodyMediaType` patch and the protocol's media-type
   filter).
-- `Credentials` resolves a token effect per request; the token cache is per
-  layer value, so token reuse depends on providing the same layer.
+- `Credentials` is `{ resolve, invalidate, requestTimeoutMillis? }`: `resolve`
+  yields the current token per request, `invalidate` drops the cached token
+  (the protocol calls it after a 401, then remints and retries once), and the
+  timeout bounds each protocol attempt. The token cache is per layer value, so
+  token reuse depends on providing the same layer.
 - Telemetry values are set explicitly in `scripts/convert.ts`. The converter's
   defaults derive them from the package name, which would produce awkward span
   names.
