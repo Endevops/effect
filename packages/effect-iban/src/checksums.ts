@@ -231,7 +231,40 @@ const FRENCH_LETTER_VALUES: Readonly<Record<string, string>> = {
 };
 
 /**
- * @description France and Monaco: letters in the RIB are converted to their bank digits and the result must be 0 modulo 97.
+ * @description Italy and San Marino: the first BBAN character is the CIN check letter over the remaining 22 characters. Odd positions (counting from
+ * `1`) use a substitution table, even positions use digit or letter values, and the sum modulo 26 selects the CIN letter.
+ */
+const CIN_ODD_DIGITS: ReadonlyArray<number> = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21];
+const CIN_ODD_LETTERS: ReadonlyArray<number> = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 22, 25, 24, 23, 23];
+
+const cinCharacterValue = (character: string, oddPosition: boolean): Option.Option<number> =>
+  Str.charCodeAt(0)(character).pipe(
+    Option.flatMap(code => {
+      if (Num.between({ minimum: 48, maximum: 57 })(code)) return Option.some(oddPosition ? CIN_ODD_DIGITS[code - 48]! : code - 48);
+      if (Num.between({ minimum: 65, maximum: 90 })(code)) return Option.some(oddPosition ? CIN_ODD_LETTERS[code - 65]! : code - 65);
+      return Option.none();
+    })
+  );
+
+/**
+ * @description Italy and San Marino CIN: the leading letter must equal the check letter computed over the rest of the BBAN.
+ */
+export const checkItalianCINBBAN = (bban: string): boolean => {
+  const electronic = normalize(bban);
+  const rest = Str.slice(1)(electronic);
+  return Option.all([
+    cinCharacterValue(Str.slice(0, 1)(electronic), false),
+    Arr.reduce(
+      Arr.map(Str.split('')(rest), (character, index) => [character, index] as const),
+      Option.some(0),
+      (total, [character, index]) => Option.flatMap(total, sum => Option.map(cinCharacterValue(character, index % 2 === 0), value => sum + value))
+    ),
+  ]).pipe(Option.exists(([cinValue, sum]) => Str.length(electronic) === 23 && /^[A-Z]$/.test(Str.slice(0, 1)(electronic)) && cinValue === sum % 26));
+};
+
+/**
+ * @description France, Monaco and the French territories sharing their BBAN format: letters in the RIB are converted to their bank digits and the
+ * result must be 0 modulo 97.
  */
 export const checkFrenchBBAN = (bban: string): boolean =>
   Option.exists(

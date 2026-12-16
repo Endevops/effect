@@ -13,7 +13,9 @@ import * as Schema from 'effect/Schema';
 export class CountryCode extends Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{2}$/))) {}
 
 /**
- * @description A `"from-to"` position pair inside a BBAN, both ends inclusive, e.g. `"4-7"`.
+ * @description A `"from-to"` position pair in BBAN coordinates: 0-based offsets inside the BBAN (the part after the country code and check digits),
+ * both ends inclusive, e.g. `"4-7"` is the fifth through eighth BBAN characters. Every identifier range uses this one coordinate system; slicing
+ * happens on the BBAN, never on the whole IBAN.
  */
 export class IdentifierRange extends Schema.String.pipe(Schema.check(Schema.isPattern(/^\d+-\d+$/))) {}
 

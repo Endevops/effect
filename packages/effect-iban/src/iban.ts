@@ -193,7 +193,7 @@ const toIBAN = (registry: CountryRegistry) =>
         checkDigits: Str.slice(2, 4)(value),
         bban,
         accountNumber: Option.fromNullishOr(spec.accountIdentifier).pipe(
-          Option.flatMap(range => sliceIdentifierRange(value, range)),
+          Option.flatMap(range => sliceIdentifierRange(bban, range)),
           Option.getOrNull
         ),
         bankIdentifier: Option.fromNullishOr(spec.bankIdentifier).pipe(
