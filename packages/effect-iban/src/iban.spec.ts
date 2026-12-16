@@ -44,7 +44,7 @@ const validCases: ReadonlyArray<readonly [string, boolean]> = [
   ['GT82TRAJ01020000001210029690', true],
   ['HR1210010051863000160', true],
   ['IQ98NBIQ850123456789012', true],
-  ['IQ98 NBIQ 8501 2345 6789 012', false],
+  ['IQ98 NBIQ 8501 2345 6789 012', true],
   ['JO94CBJO0010000000000131000302', true],
   ['PS92PALS000000000400123456702', true],
   ['RS35260005601001611379', true],
@@ -187,8 +187,9 @@ describe('IBAN', () => {
 
     it.effect('matches BigInt for every valid registry sample', () =>
       Effect.sync(() => {
-        for (const [iban, expected] of validCases) {
+        for (const [rawIban, expected] of validCases) {
           if (!expected) continue;
+          const iban = Str.toUpperCase(Str.replaceAll(/[\s.-]+/g, '')(rawIban));
           expect(Option.getOrThrow(Checksums.mod9710Iban(iban))).toBe(Number(BigInt(numeric(Str.slice(4)(iban) + Str.slice(0, 4)(iban))) % 97n));
         }
       })
@@ -205,8 +206,8 @@ describe('IBAN', () => {
   describe('validateIBAN', () => {
     const format = SchemaIssue.makeFormatterDefault();
     const cases: ReadonlyArray<readonly [string | null | undefined, ReadonlyArray<string>, ReadonlyArray<string>?]> = [
-      ['..', ['Unknown IBAN country']],
-      ['NL91 ABNA 0417 1643 00', ['Wrong IBAN length', 'Wrong BBAN format', 'Wrong IBAN checksum']],
+      ['..', ['No IBAN provided']],
+      ['NL91 ABNA 0417 1643 00', []],
       ['NL91ABNA0517164300', ['Wrong IBAN checksum']],
       ['XX91ABNA0517164300', ['Unknown IBAN country']],
       ['NL', ['Wrong IBAN length', 'Wrong BBAN format', 'Check digits must be two numbers', 'Wrong IBAN checksum']],
@@ -405,25 +406,67 @@ describe('IBAN', () => {
     );
   });
 
-  describe('pipeable overloads', () => {
-    it.effect('accepts the data-last call form', () =>
+  describe('normalization', () => {
+    // Every IBAN/BBAN entry point strips spaces, dashes and dots and uppercases, so the
+    // variants below must agree wherever the README decision table says they normalize.
+    const variants: ReadonlyArray<string> = [
+      'NL91ABNA0417164300',
+      'nl91abna0417164300',
+      'NL91 ABNA 0417 1643 00',
+      'NL91-ABNA-0417-1643-00',
+      'NL91.ABNA.0417.1643.00',
+      'nl91-abna 0417.1643 00',
+    ];
+
+    it.effect('isValidIBAN, validateIBAN, parseIBAN and extractIBAN agree on every variant', () =>
       Effect.gen(function* () {
-        expect(yield* isValidIBAN({ allowQRIBAN: false })(Option.some('CH4431999123000889012'))).toBe(false);
-        expect(Option.isSome(yield* validateIBAN()(Option.some('NL91ABNA0517164300')))).toBe(true);
-        expect(yield* isValidBBAN(Option.some('NL'))(Option.some('ABNA0417164300'))).toBe(true);
-        expect(yield* friendlyFormatIBAN('-')(Option.some('NL91ABNA0417164300'))).toEqual(Option.some('NL91-ABNA-0417-1643-00'));
-        expect((yield* extractIBAN()(Option.some('NL91ABNA0417164300'))).valid).toBe(true);
-        expect((yield* parseIBAN()('NL91ABNA0417164300')).value).toBe('NL91ABNA0417164300');
-        expect(yield* composeIBAN(defaultCountryRegistry)({ countryCode: 'NL', bban: 'ABNA0417164300' })).toEqual(Option.some('NL91ABNA0417164300'));
+        for (const input of variants) {
+          expect(yield* isValidIBAN(Option.some(input))).toBe(true);
+          expect(yield* validateIBAN(Option.some(input))).toEqual(Option.none());
+          expect((yield* parseIBAN(input)).value).toBe('NL91ABNA0417164300');
+          const extracted = yield* extractIBAN(Option.some(input));
+          expect(extracted.valid).toBe(true);
+          expect(Option.getOrNull(extracted.iban)).toBe('NL91ABNA0417164300');
+          expect(yield* electronicFormatIBAN(Option.some(input))).toEqual(Option.some('NL91ABNA0417164300'));
+        }
       })
     );
 
-    it.effect('curries the registry helpers', () =>
+    it.effect('dotted Belgian input agrees across IBAN and BBAN functions', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.some('BE68.5390.0754.7034'))).toBe(true);
+        expect((yield* parseIBAN('BE68.5390.0754.7034')).value).toBe('BE68539007547034');
+        expect((yield* extractIBAN(Option.some('BE68.5390.0754.7034'))).valid).toBe(true);
+        expect(yield* isValidBBAN(Option.some('539.007547.034'), Option.some('BE'))).toBe(true);
+        expect(yield* isValidBBAN(Option.some('539 0075 47034'), Option.some('be'))).toBe(true);
+        expect(yield* composeIBAN({ countryCode: 'be', bban: '539.007547.034' })).toEqual(Option.some('BE68539007547034'));
+        expect(yield* composeIBAN({ countryCode: 'BE', bban: '539-0075-47034' })).toEqual(Option.some('BE68539007547034'));
+      })
+    );
+
+    it.effect('composeIBAN normalizes the country code like the BBAN', () =>
+      Effect.gen(function* () {
+        expect(yield* composeIBAN({ countryCode: 'nl', bban: 'abna0417164300' })).toEqual(Option.some('NL91ABNA0417164300'));
+        expect(yield* isSEPACountry(Option.some('nl'))).toBe(true);
+        expect(yield* isQRIBAN(Option.some('ch44 3199 9123 0008 8901 2'))).toBe(true);
+      })
+    );
+
+    it.effect('exported Checksums strip separators and case uniformly', () =>
       Effect.sync(() => {
-        expect(withCountry('XX', {})(defaultCountryRegistry).countries['XX']).toEqual({});
-        expect(Option.isSome(withBBANValidation('DE', () => false)(defaultCountryRegistry))).toBe(true);
-        expect(withoutBBANValidation('DE')(defaultCountryRegistry).countries['DE']?.bbanValidation).toBeUndefined();
-        expect(sliceIdentifierRange('4-7')('ABNA0417164300')).toEqual(sliceIdentifierRange('ABNA0417164300', '4-7'));
+        expect(Checksums.checkBelgianBBAN('539.007547.034')).toBe(true);
+        expect(Checksums.checkSpainBBAN('2100 0418 4502 0005 1332')).toBe(true);
+        expect(Checksums.checkSpainBBAN('2100.0418.4502.0005.1332')).toBe(true);
+        expect(Checksums.checkPolandBBAN('1050 0099 7603 1234 5678 9123')).toBe(true);
+        expect(Checksums.checkCroatianBBAN('1001 0051 8630 0016 0')).toBe(true);
+        expect(Checksums.checkCzechAndSlovakBBAN('0800 0000 1920 0014 5399')).toBe(true);
+        expect(Checksums.checkEstonianBBAN('3300 3384 0010 0007')).toBe(true);
+        expect(Checksums.checkHungarianBBAN('1177 3016 1111 1018 0000 0000')).toBe(true);
+        expect(Checksums.checkFrenchBBAN('20041010050500013m02606')).toBe(true);
+        expect(Checksums.checkNorwayBBAN('12043175449')).toBe(true);
+        expect(Checksums.checkNorwayBBAN('1204 3175 449')).toBe(true);
+        expect(Checksums.isValidIBANChecksum('NL91 ABNA 0417 1643 00')).toBe(true);
+        expect(Option.getOrThrow(Checksums.mod9710Iban('nl91-abna0417164300'))).toBe(Option.getOrThrow(Checksums.mod9710Iban('NL91ABNA0417164300')));
       })
     );
   });
@@ -461,6 +504,56 @@ describe('IBAN', () => {
         expect(yield* isValidIBAN(Option.some('DE89370400440532013000'), { registry })).toBe(false);
         expect(yield* isValidIBAN(Option.some('DE89370400440532013000'))).toBe(true);
         expect(withBBANValidation(defaultCountryRegistry, 'XY', () => true)).toEqual(Option.none());
+      })
+    );
+
+    it.effect('deep-freezes the default registry so mutation cannot leak into it', () =>
+      Effect.sync(() => {
+        expect(Object.isFrozen(defaultCountryRegistry)).toBe(true);
+        expect(Object.isFrozen(defaultCountryRegistry.countries)).toBe(true);
+        expect(Object.isFrozen(defaultCountryRegistry.countries['NL'])).toBe(true);
+
+        expect(Reflect.set(defaultCountryRegistry.countries['NL']!, 'chars', 999)).toBe(false);
+        expect(defaultCountryRegistry.countries['NL']?.chars).toBe(18);
+
+        const extended = withCountry(defaultCountryRegistry, 'XX', { chars: 16, bbanRegexp: '^[0-9]{12}$' });
+        expect(Reflect.set(extended.countries['XX']!, 'chars', 999)).toBe(false);
+        expect(Reflect.set(extended.countries['NL']!, 'chars', 999)).toBe(false);
+        expect(extended.countries['XX']?.chars).toBe(16);
+        expect(defaultCountryRegistry.countries['NL']?.chars).toBe(18);
+        expect(defaultCountryRegistry.countries['XX']).toBeUndefined();
+
+        const definition = { chars: 16, bbanRegexp: '^[0-9]{12}$' };
+        const registry = withCountry(defaultCountryRegistry, 'YY', definition);
+        definition.chars = 999;
+        expect(registry.countries['YY']?.chars).toBe(16);
+        expect(withoutBBANValidation(defaultCountryRegistry, 'DE').countries['DE']?.bbanValidation).toBeUndefined();
+        expect(sliceIdentifierRange('ABNA0417164300', '4-7')).toEqual(Option.some('0417'));
+      })
+    );
+
+    it.effect('fails validation, BBAN validation and composition coherently for partial definitions', () =>
+      Effect.gen(function* () {
+        const format = SchemaIssue.makeFormatterDefault();
+        const ibanFor = (code: string, bban: string): string => {
+          const remainder = Option.getOrThrow(Checksums.mod9710Iban(`${code}00${bban}`));
+          return `${code}${Str.padStart(2, '0')(`${98 - remainder}`)}${bban}`;
+        };
+
+        for (const definition of [{ bbanRegexp: '^[0-9]{12}$' }, { chars: 16 }]) {
+          const registry = withCountry(defaultCountryRegistry, 'XX', definition);
+          const iban = ibanFor('XX', '123456789012');
+          expect(yield* isValidIBAN(Option.some(iban), { registry })).toBe(false);
+          expect(format(Option.getOrThrow(yield* validateIBAN(Option.some(iban), { registry })))).toContain('Unknown IBAN country "XX"');
+          expect(yield* isValidBBAN(Option.some('123456789012'), Option.some('XX'), registry)).toBe(false);
+          expect(yield* composeIBAN({ countryCode: 'XX', bban: '123456789012' }, registry)).toEqual(Option.none());
+        }
+
+        const complete = withCountry(defaultCountryRegistry, 'XX', { chars: 16, bbanRegexp: '^[0-9]{12}$' });
+        const iban = ibanFor('XX', '123456789012');
+        expect(yield* isValidIBAN(Option.some(iban), { registry: complete })).toBe(true);
+        expect(yield* isValidBBAN(Option.some('123456789012'), Option.some('XX'), complete)).toBe(true);
+        expect(yield* composeIBAN({ countryCode: 'XX', bban: '123456789012' }, complete)).toEqual(Option.some(iban));
       })
     );
   });

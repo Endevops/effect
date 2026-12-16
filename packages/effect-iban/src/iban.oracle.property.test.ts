@@ -35,8 +35,9 @@
  * values; the check compares those observations with the model at each checkpoint.
  *
  * Limits: BIC validation and the CLI are outside this file. Extraction identifiers are checked over fifteen named countries; parse fields are checked
- * over the whole registry. Country codes are generated uppercase, and tab or dot normalization inside BBANs is not claimed. Lone surrogates are
- * outside the string grammar. The snapshot is frozen: a registry update must refresh it in the same change as the production data.
+ * over the whole registry. Country codes are generated uppercase. Input normalization (spaces, dashes and dots stripped, uppercased) is claimed by
+ * the validation, BBAN and compose laws. Lone surrogates are outside the string grammar. The snapshot is frozen: a registry update must refresh it
+ * in the same change as the production data.
  */
 
 import type { Observation } from '@tanstack/oracles';
@@ -191,7 +192,7 @@ const SPEC: ReadonlyArray<Spec> = [
 
 const specByCode = new Map(SPEC.map(spec => [spec.code, spec] as const));
 
-const electronic = (value: string): string => value.replaceAll(/[- ]/g, '').toUpperCase();
+const electronic = (value: string): string => value.replaceAll(/[\s.-]+/g, '').toUpperCase();
 
 const digitValue = (character: string): number | null => (character >= '0' && character <= '9' ? character.charCodeAt(0) - 48 : null);
 
@@ -454,10 +455,8 @@ const paramsFor = (plan: ComposePlan): ComposeIBANParams =>
 const composeDriver = (plan: ComposePlan, observe: (checkpoint: string, value: unknown) => void): void => {
   try {
     observe('composed', Option.getOrNull(Effect.runSync(Iban.composeIBAN(paramsFor(plan)))));
-    observe('composed-curried', Option.getOrNull(Effect.runSync(Iban.composeIBAN(Iban.defaultCountryRegistry)(paramsFor(plan)))));
   } catch {
     observe('composed', 'threw');
-    observe('composed-curried', 'threw');
   }
 };
 
@@ -535,10 +534,7 @@ oracleProperty({
       : [new RegExp(spec.regexp).test(bban) && bban.length === spec.chars - 4 ? 'compose-none-national' : 'compose-none-format'];
   },
   driver: composeDriver,
-  check: (_plan, observations, expected) =>
-    differs('composed', 'compose-completeness', observedValue(observations, 'composed'), expected) ??
-    differs('composed-curried', 'compose-completeness', observedValue(observations, 'composed-curried'), expected) ??
-    pass,
+  check: (_plan, observations, expected) => differs('composed', 'compose-completeness', observedValue(observations, 'composed'), expected) ?? pass,
   calibrations: [
     {
       name: 'minted-anyway',
@@ -682,16 +678,11 @@ oracleProperty({
     try {
       const input = plan.present ? Option.some(plan.text) : Option.none();
       observe('formatted', Option.getOrNull(Effect.runSync(Iban.friendlyFormatIBAN(input, plan.separator))));
-      observe('formatted-curried', Option.getOrNull(Effect.runSync(Iban.friendlyFormatIBAN(plan.separator)(input))));
     } catch {
       observe('formatted', 'threw');
-      observe('formatted-curried', 'threw');
     }
   },
-  check: (_plan, observations, expected) =>
-    differs('formatted', 'friendly-literal', observedValue(observations, 'formatted'), expected) ??
-    differs('formatted-curried', 'friendly-literal', observedValue(observations, 'formatted-curried'), expected) ??
-    pass,
+  check: (_plan, observations, expected) => differs('formatted', 'friendly-literal', observedValue(observations, 'formatted'), expected) ?? pass,
   calibrations: [
     {
       name: 'pattern-expanded',
@@ -1039,7 +1030,6 @@ oracleProperty({
   resolve: resolveExtract,
   model: plan => ({
     extracted: expectedExtract(plan),
-    extractedCurried: expectedExtract(plan),
     extractedNoqr: expectedExtract(plan, false),
     slices: expectedSlices(plan),
   }),
@@ -1062,11 +1052,9 @@ oracleProperty({
     });
     try {
       observe('extracted', formatExtracted(Effect.runSync(Iban.extractIBAN(Option.some(plan.iban)))));
-      observe('extracted-curried', formatExtracted(Effect.runSync(Iban.extractIBAN({})(Option.some(plan.iban)))));
       observe('extracted-noqr', formatExtracted(Effect.runSync(Iban.extractIBAN(Option.some(plan.iban), { allowQRIBAN: false }))));
     } catch {
       observe('extracted', 'threw');
-      observe('extracted-curried', 'threw');
       observe('extracted-noqr', 'threw');
       observe('slices', 'threw');
       return;
@@ -1077,7 +1065,7 @@ oracleProperty({
       const rangeText = (range: readonly [number, number]): string => `${range[0]}-${range[1]}`;
       observe('slices', {
         accountNumber: spec.accountIban === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(plan.iban, rangeText(spec.accountIban))),
-        bankIdentifier: spec.bank === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(rangeText(spec.bank))(bban)),
+        bankIdentifier: spec.bank === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(bban, rangeText(spec.bank))),
         branchIdentifier: spec.branch === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(bban, rangeText(spec.branch))),
       });
     } catch {
@@ -1086,7 +1074,6 @@ oracleProperty({
   },
   check: (_plan, observations, expected) =>
     differs('extracted', 'extract-identifiers', observedValue(observations, 'extracted'), expected.extracted) ??
-    differs('extracted-curried', 'extract-identifiers', observedValue(observations, 'extracted-curried'), expected.extractedCurried) ??
     differs('extracted-noqr', 'extract-identifiers', observedValue(observations, 'extracted-noqr'), expected.extractedNoqr) ??
     differs('slices', 'extract-identifiers', observedValue(observations, 'slices'), expected.slices) ??
     pass,
@@ -1125,8 +1112,10 @@ const defaultSpecView = (code: string): ModelSpecView | undefined => {
   return spec === undefined ? undefined : { chars: spec.chars, forced: null, national: spec.national, regexp: spec.regexp };
 };
 
-const isQrInput = (input: string): boolean =>
-  (input.slice(0, 2) === 'CH' || input.slice(0, 2) === 'LI') && /^3[0-1][0-9]{3}$/.test(input.slice(4, 9));
+const isQrInput = (input: string): boolean => {
+  const value = electronic(input);
+  return (value.slice(0, 2) === 'CH' || value.slice(0, 2) === 'LI') && /^3[0-1][0-9]{3}$/.test(value.slice(4, 9));
+};
 
 const independentChecksumValid = (input: string): boolean => {
   const checkDigits = input.slice(2, 4);
@@ -1140,21 +1129,22 @@ function modelIssues(
   allowQr: boolean,
   viewFor: (code: string) => ModelSpecView | undefined = defaultSpecView
 ): ReadonlyArray<IssueEntry> {
-  if (input === undefined || input === '') return [{ expected: null, message: 'No IBAN provided', path: [] }];
+  const value = input === undefined ? undefined : electronic(input);
+  if (value === undefined || value === '') return [{ expected: null, message: 'No IBAN provided', path: [] }];
   const issues: Array<IssueEntry> = [];
-  const countryCode = input.slice(0, 2);
+  const countryCode = value.slice(0, 2);
   const view = viewFor(countryCode);
-  if (view === undefined || (view.regexp === undefined && view.chars === undefined)) {
+  if (view === undefined || view.regexp === undefined || view.chars === undefined) {
     issues.push({ expected: 'a country with IBAN rules', message: `Unknown IBAN country "${countryCode}"`, path: ['countryCode'] });
   }
-  if (view?.chars !== undefined && view.chars !== input.length) {
+  if (view?.chars !== undefined && view.chars !== value.length) {
     issues.push({
       expected: `${view.chars} characters`,
-      message: `Wrong IBAN length: expected ${view.chars} characters, got ${input.length}`,
+      message: `Wrong IBAN length: expected ${view.chars} characters, got ${value.length}`,
       path: ['value'],
     });
   }
-  const bban = input.slice(4);
+  const bban = value.slice(4);
   if (view?.regexp !== undefined && !new RegExp(view.regexp).test(bban)) {
     issues.push({ expected: view.regexp ?? null, message: 'Wrong BBAN format', path: ['bban'] });
   }
@@ -1165,13 +1155,13 @@ function modelIssues(
       issues.push({ expected: 'a BBAN that satisfies the national check digits', message: 'Wrong account, bank or branch checksum', path: ['bban'] });
     }
   }
-  if (!/^[0-9]{2}$/.test(input.slice(2, 4))) {
+  if (!/^[0-9]{2}$/.test(value.slice(2, 4))) {
     issues.push({ expected: 'two digits', message: 'Check digits must be two numbers', path: ['checkDigits'] });
   }
-  if (!independentChecksumValid(input)) {
+  if (!independentChecksumValid(value)) {
     issues.push({ expected: null, message: 'Wrong IBAN checksum', path: ['checkDigits'] });
   }
-  if (!allowQr && isQrInput(input)) {
+  if (!allowQr && isQrInput(value)) {
     issues.push({ expected: null, message: 'QR-IBAN is not allowed', path: ['bban'] });
   }
   return issues;
@@ -1356,16 +1346,10 @@ oracleProperty({
     } catch {
       observe('issues-raw', 'threw');
     }
-    try {
-      observe('issues-curried', observedIssues(Effect.runSync(Iban.validateIBAN(options)(input))));
-    } catch {
-      observe('issues-curried', 'threw');
-    }
   },
   check: (_plan, observations, expected) =>
     differs('issues', 'validate-issues', observedValue(observations, 'issues'), expected.issues) ??
     differs('issues-raw', 'validate-issues', observedValue(observations, 'issues-raw'), expected.raw) ??
-    differs('issues-curried', 'validate-issues', observedValue(observations, 'issues-curried'), expected.issues) ??
     pass,
   calibrations: [
     {
@@ -1387,9 +1371,9 @@ oracleProperty({
   id: 'validation-agreement',
   law: {
     statement:
-      'For every raw optional input, isValidIBAN agrees with the model on the raw input, parseIBAN succeeds exactly when the model passes on the electronic form, and extractIBAN validity equals parse success.',
+      'For every raw optional input, isValidIBAN, validateIBAN, parseIBAN and extractIBAN all normalize the input (separators stripped, uppercased) and agree with the model on that electronic form; extractIBAN validity equals parse success.',
     authority:
-      'packages/effect-iban/src/iban.ts:247 isValidIBAN accepts no spaces or dashes; iban.ts:176 parse and extract normalize spaces, dashes, and case; iban.ts:391 extract reports valid from the same decode.',
+      'README normalization decision table: every IBAN entry point strips spaces, dashes and dots and uppercases before validating; iban.ts IBANFromString and the isValid/validate decoders all apply that one normalization.',
     limits: 'Parse success is observed as a typed InvalidIBAN failure, never as a thrown defect; defects are the validation-no-defects law.',
   },
   histories: {
@@ -1401,15 +1385,12 @@ oracleProperty({
   },
   resolve: resolveValidate,
   model: plan => {
-    const rawOk = modelIssues(plan.input, plan.allowQr).length === 0;
-    const electronicOk = modelIssues(electronic(plan.input ?? ''), plan.allowQr).length === 0;
+    const ok = modelIssues(plan.input, plan.allowQr).length === 0;
     return {
-      extractValid: electronicOk,
-      isValid: rawOk,
-      isValidCurried: rawOk,
-      parseOk: electronicOk,
-      parseOkCurried: electronicOk,
-      validateNone: rawOk,
+      extractValid: ok,
+      isValid: ok,
+      parseOk: ok,
+      validateNone: ok,
     };
   },
   reached: validateReached,
@@ -1424,19 +1405,10 @@ oracleProperty({
       } catch (error) {
         parseOk = isInvalidIbanError(error) ? false : 'threw';
       }
-      let parseOkCurried: boolean | string;
-      try {
-        Effect.runSync(Iban.parseIBAN(options)(plan.input ?? ''));
-        parseOkCurried = true;
-      } catch (error) {
-        parseOkCurried = isInvalidIbanError(error) ? false : 'threw';
-      }
       observe('agreement', {
         extractValid: Effect.runSync(Iban.extractIBAN(input, options)).valid,
         isValid: Effect.runSync(Iban.isValidIBAN(input, options)),
-        isValidCurried: Effect.runSync(Iban.isValidIBAN(options)(input)),
         parseOk,
-        parseOkCurried,
         validateNone: Option.isNone(Effect.runSync(Iban.validateIBAN(input, options))),
       });
     } catch {
@@ -1452,7 +1424,7 @@ oracleProperty({
       corrupt: trace =>
         trace.map(observation =>
           observation.checkpoint === 'agreement'
-            ? { ...observation, value: { extractValid: true, isValid: false, isValidCurried: true, parseOk: true, validateNone: true } }
+            ? { ...observation, value: { extractValid: true, isValid: false, parseOk: true, validateNone: true } }
             : observation
         ),
     },
@@ -1708,18 +1680,19 @@ const resolveBban = (history: BbanHistory): BbanPlan => {
 
 const modelBbanVerdict = (countryCode: string | undefined, bban: string | undefined): boolean => {
   if (countryCode === undefined || bban === undefined) return false;
-  const view = defaultSpecView(countryCode);
+  const view = defaultSpecView(electronic(countryCode));
+  const normalizedBban = electronic(bban);
   if (view === undefined || view.chars === undefined || view.regexp === undefined) return false;
-  if (view.chars - 4 !== bban.length) return false;
-  if (!new RegExp(view.regexp).test(bban)) return false;
-  return view.national === null ? true : nationalCheck(view.national, bban);
+  if (view.chars - 4 !== normalizedBban.length) return false;
+  if (!new RegExp(view.regexp).test(normalizedBban)) return false;
+  return view.national === null ? true : nationalCheck(view.national, normalizedBban);
 };
 
 oracleProperty({
   id: 'bban-verdict',
   law: {
     statement:
-      'For every optional BBAN and country code, direct and curried isValidBBAN agree with the independent spec verdict: known rules, exact length, format match, and national check where the country has one.',
+      'For every optional BBAN and country code, isValidBBAN agrees with the independent spec verdict on the normalized values: known rules, exact length, format match, and national check where the country has one.',
     authority:
       'packages/effect-iban/src/iban.ts:216 the BBAN checks including length, format, and national checksum; iban.ts:284 whether the BBAN is valid for the country.',
     limits:
@@ -1787,7 +1760,7 @@ oracleProperty({
   resolve: resolveBban,
   model: plan => {
     const verdict = modelBbanVerdict(plan.countryCode, plan.bban);
-    return { curried: verdict, direct: verdict };
+    return { direct: verdict };
   },
   reached: plan =>
     plan.bban === undefined || plan.countryCode === undefined
@@ -1797,7 +1770,7 @@ oracleProperty({
     const bban = plan.bban === undefined ? Option.none() : Option.some(plan.bban);
     const country = plan.countryCode === undefined ? Option.none() : Option.some(plan.countryCode);
     try {
-      observe('bban-verdict', { curried: Effect.runSync(Iban.isValidBBAN(country)(bban)), direct: Effect.runSync(Iban.isValidBBAN(bban, country)) });
+      observe('bban-verdict', { direct: Effect.runSync(Iban.isValidBBAN(bban, country)) });
     } catch {
       observe('bban-verdict', 'threw');
     }
@@ -1805,13 +1778,11 @@ oracleProperty({
   check: (_plan, observations, expected) => differs('bban-verdict', 'bban-verdict', observedValue(observations, 'bban-verdict'), expected) ?? pass,
   calibrations: [
     {
-      name: 'curried-disagrees',
+      name: 'verdict-flipped',
       law: 'bban-verdict',
       history: { constructed: 'nl-bban-valid' },
       corrupt: trace =>
-        trace.map(observation =>
-          observation.checkpoint === 'bban-verdict' ? { ...observation, value: { curried: false, direct: true } } : observation
-        ),
+        trace.map(observation => (observation.checkpoint === 'bban-verdict' ? { ...observation, value: { direct: false } } : observation)),
     },
   ],
   owns: ['src/iban.ts#isValidBBAN'],
@@ -1861,20 +1832,6 @@ const mutatedViewFor =
     }
   };
 
-const buildMutatedRegistryCurried = (plan: RegistryPlan): Iban.CountryRegistry => {
-  const registry = Iban.defaultCountryRegistry;
-  switch (plan.mutation) {
-    case 0:
-      return Option.getOrThrow(Iban.withBBANValidation(plan.targetCode, () => false)(registry));
-    case 1:
-      return Option.getOrThrow(Iban.withBBANValidation(plan.targetCode, () => true)(registry));
-    case 2:
-      return Iban.withoutBBANValidation(plan.targetCode)(registry);
-    default:
-      return Iban.withCountry(plan.targetCode, { chars: 18 })(registry);
-  }
-};
-
 const buildMutatedRegistry = (plan: RegistryPlan): Iban.CountryRegistry => {
   const registry = Iban.defaultCountryRegistry;
   switch (plan.mutation) {
@@ -1893,7 +1850,7 @@ oracleProperty({
   id: 'registry-locality',
   law: {
     statement:
-      'For every mutation plan, verdicts under the extended registry equal the mutated model for the target country, the control country is unchanged unless it is the target, and default-registry verdicts called afterward are unchanged.',
+      'For every mutation plan, verdicts under the extended registry equal the mutated model for the target country, the control country is unchanged unless it is the target, default-registry verdicts called afterward are unchanged, the default and extended registries are deep-frozen against mutation, and removing validation from an unknown country returns the registry unchanged.',
     authority:
       'packages/effect-iban/src/registry.ts:4 extension returns a new registry without mutating the global; README.md:48 the bundled registry is immutable and extended explicitly.',
     limits: 'Mutations are built through the public withCountry, withBBANValidation, and withoutBBANValidation helpers against the bundled registry.',
@@ -1930,22 +1887,33 @@ oracleProperty({
     control: stdEntries(modelIssues(plan.controlIban, true, mutatedViewFor(plan))),
     defaultControl: stdEntries(modelIssues(plan.controlIban, true)),
     defaultTarget: stdEntries(modelIssues(plan.targetIban, true)),
+    frozenDefault: true,
+    frozenMutated: true,
     target: stdEntries(modelIssues(plan.targetIban, true, mutatedViewFor(plan))),
-    targetCurried: stdEntries(modelIssues(plan.targetIban, true, mutatedViewFor(plan))),
+    targetSetBlocked: false,
     unknownValidatorNone: true,
+    withoutUnknownSame: true,
   }),
   reached: plan => [plan.mutation === 3 ? 'mutation-replace' : 'mutation-national'],
   driver: (plan, observe) => {
     try {
       const mutated = buildMutatedRegistry(plan);
-      const mutatedCurried = buildMutatedRegistryCurried(plan);
+      const targetDefinition = mutated.countries[plan.targetCode];
       observe('registry', {
         control: runObservedIssues(Option.some(plan.controlIban), { registry: mutated }),
         defaultControl: runObservedIssues(Option.some(plan.controlIban)),
         defaultTarget: runObservedIssues(Option.some(plan.targetIban)),
+        frozenDefault:
+          Object.isFrozen(Iban.defaultCountryRegistry) &&
+          Object.isFrozen(Iban.defaultCountryRegistry.countries) &&
+          Object.isFrozen(Iban.defaultCountryRegistry.countries[plan.targetCode]),
+        frozenMutated: Object.isFrozen(mutated) && Object.isFrozen(mutated.countries) && Object.isFrozen(targetDefinition),
         target: runObservedIssues(Option.some(plan.targetIban), { registry: mutated }),
-        targetCurried: runObservedIssues(Option.some(plan.targetIban), { registry: mutatedCurried }),
+        // Evaluated last: on an unfrozen mutant this write succeeds and is observed; on the real
+        // deep-frozen registry Reflect.set reports false and nothing changes.
+        targetSetBlocked: targetDefinition === undefined ? null : Reflect.set(targetDefinition, 'chars', 999),
         unknownValidatorNone: Option.isNone(Iban.withBBANValidation(Iban.defaultCountryRegistry, 'ZZ', () => false)),
+        withoutUnknownSame: Iban.withoutBBANValidation(Iban.defaultCountryRegistry, 'ZZ') === Iban.defaultCountryRegistry,
       });
     } catch {
       observe('registry', 'threw');

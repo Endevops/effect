@@ -39,6 +39,13 @@ describe('BIC', () => {
         }
       })
     );
+
+    it.effect('decodes lowercase input to the uppercase string it validated', () =>
+      Effect.gen(function* () {
+        expect(yield* decodeBICString('dnbanokk')).toBe('DNBANOKK');
+        expect(yield* decodeBICString('ABNANL2A')).toBe('ABNANL2A');
+      })
+    );
   });
 
   describe('BICFromString', () => {

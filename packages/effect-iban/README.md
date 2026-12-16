@@ -43,9 +43,27 @@ data types (`IBAN`, `BIC`, `ExtractIBANResult`, ...) are `Schema` classes, and f
 reported as the structured `SchemaIssue.Issue` tree. It deliberately is **not** a drop-in
 replacement for plain-value helpers.
 
+## Normalization
+
+IBAN and BBAN entry points apply one normalization rule before validating, so the same value behaves the same everywhere; BIC is close but not
+identical (separators are not stripped, and lowercase is uppercased on decode):
+
+| Input form                                  | IBAN (`isValidIBAN`, `validateIBAN`, `parseIBAN`, `extractIBAN`, `composeIBAN`, formats) | BBAN (`isValidBBAN`, `Checksums.check*BBAN`) | BIC (`BICString`, `BICFromString`) |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------- |
+| lowercase                                   | uppercased                                                                               | uppercased                                   | uppercased on decode               |
+| spaces, dashes, dots (and other whitespace) | stripped                                                                                 | stripped                                     | not stripped                       |
+| output                                      | electronic (unspaced, uppercase) form                                                    | electronic BBAN                              | uppercase string / decoded parts   |
+
+Parsed and extracted IBANs, composed IBANs and BICs always carry the normalized form; `BICString` decodes lowercase input to uppercase instead of
+validating one value and returning another.
+
+All operations are **data-first only** (for example `isValidIBAN(iban, options)`); the former data-last/curried overloads were removed. A usable
+custom country definition needs both `chars` and `bbanRegexp`: a partial definition is rejected coherently by IBAN validation, BBAN validation and
+composition alike.
+
 ## Country registry
 
-The bundled registry is immutable. Extend it explicitly and pass it to an operation:
+The bundled registry is deep-frozen and immutable. Extend it explicitly and pass it to an operation:
 
 ```ts
 import * as Iban from '@endevops/effect-iban';
@@ -59,7 +77,8 @@ Effect.runPromise(Iban.isValidIBAN(Option.some('DE89370400440532013000'))); // t
 
 ## CLI
 
-The repository CLI is written with `effect/cli`:
+The repository CLI is written with `effect/cli`. Commands print plain JSON values (no raw `Option` shapes) on stdout, and invalid IBAN/BIC input
+or a failed compose exits non-zero:
 
 ```sh
 pnpm cli registry build --input registry/registry.txt --output .generated-specs/registry.json
