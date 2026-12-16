@@ -6,12 +6,13 @@
 import * as Argument from 'effect/cli/Argument';
 import * as Command from 'effect/cli/Command';
 import * as Flag from 'effect/cli/Flag';
+import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
 
 import * as Flowin from '#/index.ts';
 
 import { documentIdArgument, statusChangedFlags, supplierIdArgument } from './flags.ts';
-import { call } from './run.ts';
+import { call, callDownload, CliUsageError, withErrorReporting } from './run.ts';
 
 const registrations = Command.make('registrations').pipe(
   Command.withDescription('Peppol registrations of a supplier'),
@@ -91,6 +92,8 @@ const inboundList = Command.make(
     )
 ).pipe(Command.withDescription('List inbound Peppol documents (GET /peppol/inbound-documents)'));
 
+const usageFailure = (message: string) => Effect.fail(CliUsageError.make({ message }));
+
 const inboundGet = Command.make(
   'get',
   {
@@ -106,9 +109,43 @@ const inboundGet = Command.make(
       'france-extended-cii',
       'factur-x',
     ]).pipe(Flag.withDescription('Representation format to download; absent returns the original document'), Flag.optional),
+    metadata: Flag.Boolean('metadata').pipe(
+      Flag.withDescription('Print the JSON:API metadata (including available representations) instead of downloading the document'),
+      Flag.withDefault(false)
+    ),
+    output: Flag.String('output').pipe(
+      Flag.withDescription('Write the downloaded document bytes verbatim to this file (required for a download; binary content is never printed)'),
+      Flag.optional
+    ),
   },
-  ({ documentId, format }) => call(Flowin.getPeppolInboundDocument({ documentId, format: Option.getOrUndefined(format) }))
-).pipe(Command.withDescription('Download one inbound Peppol document (GET /peppol/inbound-documents/{documentId})'));
+  ({ documentId, format, metadata, output }) =>
+    Effect.gen(function* () {
+      const downloadFormat = Option.getOrUndefined(format);
+      const outputFile = Option.getOrUndefined(output);
+      // Flag validation runs before `call` provisions credentials, so a usage error is reported even with no FLOWIN_* configuration.
+      if (metadata && outputFile !== undefined) {
+        return yield* usageFailure('--output cannot be combined with --metadata: metadata is printed as JSON to stdout').pipe(withErrorReporting);
+      }
+      if (metadata && downloadFormat !== undefined) {
+        return yield* usageFailure('--format cannot be used with --metadata: the format query parameter only applies to a download').pipe(
+          withErrorReporting
+        );
+      }
+      if (metadata) {
+        return yield* call(Flowin.getPeppolInboundDocument({ documentId }));
+      }
+      if (outputFile === undefined) {
+        return yield* usageFailure(
+          'Refusing to print a binary document to stdout: pass --output <file> to save the download, or --metadata to print the metadata'
+        ).pipe(withErrorReporting);
+      }
+      return yield* callDownload(outputFile)(Flowin.downloadPeppolInboundDocument({ documentId, format: downloadFormat }));
+    })
+).pipe(
+  Command.withDescription(
+    'Download one inbound Peppol document to --output, or print its metadata with --metadata (GET /peppol/inbound-documents/{documentId})'
+  )
+);
 
 const businessStatusList = Command.make('list', { documentId: documentIdArgument }, ({ documentId }) =>
   call(Flowin.listPeppolInboundDocumentBusinessStatuses({ documentId }))

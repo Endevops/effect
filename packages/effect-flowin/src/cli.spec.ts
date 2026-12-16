@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import { assert, beforeAll, describe, expect, it, layer } from '@effect/vitest';
@@ -192,6 +193,13 @@ const memFileSystem = FileSystem.makeNoop({
       try: () => String(memFs.readFileSync(path, 'utf8')),
       catch: cause => PlatformError.badArgument({ module: 'FileSystem', method: 'readFileString', cause }),
     }),
+  writeFile: (path, data) =>
+    Effect.try({
+      try: () => {
+        memFs.writeFileSync(path, Buffer.from(data));
+      },
+      catch: cause => PlatformError.badArgument({ module: 'FileSystem', method: 'writeFile', cause }),
+    }),
   stat: path =>
     Effect.try({
       try: () => {
@@ -223,11 +231,11 @@ const MemFileSystem = Layer.succeed(FileSystem.FileSystem, memFileSystem);
 
 let envConfig: Record<string, string> = {};
 
-const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}) =>
+const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}, sinks: Partial<Stdio.Stdio> = {}) =>
   Command.runWith(cli, { version: '1.2.0' })(args).pipe(
     Effect.provide([
       NodeServices.layer,
-      Stdio.layerTest({}),
+      Stdio.layerTest(sinks),
       MemFileSystem,
       TestConsole.layer,
       Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(envRecord)),
@@ -516,6 +524,129 @@ describe('effect-flowin cli', () => {
       expect(output).toEqual(expect.stringContaining('"url": "http://127.0.0.1:9/oauth2/token"'));
       expect(output).not.toEqual(expect.stringContaining('env-secret'));
       expect(output).not.toEqual(expect.stringContaining('authorization'));
+    })
+  );
+
+  it.effect('refuses to print a document download to stdout without --output', () =>
+    Effect.gen(function* () {
+      const result = yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1'], envConfig).pipe(Effect.result);
+      assert(Result.isFailure(result));
+      expect(result.failure).toMatchObject({ _tag: 'CliUsageError', message: expect.stringContaining('--output') });
+    })
+  );
+
+  it.effect('reports the missing --output usage error before any credential provisioning', () =>
+    Effect.gen(function* () {
+      const result = yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1']).pipe(Effect.result);
+      assert(Result.isFailure(result));
+      expect(result.failure).toMatchObject({ _tag: 'CliUsageError', message: expect.stringContaining('--output') });
+    })
+  );
+
+  it.effect('refuses --output together with --metadata', () =>
+    Effect.gen(function* () {
+      const result = yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1', '--metadata', '--output', '/x.pdf'], envConfig).pipe(
+        Effect.result
+      );
+      assert(Result.isFailure(result));
+      expect(result.failure).toMatchObject({ _tag: 'CliUsageError', message: expect.stringContaining('--metadata') });
+    })
+  );
+
+  it.effect('refuses --format together with --metadata', () =>
+    Effect.gen(function* () {
+      const result = yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1', '--metadata', '--format', 'si-ubl'], envConfig).pipe(
+        Effect.result
+      );
+      assert(Result.isFailure(result));
+      expect(result.failure).toMatchObject({ _tag: 'CliUsageError', message: expect.stringContaining('--format') });
+    })
+  );
+
+  it.live('writes a binary document download byte-identical to --output', () =>
+    Effect.gen(function* () {
+      const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0xff, 0xfe, 0x00, 0x80]);
+      const seen: { accept: string | undefined } = { accept: undefined };
+      const server = createServer((request, response) => {
+        if (request.url === '/oauth2/token') {
+          response.writeHead(200, { 'content-type': 'application/json' });
+          response.end('{"access_token":"token-1","expires_in":3600}');
+          return;
+        }
+        seen.accept = request.headers['accept'];
+        response.writeHead(200, { 'content-type': 'application/pdf' });
+        response.end(Buffer.from(pdfBytes));
+      });
+      yield* Effect.callback<void>(resume => {
+        server.listen(0, '127.0.0.1', () => {
+          resume(Effect.void);
+        });
+      });
+      const { port } = server.address() as AddressInfo;
+      yield* runCli(
+        ['peppol', 'inbound-documents', 'get', 'document-1', '--output', '/download.pdf', '--base-url', `http://127.0.0.1:${port}`],
+        envConfig
+      ).pipe(
+        Effect.ensuring(
+          Effect.callback<void>(resume => {
+            server.close(() => {
+              resume(Effect.void);
+            });
+          })
+        )
+      );
+
+      expect(seen.accept).not.toBe('application/vnd.api+json');
+      expect([...(memFs.readFileSync('/download.pdf') as Buffer)]).toEqual([...pdfBytes]);
+    })
+  );
+
+  it.live('prints the JSON:API metadata as JSON with --metadata', () =>
+    Effect.gen(function* () {
+      const seen: { accept: string | undefined } = { accept: undefined };
+      const server = createServer((request, response) => {
+        if (request.url === '/oauth2/token') {
+          response.writeHead(200, { 'content-type': 'application/json' });
+          response.end('{"access_token":"token-1","expires_in":3600}');
+          return;
+        }
+        seen.accept = request.headers['accept'];
+        response.writeHead(200, { 'content-type': 'application/vnd.api+json' });
+        response.end(
+          '{"data":{"id":"document-1","type":"peppolInboundDocument","attributes":{"createdAt":"2020-07-31T00:00:00Z","transmissionId":"faa1edcd-de0c-4df9-987d-ea4d264375de","issuerReference":"0208:0123456789","issuerName":"Example Issuer","documentNumber":"INV-2020-001","format":"bis-billing","technicalStatus":"accepted","representations":[{"format":"bis-billing","contentType":"application/xml"}]},"relationships":{"supplier":{"data":{"id":"supplier-1","type":"supplier"}},"businessDocumentStatus":{"data":{"id":"status-1","type":"peppolInboundDocumentBusinessStatus"}}}}}'
+        );
+      });
+      yield* Effect.callback<void>(resume => {
+        server.listen(0, '127.0.0.1', () => {
+          resume(Effect.void);
+        });
+      });
+      const { port } = server.address() as AddressInfo;
+      const lines: Array<string> = [];
+      const stdout = () =>
+        Sink.forEach((chunk: string | Uint8Array) =>
+          Effect.sync(() => {
+            lines.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
+          })
+        );
+      yield* runCli(['peppol', 'inbound-documents', 'get', 'document-1', '--metadata', '--base-url', `http://127.0.0.1:${port}`], envConfig, {
+        stdout,
+      }).pipe(
+        Effect.ensuring(
+          Effect.callback<void>(resume => {
+            server.close(() => {
+              resume(Effect.void);
+            });
+          })
+        )
+      );
+
+      expect(seen.accept).toBe('application/vnd.api+json');
+      const output = Arr.join(lines, '');
+      expect(output).toContain('"type": "peppolInboundDocument"');
+      expect(output).toContain('"businessDocumentStatus"');
+      expect(output).toContain('"representations"');
+      expect(output).toContain('"contentType": "application/xml"');
     })
   );
 

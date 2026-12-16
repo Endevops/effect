@@ -27,7 +27,7 @@ interface Recorded {
 
 interface Reply {
   readonly status: number;
-  readonly body?: string;
+  readonly body?: string | Uint8Array;
   readonly contentType?: string;
 }
 
@@ -75,7 +75,12 @@ const TestHttp = Layer.succeed(
         reply.contentType !== undefined && reply.contentType !== ''
           ? { headers: { 'content-type': reply.contentType }, status: reply.status }
           : { status: reply.status };
-      return HttpClientResponse.fromWeb(request, reply.body === undefined ? new Response(undefined, init) : new Response(reply.body, init));
+      return HttpClientResponse.fromWeb(
+        request,
+        reply.body === undefined
+          ? new Response(undefined, init)
+          : new Response(reply.body instanceof Uint8Array ? Buffer.from(reply.body) : reply.body, init)
+      );
     })
   )
 );
@@ -174,6 +179,78 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
       expect(calls[1]?.body).toBe('<Invoice/>');
       expect(calls[1]?.bodyContentType).toBe('application/xml');
       expect(calls[1]?.url).toBe('https://flowin.test/einvoicing/peppol/suppliers/supplier-1/invoices');
+    })
+  );
+
+  it.effect('downloads a document byte-identical, including bytes that are not valid UTF-8', () =>
+    Effect.gen(function* () {
+      // `%PDF-1.7\n` plus bytes a UTF-8 text read would mangle or replace.
+      const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0xff, 0xfe, 0x00, 0x80, 0x61]);
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token` ? tokenReply : { status: 200, contentType: 'application/pdf', body: pdfBytes }
+      );
+
+      const result = yield* Flowin.downloadPeppolInboundDocument({ documentId: 'document-1', format: 'factur-x' });
+
+      expect(result.contentType).toBe('application/pdf');
+      expect(result.bytes).toEqual(pdfBytes);
+      const download = calls[1];
+      expect(download?.url).toBe('https://flowin.test/einvoicing/peppol/inbound-documents/document-1?format=factur-x');
+      expect(download?.headers['accept']).not.toBe('application/vnd.api+json');
+    })
+  );
+
+  it.effect('downloads an XML document byte-identical under its own media type', () =>
+    Effect.gen(function* () {
+      const xmlBytes = new Uint8Array([...new TextEncoder().encode('<Invoice><Note>'), 0xff, 0xfe, ...new TextEncoder().encode('</Note></Invoice>')]);
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token` ? tokenReply : { status: 200, contentType: 'application/xml', body: xmlBytes }
+      );
+
+      const result = yield* Flowin.downloadPeppolInboundDocument({ documentId: 'document-1' });
+
+      expect(result.contentType).toBe('application/xml');
+      expect(result.bytes).toEqual(xmlBytes);
+    })
+  );
+
+  it.effect('returns the typed JSON:API metadata when the document is fetched as metadata', () =>
+    Effect.gen(function* () {
+      const metadata = {
+        data: {
+          id: '94884e80-cc4a-4583-bd4a-288095c7876f',
+          type: 'peppolInboundDocument',
+          attributes: {
+            createdAt: '2020-07-31T00:00:00Z',
+            transmissionId: 'faa1edcd-de0c-4df9-987d-ea4d264375de',
+            issuerReference: '0208:0123456789',
+            issuerName: 'Example Issuer',
+            documentNumber: 'INV-2020-001',
+            format: 'bis-billing',
+            technicalStatus: 'accepted',
+            representations: [{ format: 'bis-billing', contentType: 'application/xml' }],
+          },
+          relationships: {
+            supplier: { data: { id: '230b1601-f779-4b77-9b94-8e20eaa75e12', type: 'supplier' } },
+            businessDocumentStatus: { data: { id: '34999c03-a497-4102-bf6b-f993bc490573', type: 'peppolInboundDocumentBusinessStatus' } },
+          },
+        },
+      };
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(metadata) }
+      );
+
+      const result = yield* Flowin.getPeppolInboundDocument({ documentId: '94884e80-cc4a-4583-bd4a-288095c7876f' });
+
+      expect(result).toEqual(metadata);
+      expect(result.data.relationships.businessDocumentStatus).toEqual({
+        data: { id: '34999c03-a497-4102-bf6b-f993bc490573', type: 'peppolInboundDocumentBusinessStatus' },
+      });
+      expect(result.data.attributes.representations).toEqual([{ format: 'bis-billing', contentType: 'application/xml' }]);
+      expect(calls[1]?.headers['accept']).toBe('application/vnd.api+json');
+      expect(calls[1]?.url).not.toContain('format=');
     })
   );
 

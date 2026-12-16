@@ -82,16 +82,40 @@ const stream = base.stream;
  */
 const flowinClient = FlowinHttpClient.pipe(Effect.map(client => HttpClient.mapRequest(request => withJsonApiMediaType(request))(client)));
 
+/**
+ * @description The metadata operation (`GET /peppol/inbound-documents/{documentId}`): Flowin answers it with the document itself unless the caller
+ * asks for JSON:API, so this operation — and only this one — sends `Accept: application/vnd.api+json`. The download operation (a different name)
+ * sends no `Accept`, i.e. the wildcard the server requires for document bytes. The generated config carries the operation's span name rather than
+ * core's `operationName`, so the match reads it there.
+ */
+const METADATA_OPERATION = 'GetPeppolInboundDocument';
+
+const isMetadataOperation = (config: Operation['config']): boolean =>
+  config.operationName === METADATA_OPERATION || (config as { readonly span?: unknown }).span === METADATA_OPERATION;
+
+const withMetadataAccept = (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest =>
+  HttpClientRequest.setHeader(request, 'accept', JSON_API_MEDIA_TYPE);
+
+const clientFor = (operation: Operation) =>
+  isMetadataOperation(operation.config) ? flowinClient.pipe(Effect.map(client => HttpClient.mapRequest(withMetadataAccept)(client))) : flowinClient;
+
 const methods = {
-  encode: (args: EncodeArgs) => Effect.map(base.encode(args), withJsonApiMediaType),
+  encode: (args: EncodeArgs) =>
+    Effect.map(base.encode(args), request => (isMetadataOperation(args.config) ? withMetadataAccept(request) : request)).pipe(
+      Effect.map(a => withJsonApiMediaType(a))
+    ),
   decode: base.decode,
   ...(Predicate.isUndefined(call)
     ? {}
-    : { call: (operation: Operation, input: unknown) => Effect.provideServiceEffect(call(operation, input), HttpClient.HttpClient, flowinClient) }),
+    : {
+        call: (operation: Operation, input: unknown) =>
+          Effect.provideServiceEffect(call(operation, input), HttpClient.HttpClient, clientFor(operation)),
+      }),
   ...(Predicate.isUndefined(stream)
     ? {}
     : {
-        stream: (operation: Operation, input: unknown) => Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, flowinClient),
+        stream: (operation: Operation, input: unknown) =>
+          Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, clientFor(operation)),
       }),
 } satisfies Protocol<unknown, unknown>;
 
