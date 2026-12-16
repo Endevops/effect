@@ -188,6 +188,18 @@ layer(TestFlowin, { buildPerTest: true })('flowin retry classification', it => {
       expect(apiCalls()).toHaveLength(1);
     })
   );
+
+  it.effect('sends nothing and stops after one token request by default when minting fails with 5xx', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(() => errorReply);
+
+      const error = yield* Effect.flip(Flowin.createPeppolOutboundInvoice({ supplierId: 'supplier-1', body: '<Invoice/>' }));
+
+      expect(error).toBeInstanceOf(Flowin.FlowinTokenRequestServerError);
+      expect(tokenCalls()).toHaveLength(1);
+      expect(apiCalls()).toHaveLength(0);
+    })
+  );
 });
 
 // The default read policy sleeps between attempts, so these run on the live clock (outside the
