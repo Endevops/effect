@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/Endevops/effect/compare/effect-vcard-v1.0.0...effect-vcard-v2.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **effect-vcard:** effect-vcard encodes PREF per version (4.0 PREF=<n> with no TYPE=pref; 2.1/3.0 TYPE=...,pref with no PREF parameter, ranks above 1 collapsing to TYPE=pref) and rejects pref ranks outside 1-100 in hand-built documents.
+
+### Bug Fixes
+
+* **effect-vcard:** spell PREF by version on encode (@TheYoxy) ([eafef36](https://github.com/Endevops/effect/commit/eafef3680fe06edc053d091b56919d03f59e179c))
+* **effect-vcard:** spell PREF by version on encode (@TheYoxy) ([43eb38d](https://github.com/Endevops/effect/commit/43eb38d11572d1b32f207eeb55c338136be5f33e)), refs [#15](https://github.com/Endevops/effect/issues/15)
+
 ## 1.0.0 (2026-12-15)
 
 

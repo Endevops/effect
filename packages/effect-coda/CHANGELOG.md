@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/Endevops/effect/compare/effect-coda-v0.3.0...effect-coda-v0.4.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **effect-coda:** statements that previously decoded with a wrong new balance, mismatched statement or account numbers, out-of-order movements or truncated structured communications now fail decoding, as do structure 1-3 account numbers containing spaces or punctuation.
+* **effect-coda:** malformed CODA files with out-of-order, duplicated or mismatched continuation records that previously decoded with scrambled text now fail decoding. Valid files decode byte-identical values.
+
+### Bug Fixes
+
+* **effect-coda:** enforce balance and continuity checks (@TheYoxy) ([bd62a3b](https://github.com/Endevops/effect/commit/bd62a3baac30b4ab87e86a3428c9b19faddb35c8))
+* **effect-coda:** reject out-of-order and duplicate continuations (@TheYoxy) ([185c4e9](https://github.com/Endevops/effect/commit/185c4e94c29eb39280ce967a4d2e8278ce211769)), refs [#9](https://github.com/Endevops/effect/issues/9)
+
 ## [0.3.0](https://github.com/Endevops/effect/compare/effect-coda-v0.2.0...effect-coda-v0.3.0) (2026-12-15)
 
 

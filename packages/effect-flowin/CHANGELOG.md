@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0](https://github.com/Endevops/effect/compare/effect-flowin-v2.0.1...effect-flowin-v3.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **effect-flowin:** the Credentials service is now { resolve, invalidate, requestTimeoutMillis? } instead of a bare Effect; makeClientCredentials and credentials() can fail layer build with ConfigError; webhookKeys layer error widens with ConfigError; token error bodies are truncated to a marked 512-byte excerpt.
+* **effect-flowin:** getPeppolInboundDocument({ documentId, format? }) previously returned the document contents as a string; it now returns the typed metadata and takes no format. Use downloadPeppolInboundDocument for the contents. The CLI peppol inbound-documents get now requires --output (download) or --metadata instead of printing the document to stdout.
+* **effect-flowin:** the installed binary is renamed from flowin-cli to effect-flowin; update scripts that invoke flowin-cli.
+* **effect-flowin:** mutating Flowin operations no longer retry by default; install a Retry policy to restore retries. Peppol outbound document creation now always sends a Flowin-Integrator-Document-Reference header (auto-filled UUID when the caller omits it).
+
+### Bug Fixes
+
+* **effect-flowin:** encode validity years from 2050 as GeneralizedTime (@TheYoxy) ([156f6bf](https://github.com/Endevops/effect/commit/156f6bf3e5920517e1b104ab7cdcd3770a6be97b)), refs [#20](https://github.com/Endevops/effect/issues/20)
+* **effect-flowin:** fall through on empty secret files (@TheYoxy) ([d2e2b8f](https://github.com/Endevops/effect/commit/d2e2b8f3d6be63a2da9cf0143f75da20a84a83f4))
+* **effect-flowin:** fix CLI entrypoints and move secrets to files (@TheYoxy) ([12b57a4](https://github.com/Endevops/effect/commit/12b57a4ec2edd95f8720ff4e87728619b18237ef))
+* **effect-flowin:** harden Flowin auth transport and config (@TheYoxy) ([03ce10a](https://github.com/Endevops/effect/commit/03ce10af23fba67fb3a144f55c4b5126e7944b84)), refs [#10](https://github.com/Endevops/effect/issues/10)
+* **effect-flowin:** make inbound Peppol downloads binary-safe (@TheYoxy) ([0cc5cca](https://github.com/Endevops/effect/commit/0cc5cca7ff79a51ba8fe79ff34c347f0cc7a6d90))
+* **effect-flowin:** send mutating operations once by default (@TheYoxy) ([401923f](https://github.com/Endevops/effect/commit/401923f29b48d03bf572fdb2936e2065691240cc))
+* **effect-flowin:** send mutating operations once by default (@TheYoxy) ([04e729b](https://github.com/Endevops/effect/commit/04e729b5daa100bb82d442534c2a30d7dcb3f8e5)), refs [#5](https://github.com/Endevops/effect/issues/5)
+
 ## [2.0.1](https://github.com/Endevops/effect/compare/effect-flowin-v2.0.0...effect-flowin-v2.0.1) (2026-12-15)
 
 

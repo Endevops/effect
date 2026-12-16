@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/Endevops/effect/compare/effect-iban-v0.2.0...effect-iban-v0.3.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **effect-iban:** effect-iban identifier extraction returns different segments (account ranges were IBAN coordinates with exclusive ends), ibanRegistry flags now match the 89-country SWIFT list, wrong-CIN (IT/SM) and wrong-RIB (French territories) IBANs are now rejected, and the registry build command emits the TypeScript table instead of JSON.
+* **effect-iban:** data-last/curried overloads are removed from isValidIBAN, validateIBAN, isValidBBAN, composeIBAN, friendlyFormatIBAN, extractIBAN, parseIBAN, withCountry, withBBANValidation, withoutBBANValidation and sliceIdentifierRange; call them data-first. isValidIBAN/validateIBAN now normalize input instead of rejecting spaced, dashed, dotted or lowercase forms. isValidBBAN now accepts spaced, dashed, dotted and lowercase BBANs and country codes that it previously rejected. composeIBAN normalizes the country code, so a lowercase country code composes instead of returning Option.none(). parseIBAN, extractIBAN and the formats strip dots and all whitespace (tabs, newlines), not only spaces and dashes. All Checksums check*BBAN functions now strip separators and uppercase uniformly; previously only some stripped whitespace/dots and the French check rejected lowercase letters. BICString's decoded type widens from NonEmptyString to plain string (values still decode uppercase at runtime). The CLI `bic parse` command is removed (use `bic extract`) and invalid CLI invocations exit non-zero instead of 0. The default registry and registries returned by the extension helpers are frozen.
+
+### Features
+
+* **effect-iban:** unify normalization and drop data-last APIs (@TheYoxy) ([ac94252](https://github.com/Endevops/effect/commit/ac9425206749245a109beff5b91620e224e5689a)), refs [#19](https://github.com/Endevops/effect/issues/19)
+
+
+### Bug Fixes
+
+* **effect-iban:** regenerate country table from SWIFT text (@TheYoxy) ([34a3e85](https://github.com/Endevops/effect/commit/34a3e8501fa87a8721f79ead3b63edafdc662929)), refs [#12](https://github.com/Endevops/effect/issues/12)
+
 ## [0.2.0](https://github.com/Endevops/effect/compare/effect-iban-v0.1.1...effect-iban-v0.2.0) (2026-12-15)
 
 

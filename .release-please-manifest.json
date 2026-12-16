@@ -1,8 +1,8 @@
 {
-  "packages/effect-coda": "0.3.0",
-  "packages/effect-flowin": "2.0.1",
-  "packages/effect-iban": "0.2.0",
-  "packages/effect-vcard": "1.0.0",
-  "packages/effect-xml-codec": "1.1.0",
+  "packages/effect-coda": "0.4.0",
+  "packages/effect-flowin": "3.0.0",
+  "packages/effect-iban": "0.3.0",
+  "packages/effect-vcard": "2.0.0",
+  "packages/effect-xml-codec": "2.0.0",
   "packages/oxlint-config": "1.1.1"
 }

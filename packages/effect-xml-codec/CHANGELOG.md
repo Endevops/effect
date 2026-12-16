@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.0](https://github.com/Endevops/effect/compare/effect-codec-xml-v1.1.0...effect-codec-xml-v2.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **effect-xml-codec:** documents that decoded by local name despite a wrong or missing namespace URI, an undeclared prefix, a wrong root name, or duplicate expanded attributes now fail; pass strict: false for the previous behaviour.
+* **effect-xml-codec:** parseXml and toCodecXml now refuse documents they used to accept with unknown entities, malformed or forbidden character references, and bare ampersands. XmlParseError.input is truncated past 1024 characters, marked with a trailing ellipsis marker.
+* **effect-xml-codec:** records produced by parseXml and parseXmlDocument now have a null prototype instead of Object.prototype. Code that calls inherited members on a parsed record (for example record.hasOwnProperty(...)) or tests it with instanceof Object will see different results. Values decoded through toCodecXml are unaffected, because Effect builds the decoded Type objects.
+
+### Features
+
+* **effect-xml-codec:** verify namespaces and root names on decode (@TheYoxy) ([317f638](https://github.com/Endevops/effect/commit/317f6385558ebb06fba55b8c1fec7822126d90cb)), refs [#8](https://github.com/Endevops/effect/issues/8)
+
+
+### Bug Fixes
+
+* **effect-xml-codec:** decode entities strictly on the parse path (@TheYoxy) ([41ecc48](https://github.com/Endevops/effect/commit/41ecc486e57d73b305fb28eeeca64399cec7546c))
+* **effect-xml-codec:** stop prototype-member names corrupting records (@TheYoxy) ([5577669](https://github.com/Endevops/effect/commit/557766948987c2502ad1aeda26a2a22435d5f52a))
+* **effect-xml-codec:** stop prototype-member names corrupting records (@TheYoxy) ([ef9f531](https://github.com/Endevops/effect/commit/ef9f531615fce153cb11af8c91bdbc577a42d9df)), refs [#7](https://github.com/Endevops/effect/issues/7)
+
 ## [1.1.0](https://github.com/Endevops/effect/compare/effect-codec-xml-v1.0.0...effect-codec-xml-v1.1.0) (2026-12-15)
 
 
