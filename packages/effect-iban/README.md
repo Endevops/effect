@@ -72,7 +72,7 @@ pnpm cli bic extract ABNANL2A
 
 ## Development
 
-See [AGENTS.md](./AGENTS.md). `pnpm check && pnpm typecheck && pnpm test`. Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`.
+See [AGENTS.md](./AGENTS.md). `pnpm check && pnpm typecheck && pnpm test`. Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`. The `development` condition is declared in the source manifest for workspace and tooling resolution; `publishConfig` replaces `exports` in the published manifest, leaving it dist-only, and shipping `src/` is deliberate.
 
 ## License
 
