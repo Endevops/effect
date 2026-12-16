@@ -1,19 +1,29 @@
 # Architecture
 
-`@endevops/effect-xml` is a pnpm workspace with two packages:
+This is a pnpm workspace of independent publishable packages plus one private
+benchmark project. Each package is self-contained: its own `src/index.ts` is
+its only entry point, and its `README.md` is the authority for its API. The
+root [`README.md`](../README.md) carries the workspace layout and commands;
+package-specific rules live in the root [`AGENTS.md`](../AGENTS.md).
 
-| Package                     | Role                                                                       |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `packages/effect-xml-codec` | The one publishable package.                                               |
-| `packages/benchmarks`       | Private; runs the `*.bench.ts` suites against each package's built output. |
+| Package                     | Role                                                                 |
+| --------------------------- | -------------------------------------------------------------------- |
+| `packages/effect-coda`      | CODA parser for Belgian bank statement files.                        |
+| `packages/effect-flowin`    | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.             |
+| `packages/effect-iban`      | IBAN, BBAN and BIC validation, extraction and formatting.            |
+| `packages/effect-vcard`     | vCard codec for 2.1, 3.0 and 4.0 documents.                          |
+| `packages/effect-xml-codec` | Round-trip Effect Schema codec for XML.                              |
+| `packages/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                        |
+| `packages/benchmarks`       | Private; runs the `*.bench.ts` suites against each package's output. |
 
-Everything a consumer can reach ships from `@endevops/effect-xml-codec`, and
-`src/index.ts` is its only entry point. The package absorbed the former
-`@endevops/common-xml`; the former `@endevops/builder` and `@endevops/parser`
-packages were dropped, leaving the codec's own text layer as the only one. No
-sibling workspace dependency remains.
+## The XML codec in depth
 
-## Three layers
+The rest of this note describes `packages/effect-xml-codec` only. That package
+absorbed the former `@endevops/common-xml`; the former `@endevops/builder` and
+`@endevops/parser` packages were dropped, leaving the codec's own text layer
+as the only one. No sibling workspace dependency remains inside it.
+
+### Three layers
 
 - **The codec.** `toCodecXml(schema)` returns a `Schema` whose `Type` is the
   source schema's and whose `Encoded` is XML text. Encoding and decoding are
@@ -26,7 +36,7 @@ sibling workspace dependency remains.
   table) and the XML name validators moved in from the former `common-xml`.
   They are what the text layer reads a document with.
 
-## Why the derivation is Effect's
+### Why the derivation is Effect's
 
 `toCodecXml` does not walk the schema AST. It derives
 `Schema.toCodecStringTree`, the same derivation `Schema.toEncoderXml` uses, and
@@ -37,17 +47,18 @@ round-trip specs are the broadest in the suite for the same reason. The
 derivation itself reaches into `SchemaAST` internals and is not reusable from
 outside; see the note in [`AGENTS.md`](../AGENTS.md).
 
-## The value model
+### The value model
 
 `XmlValue` is `string | undefined | ReadonlyArray<XmlValue> | XmlRecord`. The
 conventions live in the keys, not in the parser: an `@`-prefixed key is an
 attribute, `#text` is character data, and every other key is a child element.
 An array repeats its element once per member, and `undefined` writes nothing, so
 an absent optional field stays distinguishable from an empty one.
-`src/conventions.ts` owns the rules and `src/xml-value.ts` owns the model and its
+`packages/effect-xml-codec/src/conventions.ts` owns the rules and
+`packages/effect-xml-codec/src/xml-value.ts` owns the model and its
 guard.
 
-## Namespaces
+### Namespaces
 
 A schema describes a value in local names; a namespace is an annotation on the
 node that owns the element, not part of the field name. Five annotations are
@@ -56,10 +67,11 @@ read from `Schema.annotations`: `xmlNamespace`, `xmlPrefix`, `xmlName`,
 where the prefix or default is not already in scope. On decode, every name
 resolves to its URI against the document's own declarations, so the document's
 choice of prefixes does not matter and the declaration attributes are dropped
-from the value. `src/namespaces.ts` builds the plan once per codec; a local name
-that belongs to two namespaces in one codec is rejected when the codec is built.
+from the value. `packages/effect-xml-codec/src/namespaces.ts` builds the plan
+once per codec; a local name that belongs to two namespaces in one codec is
+rejected when the codec is built.
 
-## Effect, functions and the one class
+### Effect, functions and the one class
 
 The public operations are functions rather than Effect services: `toCodecXml` is
 a factory over a schema, and `renderXml` / `parseXml` have no shared authority
@@ -79,7 +91,7 @@ two text directions, and `XmlError` for the decoder and the validators. A codec
 decode folds a text failure into the `SchemaIssue.Issue` a schema is expected to
 report, so `catchTag`, `retry` and a fallback all see it.
 
-## Where the tests and benchmarks live
+### Where the tests and benchmarks live
 
 - Specs sit next to their sources as `src/**/*.spec.ts`, the absorbed
   primitives included.

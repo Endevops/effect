@@ -11,17 +11,16 @@ is no manual version bumping.
   `release-please-config.json` and seeded in `.release-please-manifest.json`.
   A change confined to `packages/effect-coda` releases only
   `@endevops/effect-coda`.
-- **Tags** are `<component>-vMAJOR.MINOR.PATCH` (e.g. `effect-flowin-v1.2.0`),
+- **Tags** are `<component>-vMAJOR.MINOR.PATCH` (e.g. `effect-flowin-v<version>`),
   where `<component>` is the package's entry in the config, and are the version
   ledger release-please reads on the next run. They are never deleted by hand.
 - **`node` release type.** release-please rewrites the package's `package.json`
   version, writes `packages/<pkg>/CHANGELOG.md`, and the `node-workspace`
   plugin bumps dependent packages when an internal dependency changes.
-- **Versions carried over.** The manifest starts at the versions the packages
-  had in their original repositories (`effect-coda` 0.1.0, `effect-flowin`
-  1.1.0, `effect-codec-xml` 0.1.3, `effect-iban` 0.1.0), so existing published
-  versions are never re-issued. `oxlint-config` is new and starts at `0.0.0` in the manifest; its
-  first release is cut from its first release-worthy commit.
+- **Versions carried over.** The manifest is seeded at the versions the packages
+  had in their original repositories, so existing published versions are never
+  re-issued. The manifest (mirrored in each package's `package.json`) is the
+  single source of truth for current versions; they are not repeated here.
 
 ## Bump rules
 
@@ -48,13 +47,16 @@ route releases: release-please decides from the changed file paths.
 
 ## What CI does
 
-`.github/workflows/ci.yml` runs `pnpm install --frozen-lockfile`, `pnpm build`,
-`pnpm test`, and `pnpm lint` on every push and pull request.
+`.github/workflows/ci.yml` is the one pipeline for the repo. Its `check` job
+runs `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check` (format,
+lint and type check), and `pnpm test` on pushes to `master`/`develop`, on
+pull requests, and on manual dispatch.
 
-`.github/workflows/release.yml` runs `release-please` on `master`. It maintains
-one open release PR that accumulates the pending bumps and changelogs; merging
-it writes the version, commits the changelog, and creates the
-`<component>-v<version>` tag and GitHub Release.
+On `master` (or manual dispatch) the same workflow's `release-please` job
+runs release-please. It maintains one open release PR per package that
+accumulates the pending bumps and changelogs; merging it writes the version,
+commits the changelog, and creates the `<component>-v<version>` tag and
+GitHub Release.
 
 The same workflow then publishes. `release-please` reports which package paths
 it released in this run, and a matrix job publishes each one to npm on its own,
@@ -74,7 +76,7 @@ Trusted publishing is configured per package on npmjs.com, under the package's
 | Publisher     | GitHub Actions |
 | Organization  | `Endevops`     |
 | Repository    | `effect`       |
-| Workflow file | `release.yml`  |
+| Workflow file | `ci.yml`       |
 | Environment   | _(empty)_      |
 
 The workflow file name must match exactly, and the repository/organization must
@@ -97,11 +99,11 @@ the changelog and the next release PR.
 
 ## Configuration files
 
-| File                            | Purpose                                  |
-| ------------------------------- | ---------------------------------------- |
-| `release-please-config.json`    | Per-package components and release type  |
-| `.release-please-manifest.json` | Last released version per package        |
-| `.github/workflows/release.yml` | Release PR on `master`, then npm publish |
+| File                            | Purpose                                              |
+| ------------------------------- | ---------------------------------------------------- |
+| `release-please-config.json`    | Per-package components and release type              |
+| `.release-please-manifest.json` | Last released version per package                    |
+| `.github/workflows/ci.yml`      | Check/test, release PR on `master`, then npm publish |
 
 ## Related
 

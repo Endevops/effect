@@ -4,15 +4,18 @@ Monorepo for the Endevops [Effect](https://effect.website) packages. Every
 library shares one pnpm workspace, one TypeScript and Vite+ toolchain, and one
 CI pipeline.
 
-| Package                                                  | Name                         | Version | What it is                                                                |
-| -------------------------------------------------------- | ---------------------------- | ------- | ------------------------------------------------------------------------- |
-| [`packages/effect-coda`](packages/effect-coda)           | `@endevops/effect-coda`      | 0.1.0   | CODA parser for Belgian bank statement files, decoded through one Schema. |
-| [`packages/effect-flowin`](packages/effect-flowin)       | `@endevops/effect-flowin`    | 1.1.0   | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                  |
-| [`packages/effect-xml-codec`](packages/effect-xml-codec) | `@endevops/effect-codec-xml` | 0.1.3   | Round-trip Effect Schema codec for XML, with entity and name validators.  |
-| [`packages/effect-iban`](packages/effect-iban)           | `@endevops/effect-iban`      | 0.1.0   | IBAN, BBAN and BIC validation, extraction, composition and formatting.    |
-| [`packages/effect-vcard`](packages/effect-vcard)         | `@endevops/effect-vcard`     | 0.0.0   | vCard codec: decodes 2.1, 3.0 and 4.0 content into a typed contact.       |
-| [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | 0.1.0   | Shared Oxlint preset and Effect-native rules.                             |
-| [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | private | Vitest benchmarks that drive the packages' public entry points.           |
+| Package                                                  | Name                         | What it is                                                                |
+| -------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| [`packages/effect-coda`](packages/effect-coda)           | `@endevops/effect-coda`      | CODA parser for Belgian bank statement files, decoded through one Schema. |
+| [`packages/effect-flowin`](packages/effect-flowin)       | `@endevops/effect-flowin`    | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                  |
+| [`packages/effect-xml-codec`](packages/effect-xml-codec) | `@endevops/effect-codec-xml` | Round-trip Effect Schema codec for XML, with entity and name validators.  |
+| [`packages/effect-iban`](packages/effect-iban)           | `@endevops/effect-iban`      | IBAN, BBAN and BIC validation, extraction, composition and formatting.    |
+| [`packages/effect-vcard`](packages/effect-vcard)         | `@endevops/effect-vcard`     | vCard codec: decodes 2.1, 3.0 and 4.0 content into a typed contact.       |
+| [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                             |
+| [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | Private. Vitest benchmarks that drive the packages' public entry points.  |
+
+Current versions are not listed here: [`.release-please-manifest.json`](.release-please-manifest.json)
+is the single source of truth (mirrored in each package's `package.json`).
 
 ## Getting started
 

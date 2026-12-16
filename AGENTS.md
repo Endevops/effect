@@ -34,8 +34,10 @@ release. Add a tool name to select part of the graph. For example, run
 
 This workspace uses [Effect](https://effect.website) 4, pinned in the `catalog`
 in `pnpm-workspace.yaml` and currently on a release candidate. Before writing
-Effect code, read `node_modules/effect/AGENTS.md` in full, and search
-`node_modules/effect/src` for anything it does not cover.
+Effect code, read `packages/effect-vcard/node_modules/effect/AGENTS.md` in
+full (any package's `node_modules/effect/`; there is no root
+`node_modules/effect` under pnpm isolation), and search
+`packages/effect-vcard/node_modules/effect/src` for anything it does not cover.
 
 Two things about this version are worth knowing before designing anything on
 top of it, both found the hard way while building
@@ -68,6 +70,8 @@ before the monorepo and keeps its own `README.md`, `LICENSE`, and
 - `packages/effect-xml-codec` — `@endevops/effect-codec-xml`, the XML codec.
 - `packages/effect-iban` — `@endevops/effect-iban`, IBAN/BBAN/BIC validation. Its
   SWIFT registry tasks live in the package's own `mise.toml`.
+- `packages/effect-vcard` — `@endevops/effect-vcard`, the vCard codec (2.1, 3.0, 4.0).
+- `packages/oxlint-config` — `@endevops/oxlint-config`, the shared Oxlint preset.
 - `packages/benchmarks` — private benchmark project, never published.
 
 Reach for the workspace root for anything shared: dependencies belong in the
