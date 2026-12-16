@@ -31,7 +31,7 @@
  * The model reads a frozen snapshot of the country table — code, total length, BBAN format, and which documented national formula applies — copied
  * from the bundled registry data, plus the identifier ranges for the extraction countries. Histories generate BBANs from those formats and then
  * truncate, corrupt, or digit-flip them, so both outcomes of every law run every campaign; constructed histories pin the Belgian national boundary,
- * `$` separators, high punctuation, and the six whole-BBAN account countries. The driver calls the public functions and records only their returned
+ * `$` separators and high punctuation. The driver calls the public functions and records only their returned
  * values; the check compares those observations with the model at each checkpoint.
  *
  * Limits: BIC validation and the CLI are outside this file. Extraction identifiers are checked over fifteen named countries; parse fields are checked
@@ -48,12 +48,13 @@ import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 import * as SchemaIssue from 'effect/SchemaIssue';
 import fc from 'fast-check';
+import { expect, test } from 'vitest';
 
 import type { ComposeIBANParams } from './index.ts';
 
 import * as Iban from './index.ts';
 
-type NationalKind = 'be' | 'czsk' | 'ee' | 'es' | 'fr' | 'hr' | 'hu' | 'mod97self' | 'no' | 'pl';
+type NationalKind = 'be' | 'cin' | 'czsk' | 'ee' | 'es' | 'fr' | 'hr' | 'hu' | 'mod97self' | 'no' | 'pl';
 
 interface Spec {
   readonly code: string;
@@ -62,10 +63,13 @@ interface Spec {
   readonly national: NationalKind | null;
 }
 
-// Frozen snapshot of the bundled registry's composition-relevant fields.
+// Frozen snapshot of the bundled registry's composition-relevant fields. This copy guards
+// drift against production (asserted at the end of this file); correctness against the SWIFT
+// text itself is guarded separately in iban.spec.ts, whose meta-validation tests derive
+// expectations from registry.txt and cross-check the generated table byte for byte.
 const SPEC: ReadonlyArray<Spec> = [
   { code: 'AD', chars: 24, regexp: '^[0-9]{8}[A-Z0-9]{12}$', national: null },
-  { code: 'AE', chars: 23, regexp: '^[0-9]{3}[0-9]{16}$', national: null },
+  { code: 'AE', chars: 23, regexp: '^[0-9]{19}$', national: null },
   { code: 'AL', chars: 28, regexp: '^[0-9]{8}[A-Z0-9]{16}$', national: null },
   { code: 'AO', chars: 25, regexp: '^[0-9]{21}$', national: null },
   { code: 'AT', chars: 20, regexp: '^[0-9]{16}$', national: null },
@@ -78,9 +82,9 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'BH', chars: 22, regexp: '^[A-Z]{4}[A-Z0-9]{14}$', national: null },
   { code: 'BI', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'BJ', chars: 28, regexp: '^[A-Z0-9]{2}[0-9]{22}$', national: null },
-  { code: 'BL', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
-  { code: 'BR', chars: 29, regexp: '^[0-9]{23}[A-Z]{1}[A-Z0-9]{1}$', national: null },
-  { code: 'BY', chars: 28, regexp: '^[A-Z]{4}[0-9]{4}[A-Z0-9]{16}$', national: null },
+  { code: 'BL', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
+  { code: 'BR', chars: 29, regexp: '^[A-Z0-9]{8}[0-9]{15}[A-Z0-9]{2}$', national: null },
+  { code: 'BY', chars: 28, regexp: '^[A-Z0-9]{4}[0-9]{4}[A-Z0-9]{16}$', national: null },
   { code: 'CF', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'CG', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'CH', chars: 21, regexp: '^[0-9]{5}[A-Z0-9]{12}$', national: null },
@@ -93,10 +97,10 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'DE', chars: 22, regexp: '^[0-9]{18}$', national: null },
   { code: 'DJ', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'DK', chars: 18, regexp: '^[0-9]{14}$', national: null },
-  { code: 'DO', chars: 28, regexp: '^[A-Z]{4}[0-9]{20}$', national: null },
+  { code: 'DO', chars: 28, regexp: '^[A-Z0-9]{4}[0-9]{20}$', national: null },
   { code: 'DZ', chars: 26, regexp: '^[0-9]{22}$', national: null },
   { code: 'EE', chars: 20, regexp: '^[0-9]{16}$', national: 'ee' },
-  { code: 'EG', chars: 29, regexp: '^[0-9]{25}', national: null },
+  { code: 'EG', chars: 29, regexp: '^[0-9]{25}$', national: null },
   { code: 'ES', chars: 24, regexp: '^[0-9]{20}$', national: 'es' },
   { code: 'FI', chars: 18, regexp: '^[0-9]{14}$', national: null },
   { code: 'FK', chars: 18, regexp: '^[A-Z]{2}[0-9]{12}$', national: null },
@@ -104,11 +108,11 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'FR', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'GA', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'GB', chars: 22, regexp: '^[A-Z]{4}[0-9]{14}$', national: null },
-  { code: 'GE', chars: 22, regexp: '^[A-Z0-9]{2}[0-9]{16}$', national: null },
-  { code: 'GF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'GE', chars: 22, regexp: '^[A-Z]{2}[0-9]{16}$', national: null },
+  { code: 'GF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'GI', chars: 23, regexp: '^[A-Z]{4}[A-Z0-9]{15}$', national: null },
   { code: 'GL', chars: 18, regexp: '^[0-9]{14}$', national: null },
-  { code: 'GP', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'GP', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'GQ', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'GR', chars: 27, regexp: '^[0-9]{7}[A-Z0-9]{16}$', national: null },
   { code: 'GT', chars: 28, regexp: '^[A-Z0-9]{24}$', national: null },
@@ -116,12 +120,12 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'HN', chars: 28, regexp: '^[A-Z]{4}[0-9]{20}$', national: null },
   { code: 'HR', chars: 21, regexp: '^[0-9]{17}$', national: 'hr' },
   { code: 'HU', chars: 28, regexp: '^[0-9]{24}$', national: 'hu' },
-  { code: 'IE', chars: 22, regexp: '^[A-Z0-9]{4}[0-9]{14}$', national: null },
+  { code: 'IE', chars: 22, regexp: '^[A-Z]{4}[0-9]{14}$', national: null },
   { code: 'IL', chars: 23, regexp: '^[0-9]{19}$', national: null },
   { code: 'IQ', chars: 23, regexp: '^[A-Z]{4}[0-9]{15}$', national: null },
   { code: 'IR', chars: 26, regexp: '^[0-9]{22}$', national: null },
   { code: 'IS', chars: 26, regexp: '^[0-9]{22}$', national: null },
-  { code: 'IT', chars: 27, regexp: '^[A-Z]{1}[0-9]{10}[A-Z0-9]{12}$', national: null },
+  { code: 'IT', chars: 27, regexp: '^[A-Z]{1}[0-9]{10}[A-Z0-9]{12}$', national: 'cin' },
   { code: 'JO', chars: 30, regexp: '^[A-Z]{4}[0-9]{4}[A-Z0-9]{18}$', national: null },
   { code: 'KM', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'KW', chars: 30, regexp: '^[A-Z]{4}[A-Z0-9]{22}$', national: null },
@@ -135,32 +139,32 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'LY', chars: 25, regexp: '^[0-9]{21}$', national: null },
   { code: 'MA', chars: 28, regexp: '^[0-9]{24}$', national: null },
   { code: 'MC', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
-  { code: 'MD', chars: 24, regexp: '^[A-Z0-9]{2}[A-Z0-9]{18}$', national: null },
+  { code: 'MD', chars: 24, regexp: '^[A-Z0-9]{20}$', national: null },
   { code: 'ME', chars: 22, regexp: '^[0-9]{18}$', national: 'mod97self' },
-  { code: 'MF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'MF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'MG', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'MK', chars: 19, regexp: '^[0-9]{3}[A-Z0-9]{10}[0-9]{2}$', national: 'mod97self' },
   { code: 'ML', chars: 28, regexp: '^[A-Z0-9]{2}[0-9]{22}$', national: null },
   { code: 'MN', chars: 20, regexp: '^[0-9]{16}$', national: null },
-  { code: 'MQ', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'MQ', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'MR', chars: 27, regexp: '^[0-9]{23}$', national: null },
   { code: 'MT', chars: 31, regexp: '^[A-Z]{4}[0-9]{5}[A-Z0-9]{18}$', national: null },
   { code: 'MU', chars: 30, regexp: '^[A-Z]{4}[0-9]{19}[A-Z]{3}$', national: null },
   { code: 'MZ', chars: 25, regexp: '^[0-9]{21}$', national: null },
-  { code: 'NC', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'NC', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'NE', chars: 28, regexp: '^[A-Z]{2}[0-9]{22}$', national: null },
   { code: 'NI', chars: 28, regexp: '^[A-Z]{4}[0-9]{20}$', national: null },
   { code: 'NL', chars: 18, regexp: '^[A-Z]{4}[0-9]{10}$', national: null },
   { code: 'NO', chars: 15, regexp: '^[0-9]{11}$', national: 'no' },
   { code: 'OM', chars: 23, regexp: '^[0-9]{3}[A-Z0-9]{16}$', national: null },
-  { code: 'PF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
-  { code: 'PK', chars: 24, regexp: '^[A-Z0-9]{4}[0-9]{16}$', national: null },
+  { code: 'PF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
+  { code: 'PK', chars: 24, regexp: '^[A-Z]{4}[A-Z0-9]{16}$', national: null },
   { code: 'PL', chars: 28, regexp: '^[0-9]{24}$', national: 'pl' },
-  { code: 'PM', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
-  { code: 'PS', chars: 29, regexp: '^[A-Z0-9]{4}[0-9]{21}$', national: null },
+  { code: 'PM', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
+  { code: 'PS', chars: 29, regexp: '^[A-Z]{4}[A-Z0-9]{21}$', national: null },
   { code: 'PT', chars: 25, regexp: '^[0-9]{21}$', national: 'mod97self' },
   { code: 'QA', chars: 29, regexp: '^[A-Z]{4}[A-Z0-9]{21}$', national: null },
-  { code: 'RE', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'RE', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'RO', chars: 24, regexp: '^[A-Z]{4}[A-Z0-9]{16}$', national: null },
   { code: 'RS', chars: 22, regexp: '^[0-9]{18}$', national: 'mod97self' },
   { code: 'RU', chars: 33, regexp: '^[0-9]{14}[A-Z0-9]{15}$', national: null },
@@ -170,24 +174,24 @@ const SPEC: ReadonlyArray<Spec> = [
   { code: 'SE', chars: 24, regexp: '^[0-9]{20}$', national: null },
   { code: 'SI', chars: 19, regexp: '^[0-9]{15}$', national: 'mod97self' },
   { code: 'SK', chars: 24, regexp: '^[0-9]{20}$', national: 'czsk' },
-  { code: 'SM', chars: 27, regexp: '^[A-Z]{1}[0-9]{10}[A-Z0-9]{12}$', national: null },
+  { code: 'SM', chars: 27, regexp: '^[A-Z]{1}[0-9]{10}[A-Z0-9]{12}$', national: 'cin' },
   { code: 'SN', chars: 28, regexp: '^[A-Z]{2}[0-9]{22}$', national: null },
   { code: 'SO', chars: 23, regexp: '^[0-9]{19}$', national: null },
   { code: 'ST', chars: 25, regexp: '^[0-9]{21}$', national: null },
   { code: 'SV', chars: 28, regexp: '^[A-Z]{4}[0-9]{20}$', national: null },
   { code: 'TD', chars: 27, regexp: '^[0-9]{23}$', national: null },
-  { code: 'TF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'TF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'TG', chars: 28, regexp: '^[A-Z]{2}[0-9]{22}$', national: null },
   { code: 'TL', chars: 23, regexp: '^[0-9]{19}$', national: null },
   { code: 'TN', chars: 24, regexp: '^[0-9]{20}$', national: null },
-  { code: 'TR', chars: 26, regexp: '^[0-9]{5}[A-Z0-9]{17}$', national: null },
+  { code: 'TR', chars: 26, regexp: '^[0-9]{6}[A-Z0-9]{16}$', national: null },
   { code: 'UA', chars: 29, regexp: '^[0-9]{6}[A-Z0-9]{19}$', national: null },
-  { code: 'VA', chars: 22, regexp: '^[0-9]{18}', national: null },
-  { code: 'VG', chars: 24, regexp: '^[A-Z0-9]{4}[0-9]{16}$', national: null },
-  { code: 'WF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'VA', chars: 22, regexp: '^[0-9]{18}$', national: null },
+  { code: 'VG', chars: 24, regexp: '^[A-Z]{4}[0-9]{16}$', national: null },
+  { code: 'WF', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
   { code: 'XK', chars: 20, regexp: '^[0-9]{16}$', national: null },
-  { code: 'YE', chars: 30, regexp: '[A-Z]{4}[0-9]{4}[0-9A-Z]{18}', national: null },
-  { code: 'YT', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: null },
+  { code: 'YE', chars: 30, regexp: '^[A-Z]{4}[0-9]{4}[A-Z0-9]{18}$', national: null },
+  { code: 'YT', chars: 27, regexp: '^[0-9]{10}[A-Z0-9]{11}[0-9]{2}$', national: 'fr' },
 ];
 
 const specByCode = new Map(SPEC.map(spec => [spec.code, spec] as const));
@@ -317,6 +321,23 @@ function nationalCheck(kind: NationalKind, rawBban: string): boolean {
       const sum = weightedSum(bban.slice(2, 15), [7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7]);
       const control = digitValue(bban.charAt(15));
       return sum !== null && control !== null && control === controlMod10(sum);
+    }
+    case 'cin': {
+      const oddDigits = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21];
+      const oddLetters = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 22, 25, 24, 23, 23];
+      const value = (character: string, oddPosition: boolean): number | null => {
+        if (character >= '0' && character <= '9') return oddPosition ? (oddDigits[Number(character)] ?? 0) : Number(character);
+        if (character >= 'A' && character <= 'Z') return oddPosition ? (oddLetters[character.charCodeAt(0) - 65] ?? 0) : character.charCodeAt(0) - 65;
+        return null;
+      };
+      if (bban.length !== 23 || !/^[A-Z]$/.test(bban.charAt(0))) return false;
+      let sum = 0;
+      for (let index = 1; index < bban.length; index += 1) {
+        const part = value(bban.charAt(index), index % 2 === 1);
+        if (part === null) return false;
+        sum += part;
+      }
+      return bban.charCodeAt(0) - 65 === sum % 26;
     }
     case 'fr': {
       let converted = '';
@@ -852,31 +873,28 @@ const EXTRACT_CODES = ['AD', 'BE', 'CH', 'DE', 'ES', 'FI', 'FR', 'IS', 'KZ', 'LI
 interface ExtractSpec {
   readonly bank: readonly [number, number] | null;
   readonly branch: readonly [number, number] | null;
-  readonly accountIban: readonly [number, number] | null;
+  readonly account: readonly [number, number] | null;
 }
 
-// Identifier segments of the IBAN itself (account) or of the BBAN (bank/branch),
-// from the SWIFT registry positions; the six whole-BBAN account countries are
-// BE, FI, KZ, LV, MU, and RO.
+// Identifier segments inside the BBAN (0-based, both ends inclusive), from the
+// SWIFT registry positions in the bundled registry text.
 const EXTRACT_SPECS: Readonly<Record<string, ExtractSpec>> = {
-  AD: { bank: [0, 3], branch: [4, 7], accountIban: [12, 23] },
-  BE: { bank: [0, 2], branch: null, accountIban: [4, 15] },
-  CH: { bank: [0, 4], branch: null, accountIban: null },
-  DE: { bank: [0, 7], branch: null, accountIban: [12, 21] },
-  ES: { bank: [0, 3], branch: [4, 7], accountIban: [14, 23] },
-  FI: { bank: [0, 2], branch: null, accountIban: [4, 17] },
-  FR: { bank: [0, 4], branch: [5, 9], accountIban: [14, 24] },
-  IS: { bank: [0, 1], branch: [2, 3], accountIban: [8, 25] },
-  KZ: { bank: [0, 2], branch: null, accountIban: [4, 19] },
-  LI: { bank: [0, 4], branch: null, accountIban: null },
-  LV: { bank: [0, 3], branch: null, accountIban: [4, 20] },
-  MU: { bank: [0, 5], branch: [6, 7], accountIban: [4, 29] },
-  NL: { bank: [0, 3], branch: null, accountIban: [8, 17] },
-  RO: { bank: [0, 3], branch: null, accountIban: [4, 23] },
-  SI: { bank: [0, 1], branch: [2, 4], accountIban: [9, 16] },
+  AD: { bank: [0, 3], branch: [4, 7], account: [8, 19] },
+  BE: { bank: [0, 2], branch: null, account: [3, 11] },
+  CH: { bank: [0, 4], branch: null, account: [5, 16] },
+  DE: { bank: [0, 7], branch: null, account: [8, 17] },
+  ES: { bank: [0, 3], branch: [4, 7], account: [8, 19] },
+  FI: { bank: [0, 2], branch: null, account: [3, 13] },
+  FR: { bank: [0, 4], branch: null, account: [5, 22] },
+  IS: { bank: [0, 1], branch: [2, 3], account: [4, 21] },
+  KZ: { bank: [0, 2], branch: null, account: [3, 15] },
+  LI: { bank: [0, 4], branch: null, account: [5, 16] },
+  LV: { bank: [0, 3], branch: null, account: [4, 16] },
+  MU: { bank: [0, 5], branch: [6, 7], account: [8, 25] },
+  NL: { bank: [0, 3], branch: null, account: [4, 13] },
+  RO: { bank: [0, 3], branch: null, account: [4, 19] },
+  SI: { bank: [0, 4], branch: null, account: [5, 14] },
 };
-
-const WHOLE_BBAN_ACCOUNT = new Set(['BE', 'FI', 'KZ', 'LV', 'MU', 'RO']);
 
 interface ExtractHistory {
   readonly picks: ReadonlyArray<number>;
@@ -937,7 +955,7 @@ const expectedExtract = (plan: ExtractPlan, allowQr = true): ExtractExpected => 
   const slice = (value: string, range: readonly [number, number] | null): string | null =>
     range === null ? null : value.slice(range[0], range[1] + 1);
   return {
-    accountNumber: slice(plan.iban, extract.accountIban),
+    accountNumber: slice(bban, extract.account),
     bankIdentifier: slice(bban, extract.bank),
     bban,
     branchIdentifier: slice(bban, extract.branch),
@@ -954,7 +972,7 @@ const expectedSlices = (plan: ExtractPlan): { accountNumber: string | null; bank
   const slice = (value: string, range: readonly [number, number] | null): string | null =>
     range === null ? null : value.slice(range[0], range[1] + 1);
   return {
-    accountNumber: slice(plan.iban, extract.accountIban),
+    accountNumber: slice(bban, extract.account),
     bankIdentifier: slice(bban, extract.bank),
     branchIdentifier: slice(bban, extract.branch),
   };
@@ -966,23 +984,23 @@ oracleProperty({
     statement:
       'For every IBAN over the fifteen extraction countries, extractIBAN reports valid with the BBAN bank, branch, and account segments when the IBAN is valid and QR-IBANs are allowed, and reports no identifiers when it is not.',
     authority:
-      'packages/effect-iban/src/iban.ts:392 "Split an IBAN into country code, BBAN and the identifiers. Invalid IBANs come back with valid: false and no identifiers"; identifier positions in the bundled SWIFT registry text. Decision by Floryan Simar (GitHub TheYoxy), 2026-12-14: the six whole-IBAN account ranges are a data bug.',
+      'packages/effect-iban/src/iban.ts:392 "Split an IBAN into country code, BBAN and the identifiers. Invalid IBANs come back with valid: false and no identifiers"; identifier positions in the bundled SWIFT registry text, in BBAN coordinates. Decision by Floryan Simar (GitHub TheYoxy), 2026-12-14: the six whole-IBAN account ranges are a data bug.',
     limits: 'Fifteen countries only; identifier segments for the rest of the registry are a later oracle.',
   },
   histories: {
     arbitrary: fc.record({ picks: fc.array(fc.nat({ max: 999 }), { maxLength: 48 }), specIndex: fc.nat({ max: 500 }), tamper: fc.nat({ max: 3 }) }),
-    states: ['extract-valid', 'extract-invalid', 'account-whole-bban', 'qr-iban'],
+    states: ['extract-valid', 'extract-invalid', 'qr-iban'],
     runs: 100,
     fixedSeeds: [20_261_214],
     constructed: [
       {
         name: 'be-valid',
-        enters: ['extract-valid', 'account-whole-bban'],
+        enters: ['extract-valid'],
         build: (generated): ExtractHistory => ({ ...generated, picks: digits('539007547034'), specIndex: EXTRACT_CODES.indexOf('BE'), tamper: 0 }),
       },
       {
         name: 'fi-valid',
-        enters: ['extract-valid', 'account-whole-bban'],
+        enters: ['extract-valid'],
         build: (generated): ExtractHistory => ({ ...generated, picks: digits('67170975242988'), specIndex: EXTRACT_CODES.indexOf('FI'), tamper: 0 }),
       },
       {
@@ -1036,7 +1054,6 @@ oracleProperty({
   reached: plan => {
     const expected = expectedExtract(plan);
     const states: Array<string> = [expected.valid ? 'extract-valid' : 'extract-invalid'];
-    if (expected.valid && WHOLE_BBAN_ACCOUNT.has(plan.code)) states.push('account-whole-bban');
     if (expected.valid && isQrPlan(plan)) states.push('qr-iban');
     return states;
   },
@@ -1064,7 +1081,7 @@ oracleProperty({
       const bban = plan.iban.slice(4);
       const rangeText = (range: readonly [number, number]): string => `${range[0]}-${range[1]}`;
       observe('slices', {
-        accountNumber: spec.accountIban === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(plan.iban, rangeText(spec.accountIban))),
+        accountNumber: spec.account === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(bban, rangeText(spec.account))),
         bankIdentifier: spec.bank === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(bban, rangeText(spec.bank))),
         branchIdentifier: spec.branch === null ? null : Option.getOrNull(Iban.sliceIdentifierRange(bban, rangeText(spec.branch))),
       });
@@ -1447,92 +1464,130 @@ type RangeRow = readonly [string, string | null, string | null, string | null];
 
 // Frozen identifier ranges from the bundled registry data (post-fix values).
 const RANGE_ROWS: ReadonlyArray<RangeRow> = [
-  ['AD', '0-3', '4-7', '12-23'],
-  ['AE', '0-2', null, '7-23'],
-  ['AL', '0-2', '3-7', '12-28'],
-  ['AT', '0-4', null, null],
-  ['AZ', '0-3', null, '4-28'],
-  ['BA', '0-2', '3-5', null],
-  ['BE', '0-2', null, '4-16'],
-  ['BG', '0-3', '4-7', null],
-  ['BH', '0-3', null, '8-22'],
-  ['BI', '0-4', '5-9', '14-27'],
-  ['BR', '0-7', '8-12', '17-29'],
-  ['BY', '0-3', null, null],
-  ['CH', '0-4', null, null],
-  ['CR', '0-3', null, '8-22'],
-  ['CY', '0-2', '3-7', '12-28'],
-  ['CZ', '0-3', null, null],
-  ['DE', '0-7', null, '12-22'],
-  ['DJ', '0-4', '5-9', '14-27'],
-  ['DK', '0-3', null, '4-18'],
-  ['DO', '0-3', null, '8-28'],
-  ['EE', '0-1', null, '8-20'],
-  ['EG', '0-3', '4-7', '17-29'],
-  ['ES', '0-3', '4-7', '14-24'],
-  ['FI', '0-2', null, '4-18'],
-  ['FK', '0-1', null, '6-18'],
-  ['FO', '0-3', null, '4-18'],
-  ['FR', '0-4', '5-9', '14-24'],
-  ['GB', '0-3', '4-9', null],
-  ['GE', '0-1', null, '6-22'],
-  ['GI', '0-3', null, '8-23'],
-  ['GL', '0-3', null, '4-18'],
-  ['GR', '0-2', '3-6', '7-27'],
-  ['GT', '0-3', null, '8-28'],
-  ['HR', '0-6', null, null],
-  ['HU', '0-2', '3-6', null],
-  ['IE', '0-3', '4-9', null],
-  ['IL', '0-2', '3-5', null],
-  ['IQ', '0-3', '4-6', '11-23'],
-  ['IS', '0-1', '2-3', '8-25'],
-  ['IT', '1-5', '6-10', '4-27'],
-  ['JO', '4-7', '4-7', null],
-  ['KW', '0-3', null, '20-30'],
-  ['KZ', '0-2', null, '4-20'],
-  ['LB', '0-3', null, '14-28'],
-  ['LC', '0-3', null, '8-32'],
-  ['LI', '0-4', null, null],
-  ['LT', '0-4', null, null],
-  ['LU', '0-2', null, null],
-  ['LV', '0-3', null, '4-21'],
-  ['LY', '0-2', '3-5', '10-25'],
-  ['MC', '0-4', '5-9', null],
-  ['MD', '0-1', null, '6-24'],
-  ['ME', '0-2', null, '4-22'],
-  ['MK', '0-2', null, null],
-  ['MN', '0-3', null, '8-20'],
-  ['MR', '0-4', '5-9', '8-26'],
-  ['MT', '0-3', '4-8', '15-31'],
-  ['MU', '0-5', '6-7', '4-30'],
-  ['NI', '0-3', null, '8-28'],
-  ['NL', '0-3', null, '8-18'],
-  ['NO', '0-3', null, '4-15'],
-  ['OM', '0-2', null, null],
-  ['PK', '0-3', null, null],
-  ['PL', null, '0-7', '2-28'],
-  ['PS', '0-3', null, '17-29'],
-  ['PT', '0-3', null, null],
-  ['QA', '0-3', null, '8-29'],
-  ['RO', '0-3', null, '4-24'],
-  ['RS', '0-2', null, null],
-  ['RU', '0-8', '9-13', '13-33'],
-  ['SA', '0-1', null, '12-24'],
-  ['SC', '0-5', '6-7', '12-28'],
-  ['SD', '0-1', null, '6-18'],
-  ['SE', '0-2', null, null],
-  ['SI', '0-1', '2-4', '9-16'],
-  ['SM', null, '6-10', null],
-  ['SO', null, '4-6', '11-23'],
-  ['ST', null, '4-7', null],
-  ['SV', null, null, '8-28'],
-  ['TL', null, null, '4-23'],
-  ['TN', null, '2-4', '4-24'],
-  ['UA', null, null, '15-29'],
-  ['VA', null, null, '7-22'],
-  ['VG', null, null, '8-24'],
-  ['XK', null, '2-3', '4-20'],
-  ['YE', '0-3', '4-7', null],
+  ['AD', '0-3', '4-7', '8-19'],
+  ['AE', '0-2', null, '3-18'],
+  ['AL', '0-2', '3-7', '8-23'],
+  ['AO', null, null, null],
+  ['AT', '0-4', null, '5-15'],
+  ['AX', null, null, null],
+  ['AZ', '0-3', null, '4-23'],
+  ['BA', '0-2', '3-5', '6-15'],
+  ['BE', '0-2', null, '3-11'],
+  ['BF', null, null, null],
+  ['BG', '0-3', '4-7', '8-17'],
+  ['BH', '0-3', null, '4-17'],
+  ['BI', '0-4', '5-9', '10-22'],
+  ['BJ', null, null, null],
+  ['BL', null, null, null],
+  ['BR', '0-7', '8-12', '13-24'],
+  ['BY', '0-3', null, '4-23'],
+  ['CF', null, null, null],
+  ['CG', null, null, null],
+  ['CH', '0-4', null, '5-16'],
+  ['CI', null, null, null],
+  ['CM', null, null, null],
+  ['CR', '0-3', null, '4-17'],
+  ['CV', null, null, null],
+  ['CY', '0-2', '3-7', '8-23'],
+  ['CZ', '0-3', null, '4-19'],
+  ['DE', '0-7', null, '8-17'],
+  ['DJ', '0-4', '5-9', '10-22'],
+  ['DK', '0-3', null, '4-13'],
+  ['DO', '0-3', null, '4-23'],
+  ['DZ', null, null, null],
+  ['EE', '0-1', null, '2-15'],
+  ['EG', '0-3', '4-7', '8-24'],
+  ['ES', '0-3', '4-7', '8-19'],
+  ['FI', '0-2', null, '3-13'],
+  ['FK', '0-1', null, '2-13'],
+  ['FO', '0-3', null, '4-13'],
+  ['FR', '0-4', null, '5-22'],
+  ['GA', null, null, null],
+  ['GB', '0-3', '4-9', '10-17'],
+  ['GE', '0-1', null, '2-17'],
+  ['GF', null, null, null],
+  ['GI', '0-3', null, '4-18'],
+  ['GL', '0-3', null, '4-13'],
+  ['GP', null, null, null],
+  ['GQ', null, null, null],
+  ['GR', '0-2', '3-6', '7-22'],
+  ['GT', '0-3', null, '4-23'],
+  ['GW', null, null, null],
+  ['HN', '0-3', null, '4-23'],
+  ['HR', '0-6', null, '7-16'],
+  ['HU', '0-2', '3-6', '7-23'],
+  ['IE', '0-3', '4-9', '10-17'],
+  ['IL', '0-2', '3-5', '6-18'],
+  ['IQ', '0-3', '4-6', '7-18'],
+  ['IR', null, null, null],
+  ['IS', '0-1', '2-3', '4-21'],
+  ['IT', '1-5', '6-10', '11-22'],
+  ['JO', '0-3', '4-7', '8-25'],
+  ['KM', null, null, null],
+  ['KW', '0-3', null, '4-25'],
+  ['KZ', '0-2', null, '3-15'],
+  ['LB', '0-3', null, '4-23'],
+  ['LC', '0-3', null, '4-27'],
+  ['LI', '0-4', null, '5-16'],
+  ['LT', '0-4', null, '5-15'],
+  ['LU', '0-2', null, '3-15'],
+  ['LV', '0-3', null, '4-16'],
+  ['LY', '0-2', '3-5', '6-20'],
+  ['MA', null, null, null],
+  ['MC', '0-4', '5-9', '10-22'],
+  ['MD', '0-1', null, '2-19'],
+  ['ME', '0-2', null, '3-17'],
+  ['MF', null, null, null],
+  ['MG', null, null, null],
+  ['MK', '0-2', null, '3-14'],
+  ['ML', null, null, null],
+  ['MN', '0-3', null, '4-15'],
+  ['MQ', null, null, null],
+  ['MR', '0-4', '5-9', '10-22'],
+  ['MT', '0-3', '4-8', '9-26'],
+  ['MU', '0-5', '6-7', '8-25'],
+  ['MZ', null, null, null],
+  ['NC', null, null, null],
+  ['NE', null, null, null],
+  ['NI', '0-3', null, '4-23'],
+  ['NL', '0-3', null, '4-13'],
+  ['NO', '0-3', null, '4-10'],
+  ['OM', '0-2', null, '3-18'],
+  ['PF', null, null, null],
+  ['PK', '0-3', null, '4-19'],
+  ['PL', '0-7', null, '8-23'],
+  ['PM', null, null, null],
+  ['PS', '0-3', null, '4-24'],
+  ['PT', '0-3', null, '8-18'],
+  ['QA', '0-3', null, '4-24'],
+  ['RE', null, null, null],
+  ['RO', '0-3', null, '4-19'],
+  ['RS', '0-2', null, '3-17'],
+  ['RU', '0-8', '9-13', '14-28'],
+  ['SA', '0-1', null, '2-19'],
+  ['SC', '0-5', '6-7', '8-23'],
+  ['SD', '0-1', null, '2-13'],
+  ['SE', '0-2', null, '3-19'],
+  ['SI', '0-4', null, '5-14'],
+  ['SK', '0-3', null, '4-19'],
+  ['SM', '1-5', '6-10', '11-22'],
+  ['SN', null, null, null],
+  ['SO', '0-3', '4-6', '7-18'],
+  ['ST', '0-3', '4-7', '8-20'],
+  ['SV', '0-3', null, '4-23'],
+  ['TD', null, null, null],
+  ['TF', null, null, null],
+  ['TG', null, null, null],
+  ['TL', '0-2', null, '3-18'],
+  ['TN', '0-1', '2-4', '5-19'],
+  ['TR', '0-4', null, '5-21'],
+  ['UA', '0-5', null, '6-24'],
+  ['VA', '0-2', null, '3-17'],
+  ['VG', '0-3', null, '4-19'],
+  ['WF', null, null, null],
+  ['XK', '0-1', '2-3', '4-15'],
+  ['YE', '0-3', '4-7', '8-25'],
+  ['YT', null, null, null],
 ];
 
 const rangeByCode = new Map(RANGE_ROWS.map(row => [row[0]!, { account: row[3]!, bank: row[1]!, branch: row[2]! }] as const));
@@ -1552,7 +1607,7 @@ const parseFieldsModel = (iban: string) => {
   const ranges = rangeByCode.get(iban.slice(0, 2));
   const bban = iban.slice(4);
   const fields = {
-    accountNumber: ranges === undefined ? null : sliceByRangeText(iban, ranges.account),
+    accountNumber: ranges === undefined ? null : sliceByRangeText(bban, ranges.account),
     bankIdentifier: ranges === undefined ? null : sliceByRangeText(bban, ranges.bank),
     branchIdentifier: ranges === undefined ? null : sliceByRangeText(bban, ranges.branch),
     bban,
@@ -2000,4 +2055,21 @@ oracleProperty({
     },
   ],
   owns: ['src/iban.ts#validateIBAN', 'src/iban.ts#isValidIBAN', 'src/iban.ts#parseIBAN', 'src/iban.ts#extractIBAN', 'src/iban.ts#isValidBBAN'],
+});
+
+// Drift guard: the frozen snapshot above must equal the production registry, so a table
+// change that does not refresh this file fails loudly instead of silently agreeing.
+test('frozen snapshot matches the production registry', () => {
+  for (const spec of SPEC) {
+    const production = Iban.defaultCountryRegistry.countries[spec.code]!;
+    expect(production.chars, spec.code).toBe(spec.chars);
+    expect(production.bbanRegexp, spec.code).toBe(spec.regexp);
+    expect(production.bbanValidation !== undefined, spec.code).toBe(spec.national !== null);
+  }
+  for (const [code, bank, branch, account] of RANGE_ROWS) {
+    const production = Iban.defaultCountryRegistry.countries[code]!;
+    expect(production.bankIdentifier ?? null, code).toBe(bank);
+    expect(production.branchIdentifier ?? null, code).toBe(branch);
+    expect(production.accountIdentifier ?? null, code).toBe(account);
+  }
 });

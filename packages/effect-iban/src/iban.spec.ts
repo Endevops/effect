@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
+import * as Digest from 'effect/crypto/Digest';
 import * as Effect from 'effect/Effect';
 import * as Num from 'effect/Number';
 import * as Option from 'effect/Option';
@@ -7,7 +8,9 @@ import * as Predicate from 'effect/Predicate';
 import * as Record_ from 'effect/Record';
 import * as SchemaIssue from 'effect/SchemaIssue';
 import * as Str from 'effect/String';
+import { readFileSync } from 'node:fs';
 
+import { buildCountrySpecsSource } from './commands/registry.ts';
 import {
   Checksums,
   composeIBAN,
@@ -286,21 +289,21 @@ describe('IBAN', () => {
         expect(Option.getOrNull(brazil.branchIdentifier)).toBe('00001');
 
         const france = yield* extractIBAN(Option.some('FR3330002005500000157841Z25'));
-        expect(Option.getOrNull(france.accountNumber)).toBe('0000157841Z');
+        expect(Option.getOrNull(france.accountNumber)).toBe('005500000157841Z25');
         expect(Option.getOrNull(france.bankIdentifier)).toBe('30002');
-        expect(Option.getOrNull(france.branchIdentifier)).toBe('00550');
+        expect(france.branchIdentifier).toEqual(Option.none());
 
         const slovenia = yield* extractIBAN(Option.some('SI56263300012039086'));
-        expect(Option.getOrNull(slovenia.accountNumber)).toBe('00120390');
-        expect(Option.getOrNull(slovenia.bankIdentifier)).toBe('26');
-        expect(Option.getOrNull(slovenia.branchIdentifier)).toBe('330');
+        expect(Option.getOrNull(slovenia.accountNumber)).toBe('0012039086');
+        expect(Option.getOrNull(slovenia.bankIdentifier)).toBe('26330');
+        expect(slovenia.branchIdentifier).toEqual(Option.none());
 
         const germany = yield* extractIBAN(Option.some('DE75512108001245126199'));
         expect(Option.getOrNull(germany.accountNumber)).toBe('1245126199');
         expect(Option.getOrNull(germany.bankIdentifier)).toBe('51210800');
 
         const spain = yield* extractIBAN(Option.some('ES6000491500051234567892'));
-        expect(Option.getOrNull(spain.accountNumber)).toBe('1234567892');
+        expect(Option.getOrNull(spain.accountNumber)).toBe('051234567892');
         expect(Option.getOrNull(spain.bankIdentifier)).toBe('0049');
         expect(Option.getOrNull(spain.branchIdentifier)).toBe('1500');
 
@@ -554,6 +557,222 @@ describe('IBAN', () => {
         expect(yield* isValidIBAN(Option.some(iban), { registry: complete })).toBe(true);
         expect(yield* isValidBBAN(Option.some('123456789012'), Option.some('XX'), complete)).toBe(true);
         expect(yield* composeIBAN({ countryCode: 'XX', bban: '123456789012' }, complete)).toEqual(Option.some(iban));
+      })
+    );
+  });
+
+  describe('national check letters', () => {
+    const withCheckDigits = (countryCode: string, bban: string): string => {
+      const remainder = Option.getOrThrow(Checksums.mod9710Iban(`${countryCode}00${bban}`));
+      return `${countryCode}${Str.padStart(2, '0')(`${98 - remainder}`)}${bban}`;
+    };
+
+    it.effect('rejects a wrong Italian CIN (valid IBAN checksum, wrong CIN letter)', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.some('IT60X0542811101000000123456'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some(withCheckDigits('IT', 'A0542811101000000123456')))).toBe(false);
+        expect(yield* composeIBAN({ countryCode: 'IT', bban: 'A0542811101000000123456' })).toEqual(Option.none());
+        expect(Option.isSome(yield* composeIBAN({ countryCode: 'IT', bban: 'X0542811101000000123456' }))).toBe(true);
+        // Odd-position letters use the CIN substitution table (A=1), not face value (A=0):
+        // the account below puts A at an odd position of the 22-character remainder.
+        expect(yield* isValidIBAN(Option.some('IT44U0542811101A00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('IT04T0542811101A00000000000'))).toBe(false);
+      })
+    );
+
+    it.effect('rejects a wrong San Marino CIN', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.some('SM86U0322509800000000270100'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some(withCheckDigits('SM', 'A0322509800000000270100')))).toBe(false);
+        expect(yield* composeIBAN({ countryCode: 'SM', bban: 'A0322509800000000270100' })).toEqual(Option.none());
+        // Same odd-position letter case as Italy: correct CIN is I (odd table), H is face value.
+        expect(yield* isValidIBAN(Option.some('SM15I0322509800A00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('SM72H0322509800A00000000000'))).toBe(false);
+      })
+    );
+
+    // Standard Italian CIN odd-position substitution tables (positions counted from 1).
+    const CIN_ODD_DIGITS: Readonly<Record<string, number>> = { '0': 1, '1': 0, '2': 5, '3': 7, '4': 9, '5': 13, '6': 15, '7': 17, '8': 19, '9': 21 };
+    const CIN_ODD_LETTERS: Readonly<Record<string, number>> = {
+      A: 1,
+      B: 0,
+      C: 5,
+      D: 7,
+      E: 9,
+      F: 13,
+      G: 15,
+      H: 17,
+      I: 19,
+      J: 21,
+      K: 2,
+      L: 4,
+      M: 18,
+      N: 20,
+      O: 11,
+      P: 3,
+      Q: 6,
+      R: 8,
+      S: 12,
+      T: 14,
+      U: 16,
+      V: 22,
+      W: 25,
+      X: 24,
+      Y: 23,
+      Z: 23,
+    };
+    const CIN_LETTERS = Str.split('')('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    const expectedCin = (rest: string): string => {
+      let sum = 0;
+      for (const [character, index] of Arr.map(Str.split('')(rest), (character, index) => [character, index] as const)) {
+        const code = Option.getOrThrow(Str.charCodeAt(0)(character));
+        const oddPosition = index % 2 === 0;
+        if (Num.between({ minimum: 48, maximum: 57 })(code)) sum += oddPosition ? CIN_ODD_DIGITS[character]! : code - 48;
+        else sum += oddPosition ? CIN_ODD_LETTERS[character]! : code - 65;
+      }
+      return CIN_LETTERS[sum % 26]!;
+    };
+
+    it.effect('applies the standard CIN odd-position letter table for every A-Z letter', () =>
+      Effect.gen(function* () {
+        for (const letter of CIN_LETTERS) {
+          const rest = `0000000000${letter}00000000000`;
+          const cin = expectedCin(rest);
+          const wrongCin = CIN_LETTERS[(CIN_LETTERS.indexOf(cin) + 1) % 26]!;
+          expect(yield* isValidIBAN(Option.some(withCheckDigits('IT', `${cin}${rest}`)))).toBe(true);
+          expect(yield* isValidIBAN(Option.some(withCheckDigits('IT', `${wrongCin}${rest}`)))).toBe(false);
+        }
+      })
+    );
+
+    it.effect('validates the CIN odd-letter table range M through Y at an odd position', () =>
+      Effect.gen(function* () {
+        expect(yield* isValidIBAN(Option.some('IT75C0000000000M00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('IT19U0000000000M00000000000'))).toBe(false);
+        expect(yield* isValidIBAN(Option.some('SM06C0000000000M00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('SM47U0000000000M00000000000'))).toBe(false);
+        expect(yield* isValidIBAN(Option.some('IT72J0000000000W00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('IT15K0000000000W00000000000'))).toBe(false);
+        expect(yield* isValidIBAN(Option.some('IT13H0000000000Y00000000000'))).toBe(true);
+        expect(yield* isValidIBAN(Option.some('IT53I0000000000Y00000000000'))).toBe(false);
+        expect(Checksums.checkItalianCINBBAN('c000 0000000m 00000000000')).toBe(true);
+      })
+    );
+
+    it.effect('rejects a flipped RIB key digit for France, Monaco and every French territory sharing the format', () =>
+      Effect.gen(function* () {
+        const badBban = '20041010050500013M02607';
+        for (const code of ['FR', 'MC', 'BL', 'GF', 'GP', 'MF', 'MQ', 'NC', 'PF', 'PM', 'RE', 'TF', 'WF', 'YT']) {
+          expect(yield* isValidIBAN(Option.some(withCheckDigits(code, badBban)))).toBe(false);
+        }
+        expect(Option.isSome(yield* composeIBAN({ countryCode: 'GF', bban: '20041010050500013M02606' }))).toBe(true);
+        expect(yield* composeIBAN({ countryCode: 'GF', bban: badBban })).toEqual(Option.none());
+      })
+    );
+  });
+
+  describe('registry meta-validation', () => {
+    const registryText = readFileSync(new URL('../registry/registry.txt', import.meta.url), 'latin1');
+    const swiftRows = new Map<string, ReadonlyArray<string>>();
+    for (const line of Str.split('\n')(registryText)) {
+      const [label, ...cells] = Arr.map(Str.split('\t')(line), Str.trim);
+      if (label !== '' && !swiftRows.has(label)) swiftRows.set(label, cells);
+    }
+    const swiftCodes = swiftRows.get('IBAN prefix country code (ISO 3166)') ?? [];
+    const cell = (label: string, index: number): string => swiftRows.get(label)?.[index] ?? '';
+
+    it.effect('has BBAN regexps whose counted length equals the IBAN length minus four', () =>
+      Effect.sync(() => {
+        for (const [, spec] of Record_.toEntries(defaultCountryRegistry.countries)) {
+          if (spec.chars === undefined || spec.bbanRegexp === undefined) continue;
+          const counted = Arr.reduce(Arr.fromIterable(Str.matchAll(/\{(\d+)\}/g)(spec.bbanRegexp)), 0, (sum, match) => sum + Number(match[1]));
+          expect(counted).toBe(spec.chars - 4);
+          expect(Str.startsWith('^')(spec.bbanRegexp) && Str.endsWith('$')(spec.bbanRegexp)).toBe(true);
+        }
+      })
+    );
+
+    it.effect('keeps every identifier range in bounds and non-overlapping (BBAN coordinates)', () =>
+      Effect.sync(() => {
+        const parse = (range: string): readonly [number, number] => {
+          const [from, to] = Str.split('-')(range);
+          return [Number(from), Number(to)];
+        };
+        for (const [, spec] of Record_.toEntries(defaultCountryRegistry.countries)) {
+          if (spec.chars === undefined) continue;
+          const ranges = Arr.map(Arr.filter([spec.bankIdentifier, spec.branchIdentifier, spec.accountIdentifier], Predicate.isNotUndefined), parse);
+          for (const [from, to] of ranges) {
+            expect(from >= 0 && to < spec.chars - 4 && from <= to).toBe(true);
+            for (const [otherFrom, otherTo] of ranges) {
+              expect(from === otherFrom && to === otherTo ? true : to < otherFrom || otherTo < from).toBe(true);
+            }
+          }
+        }
+      })
+    );
+
+    it.effect('flags exactly the countries in the bundled SWIFT text', () =>
+      Effect.gen(function* () {
+        const specs = yield* getCountrySpecifications();
+        const flagged = Arr.filter(Record_.keys(specs), code => specs[code]?.ibanRegistry === true).sort();
+        expect(flagged).toEqual([...swiftCodes].sort());
+        expect(flagged).toHaveLength(89);
+      })
+    );
+
+    it.effect('matches the generated country table (registry.txt diff check)', () =>
+      Effect.gen(function* () {
+        const digestProgram = Effect.gen(function* () {
+          const digest = yield* Digest.Digest;
+          return yield* digest.digestHex(Digest.sha256, new Uint8Array(readFileSync(new URL('../registry/registry.txt', import.meta.url))));
+        });
+        const hash = yield* digestProgram.pipe(Effect.provide(Digest.layerWebCrypto));
+        const committed = readFileSync(new URL('./data/countrySpecs.ts', import.meta.url), 'utf8');
+        expect(committed).toBe(buildCountrySpecsSource(registryText, hash));
+      })
+    );
+
+    it.effect('extracts the identifiers the SWIFT text defines for every registry example', () =>
+      Effect.gen(function* () {
+        const sliceAt = (value: string, position: string): string => {
+          const [from, to] = Str.split('-')(position);
+          return Str.slice(Number(from) - 1, Number(to))(value);
+        };
+        const positionEnd = (position: string): number => (/^\d+-\d+$/.test(position) ? Number(Str.split('-')(position)[1]) - 1 : -1);
+        // Expected account segment derived from the SWIFT text columns alone: the domestic
+        // account example located in the IBAN example (trimmed to start after the bank/branch
+        // positions when it includes that prefix), else the BBAN remainder after those positions.
+        const expectedAccount = (iban: string, bban: string, index: number): string => {
+          const prefixEnd = Math.max(
+            positionEnd(cell('Bank identifier position within the BBAN', index)),
+            positionEnd(cell('Branch identifier position within the BBAN', index))
+          );
+          const domestic = Str.toUpperCase(Str.replaceAll(/[^A-Za-z0-9]/g, '')(cell('Domestic account number example', index)));
+          if (domestic !== '' && domestic !== 'NA') {
+            const found = Str.indexOf(domestic)(iban);
+            if (Option.isSome(found) && found.value >= 4) {
+              const start = found.value - 4;
+              const end = start + Str.length(domestic) - 1;
+              if (end < Str.length(bban)) return Str.slice(start > prefixEnd ? start : prefixEnd + 1, end + 1)(bban);
+            }
+          }
+          return Str.slice(prefixEnd + 1)(bban);
+        };
+        for (let index = 0; index < swiftCodes.length; index += 1) {
+          const iban = cell('IBAN electronic format example', index);
+          const extracted = yield* extractIBAN(Option.some(iban));
+          expect(extracted.valid).toBe(true);
+          const bban = Str.slice(4)(iban);
+          const bankPosition = cell('Bank identifier position within the BBAN', index);
+          if (/^\d+-\d+$/.test(bankPosition)) {
+            expect(Option.getOrNull(extracted.bankIdentifier)).toBe(sliceAt(bban, bankPosition));
+          }
+          const branchPosition = cell('Branch identifier position within the BBAN', index);
+          if (/^\d+-\d+$/.test(branchPosition)) {
+            expect(Option.getOrNull(extracted.branchIdentifier)).toBe(sliceAt(bban, branchPosition));
+          }
+          expect(Option.getOrNull(extracted.accountNumber)).toBe(expectedAccount(iban, bban, index));
+        }
       })
     );
   });

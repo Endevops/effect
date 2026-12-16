@@ -238,10 +238,10 @@ Shared package rules:
 
 Effect-native IBAN, BBAN and BIC library for TypeScript.
 
-| Task                         | Command                              |
-| ---------------------------- | ------------------------------------ |
-| CLI                          | `pnpm cli <registry\|iban\|bic> ...` |
-| Regenerate the registry JSON | `mise run registry:build`            |
+| Task                                                      | Command                                              |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| CLI                                                       | `pnpm cli <registry\|iban\|bic> ...`                 |
+| Regenerate the country table from `registry/registry.txt` | `mise run registry:build` (`registry:check` to diff) |
 
 Toolchain notes:
 

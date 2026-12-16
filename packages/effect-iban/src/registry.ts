@@ -87,7 +87,8 @@ export const getCountrySpecifications = (registry: CountryRegistry = defaultCoun
   Effect.sync(() => countrySpecifications(registry));
 
 /**
- * @description Split a `"from-to"` identifier range and slice the matching part of `value`. Both ends are inclusive, as in the IBAN registry.
+ * @description Split a `"from-to"` identifier range and slice the matching part of `value`. Ranges use BBAN coordinates: 0-based offsets, both ends
+ * inclusive (see `IdentifierRange` in `country.ts`).
  */
 // oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
 export const sliceIdentifierRange = (value: string, range: string): Option.Option<string> => {

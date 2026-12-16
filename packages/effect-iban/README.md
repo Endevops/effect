@@ -81,13 +81,16 @@ The repository CLI is written with `effect/cli`. Commands print plain JSON value
 or a failed compose exits non-zero:
 
 ```sh
-pnpm cli registry build --input registry/registry.txt --output .generated-specs/registry.json
+pnpm registry:cli build --input registry/registry.txt --output src/data/countrySpecs.ts
+pnpm registry:cli build --input registry/registry.txt --output src/data/countrySpecs.ts --check
 pnpm cli iban validate NL91ABNA0417164300
 pnpm cli iban extract "NL91 ABNA 0417 1643 00"
 pnpm cli iban compose --country NL --bban ABNA0417164300
 pnpm cli iban format NL91ABNA0417164300 --separator -
 pnpm cli bic extract ABNANL2A
 ```
+
+The country table (`src/data/countrySpecs.ts`) is generated from the bundled SWIFT registry text in `registry/registry.txt` (its SHA-256 is recorded in the generated file header). Regenerate it with `mise run registry:build` from this package directory — the `registry:cli` entry point does not import the generated table, so regeneration also works after the table file is deleted. Identifier ranges are BBAN coordinates (0-based, both ends inclusive).
 
 ## Development
 
