@@ -198,6 +198,9 @@ catalogs:
     '@oxlint/plugins':
       specifier: ^1.97.0
       version: 1.97.0
+    '@tanstack/oracles':
+      specifier: ^0.0.7
+      version: 0.0.7
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
@@ -213,6 +216,9 @@ catalogs:
     fallow-type-aware:
       specifier: ^3.57.0
       version: 3.57.0
+    fast-check:
+      specifier: ^4.11.0
+      version: 4.11.0
     memfs:
       specifier: ^4.80.1
       version: 4.80.1
@@ -393,6 +399,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2)
+      '@tanstack/oracles':
+        specifier: 'catalog:'
+        version: 0.0.7(fast-check@4.11.0)(vitest@5.1.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -405,6 +414,9 @@ importers:
       fallow:
         specifier: 'catalog:'
         version: 3.57.0
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.0
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.0.2009

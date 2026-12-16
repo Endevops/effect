@@ -34,8 +34,10 @@ release. Add a tool name to select part of the graph. For example, run
 
 This workspace uses [Effect](https://effect.website) 4, pinned in the `catalog`
 in `pnpm-workspace.yaml` and currently on a release candidate. Before writing
-Effect code, read `node_modules/effect/AGENTS.md` in full, and search
-`node_modules/effect/src` for anything it does not cover.
+Effect code, read `packages/effect-vcard/node_modules/effect/AGENTS.md` in
+full (any package's `node_modules/effect/`; there is no root
+`node_modules/effect` under pnpm isolation), and search
+`packages/effect-vcard/node_modules/effect/src` for anything it does not cover.
 
 Two things about this version are worth knowing before designing anything on
 top of it, both found the hard way while building
@@ -68,6 +70,8 @@ before the monorepo and keeps its own `README.md`, `LICENSE`, and
 - `packages/effect-xml-codec` — `@endevops/effect-codec-xml`, the XML codec.
 - `packages/effect-iban` — `@endevops/effect-iban`, IBAN/BBAN/BIC validation. Its
   SWIFT registry tasks live in the package's own `mise.toml`.
+- `packages/effect-vcard` — `@endevops/effect-vcard`, the vCard codec (2.1, 3.0, 4.0).
+- `packages/oxlint-config` — `@endevops/oxlint-config`, the shared Oxlint preset.
 - `packages/benchmarks` — private benchmark project, never published.
 
 Reach for the workspace root for anything shared: dependencies belong in the
@@ -88,6 +92,16 @@ create release tags by hand.
 Benchmarks are Vitest benchmarks, not scripts. A file named `*.bench.ts` is
 collected by the benchmark project, which `vp test` skips and `vp test bench`
 runs alone.
+
+Benchmarks are **manual-only** (maintainer decision): CI never runs them, no
+threshold gates them, and no baseline is stored — results exist only for the
+person running them. Run them by hand when a change touches codec, render,
+parse, or naming performance, or when investigating a reported slowdown.
+No build is needed first: `vp test bench` runs under Vite, which always
+resolves workspace packages through the `development` condition to `src/`
+(only `NODE_ENV=production` would select the default condition's gitignored
+`dist/`), so benchmarks measure current source. Full steps and how to read
+the comparison rows live in `packages/benchmarks/README.md`.
 
 - `vp run bench` — every benchmark in the workspace (`vp test bench` under the hood).
 - `vp -C packages/benchmarks test bench` — the benchmark project. `vp -C packages/benchmarks test bench -t <name>` narrows by test name.
@@ -132,9 +146,10 @@ A third thing the guide does not warn about, and the one that actually bit:
   suite that cannot exceed 60. The fix is to pin `iterations` on any suite
   whose single iteration is not tens of microseconds — `iterations: 3` samples
   a slow task three times, and a longer `time` window still smooths the sample.
-  The current suites finish well inside the timeout, so none of them pins it;
-  add the pin, and a comment saying why, the moment a workload gets slow enough
-  to need it.
+  Every benchmark budget now pins `iterations: 3` with a comment saying why,
+  because the large-document and large-text rows already run hundreds of
+  microseconds to milliseconds per iteration. Keep the pin when adding a
+  suite whose workload is not tens of microseconds.
 
 # Git
 
@@ -183,7 +198,9 @@ characters, and no line in the body exceeds 100 characters.
 # Package rules
 
 Each package below is a single private TypeScript package (despite the monorepo
-layout) using `pnpm` + Vite+ (`vp`). Node >= 26 is pinned via `mise.toml`. Run
+layout) using `pnpm` + Vite+ (`vp`). Node 26.15.0 and pnpm 12.29.0 are pinned
+in `mise.toml` (Node also in `.node-version` and CI; pnpm also in
+`packageManager`). Run
 `pnpm install` first: `prepare` patches `tsc` with `@effect/tsgo` and generates
 the Vite+ config, so `pnpm typecheck` is wrong without it.
 
@@ -221,10 +238,10 @@ Shared package rules:
 
 Effect-native IBAN, BBAN and BIC library for TypeScript.
 
-| Task                         | Command                              |
-| ---------------------------- | ------------------------------------ |
-| CLI                          | `pnpm cli <registry\|iban\|bic> ...` |
-| Regenerate the registry JSON | `mise run registry:build`            |
+| Task                                                      | Command                                              |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| CLI                                                       | `pnpm cli <registry\|iban\|bic> ...`                 |
+| Regenerate the country table from `registry/registry.txt` | `mise run registry:build` (`registry:check` to diff) |
 
 Toolchain notes:
 
@@ -249,10 +266,12 @@ Architecture:
 
 Domain gotchas:
 
-- `isValidIBAN` does **not** normalize input: spaces and dashes make it invalid.
-  `extractIBAN` and `electronicFormatIBAN` do normalize. Keep that split.
-- The registry is immutable. Extend it with `withCountry` / `withBBANValidation`
-  and pass it through `{ registry }`; never reintroduce a mutable global.
+- Every IBAN/BBAN entry point normalizes the same way (strip spaces, dashes
+  and dots, uppercase) before validating; BIC schemas uppercase on decode.
+  The decision table lives in the package README. Keep the split gone.
+- The registry is deep-frozen and immutable. Extend it with `withCountry` /
+  `withBBANValidation` and pass it through `{ registry }`; never reintroduce
+  a mutable global. A usable country needs both `chars` and `bbanRegexp`.
 - `CountrySpec` is optional-field data; the BBAN validator is separate because
   functions cannot live in a `Schema`.
 
@@ -265,12 +284,11 @@ validation, extraction and parsing.
 Effect SDK for the Wolters Kluwer Flowin e-invoicing API. `src/services/` is
 generated from `spec/openapi.json`; everything else in `src/` is hand-written.
 
-| Task                                       | Command                 |
-| ------------------------------------------ | ----------------------- |
-| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`    |
-| Regenerate the client                      | `pnpm generate`         |
-| Convert the spec only                      | `pnpm convert`          |
-| Refresh spec + regenerate                  | `mise run spec:refresh` |
+| Task                                       | Command              |
+| ------------------------------------------ | -------------------- |
+| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>` |
+| Regenerate the client                      | `pnpm generate`      |
+| Convert the spec only                      | `pnpm convert`       |
 
 Toolchain notes:
 
@@ -295,7 +313,7 @@ Architecture:
 | `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                                                                                                                                                                 |
 | `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                                                                                                                                                         |
 | `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                                                                                                                                                          |
-| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                                                                                           |
+| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.mjs` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                                                                                          |
 | `src/commands/`          | One command group per domain (`suppliers`, `peppol`, `zoomit`, `reporting`), every command described with its endpoint. `run.ts` holds the global credential settings, the shared described arguments, and `call` (resolve flags over env, run, print JSON, report failures on stderr). Factories take no layer. |
 | `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                                                                                                                                                                 |
 | `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                                                                                                                                                                 |
@@ -311,8 +329,11 @@ Domain gotchas:
   document operations take a pre-serialized XML string and must send it verbatim
   as `application/xml` (the `bodyMediaType` patch and the protocol's media-type
   filter).
-- `Credentials` resolves a token effect per request; the token cache is per
-  layer value, so token reuse depends on providing the same layer.
+- `Credentials` is `{ resolve, invalidate, requestTimeoutMillis? }`: `resolve`
+  yields the current token per request, `invalidate` drops the cached token
+  (the protocol calls it after a 401, then remints and retries once), and the
+  timeout bounds each protocol attempt. The token cache is per layer value, so
+  token reuse depends on providing the same layer.
 - Telemetry values are set explicitly in `scripts/convert.ts`. The converter's
   defaults derive them from the package name, which would produce awkward span
   names.
@@ -343,7 +364,7 @@ Tests:
   take none): help paths, the missing-config error, flag-over-env precedence
   against a closed local port, and `resolveCredentialsConfig` merging.
   Network-touching cases use `it.live`; under `it.effect` the TestClock blocks
-  the token cache timeout. The `cli` script runs `dist/cli.js`, not
+  the token cache timeout. The `cli` script runs `dist/cli.mjs`, not
   `src/cli.ts`: Node cannot strip types from the vendored TS the bun-condition
   export resolves to.
 - New protocol behaviour (media types, error envelopes, token caching) needs a

@@ -413,9 +413,33 @@ const FORMAT_DECODERS: Readonly<Record<string, FormatDecoder>> = {
     }),
 };
 
+// Minimum payload length per Annex III format: the end position of the last field the decoder validates or requires.
+// Trailing optional text fields (e.g. terminal city) are excluded so a payload trimmed after the last meaningful field still decodes.
+const MINIMUM_PAYLOAD_LENGTHS: Readonly<Record<string, number>> = {
+  '100': 5,
+  '101': 12,
+  '102': 12,
+  '103': 12,
+  '105': 74,
+  '106': 58,
+  '108': 54,
+  '111': 35,
+  '113': 108,
+  '114': 69,
+  '115': 105,
+  '121': 75,
+  '122': 51,
+  '123': 44,
+  '124': 54,
+  '125': 99,
+  '126': 99,
+  '127': 141,
+};
+
 /**
  * @description Decodes the payload of a structured CODA communication. Unknown formats are kept as `unknownStructured` so newer bank formats do not
- * break parsing. Malformed fields are reported individually in `issues` and decoded as null.
+ * break parsing. Malformed fields are reported individually in `issues` and decoded as null. A known format with a payload shorter than its Annex III
+ * layout fails with a single `payload` issue instead of decoding blank fields as null.
  */
 export function decodeStructuredCommunication(
   payload: string,
@@ -441,6 +465,11 @@ export function decodeStructuredCommunication(
   const options = maybeOptions;
   const decoder = FORMAT_DECODERS[format];
   if (decoder === undefined) return Result.succeed(CodaUnknownStructured.make({ format, raw: payload }));
+
+  const minimumLength = MINIMUM_PAYLOAD_LENGTHS[format];
+  if (minimumLength !== undefined && payload.length < minimumLength) {
+    return Result.fail([{ field: 'payload', value: payload, expected: `must be at least ${minimumLength} characters for format ${format}` }]);
+  }
 
   const reader = createReader(payload, options?.yearBase ?? DEFAULT_YEAR_BASE);
   const value = decoder(reader, payload, format);

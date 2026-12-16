@@ -35,6 +35,7 @@ import * as JoseError from 'effect/jose/JoseError';
 import * as Jwks from 'effect/jose/Jwks';
 import * as Jwt from 'effect/jose/Jwt';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import * as Str from 'effect/String';
@@ -42,7 +43,9 @@ import * as Str from 'effect/String';
 import type { FlowinWebhookSignatureError } from './errors.ts';
 import type { WebhookEvent } from './services/webhook_events.ts';
 
+import { endpointUrlError } from './credentials.ts';
 import {
+  ConfigError,
   FlowinWebhookPayloadParseError,
   FlowinWebhookSignatureAlgorithmUnsupported,
   FlowinWebhookSignatureKeyIdMissing,
@@ -113,20 +116,33 @@ export interface VerifySignatureOptions {
 
 export interface ConstructEventOptions extends VerifySignatureOptions {}
 
+const isHttpsUrl = (url: string): boolean => {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 /**
  * @description The key set {@link verifySignature} resolves signing keys from: Flowin's JWKS, cached for {@link DEFAULT_WEBHOOK_KEYS_TTL} and
- * refetched when a `kid` is unknown.
+ * refetched when a `kid` is unknown. The URL must be `https:` — including on localhost, because `Jwks.makeRemote` accepts only `https:` URLs — and
+ * any other URL fails the layer build with a `ConfigError`, the same failure the base and token URLs get.
  */
 export const webhookKeys = (
   options: { readonly url?: string; readonly timeToLive?: Duration.Input; readonly cooldown?: Duration.Input } = {}
-): Layer.Layer<Jwks.Jwks, JoseError.JoseError, HttpClient.HttpClient> =>
-  Layer.effect(Jwks.Jwks)(
-    Jwks.makeRemote({
-      cooldown: options.cooldown ?? DEFAULT_WEBHOOK_KEYS_COOLDOWN,
-      timeToLive: options.timeToLive ?? DEFAULT_WEBHOOK_KEYS_TTL,
-      url: options.url ?? DEFAULT_WEBHOOK_KEYS_URL,
-    })
+): Layer.Layer<Jwks.Jwks, JoseError.JoseError | ConfigError, HttpClient.HttpClient> => {
+  const url = options.url ?? DEFAULT_WEBHOOK_KEYS_URL;
+  const urlError = endpointUrlError('webhook keys url', url);
+  const httpsError = Option.isSome(urlError) ? urlError : isHttpsUrl(url) ? Option.none() : Option.some(`webhook keys url must use https: ${url}`);
+  if (Option.isSome(httpsError)) {
+    const configError = new ConfigError({ message: httpsError.value });
+    return Effect.fail(configError).pipe(Layer.effect(Jwks.Jwks));
+  }
+  return Layer.effect(Jwks.Jwks)(
+    Jwks.makeRemote({ cooldown: options.cooldown ?? DEFAULT_WEBHOOK_KEYS_COOLDOWN, timeToLive: options.timeToLive ?? DEFAULT_WEBHOOK_KEYS_TTL, url })
   );
+};
 
 const payloadBytes = (payload: WebhookPayload): Uint8Array =>
   Predicate.isString(payload) ? encoder.encode(payload) : payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;

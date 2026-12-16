@@ -7,13 +7,20 @@
  *
  * `call` and `stream` route the send path through {@link FlowinHttpClient} (the client carrying the client certificate), overriding whatever
  * `HttpClient.HttpClient` is ambient. Retries and telemetry stay where core applies them.
+ *
+ * Two transport rules sit in `call`, below core's retry policy: each attempt is bounded by the configured per-request timeout, and a 401 drops the
+ * cached token, remints, and retries the operation exactly once. The resend lives inside `call`, so it doubles the sends per policy attempt — a
+ * caller policy that retries regardless of classification can send more than twice in total. A second 401 fails with `FlowinAuthenticationError`,
+ * which core's retry policies do not treat as retryable. Resending after a 401 is safe even for mutating operations: the server rejected the request
+ * before acting on it.
  */
 
-import type { EncodeArgs, ErrorOf, Operation, Protocol, ProtocolOf } from '@distilled.cloud/core/protocol';
+import type { EncodeArgs, ErrorOf, Operation, ProtocolOf } from '@distilled.cloud/core/protocol';
 import type { RestErrorEnvelope } from '@distilled.cloud/core/protocol-rest';
 
 import { restProtocol, unknownErrorProps } from '@distilled.cloud/core/protocol-rest';
 import * as Arr from 'effect/Array';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
@@ -24,8 +31,8 @@ import * as Stream from 'effect/Stream';
 
 import type { FlowinServiceError } from './errors.ts';
 
-import { Credentials, FlowinHttpClient } from './credentials.ts';
-import { FlowinParseError, UnknownFlowinError } from './errors.ts';
+import { Credentials, DEFAULT_REQUEST_TIMEOUT_MS, FlowinHttpClient } from './credentials.ts';
+import { FlowinAuthenticationError, FlowinParseError, FlowinRequestTimedOut, UnknownFlowinError } from './errors.ts';
 
 /**
  * @description The media type Flowin's JSON:API documents are sent and received with.
@@ -52,8 +59,10 @@ const flowinErrorEnvelope = (body: unknown): Option.Option<RestErrorEnvelope> =>
 
 const isEmptyBody = /*@__PURE__*/ Predicate.isTagged('Empty');
 
+const resolveCredentials = Effect.flatMap(Credentials, svc => svc.resolve);
+
 const base = /*@__PURE__*/ restProtocol({
-  credentials: /*@__PURE__*/ Effect.flatten(Credentials),
+  credentials: resolveCredentials,
   baseUrl: creds => creds.apiBaseUrl,
   headers: creds => ({ Authorization: `Bearer ${Redacted.value(creds.token)}` }),
   errorEnvelope: body => Option.getOrUndefined(flowinErrorEnvelope(body)),
@@ -82,19 +91,94 @@ const stream = base.stream;
  */
 const flowinClient = FlowinHttpClient.pipe(Effect.map(client => HttpClient.mapRequest(request => withJsonApiMediaType(request))(client)));
 
+/**
+ * @description The metadata operation (`GET /peppol/inbound-documents/{documentId}`): Flowin answers it with the document itself unless the caller
+ * asks for JSON:API, so this operation — and only this one — sends `Accept: application/vnd.api+json`. The download operation (a different name)
+ * sends no `Accept`, i.e. the wildcard the server requires for document bytes. The generated config carries the operation's span name rather than
+ * core's `operationName`, so the match reads it there.
+ */
+const METADATA_OPERATION = 'GetPeppolInboundDocument';
+
+const isMetadataOperation = (config: Operation['config']): boolean =>
+  config.operationName === METADATA_OPERATION || (config as { readonly span?: unknown }).span === METADATA_OPERATION;
+
+const withMetadataAccept = (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest =>
+  HttpClientRequest.setHeader(request, 'accept', JSON_API_MEDIA_TYPE);
+
+const clientFor = (operation: Operation) =>
+  isMetadataOperation(operation.config) ? flowinClient.pipe(Effect.map(client => HttpClient.mapRequest(withMetadataAccept)(client))) : flowinClient;
+
+const isUnauthorizedTag = /*@__PURE__*/ Predicate.isTagged('Unauthorized');
+const isUnknownFlowinTag = /*@__PURE__*/ Predicate.isTagged('UnknownFlowinError');
+
+const isUnauthorizedError = (error: unknown): boolean => {
+  if (!Predicate.isObject(error)) return false;
+  const status: unknown = error['status'];
+  return isUnauthorizedTag(error) || (isUnknownFlowinTag(error) && status === 401);
+};
+
+const authenticationError = (second: unknown): FlowinAuthenticationError => {
+  const message = Predicate.isObject(second) && Predicate.isString(second['message']) ? second['message'] : undefined;
+  const body = Predicate.isObject(second) ? second['body'] : undefined;
+  return new FlowinAuthenticationError({
+    message: `Flowin rejected the access token after reminting (401)${message === undefined ? '' : `: ${message}`}; check the client credentials and client certificate`,
+    status: 401,
+    ...(body === undefined ? {} : { body }),
+    cause: second,
+  });
+};
+
+const timedOut = (timeoutMs: number): FlowinRequestTimedOut =>
+  new FlowinRequestTimedOut({ message: `The Flowin request timed out after ${Duration.millis(timeoutMs).pipe(Duration.format)}`, timeoutMs });
+
 const methods = {
-  encode: (args: EncodeArgs) => Effect.map(base.encode(args), withJsonApiMediaType),
+  encode: (args: EncodeArgs) =>
+    Effect.map(base.encode(args), request => (isMetadataOperation(args.config) ? withMetadataAccept(request) : request)).pipe(
+      Effect.map(a => withJsonApiMediaType(a))
+    ),
   decode: base.decode,
   ...(Predicate.isUndefined(call)
     ? {}
-    : { call: (operation: Operation, input: unknown) => Effect.provideServiceEffect(call(operation, input), HttpClient.HttpClient, flowinClient) }),
+    : {
+        // One attempt (through the operation's client, metadata Accept included), abandoned at the configured per-request timeout; a 401 drops
+        // the cached token, remints, and retries once.
+        call: (operation: Operation, input: unknown) => {
+          const attempt = () =>
+            Effect.flatMap(Credentials, svc => {
+              const timeoutMs = svc.requestTimeoutMillis ?? DEFAULT_REQUEST_TIMEOUT_MS;
+              return Effect.timeoutOrElse(call(operation, input).pipe(Effect.provideServiceEffect(HttpClient.HttpClient, clientFor(operation))), {
+                duration: Duration.millis(timeoutMs),
+                orElse: () => Effect.fail(timedOut(timeoutMs)),
+              });
+            });
+          return attempt().pipe(
+            Effect.catchIf(
+              (error: unknown): boolean => isUnauthorizedError(error),
+              () =>
+                Effect.flatMap(Credentials, svc => svc.invalidate).pipe(
+                  Effect.andThen(
+                    attempt().pipe(
+                      Effect.catchIf(
+                        (error: unknown): boolean => isUnauthorizedError(error),
+                        second => Effect.fail(authenticationError(second))
+                      )
+                    )
+                  )
+                )
+            )
+          );
+        },
+      }),
   ...(Predicate.isUndefined(stream)
     ? {}
     : {
-        stream: (operation: Operation, input: unknown) => Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, flowinClient),
+        stream: (operation: Operation, input: unknown) =>
+          Stream.provideServiceEffect(stream(operation, input), HttpClient.HttpClient, clientFor(operation)),
       }),
-} satisfies Protocol<unknown, unknown>;
+};
 
+// No `satisfies Protocol<unknown, unknown>` here: its contextual error type widens the `call` chain's inference to `unknown`. The annotation
+// below checks the shape precisely instead.
 export const FlowinProtocol: ProtocolOf<typeof methods> = methods;
 
 /**

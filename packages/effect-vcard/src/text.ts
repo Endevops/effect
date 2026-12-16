@@ -158,11 +158,13 @@ export const typesOf = (line: ContentLine): Array<string> =>
   );
 
 /**
- * @description The `PREF` rank of a line, when it is a non-negative integer.
+ * @description The `PREF` rank of a line, when it is an integer in the RFC 6350 range 1-100. Out-of-range values (`0` included) carry no preference.
  */
 export const prefOf = (line: ContentLine): Option.Option<number> => {
   const raw = paramValues(line, 'PREF')[0];
-  return raw === undefined || !/^\d+$/.test(raw) ? Option.none() : Option.some(Number.parseInt(raw, 10));
+  if (raw === undefined || !/^\d+$/.test(raw)) return Option.none();
+  const rank = Number.parseInt(raw, 10);
+  return Num.between({ minimum: 1, maximum: 100 })(rank) ? Option.some(rank) : Option.none();
 };
 
 /**
@@ -296,19 +298,32 @@ export const component: {
 export const quoteParam = (value: string): string => (/^[A-Za-z0-9./+-]+$/.test(value) ? value : `"${value}"`);
 
 /**
- * @description Writes the `TYPE`, `PREF` and `ENCODING` parameters shared by every repeatable property, e.g.
- * `;TYPE=work,voice;PREF=1;ENCODING=QUOTED-PRINTABLE`.
+ * @description Writes the `TYPE`, `PREF` and `ENCODING` parameters shared by every repeatable property, spelled for the document `version`: on 4.0
+ * the numeric preference is a standalone `PREF` parameter and there is never a `pref` type (RFC 6350), e.g. `;TYPE=work;PREF=1`; on 2.1/3.0 there is
+ * no `PREF` parameter, so preference is a merged `TYPE=pref`, e.g. `;TYPE=work,pref`, and a rank above 1 collapses to it (those versions distinguish
+ * only preferred from not). A `pref` type with no valid explicit rank means rank 1 on 4.0.
  */
 export const formatParams: {
-  (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>): string;
-  (pref: Option.Option<number>, encoding: Option.Option<string>): (types: ReadonlyArray<string>) => string;
-} = Function.dual(3, (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>): string => {
-  const typeParam = types.length === 0 ? '' : `;TYPE=${Array.join(Array.map(types, quoteParam), ',')}`;
-  // A rank of 1 already carried by a `pref` type needs no PREF parameter: TYPE=pref says it in 2.1/3.0, and decoding restores rank 1 everywhere.
-  const prefParam = Option.match(pref, {
-    onNone: () => '',
-    onSome: rank => (rank === 1 && Array.some(types, type => String.toLowerCase(type) === 'pref') ? '' : `;PREF=${rank}`),
-  });
+  (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>, version: string): string;
+  (pref: Option.Option<number>, encoding: Option.Option<string>, version: string): (types: ReadonlyArray<string>) => string;
+} = Function.dual(4, (types: ReadonlyArray<string>, pref: Option.Option<number>, encoding: Option.Option<string>, version: string): string => {
+  const hasPrefType = Array.some(types, type => String.toLowerCase(type) === 'pref');
+  // Only an in-range rank is written: decoding already enforces 1-100, and this keeps a hand-built document from emitting an invalid PREF.
+  const rank = pref.pipe(Option.filter(value => Num.between({ minimum: 1, maximum: 100 })(value)));
+  const effectiveTypes =
+    version === '4.0'
+      ? Array.filter(types, type => String.toLowerCase(type) !== 'pref')
+      : hasPrefType || Option.isNone(rank)
+        ? types
+        : [...types, 'pref'];
+  const typeParam = effectiveTypes.length === 0 ? '' : `;TYPE=${Array.join(Array.map(effectiveTypes, quoteParam), ',')}`;
+  const prefParam =
+    version === '4.0'
+      ? Option.match(Option.isSome(rank) ? rank : hasPrefType ? Option.some(1) : Option.none(), {
+          onNone: () => '',
+          onSome: value => `;PREF=${value}`,
+        })
+      : '';
   const encodingParam = Option.match(encoding, { onNone: () => '', onSome: value => `;ENCODING=${quoteParam(value)}` });
   return `${typeParam}${prefParam}${encodingParam}`;
 });

@@ -14,10 +14,27 @@ export const clientIdSetting = GlobalFlag.Setting('clientId')({
 });
 
 /**
- * @description Global setting flag for the OAuth2 client secret. Overrides `FLOWIN_CLIENT_SECRET`.
+ * @description Global setting flag for the OAuth2 client secret. Overrides `FLOWIN_CLIENT_SECRET`. Deprecated: an argv value is visible in process
+ * listings and shell history; prefer {@link clientSecretFileSetting}.
  */
 export const clientSecretSetting = GlobalFlag.Setting('clientSecret')({
-  flag: Flag.Redacted('client-secret').pipe(Flag.withDescription('OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET)'), Flag.optional),
+  flag: Flag.Redacted('client-secret').pipe(
+    Flag.withDescription(
+      'OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET; deprecated, visible in process listings: prefer --client-secret-file)'
+    ),
+    Flag.optional
+  ),
+});
+
+/**
+ * @description Global setting flag for the file holding the OAuth2 client secret. Overrides `FLOWIN_CLIENT_SECRET` and `--client-secret`; a trailing
+ * newline in the file is trimmed.
+ */
+export const clientSecretFileSetting = GlobalFlag.Setting('clientSecretFile')({
+  flag: Flag.FileText('client-secret-file').pipe(
+    Flag.withDescription('Path to the file holding the OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET and --client-secret)'),
+    Flag.optional
+  ),
 });
 
 /**
@@ -32,6 +49,16 @@ export const baseUrlSetting = GlobalFlag.Setting('apiBaseUrl')({
  */
 export const tokenUrlSetting = GlobalFlag.Setting('tokenUrl')({
   flag: Flag.String('token-url').pipe(Flag.withDescription('OAuth2 token endpoint (overrides FLOWIN_TOKEN_URL)'), Flag.optional),
+});
+
+/**
+ * @description Global setting flag for the per-request timeout. Overrides `FLOWIN_REQUEST_TIMEOUT_MS`.
+ */
+export const requestTimeoutSetting = GlobalFlag.Setting('requestTimeoutMillis')({
+  flag: Flag.Int('request-timeout-ms').pipe(
+    Flag.withDescription('Per-request timeout in milliseconds (overrides FLOWIN_REQUEST_TIMEOUT_MS)'),
+    Flag.optional
+  ),
 });
 
 /**
@@ -65,11 +92,27 @@ export const caSetting = GlobalFlag.Setting('ca')({
 });
 
 /**
- * @description Global setting flag for the passphrase of an encrypted private key. Overrides `FLOWIN_CERT_PASSPHRASE`.
+ * @description Global setting flag for the passphrase of an encrypted private key. Overrides `FLOWIN_CERT_PASSPHRASE`. Deprecated: an argv value is
+ * visible in process listings and shell history; prefer {@link certPassphraseFileSetting}.
  */
 export const certPassphraseSetting = GlobalFlag.Setting('certPassphrase')({
   flag: Flag.Redacted('cert-passphrase').pipe(
-    Flag.withDescription('Passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE)'),
+    Flag.withDescription(
+      'Passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE; deprecated, visible in process listings: prefer --cert-passphrase-file)'
+    ),
+    Flag.optional
+  ),
+});
+
+/**
+ * @description Global setting flag for the file holding the passphrase of an encrypted private key. Overrides `FLOWIN_CERT_PASSPHRASE` and
+ * `--cert-passphrase`; a trailing newline in the file is trimmed.
+ */
+export const certPassphraseFileSetting = GlobalFlag.Setting('certPassphraseFile')({
+  flag: Flag.FileText('cert-passphrase-file').pipe(
+    Flag.withDescription(
+      'Path to the file holding the passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE and --cert-passphrase)'
+    ),
     Flag.optional
   ),
 });
@@ -80,12 +123,15 @@ export const certPassphraseSetting = GlobalFlag.Setting('certPassphrase')({
 export const credentialSettings = [
   clientIdSetting,
   clientSecretSetting,
+  clientSecretFileSetting,
   baseUrlSetting,
   tokenUrlSetting,
+  requestTimeoutSetting,
   certSetting,
   certKeySetting,
   caSetting,
   certPassphraseSetting,
+  certPassphraseFileSetting,
 ] as const;
 
 export type CredentialSettingIds = GlobalFlag.Setting.Identifier<(typeof credentialSettings)[number]['id']>;

@@ -1,5 +1,5 @@
 {
-  "description": "Field-level constraints from spec/openapi.json that the shared OpenAPI→Smithy converter drops (it only carries documentation, required, enum, nullable, sensitive and readOnly/writeOnly). Uses Smithy’s standard length/pattern/range traits. scripts/generate.ts turns these into runtime schema checks. minProperties is omitted: it sits on nested object shapes, which member hooks cannot reach.",
+  "description": "Field-level constraints from spec/openapi.json that the shared OpenAPI→Smithy converter drops (it only carries documentation, required, enum, nullable, sensitive and readOnly/writeOnly). Uses Smithy’s standard length/pattern/range traits. scripts/generate.ts turns these into runtime schema checks. minProperties is omitted: it sits on nested object shapes, which member hooks cannot reach. The Peppol integrator references also carry smithy.api#idempotencyToken (issue #5): core fills a missing one with a UUID once per call, stable across caller-policy retries; declared here because this file applies last and replaces those traits objects.",
   "patches": [
     {
       "op": "add",
@@ -19,7 +19,11 @@
     {
       "op": "add",
       "path": "/shapes/com.flowin.api#CreatePeppolOutboundInvoiceRequest/members/integratorDocumentReference/traits",
-      "value": { "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference", "smithy.api#length": { "min": 1, "max": 255 } }
+      "value": {
+        "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference",
+        "smithy.api#length": { "min": 1, "max": 255 },
+        "smithy.api#idempotencyToken": {}
+      }
     },
     {
       "op": "add",
@@ -39,7 +43,11 @@
     {
       "op": "add",
       "path": "/shapes/com.flowin.api#CreatePeppolOutboundCreditNoteRequest/members/integratorDocumentReference/traits",
-      "value": { "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference", "smithy.api#length": { "min": 1, "max": 255 } }
+      "value": {
+        "smithy.api#httpHeader": "Flowin-Integrator-Document-Reference",
+        "smithy.api#length": { "min": 1, "max": 255 },
+        "smithy.api#idempotencyToken": {}
+      }
     },
     {
       "op": "add",

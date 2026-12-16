@@ -127,6 +127,7 @@ describe('decodeCodaResult', () => {
     })
   );
 
+  // CODA §2 defines an empty file as records 0, 1 and 9; record 8 is mandatory only for files containing movements.
   it.effect('accepts an empty statement with records 0, 1 and 9', () =>
     Effect.sync(() => {
       const document = success(decodeCodaResult(readFileSync(new URL(`./fixtures/empty.coda`, import.meta.url), 'utf8')))[0]!;
@@ -144,7 +145,17 @@ describe('decodeCodaResult', () => {
     Effect.sync(() => {
       const first = Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8'))));
       first[12] = `${String.slice(0, 127)(first[12]!)}1`;
-      const second = Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8'))));
+      const second = Array.map(
+        Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8')))),
+        line =>
+          String.startsWith('1')(line)
+            ? `${String.slice(0, 125)(line)}002${String.slice(128)(line)}`
+            : String.startsWith('8')(line)
+              ? `${String.slice(0, 1)(line)}002${String.slice(4)(line)}`
+              : String.startsWith('21')(line)
+                ? `${String.slice(0, 121)(line)}002${String.slice(124)(line)}`
+                : line
+      );
       const input = Array.join([...first, ...second], '\n');
 
       const documents = success(decodeCodaResult(input));
@@ -388,14 +399,23 @@ describe('sample fixtures', () => {
         'Line 18 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000002133131".',
       ],
     ],
-    ['sample2.cod', ['Line 18 (record 9): trailer says another file follows, but no further statement was found.']],
+    [
+      'sample2.cod',
+      [
+        'Line 17 (record 8): field "account number" is "BE82363072326068", but the old balance record specifies "BE62354872126588".',
+        'Line 17 (record 8): new balance is 23154.685, but old balance plus detail-0000 movements equals 25836.320.',
+      ],
+    ],
     [
       'sample3.cod',
       [
         'Line 2 (record 1): field "account number" must be a 12-digit Belgian account number, got "732XXXXXXXXX".',
+        'Line 4 (record 2.3): record 2.3 for movement with sequence number 1 and detail number 0 must follow record 2.2.',
+        'Line 7 (record 8): field "account number" is "732038134791", but the old balance record specifies "732XXXXXXXXX".',
         'Line 8 (record 9): trailer reports 16 countable record(s), but the file contains 6.',
         'Line 8 (record 9): trailer debit total is 859.090, but detail-0000 movements sum to 812.690.',
         'Line 8 (record 9): trailer credit total is 163.350, but detail-0000 movements sum to 0.000.',
+        'Line 7 (record 8): new balance is 99999.990, but old balance plus detail-0000 movements equals 99187.300.',
       ],
     ],
     [
@@ -404,9 +424,12 @@ describe('sample fixtures', () => {
         'Line 2 (record 1): field "account number" must be a 12-digit Belgian account number, got "732XXXXXXXXX".',
         'Line 8 (record 3.1): field "communication type" must be "0" (unstructured) or "1" (structured), got "E".',
         'Line 9 (record 3.1): field "communication type" must be "0" (unstructured) or "1" (structured), got " ".',
+        'Line 10 (record 8): field "account number" is "732038134791", but the old balance record specifies "732XXXXXXXXX".',
         'Line 11 (record 9): trailer reports 16 countable record(s), but the file contains 9.',
         'Line 11 (record 9): trailer debit total is 859.090, but detail-0000 movements sum to 0.000.',
         'Line 11 (record 9): trailer credit total is 163.350, but detail-0000 movements sum to 17233.540.',
+        'Line 3 (record 2.1): field "statement number" is "101", but the new balance record 8 specifies "103".',
+        'Line 10 (record 8): new balance is 99999.990, but old balance plus detail-0000 movements equals 117233.530.',
       ],
     ],
     [
@@ -416,6 +439,10 @@ describe('sample fixtures', () => {
         'Line 16 (record 9): trailer debit total is 16837.520, but detail-0000 movements sum to 0.000.',
         'Line 16 (record 9): trailer credit total is 3967.220, but detail-0000 movements sum to 6303.460.',
         'Line 9 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "112455446812".',
+        'Line 3 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 9 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 13 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 15 (record 8): new balance is -500012.100, but old balance plus detail-0000 movements equals 10307.560.',
       ],
     ],
     [
@@ -425,6 +452,10 @@ describe('sample fixtures', () => {
         'Line 17 (record 9): trailer debit total is 16837.520, but detail-0000 movements sum to 767.823.',
         'Line 17 (record 9): trailer credit total is 3967.220, but detail-0000 movements sum to 4535.640.',
         'Line 9 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "112455446812".',
+        'Line 3 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 9 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 13 (record 2.1): field "statement number" is "214", but the new balance record 8 specifies "225".',
+        'Line 15 (record 8): new balance is -500012.100, but old balance plus detail-0000 movements equals 7771.917.',
       ],
     ],
     [
@@ -436,6 +467,8 @@ describe('sample fixtures', () => {
         'Line 6 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003515846".',
         'Line 11 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003154982".',
         'Line 16 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000002133131".',
+        'Line 3 (record 2.1): field "statement number" is "034", but the new balance record 8 specifies "139".',
+        'Line 21 (record 8): new balance is 17832.120, but old balance plus detail-0000 movements equals 17677.120.',
       ],
     ],
     ['sample8.cod', ['Line 8 (record 9): trailer says another file follows, but no further statement was found.']],
@@ -445,6 +478,7 @@ describe('sample fixtures', () => {
         'Line 9 (record 9): trailer reports 22 countable record(s), but the file contains 7.',
         'Line 9 (record 9): trailer credit total is 80.000, but detail-0000 movements sum to 5.000.',
         'Line 3 (record 2.1): structured communication "101", field "reference" must be a valid structured communication (check digits do not match), got "000003505158".',
+        'Line 8 (record 8): new balance is 17832.120, but old balance plus detail-0000 movements equals 17757.120.',
       ],
     ],
   ];
@@ -1127,6 +1161,283 @@ describe('record validation', () => {
   );
 });
 
+describe('continuation record ordering', () => {
+  const loadLines = (name: string): Array<string> =>
+    Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))));
+
+  const messagesOf = (lines: ReadonlyArray<string>): Array<string> =>
+    Function.pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+
+  // Inserting lines changes the trailer countable-record count; rebuild it so only the ordering problem is reported.
+  const withTrailerCount = (lines: Array<string>): Array<string> => {
+    const counted = Array.length(Array.filter(lines, line => line.length === 128 && ['1', '2', '3', '8'].includes(line[0]!)));
+    const trailerIndex = Option.getOrThrow(Array.findLastIndex(lines, line => line[0] === '9'));
+    lines[trailerIndex] =
+      `${String.slice(0, 16)(lines[trailerIndex]!)}${String.padStart(6, '0')(`${counted}`)}${String.slice(22)(lines[trailerIndex]!)}`;
+    return lines;
+  };
+
+  it.effect('rejects a 2.3 record that arrives before its 2.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('structured-127.coda');
+      const [continuation] = lines.splice(3, 1);
+      lines.splice(4, 0, continuation!);
+
+      const messages = messagesOf(lines);
+      expect(
+        Array.some(messages, message => String.includes('Line 4 (record 2.3)')(message) && String.includes('must follow record 2.2')(message))
+      ).toBe(true);
+    })
+  );
+
+  it.effect('rejects a duplicate 2.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(9, 0, lines[8]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 10 (record 2.2): duplicate record 2.2 for movement with sequence number 2 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate 2.3 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('structured-127.coda');
+      lines.splice(5, 0, lines[4]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 6 (record 2.3): duplicate record 2.3 for movement with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate movement record 2.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(5, 0, lines[2]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 6 (record 2.1): duplicate movement record 2.1 with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects an information record whose detail number matches no movement', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines[5] = `${String.slice(0, 6)(lines[5]!)}0099${String.slice(10)(lines[5]!)}`;
+
+      expect(Array.some(messagesOf(lines), message => String.includes('detail number 99')(message))).toBe(true);
+    })
+  );
+
+  it.effect('rejects a bad 3.1 detail without cascading onto a later valid 3.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      const info = lines[5]!;
+      lines.splice(6, 0, `${String.slice(0, 6)(info)}0099${String.slice(10)(info)}`);
+      lines.splice(7, 0, `${String.slice(0, 6)(info)}0001${String.slice(10)(info)}`);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 7 (record 3.1): information record 3.1 with sequence number 1 and detail number 99 matches no movement record 2.1 detail and is not the next detail number 1 for that sequence.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate information record 3.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(7, 0, lines[5]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 8 (record 3.1): duplicate information record 3.1 with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a 3.3 record that arrives before its 3.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(6, 0, `${String.slice(0, 1)(lines[6]!)}3${String.slice(2)(lines[6]!)}`);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 7 (record 3.3): record 3.3 for information record with sequence number 1 and detail number 0 must follow record 3.2.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate 3.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(7, 0, lines[6]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 8 (record 3.2): duplicate record 3.2 for information record with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate record 4 detail', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(11, 0, lines[10]!);
+
+      expect(messagesOf(lines)).toEqual([
+        'Line 12 (record 4): duplicate or out-of-order free communication record 4 with sequence number 1 and detail number 0; expected detail number 1.',
+      ]);
+    })
+  );
+
+  it.effect('rejects swapped record 4 details', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      const [freeCommunication] = lines.splice(10, 1);
+      lines.splice(11, 0, freeCommunication!);
+
+      expect(messagesOf(lines)).toEqual([
+        'Line 12 (record 4): duplicate or out-of-order free communication record 4 with sequence number 1 and detail number 0; expected detail number 2.',
+      ]);
+    })
+  );
+});
+
+describe('continuity checks', () => {
+  const sampleLines = (): Array<string> =>
+    Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/sample.coda`, import.meta.url), 'utf8'))));
+
+  const messagesOf = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+    Function.pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+
+  it.effect('reports a new balance that does not equal the old balance plus movements', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[9] = `${String.slice(0, 42)(lines[9]!)}000000000000001${String.slice(57)(lines[9]!)}`;
+
+      expect(
+        Array.some(messagesOf(lines), message => String.includes('new balance is 0.001, but old balance plus detail-0000 movements equals')(message))
+      ).toBe(true);
+    })
+  );
+
+  it.effect('skips the balance equation when a movement cannot be parsed', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[2] = `${String.slice(0, 32)(lines[2]!)}ABC000000000000${String.slice(47)(lines[2]!)}`;
+      lines[9] = `${String.slice(0, 42)(lines[9]!)}000000000000001${String.slice(57)(lines[9]!)}`;
+
+      const messages = messagesOf(lines);
+      expect(Array.some(messages, message => String.includes('field "amount" must be 15 digits')(message))).toBe(true);
+      expect(Array.some(messages, message => String.includes('old balance plus detail-0000 movements')(message))).toBe(false);
+    })
+  );
+
+  it.effect('reports a new balance statement number that disagrees with the movements', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[9] = `${String.slice(0, 1)(lines[9]!)}999${String.slice(4)(lines[9]!)}`;
+
+      expect(
+        Array.some(messagesOf(lines), message =>
+          String.includes('field "statement number" is "001", but the new balance record 8 specifies "999"')(message)
+        )
+      ).toBe(true);
+    })
+  );
+
+  it.effect('reports a new balance account that disagrees with the old balance account', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[9] = `${String.slice(0, 4)(lines[9]!)}X${String.slice(5)(lines[9]!)}`;
+
+      expect(
+        Array.some(
+          messagesOf(lines),
+          message => String.includes('field "account number" is')(message) && String.includes('but the old balance record specifies')(message)
+        )
+      ).toBe(true);
+    })
+  );
+
+  it.effect('reports movement blocks out of sequence order', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      const reordered = [...lines.slice(0, 2), lines[7]!, lines[8]!, lines[2]!, lines[3]!, lines[4]!, lines[5]!, lines[6]!, ...lines.slice(9)];
+
+      expect(Array.some(messagesOf(reordered), message => String.includes('is out of order')(message))).toBe(true);
+    })
+  );
+
+  it.effect('reports a statement number that does not increase for the same account', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[12] = `${String.slice(0, 127)(lines[12]!)}1`;
+      const messages = messagesOf([...lines, ...sampleLines()]);
+
+      expect(
+        Array.some(
+          messages,
+          message => String.includes('statement number') && String.includes('does not increase over previous statement number')(message)
+        )
+      ).toBe(true);
+    })
+  );
+
+  it.effect('accepts a separate-application file with zeroed balances', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[0] = `${String.slice(0, 83)(lines[0]!)}00001${String.slice(88)(lines[0]!)}`;
+      lines[1] = `${String.slice(0, 43)(lines[1]!)}000000000000000${String.slice(58)(lines[1]!)}`;
+      lines[9] = `${String.slice(0, 42)(lines[9]!)}000000000000000${String.slice(57)(lines[9]!)}`;
+
+      const document = success(decodeCodaResult(Array.join(lines, '\n')))[0]!;
+      expect(document.header?.separateApplicationCode).toBe('00001');
+      expect(document.oldBalance?.balance.amount).toBe(0);
+      expect(document.newBalance?.balance.amount).toBe(0);
+      expect(document.movements).toHaveLength(2);
+    })
+  );
+
+  it.effect('allows only the documented 9999 sequence reset', () =>
+    Effect.sync(() => {
+      const withSequences = (first: string, second: string): Array<string> => {
+        const lines = sampleLines();
+        for (const index of [2, 3, 4, 5, 6]) lines[index] = `${String.slice(0, 2)(lines[index]!)}${first}${String.slice(6)(lines[index]!)}`;
+        for (const index of [7, 8]) lines[index] = `${String.slice(0, 2)(lines[index]!)}${second}${String.slice(6)(lines[index]!)}`;
+        return lines;
+      };
+      const outOfOrder = (lines: ReadonlyArray<string>): boolean =>
+        Array.some(messagesOf(lines), message => String.includes('is out of order')(message));
+
+      expect(success(decodeCodaResult(Array.join(withSequences('9999', '0001'), '\n')))[0]!.movements).toHaveLength(2);
+      expect(outOfOrder(withSequences('9999', '0555'))).toBe(true);
+      expect(outOfOrder(withSequences('9998', '0001'))).toBe(true);
+    })
+  );
+
+  it.effect('rejects punctuation in structure 1 account numbers', () =>
+    Effect.sync(() => {
+      const lines = sampleLines();
+      lines[1] = `${String.slice(0, 1)(lines[1]!)}1${String.slice(2)(lines[1]!)}`;
+      lines[1] = `${String.slice(0, 5)(lines[1]!)}@${String.slice(6)(lines[1]!)}`;
+      lines[9] = `${String.slice(0, 4)(lines[9]!)}@${String.slice(5)(lines[9]!)}`;
+
+      expect(Array.some(messagesOf(lines), message => String.includes('field "account number" must be alphanumeric')(message))).toBe(true);
+    })
+  );
+
+  it.effect('rejects truncated structured payloads by format', () =>
+    Effect.sync(() => {
+      expect(failure(decodeStructuredCommunication('113', '123'))).toEqual([
+        { field: 'payload', value: '123', expected: 'must be at least 108 characters for format 113' },
+      ]);
+      expect(failure(decodeStructuredCommunication('105', '000000001000000'))).toEqual([
+        { field: 'payload', value: '000000001000000', expected: 'must be at least 74 characters for format 105' },
+      ]);
+    })
+  );
+});
+
 describe('decodeStructuredCommunication', () => {
   it.effect('decodes OGM and ISO 11649 references and checks their validation digits', () =>
     Effect.sync(() => {
@@ -1145,13 +1456,15 @@ describe('decodeStructuredCommunication', () => {
       expect(zeroBase).toMatchObject({ reference: '000000000097', valid: true });
 
       expect(success(decodeStructuredCommunication('103', '000000000123'))).toMatchObject({ _tag: 'referenceNumber' });
-      expect(failure(decodeStructuredCommunication('103', ''))).toEqual([{ field: 'reference', value: '', expected: 'must be a 12-digit number' }]);
+      expect(failure(decodeStructuredCommunication('103', ''))).toEqual([
+        { field: 'payload', value: '', expected: 'must be at least 12 characters for format 103' },
+      ]);
 
       expect(failure(decodeStructuredCommunication('100', 'BE68539007547034'))).toEqual([
         { field: 'reference', value: 'BE68539007547034', expected: 'must be a valid ISO 11649 creditor reference' },
       ]);
       expect(failure(decodeStructuredCommunication('101', '123'))).toEqual([
-        { field: 'reference', value: '123', expected: 'must be a 12-digit structured communication' },
+        { field: 'payload', value: '123', expected: 'must be at least 12 characters for format 101' },
       ]);
     })
   );
@@ -1312,6 +1625,15 @@ describe('decodeStructuredCommunication', () => {
     })
   );
 
+  it.effect('accepts format 100 at its 5-character minimum and rejects shorter payloads', () =>
+    Effect.sync(() => {
+      expect(success(decodeStructuredCommunication('100', 'RF25A'))).toEqual({ _tag: 'creditorReference', reference: 'RF25A', valid: true });
+      expect(failure(decodeStructuredCommunication('100', 'RF25'))).toEqual([
+        { field: 'payload', value: 'RF25', expected: 'must be at least 5 characters for format 100' },
+      ]);
+    })
+  );
+
   it.effect('keeps unknown formats as raw data', () =>
     Effect.sync(() => {
       expect(success(decodeStructuredCommunication('999', 'some future format'))).toEqual({
@@ -1345,7 +1667,7 @@ describe('decodeStructuredCommunication', () => {
     Effect.sync(() => {
       const payloads: Record<string, string> = { '100': 'RF18539007547034', '101': '123456789002', '102': '123456789002', '103': '000000000123' };
 
-      expect(success(decodeStructuredCommunication(format, payloads[format] ?? ''))._tag).toBe(tag);
+      expect(success(decodeStructuredCommunication(format, payloads[format] ?? String.repeat(146)(' ')))._tag).toBe(tag);
     })
   );
 });

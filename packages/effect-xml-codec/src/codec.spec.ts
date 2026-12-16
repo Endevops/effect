@@ -1,11 +1,17 @@
 import { assert, describe, expect, it, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Function from 'effect/Function';
 import * as Layer from 'effect/Layer';
+import * as Logger from 'effect/Logger';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 
+import type { XmlValue } from '#/xml-value.ts';
+
 import { toCodecXml } from '#/codec.ts';
+import { normalizePlainValue } from '#/plain-value.ts';
 
 layer(Layer.empty)('toCodecXml() - the codec', it => {
   it.effect('returns a Schema whose encoded side is XML text', () =>
@@ -522,7 +528,8 @@ layer(Layer.empty)('toCodecXml() - namespaces', it => {
   it.effect('maps a prefixed document to a schema whose namespace is the default', () =>
     Effect.gen(function* () {
       const codec = toCodecXml(Schema.Struct({ c: Schema.String }).annotate({ xmlNamespace: 'urn:shared' }), { rootName: 'b' });
-      expect(yield* Schema.decodeEffect(codec)(`<b xmlns:q="urn:shared"><q:c>text</q:c></b>`)).toEqual({ c: 'text' });
+      // The root itself is in the schema's default namespace and the child arrives under a prefix bound to the same URI.
+      expect(yield* Schema.decodeEffect(codec)(`<b xmlns="urn:shared" xmlns:q="urn:shared"><q:c>text</q:c></b>`)).toEqual({ c: 'text' });
     })
   );
 
@@ -533,13 +540,39 @@ layer(Layer.empty)('toCodecXml() - namespaces', it => {
     })
   );
 
-  it.effect('falls back to the local name when the URI does not match the schema', () =>
+  it.effect('refuses an element whose URI does not match the schema', () =>
     Effect.gen(function* () {
-      // The plan keys a field by its local name, so an element whose URI differs from the annotated one still resolves by its
-      // local name. This documents that the URI is what a matching prefix is checked against, and that it is not a rejection.
+      // Strict by default: an element bound to a different URI than the annotated one is a different vocabulary, so decoding
+      // fails instead of resolving the field by its local name alone.
       const codec = toCodecXml(
         Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
         { rootName: 'feed' }
+      );
+      const result = yield* Schema.decodeEffect(codec)(`<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>`).pipe(
+        Effect.result
+      );
+      assert(Result.isFailure(result));
+      expect(result.failure.message).toMatch(/namespace/);
+    })
+  );
+
+  it.effect('locates a nested namespace mismatch at its schema path', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ outer: Schema.Struct({ child: Schema.String.annotate({ xmlNamespace: 'urn:child', xmlPrefix: 'c' }) }) }),
+        { rootName: 'r' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<r><outer><q:child xmlns:q="urn:other">v</q:child></outer></r>').pipe(Effect.result);
+      assert(Result.isFailure(result));
+      expect(result.failure.message).toMatch(/\["outer"\]\["child"\]/);
+    })
+  );
+
+  it.effect('falls back to the local name when the URI does not match the schema and strict is off', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
+        { rootName: 'feed', strict: false }
       );
       expect(yield* Schema.decodeEffect(codec)(`<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>`)).toEqual({
         author: { name: 'Ada' },
@@ -734,8 +767,9 @@ describe('toCodecXml() - xmlName', () => {
           { rootName: 'feed' }
         );
         expect(yield* Schema.encodeEffect(codec)({ payload: 'x' })).toEqual(`<feed xmlns="${ATOM}"><Body>x</Body></feed>`);
-        // The schema has no prefix (a default namespace); the document renames the element and binds the URI to `q`.
-        expect(yield* Schema.decodeEffect(codec)(`<feed xmlns:q="${ATOM}"><q:Body>x</q:Body></feed>`)).toEqual({ payload: 'x' });
+        // The schema has no prefix (a default namespace); the document renames the element and binds the URI to `q`, with the root in the
+        // default namespace as the schema writes it.
+        expect(yield* Schema.decodeEffect(codec)(`<feed xmlns="${ATOM}" xmlns:q="${ATOM}"><q:Body>x</q:Body></feed>`)).toEqual({ payload: 'x' });
       })
     );
 
@@ -1282,6 +1316,78 @@ describe('toCodecXml() - failures', () => {
     Effect.gen(function* () {
       const codec = toCodecXml(Schema.Struct({ 'not a name': Schema.String }), { rootName: 'r' });
       expect(yield* Schema.encodeEffect(codec)({ 'not a name': 'x' })).toEqual('<r><not_a_name>x</not_a_name></r>');
+    })
+  );
+
+  it.effect('logs nothing containing the document when a decode fails', () =>
+    Effect.gen(function* () {
+      const secret = 'document-secret-text-that-must-not-be-logged';
+      const codec = toCodecXml(Schema.Struct({ a: Schema.String }), { rootName: 'r' });
+      const entries: Array<string> = [];
+      const capture = Logger.layer([Logger.make(({ message }: { message: unknown }) => entries.push(globalThis.String(message)))]);
+      const result = yield* Schema.decodeEffect(codec)(`<r><a>${secret}</b></r>`).pipe(Effect.exit, Effect.provide(capture));
+      assert(Exit.isFailure(result));
+      expect(entries).toEqual([]);
+    })
+  );
+});
+
+layer(Layer.empty)('toCodecXml() - fields named after Object.prototype members', it => {
+  it.effect('round-trips a field named constructor', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String }), { rootName: 'r' });
+      const text = yield* Schema.encodeEffect(codec)({ constructor: 'x' });
+      expect(text).toEqual('<r><constructor>x</constructor></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual({ constructor: 'x' });
+    })
+  );
+
+  it.effect('reads a constructor field whose element carries attributes as a plain value', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String }), { rootName: 'r' });
+      expect(yield* Schema.decodeEffect(codec)('<r><constructor lang="en">x</constructor></r>')).toEqual({ constructor: 'x' });
+    })
+  );
+
+  it.effect('round-trips a namespaced field named constructor', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String.annotate({ xmlNamespace: 'urn:shared' }) }), { rootName: 'r' });
+      const value = { constructor: 'x' };
+      const text = yield* Schema.encodeEffect(codec)(value);
+      expect(text).toEqual('<r><constructor xmlns="urn:shared">x</constructor></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual(value);
+    })
+  );
+
+  it.effect('round-trips a namespaced field named __proto__', () =>
+    Effect.gen(function* () {
+      const fields: globalThis.Record<string, Schema.Codec<string>> = Object.create(null);
+      fields['__proto__'] = Schema.String.annotate({ xmlNamespace: 'urn:shared' });
+      const codec = toCodecXml(Schema.Struct(fields), { rootName: 'r' });
+      const value: globalThis.Record<string, string> = Object.create(null);
+      value['__proto__'] = 'x';
+      const text = yield* Schema.encodeEffect(codec)(value);
+      expect(text).toEqual('<r><__proto__ xmlns="urn:shared">x</__proto__></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual(value);
+    })
+  );
+
+  it.effect('normalizes a plain field named __proto__ onto an own key', () =>
+    Effect.gen(function* () {
+      const fields: globalThis.Record<string, Schema.Codec<string>> = Object.create(null);
+      fields['__proto__'] = Schema.String;
+      const ast = Schema.toCodecStringTree(Schema.Struct(fields)).ast;
+      const inner: globalThis.Record<string, XmlValue> = Object.create(null);
+      inner['@id'] = '1';
+      inner['#text'] = 'x';
+      const record: globalThis.Record<string, XmlValue> = Object.create(null);
+      record['__proto__'] = inner;
+      const result = normalizePlainValue(record, ast, '');
+      assert(Result.isSuccess(result));
+      const normalized = result.success as globalThis.Record<string, XmlValue | undefined>;
+      expect(Record.has(normalized, '__proto__')).toBe(true);
+      expect(normalized['__proto__']).toBe('x');
+      expect(Object.getPrototypeOf(normalized)).toBeNull();
     })
   );
 });

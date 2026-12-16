@@ -10,6 +10,7 @@ import type * as PlatformError from 'effect/PlatformError';
 import * as EffectConfig from '@distilled.cloud/core/config';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as FileSystem from 'effect/FileSystem';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
 import * as Option from 'effect/Option';
 import * as Rec from 'effect/Record';
@@ -31,29 +32,52 @@ import {
   baseUrlSetting,
   caSetting,
   certKeySetting,
+  certPassphraseFileSetting,
   certPassphraseSetting,
   certSetting,
   clientIdSetting,
+  clientSecretFileSetting,
   clientSecretSetting,
+  requestTimeoutSetting,
   tokenUrlSetting,
 } from './flags.ts';
 
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
+// Secret files are written with `echo`, so drop the trailing newline(s) they carry; an interior or leading character is the secret itself.
+const trimTrailingNewlines = (value: string) => Str.replace(/[\r\n]+$/, '')(value);
+
+// A secret file that is empty after trimming counts as absent, so precedence falls through to the argv flag and then the env, matching the
+// empty-value filtering in `resolveCredentialsConfig`.
+const secretFromFile = (file: Option.Option<string>, argv: Option.Option<Redacted.Redacted>): Option.Option<Redacted.Redacted> =>
+  file.pipe(
+    Option.map(trimTrailingNewlines),
+    Option.filter(value => Str.trim(value) !== ''),
+    Option.map(value => Redacted.make(value)),
+    Option.orElse(() => argv)
+  );
+
 const readOverrides = Effect.gen(function* () {
   const clientId = yield* clientIdSetting;
   const clientSecret = yield* clientSecretSetting;
+  const clientSecretFile = yield* clientSecretFileSetting;
   const apiBaseUrl = yield* baseUrlSetting;
   const tokenUrl = yield* tokenUrlSetting;
+  const requestTimeoutMillis = yield* requestTimeoutSetting;
   const cert = yield* certSetting;
   const key = yield* certKeySetting;
   const ca = yield* caSetting;
   const passphrase = yield* certPassphraseSetting;
+  const passphraseFile = yield* certPassphraseFileSetting;
+  // The *-file flags win over the deprecated argv secret flags, which win over the FLOWIN_* env (see `credentialsWithOverrides`).
+  const secret = secretFromFile(clientSecretFile, clientSecret).pipe(Option.getOrUndefined);
+  const passphraseValue = secretFromFile(passphraseFile, passphrase).pipe(Option.getOrUndefined);
   const overrides: CredentialsOverrides = {
     clientId: Option.getOrUndefined(clientId),
-    clientSecret: Option.getOrUndefined(clientSecret),
+    clientSecret: secret,
     apiBaseUrl: Option.getOrUndefined(apiBaseUrl),
     tokenUrl: Option.getOrUndefined(tokenUrl),
+    requestTimeoutMillis: Option.getOrUndefined(requestTimeoutMillis),
     cert: cert.pipe(
       Option.map(value => Redacted.make(value)),
       Option.getOrUndefined
@@ -66,7 +90,7 @@ const readOverrides = Effect.gen(function* () {
       Option.map(value => Redacted.make(value)),
       Option.getOrUndefined
     ),
-    passphrase: Option.getOrUndefined(passphrase),
+    passphrase: passphraseValue,
   };
   return overrides;
 });
@@ -177,25 +201,11 @@ const markReported = (error: unknown): void => {
 };
 
 /**
- * @description Run `effect` (one generated GET operation) on credentials resolved from the global credential flags over the `FLOWIN_*` environment,
- * then print the result as JSON on stdout. Failures (typed API errors, token and config errors) are printed as JSON on stderr and fail, so the
- * process exits non-zero with stdout clean.
+ * @description Report `effect`'s failure as JSON on stderr (for agent invocations) and fail, so the process exits non-zero with stdout clean.
+ * Successes pass through. Needs no credentials, so flag-validation failures run through it before any credential provisioning is attempted.
  */
-export const call = <A, E, R>(
-  effect: Effect.Effect<A, E, R>
-): Effect.Effect<
-  void,
-  E | ConfigError | Schema.SchemaError | PlatformError.PlatformError,
-  Exclude<R, Credentials | FlowinHttpClient | HttpClient.HttpClient> | CredentialSettingIds | Stdio.Stdio
-> =>
-  Effect.gen(function* () {
-    const stdio = yield* Stdio.Stdio;
-    const overrides = yield* readOverrides;
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- leaf CLI handlers are the entry point; providing credentials here, after flag parsing, keeps --help working without any FLOWIN_* set
-    const result = yield* effect.pipe(Effect.provide(credentialsWithOverrides(overrides)));
-    const text = typeof result === 'string' ? result : yield* encodeJson(result);
-    yield* writeLine(stdio, 'stdout', text);
-  }).pipe(
+export const withErrorReporting = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | PlatformError.PlatformError, R | Stdio.Stdio> =>
+  effect.pipe(
     Effect.matchEffect({
       onFailure: error =>
         Effect.gen(function* () {
@@ -207,6 +217,70 @@ export const call = <A, E, R>(
           }
           return yield* Effect.fail(error);
         }),
-      onSuccess: () => Effect.void,
+      onSuccess: result => Effect.succeed(result),
     })
   );
+
+/**
+ * @description Run `effect` (one generated GET operation) on credentials resolved from the global credential flags over the `FLOWIN_*` environment,
+ * then `handle` its result. Failures (typed API errors, token and config errors) are reported by {@link withErrorReporting}.
+ */
+const runReported = <A, E, R, HR>(
+  effect: Effect.Effect<A, E, R>,
+  handle: (result: A) => Effect.Effect<void, Schema.SchemaError | PlatformError.PlatformError, HR>
+): Effect.Effect<
+  void,
+  E | ConfigError | Schema.SchemaError | PlatformError.PlatformError,
+  Exclude<R, Credentials | FlowinHttpClient | HttpClient.HttpClient> | CredentialSettingIds | Stdio.Stdio | HR
+> =>
+  Effect.gen(function* () {
+    const overrides = yield* readOverrides;
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- leaf CLI handlers are the entry point; providing credentials here, after flag parsing, keeps --help working without any FLOWIN_* set
+    const result = yield* effect.pipe(Effect.provide(credentialsWithOverrides(overrides)));
+    yield* handle(result);
+  }).pipe(withErrorReporting);
+
+/**
+ * @description Run `effect` (one generated GET operation) and print its result as pretty JSON on stdout. A raw string result is printed verbatim
+ * instead.
+ */
+export const call = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  runReported(effect, result =>
+    Effect.gen(function* () {
+      const stdio = yield* Stdio.Stdio;
+      const text = typeof result === 'string' ? result : yield* encodeJson(result);
+      yield* writeLine(stdio, 'stdout', text);
+    })
+  );
+
+/**
+ * @description A downloaded document, as {@link callDownload} writes it: its media type (when the server sent one) and its exact bytes.
+ */
+export interface DownloadedDocument {
+  readonly contentType: string | undefined;
+  readonly bytes: Uint8Array;
+}
+
+/**
+ * @description A command-line usage failure (an invalid flag combination), reported like any other failure: as JSON on stderr for agents.
+ */
+export class CliUsageError extends Schema.TaggedError<CliUsageError, { readonly brand: unique symbol }>()('CliUsageError', {
+  message: Schema.String,
+}) {}
+
+/**
+ * @description Run a download operation and write its bytes verbatim to `output`, printing a JSON summary (path, media type, size) on stdout — never
+ * the document itself. Curried so it composes as `effect.pipe(callDownload(output))`.
+ */
+export const callDownload =
+  (output: string) =>
+  <E, R>(effect: Effect.Effect<DownloadedDocument, E, R>) =>
+    runReported(effect, document =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        yield* fileSystem.writeFile(output, document.bytes);
+        const stdio = yield* Stdio.Stdio;
+        const text = yield* encodeJson({ contentType: document.contentType ?? null, output, size: document.bytes.length });
+        yield* writeLine(stdio, 'stdout', text);
+      })
+    );

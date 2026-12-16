@@ -1,18 +1,73 @@
 {
-  "description": "The sync document download answers `application/xml` or `application/pdf` by default (JSON:API only when the caller asks for it), so the document is the raw response body, not the JSON:API envelope the spec's first-listed schema describes. The op returns the downloaded document as a string.",
+  "description": "GET /peppol/inbound-documents/{documentId} is two operations sharing one route, split by the Accept header (issue #6). GetPeppolInboundDocument is the metadata operation: it sends Accept: application/vnd.api+json (src/protocol.ts) and returns the typed JSON:API response, so its input drops the download-only format query parameter. DownloadPeppolInboundDocumentStream (added here, with its request/result shapes and service entry) is the download: a sole raw Blob body, which the generator decodes as a BinaryStream next to a Content-Type header member (added by finalizeConvert). It sends no Accept, as Flowin requires for document bytes (application/xml or application/pdf); reading the body as text would corrupt non-UTF-8 payloads such as factur-x PDFs.",
   "patches": [
     {
       "op": "replace",
       "path": "/shapes/com.flowin.api#GetPeppolInboundDocument/output",
-      "value": { "target": "com.flowin.api#GetPeppolInboundDocumentDocument" }
+      "value": { "target": "com.flowin.api#GetPeppolInboundDocumentResponse" }
+    },
+    { "op": "remove", "path": "/shapes/com.flowin.api#GetPeppolInboundDocumentRequest/members/format" },
+    {
+      "op": "replace",
+      "path": "/shapes/com.flowin.api#GetPeppolInboundDocument/traits/smithy.api#documentation",
+      "value": "Get the metadata of a Peppol inbound document. Sends Accept: application/vnd.api+json; use the representations field to discover which formats are available for a given document. To download the document contents, use DownloadPeppolInboundDocumentStream."
     },
     {
       "op": "add",
-      "path": "/shapes/com.flowin.api#GetPeppolInboundDocumentDocument",
+      "path": "/shapes/com.flowin.api#DownloadPeppolInboundDocumentStreamRequest",
       "value": {
         "type": "structure",
-        "members": { "body": { "target": "smithy.api#String", "traits": { "com.distilled.openapi#rawResponse": {}, "smithy.api#required": {} } } }
+        "members": {
+          "documentId": {
+            "target": "smithy.api#String",
+            "traits": {
+              "smithy.api#httpLabel": {},
+              "smithy.api#required": {},
+              "com.distilled.telemetry#attributes": [{ "name": "flowin.document_id" }]
+            }
+          },
+          "format": {
+            "target": "com.flowin.api#DocumentFormat",
+            "traits": {
+              "smithy.api#httpQuery": "format",
+              "smithy.api#documentation": "The format of the document contents to be downloaded, if such representation exists. When absent, the original document contents are returned. Please note that the Accept header must be wildcard/blank or compatible with the requested format. Must not be provided when the Accept header is application/vnd.api+json."
+            }
+          }
+        },
+        "traits": { "smithy.api#input": {} }
       }
-    }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#DownloadPeppolInboundDocumentStreamResult",
+      "value": {
+        "type": "structure",
+        "members": { "body": { "target": "smithy.api#Blob", "traits": { "com.distilled.openapi#rawResponse": {}, "smithy.api#required": {} } } }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#DownloadPeppolInboundDocumentStream",
+      "value": {
+        "type": "operation",
+        "input": { "target": "com.flowin.api#DownloadPeppolInboundDocumentStreamRequest" },
+        "output": { "target": "com.flowin.api#DownloadPeppolInboundDocumentStreamResult" },
+        "errors": [{ "target": "com.flowin.api#NotFound" }],
+        "traits": {
+          "smithy.api#http": { "method": "GET", "uri": "/peppol/inbound-documents/{documentId}", "code": 200 },
+          "smithy.api#documentation": "Download a Peppol inbound document. The document contents (application/xml, or application/pdf for representations such as factur-x) are returned as a binary stream, never as text. The format query parameter is only applicable when the Accept header is not application/vnd.api+json; this operation sends no Accept header. Use GetPeppolInboundDocument for the JSON:API metadata, including the representations field.",
+          "distilled.errors#bodies": [
+            { "status": 404, "target": "com.flowin.api#ErrorResponse" },
+            { "status": 406, "target": "com.flowin.api#ErrorResponse" }
+          ],
+          "com.distilled.telemetry#operation": {
+            "name": "Flowin.DownloadPeppolInboundDocumentStream",
+            "method": "Flowin/DownloadPeppolInboundDocumentStream",
+            "attributes": { "url.template": "/peppol/inbound-documents/{documentId}" }
+          }
+        }
+      }
+    },
+    { "op": "add", "path": "/shapes/com.flowin.api#Flowin/operations/-", "value": { "target": "com.flowin.api#DownloadPeppolInboundDocumentStream" } }
   ]
 }

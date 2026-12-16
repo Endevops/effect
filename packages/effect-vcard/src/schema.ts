@@ -9,6 +9,10 @@
 
 import * as Schema from 'effect/Schema';
 
+// A PREF rank: the RFC 6350 range 1-100. Text decoding enforces the same range (an out-of-range PREF parameter reads as no preference); this schema
+// rejects an out-of-range rank in a hand-built document.
+const Pref = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }));
+
 /**
  * @description A property value that can repeat (email, phone, URL, IMPP, ...), with its vCard `TYPE` values and optional `PREF` rank.
  */
@@ -23,9 +27,9 @@ export class VCardEntry extends Schema.Opaque<VCardEntry, { readonly brand: uniq
      */
     types: Schema.Array(Schema.String),
     /**
-     * @description The `PREF` parameter: 1 is the most preferred value.
+     * @description The `PREF` parameter: 1-100, where 1 is the most preferred value.
      */
-    pref: Schema.optional(Schema.Int),
+    pref: Schema.optional(Pref),
     /**
      * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
      */
@@ -51,9 +55,9 @@ export class VCardMedia extends Schema.Opaque<VCardMedia, { readonly brand: uniq
      */
     types: Schema.Array(Schema.String),
     /**
-     * @description The `PREF` parameter: 1 is the most preferred value.
+     * @description The `PREF` parameter: 1-100, where 1 is the most preferred value.
      */
-    pref: Schema.optional(Schema.Int),
+    pref: Schema.optional(Pref),
     /**
      * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
      */
@@ -75,9 +79,9 @@ export class VCardTextList extends Schema.Opaque<VCardTextList, { readonly brand
      */
     types: Schema.Array(Schema.String),
     /**
-     * @description The `PREF` parameter: 1 is the most preferred value.
+     * @description The `PREF` parameter: 1-100, where 1 is the most preferred value.
      */
-    pref: Schema.optional(Schema.Int),
+    pref: Schema.optional(Pref),
     /**
      * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
      */
@@ -119,9 +123,9 @@ export class VCardAddress extends Schema.Opaque<VCardAddress, { readonly brand: 
      */
     types: Schema.Array(Schema.String),
     /**
-     * @description The `PREF` parameter: 1 is the most preferred address.
+     * @description The `PREF` parameter: 1-100, where 1 is the most preferred address.
      */
-    pref: Schema.optional(Schema.Int),
+    pref: Schema.optional(Pref),
     /**
      * @description The `ENCODING` parameter when the value was quoted-printable and decoded, e.g. `QUOTED-PRINTABLE` (2.1/3.0 only).
      */

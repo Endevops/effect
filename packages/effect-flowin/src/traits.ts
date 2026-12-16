@@ -23,6 +23,7 @@ export {
   HttpBody,
   FormDataFile,
   StringEncoded,
+  IdempotencyToken,
   KeyDictionary,
   UnionCases,
   applyErrorMatchers,
@@ -38,6 +39,7 @@ export {
   httpBodySymbol,
   formDataFileSymbol,
   stringEncodedSymbol,
+  idempotencyTokenSymbol,
   keyDictionarySymbol,
   unionCasesSymbol,
   errorMatchersSymbol,
@@ -47,9 +49,11 @@ export {
   SensitiveValue,
   RawResponse,
   RawResponseRoot,
+  BinaryResponse,
   sensitiveValueSymbol,
   rawResponseSymbol,
   rawResponseRootSymbol,
+  binaryResponseSymbol,
 } from '@distilled.cloud/core/protocol-rest';
 
 const within = (bounds: Option.Option<{ readonly min?: number; readonly max?: number }>, value: number): boolean =>

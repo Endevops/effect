@@ -62,6 +62,15 @@ decision rather than the parser's:
   `Schema.Struct({ '@id': Schema.String, '#text': Schema.String })` matches
   `<a id="1">hello</a>`.
 
+Records a parse produces have no prototype (`Object.create(null)`), so an
+element named `__proto__`, `constructor`, `toString` or any other
+`Object.prototype` member is stored as an ordinary own key instead of reading
+through an inherited member or rewriting the record's prototype. The renderer
+treats such keys the same way in any record that carries them as own
+properties, including a value built with `JSON.parse`. An object literal
+cannot hold an own `__proto__` key, because writing `__proto__` in a literal
+sets the prototype instead of creating the key.
+
 A field that wants a plain value does not have to describe the attributes
 themselves. Where the schema wants a scalar, a `#text` node is read on its own
 and the other attributes are discarded, so
@@ -153,6 +162,29 @@ every name is resolved to its URI against the declarations the document
 carries, so the document's choice of prefixes does not matter, and the
 declaration attributes are dropped from the value.
 
+Decoding is strict by default. The codec verifies the root element's name
+and URI (the annotated URI for an annotated root, no namespace for one the
+schema leaves unannotated), every field the schema annotates or inherits a
+namespace for against the URI it resolves to — each member of a repeated
+element against its own declarations — and that every prefix used is declared
+in scope; a mismatch fails with a schema issue at the field's path, and
+`parseXml` alone refuses an undeclared prefix in the same way. Two attributes
+that resolve to the same expanded name (namespace URI and local name) are
+refused however they are spelled (`a:id` and `b:id` bound to one URI), and
+repeated elements are grouped by expanded name under the first spelling, in
+document order, rather than collapsing to the last one. A field the schema
+leaves unannotated carries no namespace constraint, and a root schema that
+declares its own `@xmlns` field leaves the root element's namespace to the
+value. Set `strict: false` in the `toCodecXml` or `parseXml` options to
+restore the older lenient reading, where names resolve by local name
+regardless of URI bindings, an undeclared prefix is kept as plain name
+characters, and the root element's name is not checked. Lenient parsing is
+only lenient at the text layer: a direct `parseXml(…, { strict: false })`
+returns two attributes with the same expanded name under their distinct
+written keys, but the codec still refuses two attributes that resolve to one
+schema field even in lenient mode, because collapsing them would lose a
+value.
+
 Two limits:
 
 - One local name can belong to only one namespace in one codec. Two fields with
@@ -163,22 +195,22 @@ Two limits:
 
 ## API
 
-| Export                                                         | What it does                                                       |
-| -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `toCodecXml(schema, options?)`                                 | The codec. A `Schema` whose `Encoded` is XML text.                 |
-| `renderXml(value, options?)`                                   | An XML value tree to XML text. Returns an `Effect`.                |
-| `parseXml(text, options?)`                                     | XML text to an XML value tree. Returns an `Effect`.                |
-| `escapeText` / `escapeAttribute`                               | The escaping the renderer applies.                                 |
-| `resolveName`                                                  | Name repair for a render or parse.                                 |
-| `isXmlValue`                                                   | A runtime guard for the value model.                               |
-| `XmlValueSchema`                                               | A `Schema` for an `XmlValue`, for a value from outside.            |
-| `XmlParseError`                                                | The failure a malformed document reports.                          |
-| `XmlRenderError`                                               | The failure a value that cannot be written reports.                |
-| `EntityDecoder`                                                | The entity-reference decoder `parseXml` reads character data with. |
-| `isName` / `isNcName` / `isQName` / `isNmToken` / `isNmTokens` | The XML name validators, as plain synchronous predicates.          |
-| `sanitize`                                                     | Rewrites an illegal name into the nearest legal one.               |
-| `validate`                                                     | Validates a name and reports why it failed, as an `Effect`.        |
-| `XmlError`                                                     | The failure `EntityDecoder` and `validate` report.                 |
+| Export                                                         | What it does                                                                                                           |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `toCodecXml(schema, options?)`                                 | The codec. A `Schema` whose `Encoded` is XML text.                                                                     |
+| `renderXml(value, options?)`                                   | An XML value tree to XML text. Returns an `Effect`.                                                                    |
+| `parseXml(text, options?)`                                     | XML text to an XML value tree. Returns an `Effect`.                                                                    |
+| `escapeText` / `escapeAttribute`                               | The escaping the renderer applies.                                                                                     |
+| `resolveName`                                                  | Name repair for a render or parse.                                                                                     |
+| `isXmlValue`                                                   | A runtime guard for the value model.                                                                                   |
+| `XmlValueSchema`                                               | A `Schema` for an `XmlValue`, for a value from outside.                                                                |
+| `XmlParseError`                                                | The failure a malformed document reports.                                                                              |
+| `XmlRenderError`                                               | The failure a value that cannot be written reports.                                                                    |
+| `EntityDecoder`                                                | The standalone entity-reference decoder port. `parseXml` reads character data with its own strict decoder (see below). |
+| `isName` / `isNcName` / `isQName` / `isNmToken` / `isNmTokens` | The XML name validators, as plain synchronous predicates.                                                              |
+| `sanitize`                                                     | Rewrites an illegal name into the nearest legal one.                                                                   |
+| `validate`                                                     | Validates a name and reports why it failed, as an `Effect`.                                                            |
+| `XmlError`                                                     | The failure `EntityDecoder` and `validate` report.                                                                     |
 
 `toCodecXml` returns a `Schema`, so encoding and decoding are `Schema.encodeSync`
 and `Schema.decodeSync` (or the `Effect` forms). Every other Schema operation,
@@ -196,9 +228,25 @@ layer reads documents with ship here rather than as a sibling dependency.
 
 `EntityDecoder` expands the reference syntax XML inherits from HTML: `&name;`,
 `&#NNN;`, `&#xHH;`. It applies expansion limits, registration hooks, and a
-numeric-reference policy. `parseXml` uses it for character data and falls back
-to the raw text for a bare `&`. It reports failures as `XmlError`, a tagged
+numeric-reference policy. It reports failures as `XmlError`, a tagged
 error whose `reason` union is the one `Effect.catchReason` narrows on.
+
+`parseXml` does not use it. The parser and the codec read character data with
+a strict internal decoder that expands only the five predefined entities and
+well-formed character references: digits only for decimal, a lowercase `x`
+and hex digits only for hexadecimal, and a codepoint the requested XML
+version permits (so `&#xFFFE;` fails in both versions, and `&#1;` fails under
+1.0 but is legal under 1.1). The `xmlVersion` option wins over the document: a
+declaration's version is validated (an unknown one fails), but it does not
+change which version applies. Under 1.1 a literal U+0085 or U+2028 reads as a
+newline, while the renderer writes those characters as references so they
+survive a round trip. An unknown entity, a malformed reference and a
+bare `&` are parse failures, as is a DOCTYPE when `rejectDoctype` is set; a
+DOCTYPE is otherwise skipped unread, so a reference to an entity it declares
+fails as unknown. The lenient port remains available for direct callers who
+want its pinned behaviour. A parse failure carries at most the first 1,024
+characters of the source in `XmlParseError.input`, marked `…[truncated]`
+when longer, and a failed codec decode logs nothing.
 
 The name validators are plain synchronous predicates (`isName`, `isNcName`,
 `isQName`, `isNmToken`, `isNmTokens`), because a regex test cannot fail and the
@@ -244,14 +292,17 @@ schema is expected to report.
 **Escaping is XML's, not HTML's.** The renderer writes the five XML predefined
 entities and nothing else. The entity decoder's named tables are HTML's, so an
 HTML name such as `&eacute;` is well-formed XML that no parser will resolve, and
-the only names this package writes are the five XML predefines. A character
+the only names this package writes are the five XML predefines. The parser
+refuses such a name rather than leaving it as literal text. A character
 reference in an attribute value is still spelled as one where XML's whitespace
 normalization would otherwise eat it: a literal newline in an attribute comes
 back as a space unless it is written `&#10;`.
 
 **Comments and processing instructions are markup, not data.** The parser skips
-them, which is the default `XMLBuilder` behaviour. CDATA becomes character data,
-because that is what it is.
+them, which is the default `XMLBuilder` behaviour, with one exception: the
+target `xml` is reserved, so an `xml` instruction (in any letter case) anywhere
+but the declaration at the very start of the document is a parse failure.
+CDATA becomes character data, because that is what it is.
 
 ## Performance
 
@@ -264,11 +315,17 @@ Run them from the workspace root after a build: `pnpm build && vp run bench`.
 
 | Benchmark                   | Throughput |
 | --------------------------- | ---------- |
-| a 300-byte document, encode | ~183k/sec  |
-| a 300-byte document, decode | ~194k/sec  |
-| a 500-row document, encode  | ~1,800/sec |
-| a 500-row document, decode  | ~2,100/sec |
-| 20,000 characters of text   | ~627k/sec  |
+| a 300-byte document, encode | ~198k/sec  |
+| a 300-byte document, decode | ~49k/sec   |
+| a 500-row document, encode  | ~2,200/sec |
+| a 500-row document, decode  | ~420/sec   |
+| 20,000 characters of text   | ~120k/sec  |
+
+These are from a fresh run on the maintainer's machine (December 2026);
+absolute figures move with the machine, and the 20,000-character row is the
+one to compare across runs of the same code: with a per-character legality
+scan in front of the escape pattern it measured ~1,700/sec, and with the
+forbidden ranges folded into the pattern it measures the ~120k/sec above.
 
 Four findings shaped the code, and all are measured rather than assumed:
 
@@ -279,7 +336,11 @@ Four findings shaped the code, and all are measured rather than assumed:
   document. Escaping is now a single pattern scan to find the first character
   that needs replacing, then one pass to build the result. That is 7.6x faster
   for clean text and 28x faster for text with a character in it.
-  `src/render.spec.ts` pins the fast path with explicit expectations.
+  `src/render.spec.ts` pins the fast path with explicit expectations. The
+  forbidden-character ranges a wider legality scan used to check separately
+  are folded into that same pattern: a match with no replacement to write is
+  a forbidden character, refused on the spot, so clean text pays for one
+  scan and nothing else.
 - **Resolving a name is a regex test, not an `Effect`.** The validators used to
   return `Effect`s for pure questions, which left the renderer and the parser
   running an effect per distinct element and attribute name in every document.
@@ -331,27 +392,28 @@ fallback all see it.
 
 `packages/benchmarks/bench/comparison.bench.ts` measures the same object through
 this codec and through three npm libraries: `fast-xml-builder`, `fast-xml-parser`,
-and `@nodable/flexible-xml-parser`. The benchmark establishes the equivalence
-rather than assuming it. With `attributeNamePrefix: '@'`,
-**`fast-xml-builder` produces byte-identical output to this codec**, and the
-benchmark asserts it, so a change that breaks it fails the suite instead of
-quietly comparing different work.
+and `@nodable/flexible-xml-parser`. For the small order, which carries no
+character either builder escapes differently, **`fast-xml-builder` produces
+byte-identical output to this codec**, and the benchmark asserts that case, so
+a change that breaks it fails the suite instead of quietly comparing different
+work. No such assertion is made for the large-text case, where the two
+builders differ on which characters in text they escape.
 
 **Encoding**: one object to the same bytes:
 
 | Document            | This codec | `fast-xml-builder` |
 | ------------------- | ---------- | ------------------ |
-| a small order       | 166,919/s  | 216,148/s (1.29x)  |
-| 500 rows            | 1,698/s    | 1,269/s (0.75x)    |
-| one large text node | 584,358/s  | 254,355/s (0.44x)  |
+| a small order       | 199,821/s  | 205,096/s (1.03x)  |
+| 500 rows            | 2,326/s    | 1,185/s (0.51x)    |
+| one large text node | 104,758/s  | 226,692/s (2.16x)  |
 
 **Decoding**: one document to the same value:
 
 | Document            | This codec | `@nodable/flexible-xml-parser` | `fast-xml-parser` |
 | ------------------- | ---------- | ------------------------------ | ----------------- |
-| a small order       | 177,143/s  | 8,874/s (0.05x)                | 64,492/s (0.36x)  |
-| 500 rows            | 1,975/s    | 70/s (0.04x)                   | 486/s (0.25x)     |
-| one large text node | 20,715/s   | 5,694/s (0.27x)                | 8,209/s (0.40x)   |
+| a small order       | 47,041/s   | 96,597/s (2.05x)               | 59,985/s (1.28x)  |
+| 500 rows            | 420/s      | 777/s (1.85x)                  | 421/s (1.00x)     |
+| one large text node | 1,742/s    | 6,281/s (3.61x)                | 8,170/s (4.69x)   |
 
 **A full round trip**, the number an application actually pays. Neither a
 builder nor a parser can do both halves, so the last two rows are each ecosystem
@@ -359,25 +421,26 @@ doing the same work with two libraries and hand-joining them:
 
 | Path                                                        | Throughput       |
 | ----------------------------------------------------------- | ---------------- |
-| this codec                                                  | 81,335/s         |
-| npm `fast-xml-builder`, then npm `fast-xml-parser`          | 47,562/s (0.58x) |
-| npm `fast-xml-builder`, then `@nodable/flexible-xml-parser` | 5,514/s (0.07x)  |
+| this codec                                                  | 34,862/s         |
+| npm `fast-xml-builder`, then npm `fast-xml-parser`          | 47,135/s (1.35x) |
+| npm `fast-xml-builder`, then `@nodable/flexible-xml-parser` | 63,671/s (1.83x) |
 
 **This codec reaches the parser and renderer directly.** It encodes and decodes
-through `Schema.encodeSync` and `Schema.decodeSync`, with no runtime per call,
-so it is the fastest row on both sides. The npm parsers do less work, because
-they do not validate the result against a schema, so the comparison is
-directional rather than like-for-like.
+through `Schema.encodeSync` and `Schema.decodeSync`, with no runtime per call.
+On this run it is not the fastest row: it does strictly more work than the npm
+parsers, which do not validate the result against a schema, so the comparison
+is directional rather than like-for-like.
 
 Four caveats apply when reading those tables:
 
-- **These are one machine's numbers, from one run.** The relative error is under
-  2% on every row, but the machine's load moved between runs. Treat the
-  ratios as the durable part and the absolute figures as a range.
+- **These are one machine's numbers, from one run.** Most rows carry a
+  relative error under 2%, but a few (the large-text encoding rows, under
+  parallel load) run far wider. Treat the ratios as the durable part and the
+  absolute figures as a range.
 - **This codec's decode does strictly more work.** It parses _and_ validates the
   result against the schema, coercing `"30"` to `30` and failing on a mismatch.
   The parsers only parse. On the 500-row document, parsing alone runs at
-  2,984/s and the schema pass brings it to 1,975/s, so roughly a third of the
+  482/s and the schema pass brings it to 420/s, so roughly an eighth of the
   decode time is validation the comparison rows do not pay.
 - **The parsers do work this codec does not.** They coerce tag values through a
   value-parser pipeline: entity decoding, whitespace normalizing, boolean and
@@ -419,6 +482,18 @@ quietly.
   unindented one. Whitespace _inside_ a run is never touched.
 - **`Schema.BigInt` is write-only.** Effect's `StringTree` derivation lowers one
   to its decimal text and has no way to raise it again.
+- **Only the predefined entities exist.** The parser expands the five XML
+  predefined entities and character references, and refuses everything else:
+  an HTML name such as `&eacute;`, an entity a DOCTYPE internal subset
+  declares, and a bare `&` are all parse failures. Write the character, or a
+  reference to it, instead.
+- **Namespace checking is strict unless `strict: false` is set.** Decoding
+  verifies the root element and every annotated field's namespace URI, and
+  refuses undeclared prefixes. A schema key spelled with its own undeclared
+  prefix, such as `'soap:Envelope'` with no annotation, therefore encodes to
+  a document strict decoding refuses, and so does a literal prefixed
+  `rootName` such as `{ rootName: 'soap:r' }` with no declaration to bind it;
+  pass `strict: false` to read such literal prefixed names back.
 
 ## Commands
 
@@ -428,6 +503,8 @@ vp -C packages/effect-xml-codec test            # the suite
 vp -C packages/effect-xml-codec pack            # build
 pnpm build && vp run bench                      # the benchmarks, from the workspace root
 ```
+
+Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`. The `development` condition is declared in the source manifest for workspace and tooling resolution; `publishConfig` replaces `exports` in the published manifest, leaving it dist-only, and shipping `src/` is deliberate.
 
 ## License
 

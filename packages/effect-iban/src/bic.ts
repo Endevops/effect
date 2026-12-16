@@ -5,7 +5,8 @@
  * branch code. The country must be one the registry knows.
  *
  * The schemas are the API: {@link BICString} validates a BIC and reports every failure as a structured issue, and {@link BICFromString} decodes it
- * into {@link BIC} with the parts already split.
+ * into {@link BIC} with the parts already split. Decoding normalizes lowercase input to uppercase at runtime, so the value returned is the value that
+ * was validated; the decoded type stays plain `string` (no brand enforces uppercase at the type level).
  */
 
 import * as Schema from 'effect/Schema';
@@ -33,9 +34,15 @@ export class BIC extends Schema.Opaque<BIC, { readonly brand: unique symbol }>()
 ) {}
 
 const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
-  const bic = Str.toUpperCase(input);
-  const countryCode = Str.slice(4, 6)(bic);
+  const countryCode = Str.slice(4, 6)(input);
   const issues: Array<Schema.FilterIssue> = [];
+
+  if (input !== Str.toUpperCase(input)) {
+    issues.push({
+      path: ['value'],
+      issue: new SchemaIssue.InvalidValue({ message: 'BIC must be uppercase', expected: 'an uppercase BIC' }, input, options),
+    });
+  }
 
   if (defaultCountryRegistry.countries[countryCode] === undefined) {
     issues.push({
@@ -48,7 +55,7 @@ const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
     });
   }
 
-  if (!BIC_PATTERN.test(bic)) {
+  if (!BIC_PATTERN.test(input)) {
     issues.push({
       path: ['value'],
       issue: new SchemaIssue.InvalidValue(
@@ -66,10 +73,13 @@ const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
   return issues;
 });
 
+const uppercaseBIC = SchemaTransformation.transform<string, string>({ decode: input => Str.toUpperCase(input), encode: value => value });
+
 /**
- * @description A BIC that is well formed and whose country is known. Decodes to the string form; use {@link BICFromString} to get the parts.
+ * @description A BIC that is well formed and whose country is known. Decodes lowercase input to its uppercase form; use {@link BICFromString} to get
+ * the parts.
  */
-export const BICString = Schema.NonEmptyString.check(BICChecks);
+export const BICString = Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.String, uppercaseBIC), Schema.check(BICChecks));
 
 /**
  * @description A BIC decoded into {@link BIC}. Lowercase input is accepted and normalized to uppercase.

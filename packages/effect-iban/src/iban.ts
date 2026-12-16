@@ -43,10 +43,15 @@ export interface IBANOptions {
 const allErrors: SchemaAST.ParseOptions = { errors: 'all' };
 
 /**
+ * @description The package-wide normalization: strip spaces, dashes and dots, then uppercase. Every IBAN/BBAN entry point applies it before
+ * validating, so lowercase, spaced, dashed and dotted forms of the same value behave identically.
+ */
+const normalizeText = (value: string): string => Str.toUpperCase(Str.replaceAll(/[\s.-]+/g, '')(value));
+
+/**
  * @description The electronic (unspaced, uppercase) form of an IBAN, if the input is a string. IBAN validation is not performed.
  */
-const electronicFormat = (iban: Option.Option<string>): Option.Option<string> =>
-  Option.map(iban, value => Str.toUpperCase(Str.replaceAll(/[- ]/g, '')(value)));
+const electronicFormat = (iban: Option.Option<string>): Option.Option<string> => Option.map(iban, normalizeText);
 
 const isQRIBANWith = (iban: string): boolean => {
   const countryCode = Str.slice(0, 2)(iban);
@@ -101,7 +106,7 @@ const IBANCountry = (registry: CountryRegistry) =>
   Schema.makeFilter<string>((input, _ast, options) => {
     const countryCode = Str.slice(0, 2)(input);
     const spec = registry.countries[countryCode];
-    return spec !== undefined && (spec.bbanRegexp !== undefined || spec.chars !== undefined)
+    return spec !== undefined && spec.bbanRegexp !== undefined && spec.chars !== undefined
       ? undefined
       : invalid(countryCode, ['countryCode'], { message: `Unknown IBAN country "${countryCode}"`, expected: 'a country with IBAN rules' }, options);
   });
@@ -132,7 +137,7 @@ const IBANNationalChecksum = (registry: CountryRegistry) =>
   Schema.makeFilter<string>((input, _ast, options) => {
     const spec = registry.countries[Str.slice(0, 2)(input)];
     const bban = Str.slice(4)(input);
-    return spec?.bbanValidation === undefined || spec.bbanValidation(Str.replaceAll(/[\s.]+/g, '')(bban))
+    return spec?.bbanValidation === undefined || spec.bbanValidation(normalizeText(bban))
       ? undefined
       : invalid(
           bban,
@@ -174,10 +179,7 @@ const ibanChecks = (options?: IBANOptions): [SchemaAST.Check<string>, ...Array<S
   ];
 };
 
-const normalizeIBAN = SchemaTransformation.transform<string, string>({
-  decode: input => Str.toUpperCase(Str.replaceAll(/[- ]/g, '')(input)),
-  encode: value => value,
-});
+const normalizeIBAN = SchemaTransformation.transform<string, string>({ decode: normalizeText, encode: value => value });
 
 const toIBAN = (registry: CountryRegistry) =>
   SchemaTransformation.transform<typeof IBAN.Encoded, string>({
@@ -191,7 +193,7 @@ const toIBAN = (registry: CountryRegistry) =>
         checkDigits: Str.slice(2, 4)(value),
         bban,
         accountNumber: Option.fromNullishOr(spec.accountIdentifier).pipe(
-          Option.flatMap(range => sliceIdentifierRange(value, range)),
+          Option.flatMap(range => sliceIdentifierRange(bban, range)),
           Option.getOrNull
         ),
         bankIdentifier: Option.fromNullishOr(spec.bankIdentifier).pipe(
@@ -215,84 +217,65 @@ const IBANFromString = (options?: IBANOptions) =>
   );
 
 const isValidBBANValue = (countryCode: string, bban: string, registry: CountryRegistry): boolean => {
-  const spec = registry.countries[countryCode];
+  const spec = registry.countries[normalizeText(countryCode)];
+  const electronic = normalizeText(bban);
   if (spec === undefined || spec.bbanRegexp === undefined || spec.chars === undefined) return false;
-  if (spec.chars - 4 !== Str.length(bban)) return false;
-  if (!new RegExp(spec.bbanRegexp).test(bban)) return false;
-  return spec.bbanValidation === undefined || spec.bbanValidation(Str.replaceAll(/[\s.]+/g, '')(bban));
+  if (spec.chars - 4 !== Str.length(electronic)) return false;
+  if (!new RegExp(spec.bbanRegexp).test(electronic)) return false;
+  return spec.bbanValidation === undefined || spec.bbanValidation(electronic);
 };
 
 /**
- * @description Whether `iban` is fully valid. Spaces and dashes are not accepted here; use {@link electronicFormatIBAN} first. `Option.none()` is
- * simply invalid.
+ * @description Whether `iban` is fully valid. Input is normalized first (spaces, dashes and dots stripped, uppercased), like every other IBAN entry
+ * point. `Option.none()` is simply invalid.
  */
-export function isValidIBAN(options?: IBANOptions): (iban: Option.Option<string>) => Effect.Effect<boolean>;
-export function isValidIBAN(iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<boolean>;
-export function isValidIBAN(
-  ibanOrOptions?: Option.Option<string> | IBANOptions,
-  maybeOptions?: IBANOptions
-): Effect.Effect<boolean> | ((iban: Option.Option<string>) => Effect.Effect<boolean>) {
-  if (!Option.isOption(ibanOrOptions)) {
-    const options = ibanOrOptions;
-    return iban => isValidIBAN(iban, options);
-  }
-  return Effect.isSuccess(
-    Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(maybeOptions)))(Option.getOrUndefined(ibanOrOptions), allErrors)
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const isValidIBAN = (iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<boolean> =>
+  Effect.isSuccess(
+    Schema.decodeUnknownEffect(Schema.String.check(...ibanChecks(options)))(iban.pipe(Option.map(normalizeText), Option.getOrUndefined), allErrors)
   );
-}
 
 /**
- * @description Validate an IBAN and return the Schema issue tree when it is not valid. The result is always a value, never a failure.
+ * @description Validate an IBAN and return the Schema issue tree when it is not valid, after normalizing the input like {@link isValidIBAN}. The
+ * result is always a value, never a failure.
  */
-export function validateIBAN(options?: IBANOptions): (iban: Option.Option<string>) => Effect.Effect<Option.Option<SchemaIssue.Issue>>;
-export function validateIBAN(iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<Option.Option<SchemaIssue.Issue>>;
-export function validateIBAN(
-  ibanOrOptions?: Option.Option<string> | IBANOptions,
-  maybeOptions?: IBANOptions
-): Effect.Effect<Option.Option<SchemaIssue.Issue>> | ((iban: Option.Option<string>) => Effect.Effect<Option.Option<SchemaIssue.Issue>>) {
-  if (!Option.isOption(ibanOrOptions)) {
-    const options = ibanOrOptions;
-    return iban => validateIBAN(iban, options);
-  }
-  return Effect.match(
-    Schema.decodeEffect(Schema.String.check(...ibanChecks(maybeOptions)))(
-      Option.getOrElse(ibanOrOptions, () => ''),
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const validateIBAN = (iban: Option.Option<string>, options?: IBANOptions): Effect.Effect<Option.Option<SchemaIssue.Issue>> =>
+  Effect.match(
+    Schema.decodeEffect(Schema.String.check(...ibanChecks(options)))(
+      iban.pipe(
+        Option.map(normalizeText),
+        Option.getOrElse(() => '')
+      ),
       allErrors
     ),
     { onFailure: error => Option.some(error.issue), onSuccess: () => Option.none() }
   );
-}
 
 /**
- * @description Whether `bban` is a valid BBAN for `countryCode`.
+ * @description Whether `bban` is a valid BBAN for `countryCode`. Both are normalized first (separators stripped, uppercased).
  */
-export function isValidBBAN(countryCode: Option.Option<string>, registry?: CountryRegistry): (bban: Option.Option<string>) => Effect.Effect<boolean>;
-export function isValidBBAN(bban: Option.Option<string>, countryCode: Option.Option<string>, registry?: CountryRegistry): Effect.Effect<boolean>;
-export function isValidBBAN(
-  bbanOrCountryCode?: Option.Option<string>,
-  countryCodeOrRegistry?: Option.Option<string> | CountryRegistry,
-  maybeRegistry?: CountryRegistry
-): Effect.Effect<boolean> | ((bban: Option.Option<string>) => Effect.Effect<boolean>) {
-  if (!Option.isOption(countryCodeOrRegistry)) {
-    const countryCode = bbanOrCountryCode;
-    const registry = countryCodeOrRegistry;
-    return bban => isValidBBAN(bban, countryCode as Option.Option<string>, registry);
-  }
-  const bban = bbanOrCountryCode;
-  if (bban === undefined || Option.isNone(bban) || Option.isNone(countryCodeOrRegistry)) return Effect.succeed(false);
-  return Effect.sync(() => isValidBBANValue(countryCodeOrRegistry.value, bban.value, maybeRegistry ?? defaultCountryRegistry));
-}
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const isValidBBAN = (
+  bban: Option.Option<string>,
+  countryCode: Option.Option<string>,
+  registry: CountryRegistry = defaultCountryRegistry
+): Effect.Effect<boolean> =>
+  Option.isNone(bban) || Option.isNone(countryCode)
+    ? Effect.succeed(false)
+    : Effect.sync(() => isValidBBANValue(countryCode.value, bban.value, registry));
 
 /**
  * @description Whether the country participates in SEPA.
  */
 export const isSEPACountry = (countryCode: Option.Option<string>): Effect.Effect<boolean> =>
-  Effect.sync(() => Option.exists(countryCode, code => defaultCountryRegistry.countries[code]?.sepa ?? false));
+  Effect.sync(() => Option.exists(countryCode, code => defaultCountryRegistry.countries[normalizeText(code)]?.sepa ?? false));
 
 /**
  * @description Whether the IBAN is a QR-IBAN (Switzerland and Liechtenstein, institution id 30000-31999).
  */
-export const isQRIBAN = (iban: Option.Option<string>): Effect.Effect<boolean> => Effect.sync(() => Option.exists(iban, isQRIBANWith));
+export const isQRIBAN = (iban: Option.Option<string>): Effect.Effect<boolean> =>
+  Effect.sync(() => Option.exists(iban, value => isQRIBANWith(normalizeText(value))));
 
 /**
  * @description Parameters for {@link composeIBAN}. Missing values produce `Option.none()`.
@@ -303,8 +286,7 @@ export interface ComposeIBANParams {
 }
 
 /**
- * @description Build an IBAN from a country code and BBAN, computing the check digits. Returns `Option.none()` when the country is unknown, the BBAN
- * is invalid, or the length does not match the country's specification.
+ * @description Whether a normalized BBAN can be composed for `spec`: both `chars` and `bbanRegexp` are required, like everywhere else.
  */
 const canComposeIBAN = (spec: Option.Option<CountryDefinition>, formattedBBAN: string): boolean =>
   Option.exists(
@@ -318,29 +300,22 @@ const canComposeIBAN = (spec: Option.Option<CountryDefinition>, formattedBBAN: s
       (spec.bbanValidation === undefined || spec.bbanValidation(formattedBBAN))
   );
 
-export function composeIBAN(registry?: CountryRegistry): (params: ComposeIBANParams) => Effect.Effect<Option.Option<string>>;
-export function composeIBAN(params: ComposeIBANParams, registry?: CountryRegistry): Effect.Effect<Option.Option<string>>;
-export function composeIBAN(
-  paramsOrRegistry?: ComposeIBANParams | CountryRegistry,
-  maybeRegistry?: CountryRegistry
-): Effect.Effect<Option.Option<string>> | ((params: ComposeIBANParams) => Effect.Effect<Option.Option<string>>) {
-  if (paramsOrRegistry !== undefined && 'countries' in paramsOrRegistry) {
-    const registry = paramsOrRegistry;
-    return params => composeIBAN(params, registry);
-  }
-  const params = paramsOrRegistry ?? {};
-  const registry = maybeRegistry ?? defaultCountryRegistry;
-  return Effect.sync(() => {
-    const countryCode = params.countryCode;
+/**
+ * @description Build an IBAN from a country code and BBAN, computing the check digits. Both are normalized first (separators stripped, uppercased).
+ * Returns `Option.none()` when the country is unknown or partial, the BBAN is invalid, or the length does not match.
+ */
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const composeIBAN = (params: ComposeIBANParams, registry: CountryRegistry = defaultCountryRegistry): Effect.Effect<Option.Option<string>> =>
+  Effect.sync(() => {
+    const countryCode = params.countryCode === null || params.countryCode === undefined ? undefined : normalizeText(params.countryCode);
     const formattedBBAN = Option.fromNullishOr(params.bban).pipe(
       electronicFormat,
       Option.getOrElse(() => '')
     );
-    const spec = registry.countries[countryCode ?? ''];
+    const spec = countryCode === undefined ? undefined : registry.countries[countryCode];
     if (!canComposeIBAN(Option.fromUndefinedOr(spec), formattedBBAN)) return Option.none();
     return Option.map(mod9710Iban(`${countryCode}00${formattedBBAN}`), checksum => countryCode + Str.slice(-2)(`0${98 - checksum}`) + formattedBBAN);
   });
-}
 
 /**
  * @description The electronic (unspaced, uppercase) form of an IBAN. `Option.none()` when the input is not a string. IBAN validation is not
@@ -351,48 +326,30 @@ export const electronicFormatIBAN = (iban: Option.Option<string>): Effect.Effect
 /**
  * @description Group an IBAN in blocks of four, separated by `separator` (default a space). `Option.none()` when the input is absent.
  */
-export function friendlyFormatIBAN(separator?: string): (iban: Option.Option<string>) => Effect.Effect<Option.Option<string>>;
-export function friendlyFormatIBAN(iban: Option.Option<string>, separator?: string): Effect.Effect<Option.Option<string>>;
-export function friendlyFormatIBAN(
-  ibanOrSeparator?: Option.Option<string> | string,
-  maybeSeparator?: string
-): Effect.Effect<Option.Option<string>> | ((iban: Option.Option<string>) => Effect.Effect<Option.Option<string>>) {
-  if (!Option.isOption(ibanOrSeparator)) {
-    const separator = ibanOrSeparator;
-    return iban => friendlyFormatIBAN(iban, separator);
-  }
-  return Effect.sync(() =>
-    ibanOrSeparator.pipe(
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const friendlyFormatIBAN = (iban: Option.Option<string>, separator = ' '): Effect.Effect<Option.Option<string>> =>
+  Effect.sync(() =>
+    iban.pipe(
       electronicFormat,
       Option.map(electronic => {
         const groups: Array<string> = [];
         for (let index = 0; index < Str.length(electronic); index += 4) {
           groups.push(Str.slice(index, index + 4)(electronic));
         }
-        return Arr.join(maybeSeparator ?? ' ')(groups);
+        return Arr.join(separator)(groups);
       })
     )
   );
-}
 
 const decodeExtractIBANResult = Schema.decodeEffect(ExtractIBANResult);
 
 /**
- * @description Split an IBAN into country code, BBAN and the country's bank/branch/account identifiers. Spaces and dashes are removed first. Invalid
- * IBANs come back with `valid: false` and no identifiers.
+ * @description Split an IBAN into country code, BBAN and the country's bank/branch/account identifiers. Input is normalized first (spaces, dashes and
+ * dots stripped, uppercased). Invalid IBANs come back with `valid: false` and no identifiers.
  */
-export function extractIBAN(options?: IBANOptions): (input: Option.Option<string>) => Effect.Effect<ExtractIBANResult>;
-export function extractIBAN(input: Option.Option<string>, options?: IBANOptions): Effect.Effect<ExtractIBANResult>;
-export function extractIBAN(
-  inputOrOptions?: Option.Option<string> | IBANOptions,
-  maybeOptions?: IBANOptions
-): Effect.Effect<ExtractIBANResult> | ((input: Option.Option<string>) => Effect.Effect<ExtractIBANResult>) {
-  if (!Option.isOption(inputOrOptions)) {
-    const options = inputOrOptions;
-    return input => extractIBAN(input, options);
-  }
-  const input = inputOrOptions;
-  return Schema.decodeUnknownEffect(IBANFromString(maybeOptions))(Option.getOrUndefined(input), allErrors).pipe(
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const extractIBAN = (input: Option.Option<string>, options?: IBANOptions): Effect.Effect<ExtractIBANResult> =>
+  Schema.decodeUnknownEffect(IBANFromString(options))(Option.getOrUndefined(input), allErrors).pipe(
     Effect.match({
       onFailure: () => ({
         iban: electronicFormat(input).pipe(Option.getOrNull),
@@ -417,23 +374,11 @@ export function extractIBAN(
     Effect.flatMap(a => decodeExtractIBANResult(a)),
     Effect.orDie
   );
-}
 
 /**
- * @description Validate an IBAN and return it as an {@link IBAN}, or fail with {@link InvalidIBAN} carrying the Schema issue tree.
+ * @description Validate an IBAN (after normalizing it like {@link extractIBAN}) and return it as an {@link IBAN}, or fail with {@link InvalidIBAN}
+ * carrying the Schema issue tree.
  */
-export function parseIBAN(options?: IBANOptions): (input: string) => Effect.Effect<IBAN, InvalidIBAN>;
-export function parseIBAN(input: string, options?: IBANOptions): Effect.Effect<IBAN, InvalidIBAN>;
-export function parseIBAN(
-  inputOrOptions?: string | IBANOptions,
-  maybeOptions?: IBANOptions
-): Effect.Effect<IBAN, InvalidIBAN> | ((input: string) => Effect.Effect<IBAN, InvalidIBAN>) {
-  if (typeof inputOrOptions !== 'string') {
-    const options = inputOrOptions;
-    return input => parseIBAN(input, options);
-  }
-  const input = inputOrOptions;
-  return Effect.mapError(Schema.decodeEffect(IBANFromString(maybeOptions))(input, allErrors), error =>
-    InvalidIBAN.make({ input, issue: error.issue })
-  );
-}
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
+export const parseIBAN = (input: string, options?: IBANOptions): Effect.Effect<IBAN, InvalidIBAN> =>
+  Effect.mapError(Schema.decodeEffect(IBANFromString(options))(input, allErrors), error => InvalidIBAN.make({ input, issue: error.issue }));

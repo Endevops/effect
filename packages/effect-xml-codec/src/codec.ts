@@ -27,20 +27,21 @@ import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
+import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as SchemaAST from 'effect/SchemaAST';
 import * as SchemaIssue from 'effect/SchemaIssue';
 import * as SchemaTransformation from 'effect/SchemaTransformation';
 import * as String from 'effect/String';
 
-import type { NamespacePlan } from './namespaces.ts';
+import type { DecodeFailure, NamespacePlan } from './namespaces.ts';
 import type { XmlParseOptions } from './parse.ts';
 import type { XmlRenderOptions } from './render.ts';
 import type { XmlValue } from './xml-value.ts';
 
 import { DEFAULT_ROOT_NAME } from './conventions.ts';
-import { decodeNames, encodeNames, namespacePlan, ROOT_ELEMENT } from './namespaces.ts';
-import { parseXml } from './parse.ts';
+import { checkRootName, decodeNamesChecked, encodeNames, namespacePlan, ROOT_ELEMENT } from './namespaces.ts';
+import { parseXmlDocumentEffect } from './parse.ts';
 import { normalizePlainValue } from './plain-value.ts';
 import { renderXml } from './render.ts';
 
@@ -59,6 +60,12 @@ export type XmlCodecOptions = XmlRenderOptions & XmlParseOptions;
 export interface toCodecXml<S extends Schema.Constraint> extends Schema.decodeTo<Schema.toCodecStringTree<S>, Schema.String> {
   readonly Rebuild: toCodecXml<S>;
 }
+
+/**
+ * @description Whether a decode failure is a located namespace failure from the name walk, as opposed to a parse failure. The walk's failures carry
+ * the schema-key path the codec reports as a `SchemaIssue.Pointer`.
+ */
+const isDecodeFailure = (error: DecodeFailure | { readonly message: string }): error is DecodeFailure => Predicate.hasProperty(error, 'path');
 
 // Whether the plan places any node at all: a rename, an attribute, a value, or a root namespace or name. A plan with none of these leaves the value tree
 // alone on both sides, so the codec skips the name walk.
@@ -136,12 +143,28 @@ export const toCodecXml: {
               return Effect.fail(new SchemaIssue.InvalidValue({ message: `Expected a string, but received ${typeof text}.` }, text, parseOptions));
             }
 
-            return parseXml(text, options).pipe(
-              Effect.map(value => (active ? decodeNames(value, plan, {}, ROOT_ELEMENT) : value)),
-              Effect.tapError(error =>
-                Effect.logError(`XML parse error: ${error.message}`).pipe(Effect.annotateLogs({ cause: error, message: 'XML parse error' }))
-              ),
-              Effect.mapError(error => new SchemaIssue.InvalidValue({ message: error.message }, text, parseOptions)),
+            const strict = options.strict ?? true;
+            // With an active plan the codec layer repeats every strict check
+            // against the schema, so it reads the document leniently at the
+            // text layer and can locate each failure at its schema path
+            // instead of reporting the parser's root-level message.
+            const parseOptionsForText = active ? { ...options, strict: false } : options;
+            return parseXmlDocumentEffect(text, parseOptionsForText).pipe(
+              Effect.flatMap(document => {
+                if (strict) {
+                  const mismatch = Option.getOrUndefined(
+                    checkRootName(plan, renderOptions.rootName ?? DEFAULT_ROOT_NAME, document.name, document.value)
+                  );
+                  if (mismatch !== undefined) return Effect.fail(mismatch);
+                }
+                return Effect.fromResult(
+                  active ? decodeNamesChecked(document.value, plan, {}, ROOT_ELEMENT, strict, document.writtenNames) : Result.succeed(document.value)
+                );
+              }),
+              Effect.mapError(error => {
+                const issue = new SchemaIssue.InvalidValue({ message: error.message }, text, parseOptions);
+                return isDecodeFailure(error) && error.path.length > 0 ? new SchemaIssue.Pointer(error.path, issue) : issue;
+              }),
               Effect.flatMap(value =>
                 Effect.fromResult(normalizePlainValue(value, stringTree.ast, '')).pipe(
                   Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, value, parseOptions))

@@ -200,6 +200,35 @@ describe('renderXml(): character data', () => {
     })
   );
 
+  it.effect('refuses text holding a character XML 1.0 forbids', () =>
+    Effect.gen(function* () {
+      const ref = yield* renderXml({ a: 'x\u0001y' }, { rootName: 'r' }).pipe(Effect.result);
+      assert(Result.isFailure(ref));
+      expect(ref.failure.message).toMatch(/cannot appear in XML 1\.0/);
+      expect(() => escapeText('x\u0001y')).toThrow(/cannot appear in XML 1\.0/);
+      expect(() => escapeText('x\uFFFEy')).toThrow(/cannot appear in XML 1\.0/);
+      expect(() => escapeText('x\uD800y')).toThrow(/cannot appear in XML 1\.0/);
+    })
+  );
+
+  it.effect('writes a character XML 1.1 only permits as a reference, as a reference, under 1.1', () =>
+    Effect.gen(function* () {
+      expect(yield* renderXml({ a: 'x\u0001y' }, { rootName: 'r', xmlVersion: '1.1' })).toBe('<r><a>x&#1;y</a></r>');
+      const ref = yield* renderXml({ a: 'x\uFFFEy' }, { rootName: 'r', xmlVersion: '1.1' }).pipe(Effect.result);
+      assert(Result.isFailure(ref));
+      expect(ref.failure.message).toMatch(/cannot appear in XML 1\.1/);
+    })
+  );
+
+  it.effect('writes NEL and LINE SEPARATOR as references under XML 1.1, and literally under 1.0', () =>
+    Effect.gen(function* () {
+      expect(yield* renderXml({ a: 'x\u0085y' }, { rootName: 'r', xmlVersion: '1.1' })).toBe('<r><a>x&#133;y</a></r>');
+      expect(yield* renderXml({ a: 'x\u2028y' }, { rootName: 'r', xmlVersion: '1.1' })).toBe('<r><a>x&#8232;y</a></r>');
+      expect(yield* renderXml({ '@a': 'x\u0085y' }, { rootName: 'r', xmlVersion: '1.1' })).toBe('<r a="x&#133;y"/>');
+      expect(yield* renderXml({ a: 'x\u0085y' }, { rootName: 'r' })).toBe('<r><a>x\u0085y</a></r>');
+    })
+  );
+
   it.effect('writes an element with an empty text run as self-closing', () =>
     Effect.gen(function* () {
       expect(yield* renderXml({ '#text': '' }, { rootName: 'a' })).toBe('<a/>');
@@ -332,6 +361,32 @@ describe('the escaping helpers', () => {
       expect(escapeText(clean)).toBe(clean);
       expect(escapeAttribute(clean)).toBe(clean);
       expect(escapeText('')).toBe('');
+    })
+  );
+});
+
+describe('renderXml(): keys named after Object.prototype members', () => {
+  it.effect('writes own keys with those names as ordinary elements', () =>
+    Effect.gen(function* () {
+      const record: Record<string, XmlValue> = Object.create(null);
+      record['constructor'] = 'c';
+      record['toString'] = 't';
+      record['hasOwnProperty'] = 'h';
+      record['__proto__'] = 'p';
+      record['valueOf'] = 'v';
+      expect(yield* renderXml(record, { rootName: 'r' })).toBe(
+        '<r><constructor>c</constructor><toString>t</toString><hasOwnProperty>h</hasOwnProperty><__proto__>p</__proto__><valueOf>v</valueOf></r>'
+      );
+    })
+  );
+
+  it.effect('writes an own __proto__ key held by a plain record', () =>
+    Effect.gen(function* () {
+      const record: Record<string, XmlValue> = {};
+      Object.defineProperty(record, '__proto__', { configurable: true, enumerable: true, value: 'x', writable: true });
+      record['constructor'] = 'y';
+      expect(yield* renderXml(record, { rootName: 'r' })).toBe('<r><__proto__>x</__proto__><constructor>y</constructor></r>');
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
     })
   );
 });

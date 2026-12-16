@@ -23,12 +23,13 @@
     "directory": "packages/effect-flowin"
   },
   "bin": {
-    "flowin-cli": "./src/cli.ts"
+    "effect-flowin": "./src/cli.ts"
   },
   "files": [
     "dist",
     "src/**/*.ts",
-    "!src/**/*.spec.ts"
+    "!src/**/*.spec.ts",
+    "!src/**/*.oracle.property.test.ts"
   ],
   "type": "module",
   "sideEffects": false,
@@ -46,7 +47,7 @@
   },
   "publishConfig": {
     "bin": {
-      "flowin-cli": "./dist/cli.mjs"
+      "effect-flowin": "./dist/cli.mjs"
     },
     "exports": {
       ".": "./dist/index.mjs",
@@ -57,7 +58,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "cli": "node ./dist/cli.js",
+    "cli": "node ./dist/cli.mjs",
     "convert": "node --conditions=bun ./scripts/convert.ts",
     "dev": "vp pack --watch",
     "fallow": "fallow",
@@ -95,6 +96,6 @@
     "node": ">=26"
   },
   "distilled": {
-    "generatedAt": "2026-12-10"
+    "generatedAt": "2026-12-16"
   }
 }

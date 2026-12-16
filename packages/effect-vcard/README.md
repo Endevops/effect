@@ -98,8 +98,12 @@ duplicates and parameters:
   date/time and URI singletons (`BDAY`, `TZ`, `GEO`, `REV`, `UID`, ...) are decoded the same way but written back plain, without the encoding. On 4.0
   cards quoted-printable is not decoded.
 - Base64 payloads (`ENCODING=b`, legacy `BASE64`) are kept as written, not decoded.
-- `TYPE=PREF` without an explicit `PREF` parameter decodes to `pref: 1` (types unchanged). On encode, a rank of 1 already carried by a `pref` type
-  writes no `PREF` parameter, so 2.1/3.0 output stays within those versions (they have no `PREF` parameter; `TYPE=pref` carries the meaning there).
+- Preference is spelled per version on encode. `TYPE=PREF` without an explicit `PREF` parameter decodes to `pref: 1` (types unchanged), and an
+  explicit `PREF` parameter decodes to its number on any version; neither spelling invents a preference the other did not carry. On 4.0 the rank is
+  written as a standalone `PREF=<n>` parameter and any `pref` type is folded into it, so 4.0 output never carries `TYPE=pref`. On 2.1/3.0 there is
+  no `PREF` parameter: the rank is written as a merged `TYPE=...,pref`, so a `PREF=1` input normalizes to that spelling and a rank above 1 collapses
+  to plain `TYPE=pref` (those versions distinguish only preferred from not; re-decoding yields `pref: 1`). A `PREF` parameter outside the RFC 6350
+  range 1-100 (`0` included) is ignored, so a `TYPE=pref` on the same line still decodes to `pref: 1`.
 - The single-card codecs stay strict: one card per document, a second card is an error. Use `VCardsFromString` for multi-card files.
 - For single-valued properties, the first occurrence wins; later duplicates are ignored (they do not become extensions either).
 

@@ -42,12 +42,13 @@ import * as Function from 'effect/Function';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
 import * as SchemaAST from 'effect/SchemaAST';
 import * as String from 'effect/String';
 
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 
-import { ATTRIBUTE_PREFIX, isAttributeKey, TEXT_KEY } from './conventions.ts';
+import { ATTRIBUTE_PREFIX, isAttributeKey, TEXT_KEY, XML_NAMESPACE_URI } from './conventions.ts';
 
 const isUnion = Predicate.isTagged('Union');
 const isSuspend = Predicate.isTagged('Suspend');
@@ -168,6 +169,19 @@ export interface NamespacePlan {
    * attribute of the same name, resolve back to the schema.
    */
   readonly byResolved: ReadonlyMap<string, string>;
+
+  /**
+   * @description The namespace a known field expects, keyed by parent path, kind, and local name. `Option.none()` is a field the schema places in no
+   * namespace; a field with no entry carries no namespace constraint. Strict decoding compares a document's resolved URI against this.
+   */
+  readonly byLocal: ReadonlyMap<string, Option.Option<string>>;
+
+  /**
+   * @description Whether the root schema is an object that can carry its own `@xmlns` field (or any key at all, as a record can), so the default
+   * namespace the root element is written in comes from the value rather than an annotation. Strict root checking then accepts any namespace for the
+   * root element itself, because the schema states none; its children still resolve against whatever the document declares.
+   */
+  readonly rootAllowsAnyNamespace: boolean;
 }
 
 /**
@@ -360,7 +374,8 @@ const localOf = (plan: NamespacePlan, path: string): string => plan.nameByKey.ge
 
 /**
  * @description The reverse-lookup key for a resolved wire name. The attribute flag is part of it, so an element and an attribute of the same local
- * name in the same namespace stay distinct.
+ * name in the same namespace stay distinct, and `Option.none()` (no namespace at all) is kept apart from an empty-string URI, so the two never
+ * resolve to the same field.
  *
  * @param isAttribute - Whether the name is an attribute.
  * @param uri - The resolved namespace URI, or `Option.none()`.
@@ -369,7 +384,7 @@ const localOf = (plan: NamespacePlan, path: string): string => plan.nameByKey.ge
  * @returns The lookup key.
  */
 const resolvedKey = (isAttribute: boolean, uri: Option.Option<string>, local: string): string =>
-  `${isAttribute ? ATTRIBUTE_PREFIX : ''}${Option.getOrElse(uri, () => '')}|${local}`;
+  `${isAttribute ? ATTRIBUTE_PREFIX : ''}${Option.isSome(uri) ? `U${uri.value}` : 'N'}\u0000${local}`;
 
 /**
  * @description The path of the parent element, one segment shorter than the field's own path.
@@ -405,6 +420,7 @@ interface Scan {
   readonly valueByElement: Map<string, string>;
   readonly arrayKeys: Set<string>;
   readonly problems: Array<string>;
+  rootDeclaresDefault: boolean;
   /**
    * @description The AST nodes on the current scan path. A recursive schema terminates because the `Suspend` node is still on the path when its thunk
    * is reached, and a schema reused under two sibling paths is scanned once per path because each node is removed again on the way back out.
@@ -548,6 +564,7 @@ const recordValue = (
  */
 const scanProperty = (scan: Scan, property: SchemaAST.PropertySignature, inherited: Option.Option<XmlNamespace>, elementPath: string): void => {
   const key = Predicate.isString(property.name) ? property.name : globalThis.String(property.name);
+  if (elementPath === ROOT_ELEMENT && key === `${ATTRIBUTE_PREFIX}xmlns`) scan.rootDeclaresDefault = true;
   const path = childPath(elementPath, key);
   const isAttribute = isAttributeProperty(key, property.type);
   const isValue = isValueProperty(property.type);
@@ -583,6 +600,7 @@ const scanAll = (scan: Scan, nodes: ReadonlyArray<SchemaAST.AST>, inherited: Opt
  * @param elementPath - The path of the element the object describes, or the root sentinel.
  */
 const scanObject = (scan: Scan, ast: SchemaAST.Objects, namespace: Option.Option<XmlNamespace>, elementPath: string): void => {
+  if (elementPath === ROOT_ELEMENT && ast.indexSignatures.length > 0) scan.rootDeclaresDefault = true;
   for (const property of ast.propertySignatures) {
     scanProperty(scan, property, namespace, elementPath);
   }
@@ -659,12 +677,14 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
     valueByElement: new Map(),
     arrayKeys: new Set(),
     problems: [],
+    rootDeclaresDefault: false,
     seen: new Set(),
   };
   scanNode(scan, schema.ast, Option.none(), ROOT_ELEMENT);
 
   const byResolved = new Map<string, string>();
   const byWire = new Map<string, string>();
+  const byLocal = new Map<string, Option.Option<string>>();
   for (const path of new Set([...scan.byKey.keys(), ...scan.nameByKey.keys(), ...scan.attributeKeys])) {
     const key = pathKey(path);
     const namespace = scan.byKey.get(path);
@@ -685,6 +705,7 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
     } else {
       byResolved.set(resolved, key);
     }
+    byLocal.set(lookupKey(parentPath(path), resolvedKey(isAttribute, Option.none(), local)), Option.fromUndefinedOr(namespace?.uri));
   }
 
   if (scan.problems.length > 0) {
@@ -700,7 +721,9 @@ export const namespacePlan = (schema: Schema.Constraint): { readonly plan: Names
       arrayKeys: scan.arrayKeys,
       root: Option.getOrUndefined(namespaceOf(schema.ast)),
       rootName: Option.getOrUndefined(nameOf(schema.ast)),
+      rootAllowsAnyNamespace: scan.rootDeclaresDefault,
       byResolved,
+      byLocal,
     },
   };
 };
@@ -856,15 +879,20 @@ export const encodeNames: {
       return Array.map((member: XmlValue) => encodeNames(member, plan, namespace, scope, elementPath))(value);
     }
 
-    const out: Record<string, XmlValue> = {};
-    const inner = { ...scope };
+    // No prototype on either record, as in the parser: a field name or a
+    // namespace prefix can be `__proto__` or `constructor`, which a plain
+    // object would read through inherited members or store as a prototype.
+    const out: Record<string, XmlValue> = Object.create(null);
+    const inner: Record<string, string | undefined> = Object.assign(Object.create(null), scope);
     declare(out, inner, namespace);
 
     if (Predicate.isUndefined(value)) {
       return undefined;
     }
     if (Predicate.isString(value)) {
-      return Record.keys(out).length > 0 ? { ...out, [TEXT_KEY]: value } : value;
+      if (Record.keys(out).length === 0) return value;
+      out[TEXT_KEY] = value;
+      return out;
     }
     // `Predicate.isObject` narrows to a generic index signature, so the value
     // tree's own record type is named here.
@@ -894,7 +922,9 @@ const resolveName = (
 ): { readonly uri: string | undefined; readonly local: string } => {
   const colon = Option.getOrElse(String.indexOf(':')(name), () => -1);
   if (colon === -1) return { uri: isAttribute ? undefined : scope[''], local: name };
-  return { uri: scope[String.slice(0, colon)(name)], local: String.slice(colon + 1)(name) };
+  const prefix = String.slice(0, colon)(name);
+  // The `xml` prefix is bound in every document without a declaration.
+  return { uri: prefix === 'xml' ? XML_NAMESPACE_URI : scope[prefix], local: String.slice(colon + 1)(name) };
 };
 
 /**
@@ -906,7 +936,9 @@ const resolveName = (
  * @returns The element's own scope.
  */
 const scopeOf = (value: XmlRecord, scope: Record<string, string | undefined>): Record<string, string | undefined> => {
-  const inner = { ...scope };
+  // No prototype, so resolving a prefix the document never declared reads
+  // `undefined` rather than an inherited `Object.prototype` member.
+  const inner: Record<string, string | undefined> = Object.assign(Object.create(null), scope);
 
   for (const [key, declaration] of Record.toEntries(value)) {
     if (isDeclarationKey(key) && Predicate.isString(declaration)) {
@@ -918,22 +950,122 @@ const scopeOf = (value: XmlRecord, scope: Record<string, string | undefined>): R
 };
 
 /**
+ * @description A strict-decoding failure located in the schema: the message, and the schema-key path of the field it belongs to, root first. The
+ * codec turns it into a `SchemaIssue.Pointer` at that path, the same shape a field mismatch carries.
+ */
+export interface DecodeFailure {
+  readonly message: string;
+  readonly path: ReadonlyArray<string>;
+}
+
+/**
+ * @description The schema-key segments of an element path, root first.
+ */
+const pathOf = (elementPath: string): ReadonlyArray<string> => (elementPath === ROOT_ELEMENT ? [] : String.split(PATH_SEPARATOR)(elementPath));
+
+/**
+ * @description How a resolved URI reads in a failure message: no namespace at all, which an empty binding and a missing one both amount to for an
+ * element, against the URI actually found.
+ */
+const describeUri = (uri: Option.Option<string>): string => (Option.isSome(uri) && uri.value !== '' ? `namespace "${uri.value}"` : 'no namespace');
+
+/**
  * @description The schema key a wire key resolves to under one parent element: the plan's key for its URI and local name, or the local name when the
- * schema left it unannotated.
+ * schema left it unannotated. In strict mode a name written with an undeclared prefix fails, and so does a known field whose resolved URI is not the
+ * namespace the plan expects for it - a known field placed in no namespace expects the document to leave it out of one.
  *
  * @param plan - The namespace plan.
  * @param parent - The parent element's path.
  * @param key - The wire key.
  * @param scope - The in-scope prefix bindings.
+ * @param strict - Whether to verify prefixes and expected namespaces.
  *
- * @returns The schema key.
+ * @returns The schema key, or the message describing the mismatch.
  */
-const schemaKey = (plan: NamespacePlan, parent: string, key: string, scope: Record<string, string | undefined>): string => {
+/**
+ * @description The strict-mode failure for a written name whose prefix no declaration in scope binds, or `Option.none()` when it binds or the name
+ * carries no prefix.
+ */
+/**
+ * @description The schema key a known field resolves to at its expected namespace, or the fallback local key when the plan does not constrain the
+ * name. Used only to locate a failure at the field the document meant.
+ */
+const expectedKeyOf = (
+  plan: NamespacePlan,
+  parent: string,
+  isAttribute: boolean,
+  local: string,
+  expected: Option.Option<Option.Option<string>>,
+  fallback: string
+): string =>
+  Option.isNone(expected) ? fallback : (plan.byResolved.get(lookupKey(parent, resolvedKey(isAttribute, expected.value, local))) ?? fallback);
+
+const undeclaredPrefixIssue = (
+  plan: NamespacePlan,
+  parent: string,
+  wire: string,
+  isAttribute: boolean,
+  scope: Record<string, string | undefined>,
+  local: string,
+  expected: Option.Option<Option.Option<string>>
+): Option.Option<DecodeFailure> => {
+  const colon = Option.getOrElse(String.indexOf(':')(wire), () => -1);
+  if (colon === -1) return Option.none();
+  const prefix = String.slice(0, colon)(wire);
+  if (prefix === 'xml' || (scope[prefix] !== undefined && scope[prefix] !== '')) return Option.none();
+  const fallback = isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local;
+  return Option.some({
+    message: `Undeclared namespace prefix "${prefix}" for ${isAttribute ? 'attribute' : 'element'} "${wire}" under "${parent === ROOT_ELEMENT ? 'root' : parent}"`,
+    path: [...pathOf(parent), expectedKeyOf(plan, parent, isAttribute, local, expected, fallback)],
+  });
+};
+
+/**
+ * @description The strict-mode failure for a known field resolved to a namespace other than the one the plan expects for it, or `Option.none()` when
+ * the field is unknown to the plan, expects no namespace and has none, or resolves to the namespace it expects.
+ */
+const expectedNamespaceIssue = (
+  plan: NamespacePlan,
+  parent: string,
+  wire: string,
+  isAttribute: boolean,
+  uri: Option.Option<string>,
+  local: string,
+  expected: Option.Option<Option.Option<string>>
+): Option.Option<DecodeFailure> => {
+  if (Option.isNone(expected)) return Option.none();
+  const expectedUri = expected.value;
+  const kind = isAttribute ? 'Attribute' : 'Element';
+  const path = [...pathOf(parent), expectedKeyOf(plan, parent, isAttribute, local, expected, isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local)];
+  if (Option.isSome(expectedUri) && Option.getOrElse(uri, () => '') !== expectedUri.value) {
+    return Option.some({ message: `${kind} "${wire}" is in ${describeUri(uri)}, expected namespace "${expectedUri.value}"`, path });
+  }
+  if (Option.isNone(expectedUri) && Option.isSome(uri) && uri.value !== '') {
+    return Option.some({ message: `${kind} "${wire}" is in namespace "${uri.value}", expected no namespace`, path });
+  }
+  return Option.none();
+};
+
+const schemaKeyChecked = (
+  plan: NamespacePlan,
+  parent: string,
+  key: string,
+  scope: Record<string, string | undefined>,
+  strict: boolean
+): Result.Result<string, DecodeFailure> => {
   const isAttribute = isAttributeKey(key);
-  const { uri, local } = resolveName(localName(key), isAttribute, scope);
-  return (
+  const wire = localName(key);
+  const { uri, local } = resolveName(wire, isAttribute, scope);
+  if (strict) {
+    const expected = Option.fromUndefinedOr(plan.byLocal.get(lookupKey(parent, resolvedKey(isAttribute, Option.none(), local))));
+    const prefixIssue = undeclaredPrefixIssue(plan, parent, wire, isAttribute, scope, local, expected);
+    if (Option.isSome(prefixIssue)) return Result.fail(prefixIssue.value);
+    const expectedIssue = expectedNamespaceIssue(plan, parent, wire, isAttribute, Option.fromUndefinedOr(uri), local, expected);
+    if (Option.isSome(expectedIssue)) return Result.fail(expectedIssue.value);
+  }
+  return Result.succeed(
     plan.byResolved.get(lookupKey(parent, resolvedKey(isAttribute, Option.fromUndefinedOr(uri), local))) ??
-    (isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local)
+      (isAttribute ? `${ATTRIBUTE_PREFIX}${local}` : local)
   );
 };
 
@@ -968,24 +1100,71 @@ const childScopeOf = (child: XmlValue, scope: Record<string, string | undefined>
  */
 const decodeText = (value: string, plan: NamespacePlan, elementPath: string): XmlValue => {
   const valueKey = plan.valueByElement.get(elementPath);
-  return valueKey !== undefined ? { [valueKey]: value } : value;
+  if (valueKey === undefined) return value;
+  const record: Record<string, XmlValue> = Object.create(null);
+  record[valueKey] = value;
+  return record;
+};
+
+/**
+ * @description The written-names map for a value tree nobody parsed, which answers every lookup with no spelling.
+ */
+const noWrittenNames: WeakMap<object, string> = new WeakMap();
+
+/**
+ * @description The strict-mode failure for one member of a repeated element whose own declarations resolve its name to a namespace other than the one
+ * the plan expects, or `Option.none()` when every member resolves as the first does. Each member is read against the declarations it carries itself,
+ * so a later member that rebinds the name's prefix or default namespace to another URI (or clears it) fails instead of riding on the first member's
+ * bindings.
+ */
+const memberNameFailure = (
+  plan: NamespacePlan,
+  parent: string,
+  key: string,
+  child: XmlValue,
+  scope: Record<string, string | undefined>,
+  writtenNames: WeakMap<object, string>
+): Option.Option<DecodeFailure> => {
+  if (!Array.isArray(child)) return Option.none();
+  for (const member of child as ReadonlyArray<XmlValue>) {
+    const memberScope = Predicate.isObject(member) ? scopeOf(member as XmlRecord, scope) : scope;
+    // A member grouped under the run's first spelling may have been written
+    // under another prefix bound to the same URI; the parser keeps each
+    // record-valued element's written name, and a text-only member carries
+    // no declarations of its own, so the run's spelling resolves for it.
+    const written = Predicate.isObject(member) ? writtenNames.get(member) : undefined;
+    const resolved = schemaKeyChecked(plan, parent, written ?? key, memberScope, true);
+    if (Result.isFailure(resolved)) return Option.some(resolved.failure);
+  }
+  return Option.none();
 };
 
 /**
  * @description One record read back: its declarations dropped, its keys resolved to the schema's names, and its character data placed under the value
- * field.
+ * field. Two written names that resolve to the same schema key are never collapsed silently: a repeated attribute fails, because an attribute holds
+ * one value, and repeated elements merge into the array the parser would have made of one written name repeated, leaving the schema to refuse the
+ * array where it wanted a single value.
  *
  * @param record - The record to read.
  * @param plan - The namespace plan.
  * @param scope - The prefix bindings in scope above this element.
  * @param elementPath - The path of this element, or the root sentinel.
+ * @param strict - Whether to verify prefixes and expected namespaces.
  *
  * @returns The record, keyed by the schema's names, or the string it collapses to.
  */
-const decodeRecord = (record: XmlRecord, plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): XmlValue => {
+const decodeRecordChecked = (
+  record: XmlRecord,
+  plan: NamespacePlan,
+  scope: Record<string, string | undefined>,
+  elementPath: string,
+  strict: boolean,
+  writtenNames: WeakMap<object, string>
+): Result.Result<XmlValue, DecodeFailure> => {
   const inner = scopeOf(record, scope);
   const valueKey = plan.valueByElement.get(elementPath);
-  const out: Record<string, XmlValue> = {};
+  // No prototype, as in the parser: a wire name can be `__proto__`.
+  const out: Record<string, XmlValue> = Object.create(null);
 
   for (const [key, child] of Record.toEntries(record)) {
     if (isDeclarationKey(key)) {
@@ -997,17 +1176,81 @@ const decodeRecord = (record: XmlRecord, plan: NamespacePlan, scope: Record<stri
       continue;
     }
 
-    const childKey = schemaKey(plan, elementPath, key, childScopeOf(child, inner));
-    const path = childPath(elementPath, childKey);
-    const decoded = decodeNames(child, plan, inner, path);
-    out[childKey] = plan.arrayKeys.has(path) && !Array.isArray(decoded) ? [decoded] : decoded;
+    const read = readChild(plan, elementPath, key, child, inner, strict, writtenNames, out);
+    if (Option.isSome(read)) return Result.fail(read.value);
   }
 
-  const keys = Record.keys(out);
-  if (keys.length === 1 && keys[0] === TEXT_KEY) {
-    return out[TEXT_KEY];
+  return Result.succeed(collapseText(out));
+};
+
+/**
+ * @description Reads one child of a record back: in strict mode every member of a repeated element against its own declarations, then the child's
+ * name against the plan, its value decoded, and the result placed under its schema key.
+ */
+const readChild = (
+  plan: NamespacePlan,
+  elementPath: string,
+  key: string,
+  child: XmlValue,
+  inner: Record<string, string | undefined>,
+  strict: boolean,
+  writtenNames: WeakMap<object, string>,
+  out: Record<string, XmlValue>
+): Option.Option<DecodeFailure> => {
+  if (strict) {
+    const memberFailure = memberNameFailure(plan, elementPath, key, child, inner, writtenNames);
+    if (Option.isSome(memberFailure)) return memberFailure;
   }
-  return out;
+  const resolved = schemaKeyChecked(plan, elementPath, key, childScopeOf(child, inner), strict);
+  if (Result.isFailure(resolved)) return Option.some(resolved.failure);
+  const childKey = resolved.success;
+  const path = childPath(elementPath, childKey);
+  const decodedResult = decodeNamesChecked(child, plan, inner, path, strict, writtenNames);
+  if (Result.isFailure(decodedResult)) return Option.some(decodedResult.failure);
+  return mergeDecoded(out, elementPath, key, childKey, decodedResult.success, plan.arrayKeys.has(path));
+};
+
+/**
+ * @description Places one decoded child under its schema key in the record being read back, or reports the failure for a second attribute written to
+ * the same key. A renamed array field wraps a single occurrence first; a repeated element under any other name merges into the array the parser would
+ * have made of one written name repeated.
+ */
+const mergeDecoded = (
+  out: Record<string, XmlValue>,
+  elementPath: string,
+  key: string,
+  childKey: string,
+  decoded: XmlValue,
+  wrapAsArray: boolean
+): Option.Option<DecodeFailure> => {
+  const value = wrapAsArray && !Array.isArray(decoded) ? [decoded] : decoded;
+  if (isAttributeKey(key)) {
+    if (childKey in out) {
+      return Option.some({
+        message: `Duplicate attribute "${localName(key)}": the expanded name resolves to "${childKey}", which is already present on the element`,
+        path: [...pathOf(elementPath), childKey],
+      });
+    }
+    out[childKey] = value;
+    return Option.none();
+  }
+  if (childKey in out) {
+    const previous: XmlValue = out[childKey];
+    const previousList: ReadonlyArray<XmlValue> = Array.isArray(previous) ? (previous as ReadonlyArray<XmlValue>) : [previous];
+    const valueList: ReadonlyArray<XmlValue> = Array.isArray(value) ? (value as ReadonlyArray<XmlValue>) : [value];
+    out[childKey] = [...previousList, ...valueList];
+  } else {
+    out[childKey] = value;
+  }
+  return Option.none();
+};
+
+/**
+ * @description A record left holding only character data collapses back to that string, which is how a namespaced leaf stays a plain value.
+ */
+const collapseText = (out: Record<string, XmlValue>): XmlValue => {
+  const keys = Record.keys(out);
+  return keys.length === 1 && keys[0] === TEXT_KEY ? out[TEXT_KEY] : out;
 };
 
 /**
@@ -1029,15 +1272,153 @@ export const decodeNames: {
   // The data-first form takes four arguments, the curried form three, so the arity is the discriminator.
   4,
   (value: XmlValue, plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): XmlValue => {
+    const checked = decodeNamesChecked(value, plan, scope, elementPath, false, noWrittenNames);
+    if (Result.isFailure(checked)) throw new Error(checked.failure.message);
+    return checked.success;
+  }
+);
+
+/**
+ * @description Rewrites a wire value tree back to the schema's local names as {@link decodeNames} does, reporting a strict-mode mismatch or a
+ * duplicate expanded name as a failure message instead of throwing. In strict mode a name written with an undeclared prefix fails, and a known field
+ * resolved to a namespace other than the one the plan expects fails; a field the plan leaves unconstrained still resolves by its local name. Two
+ * attributes resolving to one schema key fail in either mode, because collapsing them would lose a value.
+ *
+ * @param value - The parsed wire tree.
+ * @param plan - The namespace plan.
+ * @param scope - The prefix bindings in scope above this element.
+ * @param elementPath - The path of this element, or the root sentinel.
+ * @param strict - Whether to verify prefixes and expected namespaces.
+ * @param writtenNames - The written name of each record-valued element in the tree, as the parser kept it, for the per-member check.
+ *
+ * @returns The value tree, keyed by the schema's names, or the mismatch located at its schema path.
+ */
+export const decodeNamesChecked: {
+  (
+    value: XmlValue,
+    plan: NamespacePlan,
+    scope: Record<string, string | undefined>,
+    elementPath: string,
+    strict: boolean,
+    writtenNames: WeakMap<object, string>
+  ): Result.Result<XmlValue, DecodeFailure>;
+  (
+    plan: NamespacePlan,
+    scope: Record<string, string | undefined>,
+    elementPath: string,
+    strict: boolean,
+    writtenNames: WeakMap<object, string>
+  ): (value: XmlValue) => Result.Result<XmlValue, DecodeFailure>;
+} = Function.dual(
+  // The data-first form takes six arguments, the curried form five, so the arity is the discriminator.
+  6,
+  (
+    value: XmlValue,
+    plan: NamespacePlan,
+    scope: Record<string, string | undefined>,
+    elementPath: string,
+    strict: boolean,
+    writtenNames: WeakMap<object, string>
+  ): Result.Result<XmlValue, DecodeFailure> => {
     if (Array.isArray(value)) {
-      return Array.map((member: XmlValue) => decodeNames(member, plan, scope, elementPath))(value);
+      const out: Array<XmlValue> = [];
+      for (const member of value as ReadonlyArray<XmlValue>) {
+        const decoded = decodeNamesChecked(member, plan, scope, elementPath, strict, writtenNames);
+        if (Result.isFailure(decoded)) return decoded;
+        out.push(decoded.success);
+      }
+      return Result.succeed(out);
     }
     if (Predicate.isString(value)) {
-      return decodeText(value, plan, elementPath);
+      return Result.succeed(decodeText(value, plan, elementPath));
     }
     if (!Predicate.isObject(value)) {
-      return value;
+      return Result.succeed(value);
     }
-    return decodeRecord(value as XmlRecord, plan, scope, elementPath);
+    return decodeRecordChecked(value as XmlRecord, plan, scope, elementPath, strict, writtenNames);
+  }
+);
+
+/**
+ * @description A root URI with the empty binding read as no namespace, so a missing default, an empty default, and an undeclared prefix all amount to
+ * the same absence.
+ */
+const presentUri = (uri: Option.Option<string>): Option.Option<string> => (Option.isSome(uri) && uri.value !== '' ? uri : Option.none());
+
+/**
+ * @description The strict-mode failure for a root element written with an undeclared prefix, or resolved to a namespace other than the one the schema
+ * expects for its root. An annotated root expects its annotated URI however it is written (default namespace or any prefix bound to it); an
+ * unannotated root expects no namespace.
+ */
+const rootPrefixIssue = (actualRootName: string, scope: Record<string, string | undefined>): Option.Option<DecodeFailure> => {
+  const colon = Option.getOrElse(String.indexOf(':')(actualRootName), () => -1);
+  if (colon === -1) return Option.none();
+  const prefix = String.slice(0, colon)(actualRootName);
+  if (prefix === 'xml' || (scope[prefix] !== undefined && scope[prefix] !== '')) return Option.none();
+  return Option.some({ message: `Undeclared namespace prefix "${prefix}" for root element "${actualRootName}"`, path: [] });
+};
+
+const rootNamespaceMismatch = (
+  plan: NamespacePlan,
+  actualRootName: string,
+  actual: { readonly uri: string | undefined; readonly local: string }
+): Option.Option<DecodeFailure> => {
+  const expected = presentUri(Option.fromUndefinedOr(plan.root?.uri));
+  const found = presentUri(Option.fromUndefinedOr(actual.uri));
+  if (describeUri(expected) === describeUri(found)) return Option.none();
+  if (Option.isSome(expected) && Option.isNone(found)) {
+    return Option.some({ message: `Root element "${actualRootName}" has no namespace, expected namespace "${expected.value}"`, path: [] });
+  }
+  if (Option.isSome(found)) {
+    return Option.some({
+      message: Option.isSome(expected)
+        ? `Root element "${actualRootName}" is in namespace "${found.value}", expected namespace "${expected.value}"`
+        : `Root element "${actualRootName}" is in namespace "${found.value}", expected no namespace`,
+      path: [],
+    });
+  }
+  return Option.none();
+};
+
+const rootUriIssue = (
+  plan: NamespacePlan,
+  actualRootName: string,
+  actual: { readonly uri: string | undefined; readonly local: string },
+  scope: Record<string, string | undefined>
+): Option.Option<DecodeFailure> => {
+  const prefixIssue = rootPrefixIssue(actualRootName, scope);
+  if (Option.isSome(prefixIssue)) return prefixIssue;
+  if (plan.root === undefined && plan.rootAllowsAnyNamespace) return Option.none();
+  return rootNamespaceMismatch(plan, actualRootName, actual);
+};
+
+/**
+ * @description Whether a document's root element is the one a codec writes: its local name against the expected root name, and its resolved URI
+ * against the root namespace the schema annotates, or no namespace when it annotates none. The document's own prefix for the root does not matter,
+ * only the URI it binds, and an unprefixed root resolves against the default namespace the root itself declares.
+ *
+ * @param plan - The namespace plan.
+ * @param expectedRootName - The root name the codec writes, prefix included when the plan or the caller prefixes it.
+ * @param actualRootName - The root element's name as written in the document.
+ * @param actualValue - The root element's content, which carries its declarations when it is a record.
+ *
+ * @returns The mismatch, or `Option.none()` when the root is the expected one.
+ */
+export const checkRootName: {
+  (plan: NamespacePlan, expectedRootName: string, actualRootName: string, actualValue: XmlValue): Option.Option<DecodeFailure>;
+  (expectedRootName: string, actualRootName: string, actualValue: XmlValue): (plan: NamespacePlan) => Option.Option<DecodeFailure>;
+} = Function.dual(
+  // The data-first form takes four arguments, the curried form three, so the arity is the discriminator.
+  4,
+  (plan: NamespacePlan, expectedRootName: string, actualRootName: string, actualValue: XmlValue): Option.Option<DecodeFailure> => {
+    // `Predicate.isObject` already excludes arrays, so a record root is the only object case.
+    const scope: Record<string, string | undefined> = Predicate.isObject(actualValue) ? scopeOf(actualValue as XmlRecord, {}) : Object.create(null);
+    const actual = resolveName(actualRootName, false, scope);
+    const expectedColon = Option.getOrElse(String.indexOf(':')(expectedRootName), () => -1);
+    const expectedLocal = expectedColon === -1 ? expectedRootName : String.slice(expectedColon + 1)(expectedRootName);
+    if (actual.local !== expectedLocal) {
+      return Option.some({ message: `Expected root element "${expectedLocal}", but found "${actualRootName}"`, path: [] });
+    }
+    return rootUriIssue(plan, actualRootName, actual, scope);
   }
 );

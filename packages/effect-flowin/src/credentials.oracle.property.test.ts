@@ -17,6 +17,7 @@
  * For every scenario, sequential resolves reuse the token until its refresh instant. Concurrent resolves share one mint and its outcome. A mint past
  * sixty seconds times out for owner and waiters alike. Every token reply classifies to the modeled token or typed error. Token requests have the
  * modeled shape for every config. Lifetime defaults and non-positive lifetimes follow the modeled expiry rule, and an empty access token is invalid.
+ * A token body past 16384 bytes is invalid, and a failed token reply keeps only a 512-byte excerpt in its error.
  * Decisions by Floryan Simar (GitHub TheYoxy), 2026-12-14.
  *
  * Limits: the distilled core cache internals are upstream and judged only through Flowin's use of them; takeover after a dead owner past sixty-one
@@ -104,6 +105,9 @@ const simulate = (scenario: Scenario): { calls: ReadonlyArray<CallShape>; output
       return { message: '', ok: false, tag: 'FlowinTokenRequestNetworkError' };
     }
     if (reply.status >= 200 && reply.status < 300) {
+      if (new TextEncoder().encode(reply.text).length > 16384) {
+        return { message: 'The Flowin token response exceeds the maximum size of 16384 bytes', ok: false, tag: 'FlowinTokenResponseInvalid' };
+      }
       let parsed: unknown;
       try {
         parsed = JSON.parse(reply.text) as unknown;
@@ -121,7 +125,10 @@ const simulate = (scenario: Scenario): { calls: ReadonlyArray<CallShape>; output
       cached = { refreshAt: now + lifetimeMs - windowMs, token };
       return successfulOutcome(scenario, token);
     }
-    const detail = reply.text === '' ? '' : `: ${reply.text}`;
+    const excerptBytes = new TextEncoder().encode(reply.text);
+    const excerpt = new TextDecoder().decode(excerptBytes.subarray(0, 512));
+    const marked = excerptBytes.length > 512 ? `${excerpt}…[truncated]` : excerpt;
+    const detail = marked === '' ? '' : `: ${marked}`;
     return reply.status >= 500 && reply.status < 600
       ? { message: `Flowin failed the token request (${reply.status})${detail}`, ok: false, tag: 'FlowinTokenRequestServerError' }
       : { message: `Flowin rejected the token request (${reply.status})${detail}`, ok: false, tag: 'FlowinTokenRequestRejected' };
@@ -220,6 +227,7 @@ const runScenario = async (scenario: Scenario): Promise<{ calls: ReadonlyArray<C
   const program = Effect.gen(function* () {
     yield* TestClock.setTime(EPOCH0);
     vi.setSystemTime(EPOCH0);
+    // Every scenario URL is https, so the layer build's ConfigError cannot fire; the cast only narrows the build error away here.
     const layer = Layer.effect(
       Flowin.Credentials,
       Flowin.makeClientCredentials({
@@ -228,10 +236,11 @@ const runScenario = async (scenario: Scenario): Promise<{ calls: ReadonlyArray<C
         clientSecret: Redacted.make('secret'),
         ...(scenario.refreshWindowMillis === undefined ? {} : { refreshWindowMillis: scenario.refreshWindowMillis }),
         ...(scenario.tokenUrl === undefined ? {} : { tokenUrl: scenario.tokenUrl }),
-      })
+      }) as Effect.Effect<Flowin.CredentialsService, never, Flowin.FlowinHttpClient>
     ).pipe(Layer.provide(flowinClient));
     const resolve = yield* Effect.gen(function* () {
-      return yield* Flowin.Credentials;
+      const svc = yield* Flowin.Credentials;
+      return svc.resolve;
     }).pipe(Effect.provide(layer), Effect.scoped);
     const outputs: Array<unknown> = [];
     const advance = (millis: number) =>
@@ -355,6 +364,15 @@ const CLASSIFY_SCENARIOS: ReadonlyArray<Scenario> = [
   classifyScenario('string-expires', { status: 200, text: '{"access_token":"t","expires_in":"3600"}' }),
   classifyScenario('network-fail', { network: true, status: 200, text: '' }),
   classifyScenario('status-200-ok', okReply('tok-ok', 3600)),
+  classifyScenario('oversize-token-body', {
+    status: 200,
+    text: JSON.stringify({ access_token: 'tok', expires_in: 3600, pad: 'x'.repeat(17_000) }),
+  }),
+  classifyScenario('status-401-long-body', { status: 401, text: 'x'.repeat(600) }),
+  classifyScenario('oversize-multibyte-boundary', {
+    status: 200,
+    text: `${'{"access_token":"tok","expires_in":3600,"pad":"'}${'x'.repeat(16383 - '{"access_token":"tok","expires_in":3600,"pad":"'.length)}é${'y'.repeat(100)}"}`,
+  }),
 ];
 
 const SHAPE_SCENARIOS: ReadonlyArray<Scenario> = [

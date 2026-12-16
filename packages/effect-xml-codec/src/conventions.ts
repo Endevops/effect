@@ -9,7 +9,7 @@ import * as String from 'effect/String';
 
 import type { XmlVersion } from './naming.ts';
 
-import { XmlParseError } from './errors.ts';
+import { capParseErrorInput, XmlParseError } from './errors.ts';
 import { isQName, sanitize, validate } from './naming.ts';
 
 const isXmlParseError = Schema.is(XmlParseError);
@@ -24,14 +24,51 @@ export interface ForbiddenCharacter {
 
 const isHighSurrogate = Num.between({ minimum: 0xd8_00, maximum: 0xdb_ff });
 const isLowSurrogate = Num.between({ minimum: 0xdc_00, maximum: 0xdf_ff });
-const isForbiddenCode = (code: number): boolean =>
-  (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0xff_fe || code === 0xff_ff;
+const isForbiddenCodeUnit = (code: number, xmlVersion: XmlVersion): boolean => {
+  if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0xff_fe || code === 0xff_ff) return true;
+  // XML 1.1 restricted characters may be written as references but must not appear literally. The C0 half is already covered above; the C1
+  // half (U+007F to U+0084 and U+0086 to U+009F, U+0085 excepted) is this check.
+  return xmlVersion === '1.1' && (Num.between({ minimum: 0x7f, maximum: 0x84 })(code) || Num.between({ minimum: 0x86, maximum: 0x9f })(code));
+};
 
 /**
- * @description The first character that cannot appear in an XML 1.0 document, if any: a C0 control other than tab, newline, and carriage return, a
- * lone surrogate, or U+FFFE/U+FFFF.
+ * @description Whether a codepoint may be named by a character reference in the given XML version. This is the version's `Char` production: XML 1.0
+ * permits tab, newline and carriage return, U+0020 to U+D7FF, U+E000 to U+FFFD and the supplementary planes, so the C0 controls other than those
+ * three and U+FFFE/U+FFFF are refused. XML 1.1 widens the first range down to U+0001, so every C0 and C1 control may be written as a reference there;
+ * U+0000, the surrogate range and U+FFFE/U+FFFF stay refused in both.
+ *
+ * @param code - The codepoint a reference named.
+ * @param xmlVersion - The version whose `Char` production applies.
+ *
+ * @returns Whether a reference to the codepoint is legal.
  */
-export const firstForbiddenCharacter = (value: string): Option.Option<ForbiddenCharacter> => {
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- internal helper, only called data-first from the parser
+export const isPermittedXmlCodePoint = (code: number, xmlVersion: XmlVersion = '1.0'): boolean => {
+  if (!Number.isFinite(code) || code < 0x01 || code > 0x10_ff_ff) return false;
+  if (Num.between({ minimum: 0xd8_00, maximum: 0xdf_ff })(code)) return false;
+  if (code === 0xff_fe || code === 0xff_ff) return false;
+  if (xmlVersion === '1.1') return true;
+  return (
+    code === 0x09 ||
+    code === 0x0a ||
+    code === 0x0d ||
+    Num.between({ minimum: 0x20, maximum: 0xd7_ff })(code) ||
+    Num.between({ minimum: 0xe0_00, maximum: 0xff_fd })(code) ||
+    code >= 0x1_00_00
+  );
+};
+
+/**
+ * @description The first character that cannot appear literally in a document of the given XML version, if any: a C0 control other than tab, newline
+ * and carriage return (in 1.1 also the restricted C1 controls), a lone surrogate, or U+FFFE/U+FFFF.
+ *
+ * @param value - The text to scan.
+ * @param xmlVersion - The version whose literal-character rules apply.
+ *
+ * @returns The first forbidden character and where it sits, or none.
+ */
+// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- internal helper, only called data-first from the parser
+export const firstForbiddenCharacter = (value: string, xmlVersion: XmlVersion = '1.0'): Option.Option<ForbiddenCharacter> => {
   for (let index = 0; index < value.length; index++) {
     const code = Option.getOrElse(String.charCodeAt(index)(value), () => -1);
     if (isHighSurrogate(code)) {
@@ -42,7 +79,7 @@ export const firstForbiddenCharacter = (value: string): Option.Option<ForbiddenC
       }
       return Option.some({ code, index });
     }
-    if (isForbiddenCode(code) || isLowSurrogate(code)) return Option.some({ code, index });
+    if (isForbiddenCodeUnit(code, xmlVersion) || isLowSurrogate(code)) return Option.some({ code, index });
   }
   return Option.none();
 };
@@ -66,6 +103,12 @@ export const DEFAULT_ROOT_NAME = 'root';
  * @description The element name used for array members that have no natural name of their own. Matches the default in `Schema.toEncoderXml`.
  */
 export const DEFAULT_ITEM_NAME = 'item';
+
+/**
+ * @description The namespace URI the `xml` prefix is bound to in every XML document, without a declaration. The `xmlns` prefix is reserved and bound
+ * to the xmlns namespace; it is never usable as an element or attribute prefix.
+ */
+export const XML_NAMESPACE_URI = 'http://www.w3.org/XML/1998/namespace';
 
 /**
  * @description What to do with a name that is not a legal XML name.
@@ -154,7 +197,7 @@ export const resolveNameSync: { (name: string, options?: ResolveNameOptions): st
       const result = Effect.runSync(validate(name, 'qName', { xmlVersion }));
       const reason = !result.valid ? result.reason : 'is not a legal XML name';
       // oxlint-disable-next-line effecttsgo/global-json -- the message format quotes the name; a plain interpolation would change the reported text
-      throw XmlParseError.make({ message: `Invalid XML name ${JSON.stringify(name)}: ${reason}`, position: -1, input: name });
+      throw XmlParseError.make({ message: `Invalid XML name ${JSON.stringify(name)}: ${reason}`, position: -1, input: capParseErrorInput(name) });
     }
   );
 
@@ -175,7 +218,11 @@ const resolveNameResult = (name: string, options: ResolveNameOptions): Result.Re
       return Result.fail(cause);
     }
     return Result.fail(
-      XmlParseError.make({ message: Predicate.isError(cause) ? cause.message : globalThis.String(cause), position: -1, input: name })
+      XmlParseError.make({
+        message: Predicate.isError(cause) ? cause.message : globalThis.String(cause),
+        position: -1,
+        input: capParseErrorInput(name),
+      })
     );
   }
 };
