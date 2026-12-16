@@ -1,0 +1,26 @@
+{
+  "description": "Retry classification (issue #5): every mutating operation (POST/PATCH/DELETE, except the three POST searches that only read) gets distilled.retry#policy maxAttempts 1, so with no caller-installed Retry policy it is sent exactly once. A caller policy overrides this entirely. Reads (all GETs plus createPeppolCustomerSearch, createZoomitCustomerSearch and searchPeppolOutboundDocuments) carry no trait and keep the core bounded default. The matching idempotency token on the Peppol integrator reference is declared in field-validation.manual.json, which applies last and replaces those members' traits objects.",
+  "patches": [
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateSupplier/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#UpdateSupplier/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#DeleteSupplier/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreatePeppolOutboundInvoice/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreatePeppolOutboundCreditNote/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolOutboundDocumentBusinessStatus/traits/distilled.retry#policy",
+      "value": { "maxAttempts": 1 }
+    },
+    {
+      "op": "add",
+      "path": "/shapes/com.flowin.api#CreatePeppolInboundDocumentBusinessStatus/traits/distilled.retry#policy",
+      "value": { "maxAttempts": 1 }
+    },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateB2bTransaction/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateB2cTransaction/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateB2bPayment/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateB2cPayment/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateZoomitInvoice/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } },
+    { "op": "add", "path": "/shapes/com.flowin.api#CreateZoomitCreditNotes/traits/distilled.retry#policy", "value": { "maxAttempts": 1 } }
+  ]
+}
