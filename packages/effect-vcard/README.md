@@ -102,8 +102,8 @@ duplicates and parameters:
   explicit `PREF` parameter decodes to its number on any version; neither spelling invents a preference the other did not carry. On 4.0 the rank is
   written as a standalone `PREF=<n>` parameter and any `pref` type is folded into it, so 4.0 output never carries `TYPE=pref`. On 2.1/3.0 there is
   no `PREF` parameter: the rank is written as a merged `TYPE=...,pref`, so a `PREF=1` input normalizes to that spelling and a rank above 1 collapses
-  to plain `TYPE=pref` (those versions distinguish only preferred from not; re-decoding yields `pref: 1`). `PREF` ranks outside the RFC 6350 range
-  1-100 (`0` included) carry no preference and decode as absent.
+  to plain `TYPE=pref` (those versions distinguish only preferred from not; re-decoding yields `pref: 1`). A `PREF` parameter outside the RFC 6350
+  range 1-100 (`0` included) is ignored, so a `TYPE=pref` on the same line still decodes to `pref: 1`.
 - The single-card codecs stay strict: one card per document, a second card is an error. Use `VCardsFromString` for multi-card files.
 - For single-valued properties, the first occurrence wins; later duplicates are ignored (they do not become extensions either).
 
