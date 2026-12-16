@@ -13,15 +13,17 @@
  * a value, instead of refusing to build.
  *
  * The shared parts are the canonical `XmlValue` model, the escaping tables in both directions, the name-production ranges, and namespace resolution
- * by parent and local name. Namespace decode matches by local name regardless of the document's URI bindings, by decision of Floryan Simar (GitHub
- * TheYoxy), 2026-12-14; encoding still writes the annotated prefixes and declarations.
+ * by parent, URI, and local name. Namespace decode is strict by default: it verifies the root element and every known field against the URI the
+ * schema annotates, refuses undeclared prefixes and duplicate expanded names, and reads by local name alone only behind `strict: false`, a deliberate
+ * change from the 2026-12-14 local-name decision for GitHub issue #8; encoding still writes the annotated prefixes and declarations.
  *
  * For every canonical value, parsing its rendering with whitespace preserved returns the same value. For every generated document, parsing follows
  * the independent model including line-end and attribute normalization, and a re-rendered value parses to itself. For every schema value in the
  * schema set, decode after encode returns the value, except one-member arrays at the text layer. For every namespace case, encoding writes the
- * planned prefixes, decoding by local name returns the value under any prefix binding, and a sibling wire-name collision across namespaces is
- * rejected at build. For every string and production, `sanitize` returns a string satisfying that production, leaves valid names unchanged, and is
- * idempotent. For every entity-decoder operation sequence, results and typed failures equal the independent decoder model.
+ * planned prefixes, strict decoding returns the value under any prefix bound to the annotated URI and refuses a wrong root, a wrong URI, an
+ * undeclared prefix, and duplicate expanded names, lenient decoding returns the value by local name, and a sibling wire-name collision across
+ * namespaces is rejected at build. For every string and production, `sanitize` returns a string satisfying that production, leaves valid names
+ * unchanged, and is idempotent. For every entity-decoder operation sequence, results and typed failures equal the independent decoder model.
  *
  * Limits: mixed-content ordering, empty elements, and one-member arrays are the documented ambiguities and sit outside the canonical domain.
  * Forbidden XML characters are strict: rendering them fails, and parsing them raw fails. Tracing spans are outside this file.
@@ -31,10 +33,13 @@ import type { Observation } from '@tanstack/oracles';
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import fc from 'fast-check';
 
 import * as Xml from './index.ts';
+import { checkRootName, decodeNamesChecked, namespacePlan } from './namespaces.ts';
 
 let rngState = 20_261_214;
 const rnd = (): number => {
@@ -68,7 +73,7 @@ const genLegalText = (): string => {
   return text;
 };
 
-const CHILD_NAMES = ['a', 'item', 'title', 'x-1', '_u', 'élement', 'ns:el'] as const;
+const CHILD_NAMES = ['a', 'item', 'title', 'x-1', '_u', 'élement'] as const;
 const ATTR_NAMES = ['id', 'class', 'data-x', 'lang'] as const;
 
 type CanonicalValue = Xml.XmlValue;
@@ -150,7 +155,7 @@ oracleProperty({
     authority:
       'packages/effect-xml-codec/README.md:3 the round-trip codec promise; README.md:397 the documented ambiguities bounding the canonical domain. Decision by Floryan Simar (GitHub TheYoxy), 2026-12-14: forbidden XML characters fail rendering instead of writing raw.',
     limits:
-      'Canonical domain excludes empty records as field values, empty and one-member arrays, undefined fields, and forbidden characters; mixed-content text association is preserved, ordering is not.',
+      'Canonical domain excludes empty records as field values, empty and one-member arrays, undefined fields, forbidden characters, and names carrying a prefix the record does not declare; mixed-content text association is preserved, ordering is not.',
   },
   histories: { enumerated: canonicalValues.map(value => ({ value })), states: ['has-attr', 'has-text', 'has-array'] },
   label: history => `canonical-${canonicalValues.indexOf(history.value)}`,
@@ -221,6 +226,9 @@ const PARSE_CASES: ReadonlyArray<ParseCase> = [
   { doc: '<a>p\nq</a>', expected: { ok: true, value: 'p\nq' }, tag: 'line-normalize' },
   { doc: '<a x="p\rq">t</a>', expected: { ok: true, value: { '@x': 'p q', '#text': 't' } }, tag: 'attr-normalize' },
   { doc: '<a x="1" x="2"/>', expected: { ok: false }, tag: 'dup-attr' },
+  { doc: '<r><q:a>x</q:a></r>', expected: { ok: false }, tag: 'undeclared-prefix' },
+  { doc: '<r q:id="1"/>', expected: { ok: false }, tag: 'undeclared-prefix' },
+  { doc: '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>', expected: { ok: false }, tag: 'dup-expanded-attr' },
   { doc: '<a>\u0000</a>', expected: { ok: false }, tag: 'forbidden' },
   { doc: '<a>\uD800x</a>', expected: { ok: false }, tag: 'forbidden' },
   { doc: '<a>\uFFFE</a>', expected: { ok: false }, tag: 'forbidden' },
@@ -238,13 +246,13 @@ oracleProperty({
   id: 'parse-model',
   law: {
     statement:
-      'For every generated document, parseXml returns the model value or a typed parse failure, with line-end normalization to LF, literal attribute whitespace normalized to space, duplicate attributes and raw forbidden characters rejected, only the five predefined entities and well-formed character references for permitted codepoints expanded, and re-parsing a rendering stable.',
+      'For every generated document, parseXml returns the model value or a typed parse failure, with line-end normalization to LF, literal attribute whitespace normalized to space, duplicate attributes, an undeclared namespace prefix in strict mode, two attributes with the same expanded name, and raw forbidden characters rejected, only the five predefined entities and well-formed character references for permitted codepoints expanded, and re-parsing a rendering stable.',
     authority:
       'Decision by Floryan Simar (GitHub TheYoxy), 2026-12-14: spec normalization for line ends, attribute whitespace, duplicate attributes, and raw forbidden characters. Character data handling per README.md:252 comments and instructions are markup, CDATA is character data. GitHub issue 13 (Endevops/effect): entity and character references on the parse path are strict, so an unknown entity, a malformed reference, a bare &, and a reference to a codepoint the XML version forbids are parse failures.',
     limits: 'DTD internal entities are not read, so a reference to one fails as an unknown entity.',
   },
   histories: { enumerated: PARSE_CASES, states: ['parse-ok', 'parse-error'] },
-  label: history => history.tag,
+  label: history => `${history.tag}-${PARSE_CASES.indexOf(history)}`,
   model: history => ({ first: history.expected, second: history.expected }),
   reached: history => [history.expected.ok ? 'parse-ok' : 'parse-error'],
   driver: (history, observe) => {
@@ -296,14 +304,17 @@ const EnvelopeSchema = Schema.Struct({
   }),
 }).annotate({ xmlNamespace: SOAP_URI, xmlPrefix: 'soap' });
 
+// Factories, not codecs: building one inside a driver run means a codec
+// construction failure is that history's observed outcome, not a load failure
+// that hides which history was owed what.
 const SCHEMA_CODECS = [
-  Xml.toCodecXml(BookSchema, { rootName: 'book' }),
-  Xml.toCodecXml(OrderSchema, { rootName: 'order' }),
-  Xml.toCodecXml(RenamedSchema, { rootName: 'user' }),
-  Xml.toCodecXml(OptionalSchema, { rootName: 'o' }),
-  Xml.toCodecXml(LiteralSchema, { rootName: 'l' }),
-  Xml.toCodecXml(RecordSchema, { rootName: 'r' }),
-  Xml.toCodecXml(EnvelopeSchema, { rootName: 'Envelope' }),
+  () => Xml.toCodecXml(BookSchema, { rootName: 'book' }),
+  () => Xml.toCodecXml(OrderSchema, { rootName: 'order' }),
+  () => Xml.toCodecXml(RenamedSchema, { rootName: 'user' }),
+  () => Xml.toCodecXml(OptionalSchema, { rootName: 'o' }),
+  () => Xml.toCodecXml(LiteralSchema, { rootName: 'l' }),
+  () => Xml.toCodecXml(RecordSchema, { rootName: 'r' }),
+  () => Xml.toCodecXml(EnvelopeSchema, { rootName: 'Envelope' }),
 ] as const;
 
 const genSchemaValue = (schemaIndex: number): unknown => {
@@ -351,38 +362,38 @@ for (let schemaIndex = 0; schemaIndex < SCHEMA_CODECS.length; schemaIndex += 1) 
 const encodeWith = (schemaIndex: number, value: unknown): string => {
   switch (schemaIndex) {
     case 0:
-      return Schema.encodeSync(SCHEMA_CODECS[0])(value as typeof BookSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[0]!())(value as typeof BookSchema.Type);
     case 1:
-      return Schema.encodeSync(SCHEMA_CODECS[1])(value as typeof OrderSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[1]!())(value as typeof OrderSchema.Type);
     case 2:
-      return Schema.encodeSync(SCHEMA_CODECS[2])(value as typeof RenamedSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[2]!())(value as typeof RenamedSchema.Type);
     case 3:
-      return Schema.encodeSync(SCHEMA_CODECS[3])(value as typeof OptionalSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[3]!())(value as typeof OptionalSchema.Type);
     case 4:
-      return Schema.encodeSync(SCHEMA_CODECS[4])(value as typeof LiteralSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[4]!())(value as typeof LiteralSchema.Type);
     case 5:
-      return Schema.encodeSync(SCHEMA_CODECS[5])(value as typeof RecordSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[5]!())(value as typeof RecordSchema.Type);
     default:
-      return Schema.encodeSync(SCHEMA_CODECS[6])(value as typeof EnvelopeSchema.Type);
+      return Schema.encodeSync(SCHEMA_CODECS[6]!())(value as typeof EnvelopeSchema.Type);
   }
 };
 
 const decodeWith = (schemaIndex: number, text: string): unknown => {
   switch (schemaIndex) {
     case 0:
-      return Schema.decodeSync(SCHEMA_CODECS[0])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[0]!())(text);
     case 1:
-      return Schema.decodeSync(SCHEMA_CODECS[1])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[1]!())(text);
     case 2:
-      return Schema.decodeSync(SCHEMA_CODECS[2])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[2]!())(text);
     case 3:
-      return Schema.decodeSync(SCHEMA_CODECS[3])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[3]!())(text);
     case 4:
-      return Schema.decodeSync(SCHEMA_CODECS[4])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[4]!())(text);
     case 5:
-      return Schema.decodeSync(SCHEMA_CODECS[5])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[5]!())(text);
     default:
-      return Schema.decodeSync(SCHEMA_CODECS[6])(text);
+      return Schema.decodeSync(SCHEMA_CODECS[6]!())(text);
   }
 };
 
@@ -431,7 +442,11 @@ const AttrNsSchema = Schema.Struct({ '@id': Schema.String.annotate({ xmlNamespac
 
 type NsCase =
   | { readonly kind: 'build-rejected'; readonly schemaIndex: number }
-  | { readonly expected: unknown; readonly kind: 'decode-doc'; readonly schemaIndex: number; readonly doc: string }
+  | { readonly expected: unknown; readonly kind: 'decode-doc'; readonly schemaIndex: number; readonly doc: string; readonly strict?: boolean | undefined }
+  | { readonly kind: 'decode-rejected'; readonly schemaIndex: number; readonly doc: string }
+  | { readonly expected: unknown; readonly kind: 'direct-decode'; readonly schemaIndex: number; readonly value?: unknown }
+  | { readonly actualName: string; readonly expected: unknown; readonly expectedName: string; readonly kind: 'direct-root'; readonly schemaIndex: number; readonly withDecl: boolean }
+  | { readonly expected: unknown; readonly kind: 'plan'; readonly schemaIndex: number }
   | { readonly kind: 'roundtrip'; readonly schemaIndex: number; readonly value: unknown };
 
 interface XmlNode {
@@ -454,22 +469,36 @@ const ArrayXmlNameSchema = Schema.Struct({
   items: Schema.Array(Schema.Struct({ v: Schema.String })).annotate({ xmlName: 'Item', xmlNamespace: 'urn:i', xmlPrefix: 'i' }),
 });
 const InheritedSchema = Schema.Struct({ child: Schema.Struct({ v: Schema.String }) }).annotate({ xmlNamespace: 'urn:root' });
+const DefaultArraySchema = Schema.Struct({ item: Schema.Array(Schema.String).annotate({ xmlNamespace: 'urn:items' }) });
 const KeyAnnotationsSchema = Schema.Struct({
   mimeType: Schema.String.pipe(Schema.annotateKey({ xmlName: 'mime-type' })),
   version: Schema.String.pipe(Schema.annotateKey({ xmlAttribute: true })),
 });
 
 const NS_SCHEMAS = [
-  () => Xml.toCodecXml(EnvelopeSchema, { rootName: 'Envelope' }),
-  () => Xml.toCodecXml(RenamedSchema, { rootName: 'user' }),
-  () => Xml.toCodecXml(DupSiblingSchema, { rootName: 'root' }),
-  () => Xml.toCodecXml(NestedDupSchema, { rootName: 'root' }),
-  () => Xml.toCodecXml(AttrNsSchema, { rootName: 'doc' }),
-  () => Xml.toCodecXml(UnionSchema, { rootName: 'root' }),
-  () => Xml.toCodecXml(RecursiveSchema, { rootName: 'node' }),
-  () => Xml.toCodecXml(ArrayXmlNameSchema, { rootName: 'root' }),
-  () => Xml.toCodecXml(InheritedSchema, { rootName: 'root' }),
-  () => Xml.toCodecXml(KeyAnnotationsSchema, { rootName: 'root' }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(EnvelopeSchema, { rootName: 'Envelope', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(RenamedSchema, { rootName: 'user', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(DupSiblingSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(NestedDupSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(AttrNsSchema, { rootName: 'doc', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(UnionSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(RecursiveSchema, { rootName: 'node', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(ArrayXmlNameSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(InheritedSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(KeyAnnotationsSchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(DefaultArraySchema, { rootName: 'root', ...options }),
+  (options?: Xml.XmlCodecOptions) =>
+    Xml.toCodecXml(Schema.Struct({ '@xmlns': Schema.String, a: Schema.optional(Schema.String) }), { rootName: 'r', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(Schema.Record(Schema.String, Schema.String), { rootName: 'r', ...options }),
+  (options?: Xml.XmlCodecOptions) => Xml.toCodecXml(Schema.String, { rootName: 'r', ...options }),
+] as const;
+
+// Schemas read directly through the plan and checked-decode entry points, for
+// the behaviours no document history can reach (a planned key's shape, an
+// absent value, a root value that is an array).
+const DIRECT_PLAN_SCHEMAS = [
+  Schema.Struct({ a: Schema.String.annotate({ xmlNamespace: 'urn:x' }) }),
+  Schema.Struct({ '@xmlns': Schema.String, a: Schema.optional(Schema.String) }),
 ] as const;
 
 const ENVELOPE_VALUE = { Body: { GetPrice: { item: 'widget' } }, Header: { Token: 'abc' } };
@@ -489,8 +518,51 @@ const NS_CASES: ReadonlyArray<NsCase> = [
   },
   {
     doc: '<Envelope><Header><Token>abc</Token></Header><Body><GetPrice><item>widget</item></GetPrice></Body></Envelope>',
+    kind: 'decode-rejected',
+    schemaIndex: 0,
+  },
+  {
+    doc: '<Envelope><Header><Token>abc</Token></Header><Body><GetPrice><item>widget</item></GetPrice></Body></Envelope>',
     expected: ENVELOPE_VALUE,
     kind: 'decode-doc',
+    schemaIndex: 0,
+    strict: false,
+  },
+  {
+    doc: '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><a:Token xmlns:a="urn:other">abc</a:Token></s:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Envelope>',
+    kind: 'decode-rejected',
+    schemaIndex: 0,
+  },
+  {
+    doc: '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><a:Token xmlns:a="urn:other">abc</a:Token></s:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Envelope>',
+    expected: ENVELOPE_VALUE,
+    kind: 'decode-doc',
+    schemaIndex: 0,
+    strict: false,
+  },
+  {
+    doc: '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><a:Token>abc</a:Token></s:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Envelope>',
+    kind: 'decode-rejected',
+    schemaIndex: 0,
+  },
+  {
+    doc: '<s:Wrong xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><a:Token xmlns:a="urn:auth">abc</a:Token></s:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Wrong>',
+    kind: 'decode-rejected',
+    schemaIndex: 0,
+  },
+  {
+    doc: '<s:Envelope xmlns:s="urn:other"><s:Header><a:Token xmlns:a="urn:auth">abc</a:Token></s:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Envelope>',
+    kind: 'decode-rejected',
+    schemaIndex: 0,
+  },
+  {
+    doc: '<doc xmlns:a="urn:id" xmlns:b="urn:id" a:id="1" b:id="2"><title>T</title></doc>',
+    kind: 'decode-rejected',
+    schemaIndex: 4,
+  },
+  {
+    doc: '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Header><a:Token xmlns:a="urn:auth">abc</a:Token></s:Header><t:Header xmlns:t="http://schemas.xmlsoap.org/soap/envelope/"><a:Token xmlns:a="urn:auth">def</a:Token></t:Header><s:Body><GetPrice xmlns="urn:shop"><item>widget</item></GetPrice></s:Body></s:Envelope>',
+    kind: 'decode-rejected',
     schemaIndex: 0,
   },
   { kind: 'roundtrip', schemaIndex: 1, value: { displayName: 'Ada', userId: '7' } },
@@ -503,8 +575,66 @@ const NS_CASES: ReadonlyArray<NsCase> = [
   { kind: 'roundtrip', schemaIndex: 7, value: { items: [{ v: 'one' }] } },
   { kind: 'roundtrip', schemaIndex: 7, value: { items: [{ v: 'one' }, { v: 'two' }] } },
   { doc: '<root><i:Item xmlns:i="urn:i"><i:v>one</i:v></i:Item></root>', expected: { items: [{ v: 'one' }] }, kind: 'decode-doc', schemaIndex: 7 },
+  {
+    doc: '<root><i:Item xmlns:i="urn:i" xmlns:j="urn:other"><j:v>one</j:v></i:Item><i:Item xmlns:i="urn:i"><i:v>two</i:v></i:Item></root>',
+    kind: 'decode-rejected',
+    schemaIndex: 7,
+  },
   { kind: 'roundtrip', schemaIndex: 8, value: { child: { v: 'x' } } },
+  { doc: '<root xmlns="urn:root"><child><v>x</v></child></root>', expected: { child: { v: 'x' } }, kind: 'decode-doc', schemaIndex: 8 },
+  { doc: '<root xmlns="urn:foreign"><child><v>x</v></child></root>', kind: 'decode-rejected', schemaIndex: 8 },
+  { doc: '<root><child><v>x</v></child></root>', kind: 'decode-rejected', schemaIndex: 8 },
+  {
+    doc: '<root xmlns="urn:foreign"><child><v>x</v></child></root>',
+    expected: { child: { v: 'x' } },
+    kind: 'decode-doc',
+    schemaIndex: 8,
+    strict: false,
+  },
+  {
+    doc: '<p:user xmlns:p="urn:foreign" id="7"><name>Ada</name></p:user>',
+    kind: 'decode-rejected',
+    schemaIndex: 1,
+  },
+  {
+    doc: '<root><i:Item xmlns:i="urn:i"><i:v>one</i:v></i:Item><i:Item xmlns:i="urn:other"><i:v>two</i:v></i:Item></root>',
+    kind: 'decode-rejected',
+    schemaIndex: 7,
+  },
+  { kind: 'roundtrip', schemaIndex: 10, value: { item: ['1', '2'] } },
+  {
+    doc: '<root><item xmlns="urn:items">1</item><item xmlns="urn:other">2</item></root>',
+    kind: 'decode-rejected',
+    schemaIndex: 10,
+  },
+  {
+    doc: '<root><item xmlns="urn:items">1</item><item xmlns="">2</item></root>',
+    kind: 'decode-rejected',
+    schemaIndex: 10,
+  },
+  {
+    doc: '<root><a:item xmlns:a="urn:items">1</a:item><b:item xmlns:b="urn:items">2</b:item><a:item xmlns:a="urn:items">3</a:item></root>',
+    expected: { item: ['1', '2', '3'] },
+    kind: 'decode-doc',
+    schemaIndex: 10,
+  },
   { kind: 'roundtrip', schemaIndex: 9, value: { mimeType: 'text/plain', version: '1' } },
+  { kind: 'roundtrip', schemaIndex: 11, value: { '@xmlns': 'urn:books', a: 'x' } },
+  { kind: 'roundtrip', schemaIndex: 12, value: { '@xmlns': 'urn:x', a: '1' } },
+  { kind: 'roundtrip', schemaIndex: 13, value: 'hello' },
+  { expected: { resolvedA: 'a', rootAllowsAnyNamespace: false }, kind: 'plan', schemaIndex: 0 },
+  { expected: { resolvedA: null, rootAllowsAnyNamespace: true }, kind: 'plan', schemaIndex: 1 },
+  { expected: undefined, kind: 'direct-decode', schemaIndex: 0 },
+  { expected: 'failed', kind: 'direct-decode', schemaIndex: 0, value: [{ '@xmlns:q': 'urn:other', 'q:a': 'v' }] },
+  { actualName: 'r', expected: 'ok', expectedName: 'r', kind: 'direct-root', schemaIndex: 0, withDecl: true },
+  {
+    actualName: 'Wrong',
+    expected: { message: 'Expected root element "Envelope", but found "Wrong"', path: [] },
+    expectedName: 'Envelope',
+    kind: 'direct-root',
+    schemaIndex: 0,
+    withDecl: false,
+  },
 ];
 
 const encodeUnknown = Schema.encodeSync as unknown as (schema: unknown) => (value: unknown) => string;
@@ -515,8 +645,8 @@ const nsEncode = (schemaIndex: number, value: unknown): string => {
   return encodeUnknown(codec)(value);
 };
 
-const nsDecode = (schemaIndex: number, text: string): unknown => {
-  const codec = NS_SCHEMAS[schemaIndex]!();
+const nsDecode = (schemaIndex: number, text: string, strict?: boolean | undefined): unknown => {
+  const codec = NS_SCHEMAS[schemaIndex]!(strict === false ? { strict: false } : undefined);
   return decodeUnknown(codec)(text);
 };
 
@@ -524,19 +654,68 @@ oracleProperty({
   id: 'namespace-resolution',
   law: {
     statement:
-      'For every namespace case, encoding writes the planned prefixes, decoding by local name returns the value under any prefix binding, and building a codec whose sibling fields collide on one wire local name in different namespaces is rejected.',
+      'For every namespace case, encoding writes the planned prefixes, strict decoding returns the value under any prefix bound to the annotated URI and refuses a wrong root name or URI, a wrong field URI, an undeclared prefix, and duplicate expanded attribute or element names, lenient decoding with strict off returns the value by local name, and building a codec whose sibling fields collide on one wire local name in different namespaces is rejected.',
     authority:
-      'packages/effect-xml-codec/README.md:158 one local name belongs to one namespace per codec and sibling collisions are rejected at build; README.md:148 namespace inheritance and prefix-on-encode rules. Decision by Floryan Simar (GitHub TheYoxy), 2026-12-14: decode matches by local name regardless of URI binding.',
+      'packages/effect-xml-codec/README.md:158 one local name belongs to one namespace per codec and sibling collisions are rejected at build; README.md:148 namespace inheritance and prefix-on-encode rules. GitHub issue #8: strict decoding is the default and the earlier local-name leniency survives only behind strict: false.',
     limits:
-      'Wrong and missing URI bindings decode by local name as a stated limit; nested same-name fields under different parents remain supported.',
+      'A field the schema leaves unannotated carries no namespace constraint in either mode; nested same-name fields under different parents remain supported.',
   },
   histories: { enumerated: NS_CASES, states: ['ns-ok', 'ns-rejected'] },
-  label: history => `${history.kind}-${history.schemaIndex}`,
-  model: history => (history.kind === 'build-rejected' ? 'rejected' : history.kind === 'roundtrip' ? history.value : history.expected),
-  reached: history => [history.kind === 'build-rejected' ? 'ns-rejected' : 'ns-ok'],
+  label: history => `${history.kind}-${history.schemaIndex}-${NS_CASES.indexOf(history)}`,
+  model: history =>
+    history.kind === 'build-rejected'
+      ? 'rejected'
+      : history.kind === 'decode-rejected'
+        ? 'decode-threw'
+        : history.kind === 'roundtrip'
+          ? history.value
+          : history.expected,
+  reached: history => [history.kind === 'build-rejected' || history.kind === 'decode-rejected' ? 'ns-rejected' : 'ns-ok'],
   driver: (history, observe) => {
     if (history.kind === 'build-rejected') {
       observe('ns-result', runOutcome(() => NS_SCHEMAS[history.schemaIndex]!()).ok ? 'built' : 'rejected');
+      return;
+    }
+    if (history.kind === 'decode-rejected') {
+      observe('ns-result', runOutcome(() => nsDecode(history.schemaIndex, history.doc)).ok ? 'decoded' : 'decode-threw');
+      return;
+    }
+    if (history.kind === 'plan') {
+      const observed = runOutcome(() => {
+        const planned = namespacePlan(DIRECT_PLAN_SCHEMAS[history.schemaIndex]!);
+        if ('error' in planned) return 'plan-error';
+        return {
+          resolvedA: planned.plan.byResolved.get('\u0001Uurn:x\u0000a') ?? null,
+          rootAllowsAnyNamespace: planned.plan.rootAllowsAnyNamespace,
+        };
+      });
+      observe('ns-result', observed.ok ? observed.value : 'plan-threw');
+      return;
+    }
+    if (history.kind === 'direct-decode') {
+      const observed = runOutcome(() => {
+        const planned = namespacePlan(DIRECT_PLAN_SCHEMAS[history.schemaIndex]!);
+        if ('error' in planned) throw new Error(planned.error);
+        const result = decodeNamesChecked(history.value as Xml.XmlValue, planned.plan, {}, '', true, new WeakMap());
+        return Result.isFailure(result) ? 'failed' : result.success;
+      });
+      observe('ns-result', observed.ok ? observed.value : 'decode-threw');
+      return;
+    }
+    if (history.kind === 'direct-root') {
+      const observed = runOutcome(() => {
+        const planned = namespacePlan(DIRECT_PLAN_SCHEMAS[history.schemaIndex]!);
+        if ('error' in planned) throw new Error(planned.error);
+        const actualValue = history.withDecl ? Object.assign([] as unknown as Array<never>, { '@xmlns': 'urn:x' }) : {};
+        return Option.match(
+          checkRootName(planned.plan, history.expectedName, history.actualName, actualValue as unknown as Xml.XmlValue),
+          {
+            onNone: () => 'ok',
+            onSome: failure => ({ message: failure.message, path: failure.path }),
+          }
+        );
+      });
+      observe('ns-result', observed.ok ? observed.value : 'decode-threw');
       return;
     }
     const text = history.kind === 'roundtrip' ? runOutcome(() => nsEncode(history.schemaIndex, history.value)) : { ok: true, value: history.doc };
@@ -544,7 +723,7 @@ oracleProperty({
       observe('ns-result', 'encode-threw');
       return;
     }
-    const decoded = runOutcome(() => nsDecode(history.schemaIndex, String(text.value)));
+    const decoded = runOutcome(() => nsDecode(history.schemaIndex, String(text.value), history.kind === 'decode-doc' ? history.strict : undefined));
     observe('ns-result', decoded.ok ? decoded.value : 'decode-threw');
   },
   check: (_history, observations, expected) =>
@@ -557,7 +736,7 @@ oracleProperty({
       corrupt: trace => trace.map(observation => (observation.checkpoint === 'ns-result' ? { ...observation, value: { wrong: true } } : observation)),
     },
   ],
-  owns: ['src/namespaces.ts#namespacePlan', 'src/codec.ts#toCodecXml'],
+  owns: ['src/namespaces.ts#namespacePlan', 'src/namespaces.ts#decodeNamesChecked', 'src/namespaces.ts#checkRootName', 'src/codec.ts#toCodecXml'],
 });
 
 type ProductionName = 'name' | 'ncName' | 'qName' | 'nmToken' | 'nmTokens';

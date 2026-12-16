@@ -528,7 +528,8 @@ layer(Layer.empty)('toCodecXml() - namespaces', it => {
   it.effect('maps a prefixed document to a schema whose namespace is the default', () =>
     Effect.gen(function* () {
       const codec = toCodecXml(Schema.Struct({ c: Schema.String }).annotate({ xmlNamespace: 'urn:shared' }), { rootName: 'b' });
-      expect(yield* Schema.decodeEffect(codec)(`<b xmlns:q="urn:shared"><q:c>text</q:c></b>`)).toEqual({ c: 'text' });
+      // The root itself is in the schema's default namespace and the child arrives under a prefix bound to the same URI.
+      expect(yield* Schema.decodeEffect(codec)(`<b xmlns="urn:shared" xmlns:q="urn:shared"><q:c>text</q:c></b>`)).toEqual({ c: 'text' });
     })
   );
 
@@ -539,13 +540,39 @@ layer(Layer.empty)('toCodecXml() - namespaces', it => {
     })
   );
 
-  it.effect('falls back to the local name when the URI does not match the schema', () =>
+  it.effect('refuses an element whose URI does not match the schema', () =>
     Effect.gen(function* () {
-      // The plan keys a field by its local name, so an element whose URI differs from the annotated one still resolves by its
-      // local name. This documents that the URI is what a matching prefix is checked against, and that it is not a rejection.
+      // Strict by default: an element bound to a different URI than the annotated one is a different vocabulary, so decoding
+      // fails instead of resolving the field by its local name alone.
       const codec = toCodecXml(
         Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
         { rootName: 'feed' }
+      );
+      const result = yield* Schema.decodeEffect(codec)(`<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>`).pipe(
+        Effect.result
+      );
+      assert(Result.isFailure(result));
+      expect(result.failure.message).toMatch(/namespace/);
+    })
+  );
+
+  it.effect('locates a nested namespace mismatch at its schema path', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ outer: Schema.Struct({ child: Schema.String.annotate({ xmlNamespace: 'urn:child', xmlPrefix: 'c' }) }) }),
+        { rootName: 'r' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<r><outer><q:child xmlns:q="urn:other">v</q:child></outer></r>').pipe(Effect.result);
+      assert(Result.isFailure(result));
+      expect(result.failure.message).toMatch(/\["outer"\]\["child"\]/);
+    })
+  );
+
+  it.effect('falls back to the local name when the URI does not match the schema and strict is off', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
+        { rootName: 'feed', strict: false }
       );
       expect(yield* Schema.decodeEffect(codec)(`<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>`)).toEqual({
         author: { name: 'Ada' },
@@ -740,8 +767,9 @@ describe('toCodecXml() - xmlName', () => {
           { rootName: 'feed' }
         );
         expect(yield* Schema.encodeEffect(codec)({ payload: 'x' })).toEqual(`<feed xmlns="${ATOM}"><Body>x</Body></feed>`);
-        // The schema has no prefix (a default namespace); the document renames the element and binds the URI to `q`.
-        expect(yield* Schema.decodeEffect(codec)(`<feed xmlns:q="${ATOM}"><q:Body>x</q:Body></feed>`)).toEqual({ payload: 'x' });
+        // The schema has no prefix (a default namespace); the document renames the element and binds the URI to `q`, with the root in the
+        // default namespace as the schema writes it.
+        expect(yield* Schema.decodeEffect(codec)(`<feed xmlns="${ATOM}" xmlns:q="${ATOM}"><q:Body>x</q:Body></feed>`)).toEqual({ payload: 'x' });
       })
     );
 
