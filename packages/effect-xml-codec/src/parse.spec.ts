@@ -15,6 +15,7 @@ import type { XmlValue } from '#/xml-value.ts';
 
 import { XmlParseError } from '#/errors.ts';
 import { parseXml, parseXmlDocument } from '#/parse.ts';
+import { renderXml } from '#/render.ts';
 
 const isXmlParseError = Predicate.isTagged('XmlParseError');
 
@@ -164,9 +165,9 @@ describe('parseXml(): character data', () => {
     })
   );
 
-  it.effect('keeps a bare ampersand rather than refusing the document', () =>
+  it.effect('refuses a bare ampersand rather than passing it through as literal text', () =>
     Effect.gen(function* () {
-      expect(yield* parseXml('<r>Smith & Jones</r>')).toBe('Smith & Jones');
+      expect((yield* Effect.flip(parseXml('<r>Smith & Jones</r>'))).message).toMatch(/Unterminated entity reference/);
     })
   );
 
@@ -236,6 +237,105 @@ describe('parseXml(): character data', () => {
   );
 });
 
+describe('parseXml(): strict entity and character references', () => {
+  it.effect.each([
+    ['<r>&#xFFFE;</r>', /not permitted in XML 1\.0/],
+    ['<r>&#xFFFF;</r>', /not permitted in XML 1\.0/],
+    ['<r>&# 41;</r>', /Invalid character reference/],
+    ['<r>&#X41;</r>', /Invalid character reference/],
+    ['<r>&#0x41;</r>', /Invalid character reference/],
+    ['<r>&#41zz;</r>', /Invalid character reference/],
+    ['<r>&#x;</r>', /Invalid character reference/],
+    ['<r>&#;</r>', /Invalid character reference/],
+    ['<r>&eacute;</r>', /Unknown entity reference/],
+    ['<r>&nosuch;</r>', /Unknown entity reference/],
+    ['<r>a & b</r>', /Unterminated entity reference/],
+    ['<r>&amp</r>', /Unterminated entity reference/],
+    ['<r>&#0;</r>', /not permitted in XML 1\.0/],
+    ['<r>&#1;</r>', /not permitted in XML 1\.0/],
+    ['<r>&#xD800;</r>', /not permitted in XML 1\.0/],
+    ['<r>&#x110000;</r>', /not permitted in XML 1\.0/],
+    ['<r>&toString;</r>', /Unknown entity reference/],
+    ['<r>&constructor;</r>', /Unknown entity reference/],
+    ['<r>&__proto__;</r>', /Unknown entity reference/],
+    ['<r>&hasOwnProperty;</r>', /Unknown entity reference/],
+    ['<r>&valueOf;</r>', /Unknown entity reference/],
+    ['<r a="&constructor;"/>', /Unknown entity reference/],
+    ['<r a="&nosuch;"/>', /Unknown entity reference/],
+    ['<r a="&#X41;"/>', /Invalid character reference/],
+    ['<r a="x & y"/>', /Unterminated entity reference/],
+  ] as const)('refuses %s', ([doc, pattern]) =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml(doc))).message).toMatch(pattern);
+    })
+  );
+
+  it.effect('accepts a reference to a supplementary-plane character', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r>&#x1F600;</r>')).toBe('\u{1F600}');
+    })
+  );
+
+  it.effect('reads literal NEL and LINE SEPARATOR as a newline under XML 1.1, and keeps them literal under 1.0', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r>x\u0085y</r>', { xmlVersion: '1.1' })).toBe('x\ny');
+      expect(yield* parseXml('<r>x\u2028y</r>', { xmlVersion: '1.1' })).toBe('x\ny');
+      expect(yield* parseXml('<r>x\u0085y</r>')).toBe('x\u0085y');
+      expect(yield* parseXml('<r>x\u2028y</r>')).toBe('x\u2028y');
+    })
+  );
+
+  it.effect('reads references to NEL and LINE SEPARATOR as those characters under XML 1.1, and renders them back as references', () =>
+    Effect.gen(function* () {
+      const nel = yield* parseXml('<r>&#133;</r>', { xmlVersion: '1.1' });
+      expect(nel).toBe('\u0085');
+      const nelText = yield* renderXml(nel, { rootName: 'r', xmlVersion: '1.1' });
+      expect(nelText).toBe('<r>&#133;</r>');
+      expect(yield* parseXml(nelText, { xmlVersion: '1.1' })).toBe(nel);
+
+      const ls = yield* parseXml('<r>x&#8232;y</r>', { xmlVersion: '1.1' });
+      expect(ls).toBe('x\u2028y');
+      const lsText = yield* renderXml(ls, { rootName: 'r', xmlVersion: '1.1' });
+      expect(lsText).toBe('<r>x&#8232;y</r>');
+      expect(yield* parseXml(lsText, { xmlVersion: '1.1' })).toBe(ls);
+    })
+  );
+
+  it.effect('lets the xmlVersion option win over the declaration version, which is only validated', () =>
+    Effect.gen(function* () {
+      // The declaration is validated, but the option decides: a 1.1 declaration does not make &#1; legal under the default 1.0, and a 1.0
+      // declaration does not refuse it when 1.1 was asked for.
+      expect((yield* Effect.flip(parseXml('<?xml version="1.1"?><r>&#1;</r>'))).message).toMatch(/not permitted in XML 1\.0/);
+      expect(yield* parseXml('<?xml version="1.0"?><r>&#1;</r>', { xmlVersion: '1.1' })).toBe('\u0001');
+    })
+  );
+
+  it.effect('accepts references the other XML version forbids, when that version was asked for', () =>
+    Effect.gen(function* () {
+      // XML 1.1 permits the C0 controls when written as references; 1.0 does not.
+      expect(yield* parseXml('<r>&#1;</r>', { xmlVersion: '1.1' })).toBe('\u0001');
+      expect((yield* Effect.flip(parseXml('<r>&#xFFFE;</r>', { xmlVersion: '1.1' }))).message).toMatch(/not permitted in XML 1\.1/);
+    })
+  );
+
+  it.effect('a parsed value renders and parses back to itself', () =>
+    Effect.gen(function* () {
+      const value = yield* parseXml('<r a="x&#10;y">a &amp; b &#65;</r>');
+      const text = yield* renderXml(value, { rootName: 'r' });
+      expect(yield* parseXml(text)).toEqual(value);
+    })
+  );
+
+  it.effect('a value parsed under XML 1.1 renders and parses back to itself under 1.1', () =>
+    Effect.gen(function* () {
+      const value = yield* parseXml('<r>&#1;</r>', { xmlVersion: '1.1' });
+      const text = yield* renderXml(value, { rootName: 'r', xmlVersion: '1.1' });
+      expect(text).toBe('<r>&#1;</r>');
+      expect(yield* parseXml(text, { xmlVersion: '1.1' })).toEqual(value);
+    })
+  );
+});
+
 describe('parseXml(): prolog and epilog', () => {
   it.effect('skips an XML declaration', () =>
     Effect.gen(function* () {
@@ -252,6 +352,61 @@ describe('parseXml(): prolog and epilog', () => {
   it.effect('skips a DOCTYPE with an internal subset', () =>
     Effect.gen(function* () {
       expect(yield* parseXml('<!DOCTYPE r [<!ELEMENT r (a)>]><r><a>1</a></r>')).toEqual({ a: '1' });
+    })
+  );
+
+  it.effect('skips a DOCTYPE whose quoted value holds brackets and a bracket that looks like a subset end', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<!DOCTYPE r [<!ENTITY x "]>">]><r>ok</r>')).toBe('ok');
+      expect(yield* parseXml("<!DOCTYPE r SYSTEM 'a>b'><r>ok</r>")).toBe('ok');
+    })
+  );
+
+  it.effect('refuses a DOCTYPE after the root element', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<r>ok</r><!DOCTYPE r>'))).message).toMatch(/not allowed after the root element/);
+    })
+  );
+
+  it.effect('refuses a second DOCTYPE', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<!DOCTYPE r><!DOCTYPE r><r>ok</r>'))).message).toMatch(/Duplicate DOCTYPE/);
+    })
+  );
+
+  it.effect('refuses a DOCTYPE when rejectDoctype was asked for', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<!DOCTYPE r><r>ok</r>', { rejectDoctype: true }))).message).toMatch(/DOCTYPE declaration is rejected/);
+      expect(yield* parseXml('<r>ok</r>', { rejectDoctype: true })).toBe('ok');
+    })
+  );
+
+  it.effect('refuses an XML declaration naming a version that does not exist', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<?xml version="9.9"?><r>ok</r>'))).message).toMatch(/unknown XML version "9\.9"/);
+    })
+  );
+
+  it.effect('reads declaration pseudo-attributes in order, so a version spelled inside a quoted value is not the version', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml(`<?xml encoding="version='9.9'" version="1.0"?><r>ok</r>`)).toBe('ok');
+    })
+  );
+
+  it.effect('refuses an XML declaration with no version', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<?xml encoding="UTF-8"?><r>ok</r>'))).message).toMatch(/missing its version/);
+      expect((yield* Effect.flip(parseXml('<?xml?><r>ok</r>'))).message).toMatch(/missing its version/);
+    })
+  );
+
+  it.effect('refuses an xml processing instruction anywhere but the declaration at the start', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<r><?xml version="1.0"?>ok</r>'))).message).toMatch(/reserved/);
+      expect((yield* Effect.flip(parseXml('<r><?XML version="1.0"?>ok</r>'))).message).toMatch(/reserved/);
+      expect((yield* Effect.flip(parseXml('<r>ok</r><?xml version="9.9"?>'))).message).toMatch(/reserved/);
+      expect((yield* Effect.flip(parseXml(' <?xml version="1.0"?><r>ok</r>'))).message).toMatch(/reserved/);
+      expect(yield* parseXml('<r><?xml-stylesheet href="x"?>ok</r>')).toBe('ok');
     })
   );
 
@@ -424,6 +579,16 @@ describe('parseXml(): documents it refuses', () => {
     })
   );
 
+  it.effect('caps the source carried on the failure, so logging it cannot emit a whole large document', () =>
+    Effect.gen(function* () {
+      const doc = `<r>${String.repeat(5000)('x')}</b>`;
+      const error = yield* Effect.flip(parseXml(doc));
+      expect(error.input.length).toBeLessThanOrEqual(1024 + '…[truncated]'.length);
+      expect(String.endsWith('…[truncated]')(error.input)).toBe(true);
+      expect(doc).not.toBe(error.input);
+    })
+  );
+
   it.effect('reports the failure through the Effect, not by throwing', () =>
     Effect.gen(function* () {
       const failure = yield* parseXml('<r><a>1</b></r>').pipe(Effect.result);
@@ -453,9 +618,9 @@ describe('parseXml(): documents it refuses', () => {
 });
 
 describe('parseXml(): a document that cannot be read as XML but should be', () => {
-  it.effect('reads a document whose only fault is an unescaped ampersand', () =>
+  it.effect('refuses a document whose only fault is an unescaped ampersand', () =>
     Effect.gen(function* () {
-      expect(yield* parseXml('<r><a>Smith & Jones</a></r>')).toEqual({ a: 'Smith & Jones' });
+      expect((yield* Effect.flip(parseXml('<r><a>Smith & Jones</a></r>'))).message).toMatch(/Unterminated entity reference/);
     })
   );
 

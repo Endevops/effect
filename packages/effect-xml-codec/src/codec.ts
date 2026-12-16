@@ -137,11 +137,10 @@ export const toCodecXml: {
             }
 
             return parseXml(text, options).pipe(
-              Effect.map(value => (active ? decodeNames(value, plan, {}, ROOT_ELEMENT) : value)),
-              Effect.tapError(error =>
-                Effect.logError(`XML parse error: ${error.message}`).pipe(Effect.annotateLogs({ cause: error, message: 'XML parse error' }))
-              ),
-              Effect.mapError(error => new SchemaIssue.InvalidValue({ message: error.message }, text, parseOptions)),
+              Effect.mapBoth({
+                onSuccess: value => (active ? decodeNames(value, plan, {}, ROOT_ELEMENT) : value),
+                onFailure: error => new SchemaIssue.InvalidValue({ message: error.message }, text, parseOptions),
+              }),
               Effect.flatMap(value =>
                 Effect.fromResult(normalizePlainValue(value, stringTree.ast, '')).pipe(
                   Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, value, parseOptions))

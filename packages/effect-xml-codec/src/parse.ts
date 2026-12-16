@@ -12,13 +12,36 @@ import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
 import type { XmlValue } from './xml-value.ts';
 
-import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, resolveNameSync, TEXT_KEY } from './conventions.ts';
-import { EntityDecoder } from './entities/entity-decoder.ts';
-import { XmlParseError } from './errors.ts';
+import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, isPermittedXmlCodePoint, resolveNameSync, TEXT_KEY } from './conventions.ts';
+import { capParseErrorInput, XmlParseError } from './errors.ts';
 
 const isXmlParseError = Schema.is(XmlParseError);
 
-const decoder = EntityDecoder.make().pipe(Effect.runSync);
+/**
+ * @description The five entities XML predefines. These are the only named references the strict decoder expands: an HTML name such as `&eacute;` is
+ * well-formed XML that no parser will resolve without a DTD, and this parser does not read DTD entities, so the name is refused instead of passed
+ * through as literal text. A `Map`, so a name spelled `toString` or `__proto__` misses like any other unknown name instead of reading through
+ * `Object.prototype`.
+ */
+const PREDEFINED_ENTITIES: ReadonlyMap<string, string> = new Map([
+  ['amp', '&'],
+  ['apos', "'"],
+  ['gt', '>'],
+  ['lt', '<'],
+  ['quot', '"'],
+]);
+
+/**
+ * @description A decimal character reference's digits, and nothing else. `parseInt` alone would accept a leading space or sign and stop at trailing
+ * garbage, which is how `&# 41;` and `&#41zz;` used to decode: the strict decoder validates every digit before it parses any.
+ */
+const DECIMAL_DIGITS = /^[0-9]+$/;
+const HEX_DIGITS = /^[0-9A-Fa-f]+$/;
+
+/**
+ * @description The two quotes a DOCTYPE literal may use. A set, so the declaration scan asks one membership question rather than comparing twice.
+ */
+const DOCTYPE_QUOTES: ReadonlySet<string> = new Set(['"', "'"]);
 
 /**
  * @description A parsed document: the root element's name, and its content as an {@link XmlValue}.
@@ -68,11 +91,27 @@ export interface XmlParseOptions {
   readonly name?: NameMode | undefined;
 
   /**
-   * @description XML version to validate names against.
+   * @description XML version to validate names against, and whose character rules apply. This decides which codepoints a character reference may
+   * name: under `'1.0'` a reference to a C0 control other than tab, newline and carriage return fails, while under `'1.1'` it is legal (the
+   * restricted characters still may not appear literally). It also decides which literal characters a document may hold: under `'1.1'` a literal
+   * U+0085 or U+2028 reads as a newline, as XML 1.1 section 2.11 requires.
+   *
+   * The option wins over the document. An XML declaration's version is validated (an unknown one fails the parse), but it does not change which
+   * version applies: a document declaring 1.1 still parses as 1.0 unless this option says otherwise, and one declaring 1.0 parses as 1.1 when it
+   * does.
    *
    * @default '1.0'
    */
   readonly xmlVersion?: XmlVersion | undefined;
+
+  /**
+   * @description Refuse a DOCTYPE declaration instead of skipping it. Set it for a caller that accepts no DTD at all: a bare DOCTYPE, which the
+   * parser otherwise skips unread (entities it declares are never expanded, so a reference to one fails as an unknown entity), is then a parse
+   * failure. A DOCTYPE after the root element is refused either way, because a document has one prolog.
+   *
+   * @default false
+   */
+  readonly rejectDoctype?: boolean | undefined;
 }
 
 /**
@@ -135,6 +174,7 @@ interface ResolvedOptions {
   readonly maxDepth: number;
   readonly name: NameMode;
   readonly xmlVersion: XmlVersion;
+  readonly rejectDoctype: boolean;
 }
 
 /**
@@ -221,26 +261,44 @@ interface Content {
  *
  * @throws {XmlParseError} When the document is not well-formed.
  */
-const assertNoForbiddenCharacters = (text: string): void => {
-  const found = Option.getOrNull(firstForbiddenCharacter(text));
+const assertNoForbiddenCharacters = (text: string, xmlVersion: XmlVersion): void => {
+  const found = Option.getOrNull(firstForbiddenCharacter(text, xmlVersion));
   if (found !== null) {
     throw XmlParseError.make({
       message: `Forbidden character U+${String.toUpperCase(found.code.toString(16))} in document`,
       position: found.index,
-      input: text,
+      input: capParseErrorInput(text),
     });
   }
 };
 
+/**
+ * @description Line-end handling, before anything is read: carriage returns normalize in both versions, and XML 1.1 (section 2.11) also normalizes a
+ * literal NEL or LINE SEPARATOR to a newline. A reference to either character is spelled in ASCII, so it is untouched here and still reads as the
+ * character itself: that asymmetry is what lets a 1.1 document carry one at all.
+ *
+ * @param rawText - The document as written.
+ * @param xmlVersion - The version whose line-end rules apply.
+ *
+ * @returns The document with its line ends normalized, one character for one so positions still point into the source.
+ */
+const normalizeLineEndings = (rawText: string, xmlVersion: XmlVersion): string => {
+  const carriageNormalized = String.replaceAll(/\r\n?/g, '\n')(rawText);
+  return xmlVersion === '1.1' ? String.replaceAll(/[\u0085\u2028]/g, '\n')(carriageNormalized) : carriageNormalized;
+};
+
 const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument => {
-  const text = String.replaceAll(/\r\n?/g, '\n')(rawText);
-  assertNoForbiddenCharacters(text);
   const resolved: ResolvedOptions = {
     preserveWhitespace: options.preserveWhitespace ?? false,
     maxDepth: options.maxDepth ?? 256,
     name: options.name ?? 'repair',
     xmlVersion: options.xmlVersion ?? '1.0',
+    rejectDoctype: options.rejectDoctype ?? false,
   };
+  const text = normalizeLineEndings(rawText, resolved.xmlVersion);
+  assertNoForbiddenCharacters(text, resolved.xmlVersion);
+  // Every failure raised below carries this capped copy, computed once, rather than the whole document.
+  const errorInput = capParseErrorInput(text);
 
   let at = 0;
 
@@ -267,7 +325,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
       name = resolveNameSync(raw, nameOptions);
     } catch (failure) {
       const reason = Predicate.isError(failure) ? failure.message : globalThis.String(failure);
-      throw XmlParseError.make({ message: `${what} "${raw}" is not a legal XML name: ${reason}`, position, input: text });
+      throw XmlParseError.make({ message: `${what} "${raw}" is not a legal XML name: ${reason}`, position, input: errorInput });
     }
 
     nameCache.set(raw, name);
@@ -280,31 +338,149 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
   const skipUntil = (marker: string, start: number, what: string): number => {
     // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; this resume-from-offset scan is the whole point of skipUntil
     const end = text.indexOf(marker, start);
-    if (end === -1) throw XmlParseError.make({ message: `Unterminated ${what}`, position: start, input: text });
+    if (end === -1) throw XmlParseError.make({ message: `Unterminated ${what}`, position: start, input: errorInput });
     return end + marker.length;
   };
 
+  // Quote-aware, because a quoted literal inside the internal subset may itself hold a `[`, a `]` or the `>` that ends the declaration:
+  // `<!DOCTYPE r [<!ENTITY x "]>">]>` is one declaration, and counting brackets through the quotes ends it early. Comments are skipped the
+  // same way, for the same reason.
   const skipDoctype = (start: number): number => {
     let depth = 0;
     for (let i = start + 9; i < text.length; i++) {
-      const char = text[i];
+      const char = String.slice(i, i + 1)(text);
+      if (DOCTYPE_QUOTES.has(char)) {
+        // Jump straight to the closing quote: nothing inside a quoted literal counts, brackets included.
+        // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume at the cursor
+        const close = text.indexOf(char, i + 1);
+        if (close === -1) break;
+        i = close;
+        continue;
+      }
+      if (String.startsWith('<!--', i)(text)) {
+        i = skipUntil('-->', i + 4, 'comment') - 1;
+        continue;
+      }
       if (char === '[') depth++;
       else if (char === ']') depth--;
       else if (char === '>' && depth <= 0) return i + 1;
     }
-    throw XmlParseError.make({ message: 'Unterminated DOCTYPE declaration', position: start, input: text });
+    throw XmlParseError.make({ message: 'Unterminated DOCTYPE declaration', position: start, input: errorInput });
+  };
+
+  let seenDoctype = false;
+
+  /**
+   * @description Consumes an XML declaration at the cursor. Its pseudo-attributes are read one after another, each quoted value consumed whole, so a
+   * `version` spelled inside another attribute's value is never mistaken for the version. The version is required and must name 1.0 or 1.1.
+   */
+  const readXmlDeclaration = (): void => {
+    const declarationStart = at;
+    const declarationEnd = skipUntil('?>', at + 5, 'XML declaration');
+    const failMalformed = (): never => {
+      throw XmlParseError.make({ message: 'Malformed XML declaration', position: declarationStart, input: errorInput });
+    };
+    const pseudoAttribute = /^\s*([A-Za-z]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/;
+    let version: string | undefined;
+    let rest = String.slice(at + 5, declarationEnd - 2)(text);
+    let match = pseudoAttribute.exec(rest);
+    while (match !== null) {
+      if (match[1] === 'version') version = match[2] ?? match[3];
+      rest = String.slice(match[0].length)(rest);
+      match = pseudoAttribute.exec(rest);
+    }
+    if (String.trim(rest) !== '') failMalformed();
+    if (version === undefined) {
+      throw XmlParseError.make({ message: 'XML declaration is missing its version', position: declarationStart, input: errorInput });
+    }
+    if (version !== '1.0' && version !== '1.1') {
+      throw XmlParseError.make({
+        message: `XML declaration names an unknown XML version "${version}"`,
+        position: declarationStart,
+        input: errorInput,
+      });
+    }
+    at = declarationEnd;
   };
 
   /**
-   * @description Consumes whitespace, comments, processing instructions and a DOCTYPE, leaving the cursor on the first character that is none of
-   * them, or at the end of the document.
+   * @description The target of the processing instruction at `start`: the name after `<?`, up to the whitespace or `?>` that ends it.
+   *
+   * @param start - Where the `<?` sits.
+   *
+   * @returns The target as written.
    */
-  const skipMisc = (): void => {
-    for (;;) {
+  const piTarget = (start: number): string => {
+    let end = start + 2;
+    while (end < text.length) {
       // oxlint-disable-next-line effecttsgo/prefer-effect-string -- per-character loop, Option allocation on the hot path
-      while (at < text.length && isWhitespace(text.charCodeAt(at))) {
-        at++;
-      }
+      const code = text.charCodeAt(end);
+      if (isWhitespace(code) || code === QUESTION) break;
+      end++;
+    }
+    return String.slice(start + 2, end)(text);
+  };
+
+  /**
+   * @description Refuses a processing instruction whose target is the reserved name `xml`, in any letter case.
+   *
+   * @param start - Where the `<?` sits.
+   *
+   * @returns Nothing: this always throws.
+   */
+  const throwReservedPi = (start: number): never => {
+    throw XmlParseError.make({
+      message: 'Processing instruction target "xml" is reserved and is only allowed as the XML declaration at the start of the document',
+      position: start,
+      input: errorInput,
+    });
+  };
+
+  /**
+   * @description Consumes the processing instruction at the cursor. The one place an `xml` target may appear is the declaration itself, at the very
+   * start of the document and spelled lowercase; anywhere else, and in any other case, the reserved target is refused rather than skipped like an
+   * ordinary instruction.
+   */
+  const readProcessingInstruction = (): void => {
+    const target = piTarget(at);
+    const afterXml = Option.getOrElse(String.charCodeAt(text, at + 5), () => -1);
+    if (target === 'xml' && at === 0 && (isWhitespace(afterXml) || afterXml === QUESTION)) {
+      readXmlDeclaration();
+      return;
+    }
+    if (String.toLowerCase(target) === 'xml') throwReservedPi(at);
+    at = skipUntil('?>', at + 2, 'processing instruction');
+  };
+
+  /**
+   * @description Consumes the DOCTYPE at the cursor, refusing it past the root, when `rejectDoctype` was asked for, and a second time.
+   *
+   * @param afterRoot - Whether the root element has been read.
+   */
+  const readDoctype = (afterRoot: boolean): void => {
+    if (afterRoot) {
+      throw XmlParseError.make({ message: 'DOCTYPE declaration is not allowed after the root element', position: at, input: errorInput });
+    }
+    if (resolved.rejectDoctype) {
+      throw XmlParseError.make({ message: 'DOCTYPE declaration is rejected by the rejectDoctype option', position: at, input: errorInput });
+    }
+    if (seenDoctype) {
+      throw XmlParseError.make({ message: 'Duplicate DOCTYPE declaration', position: at, input: errorInput });
+    }
+    seenDoctype = true;
+    at = skipDoctype(at);
+  };
+
+  /**
+   * @description Consumes whitespace, comments, processing instructions and, in the prolog only, one DOCTYPE, leaving the cursor on the first
+   * character that is none of them, or at the end of the document. An XML declaration is checked as it is consumed, and an `xml` instruction anywhere
+   * else is refused as reserved (see {@link readProcessingInstruction}).
+   *
+   * @param afterRoot - Whether the root element has been read. A DOCTYPE is prolog markup, so past the root it is refused instead of skipped.
+   */
+  const skipMisc = (afterRoot: boolean): void => {
+    for (;;) {
+      skipSpaces();
 
       if (at >= text.length) {
         return; // whitespace ran to the end of the document: consumed, and that is the end
@@ -317,9 +493,9 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
       if (String.startsWith('<!--', at)(text)) {
         at = skipUntil('-->', at + 4, 'comment');
       } else if (String.startsWith('<?', at)(text)) {
-        at = skipUntil('?>', at + 2, 'processing instruction');
+        readProcessingInstruction();
       } else if (String.startsWith('<!DOCTYPE', at)(text)) {
-        at = skipDoctype(at);
+        readDoctype(afterRoot);
       } else {
         return; // the start of the root element, or of a closing tag
       }
@@ -341,7 +517,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
       at++;
     }
     if (at === start) {
-      throw XmlParseError.make({ message: `Expected a ${what}`, position: start, input: text });
+      throw XmlParseError.make({ message: `Expected a ${what}`, position: start, input: errorInput });
     }
     return String.slice(start, at)(text);
   };
@@ -385,7 +561,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     // which the guard establishes; the `?? ''` is unreachable and exists only to
     // keep the type of the index lookup a `string`.
     if (quote !== '"' && quote !== "'") {
-      throw XmlParseError.make({ message: `Attribute "${name}" has no quoted value`, position: nameStart, input: text });
+      throw XmlParseError.make({ message: `Attribute "${name}" has no quoted value`, position: nameStart, input: errorInput });
     }
 
     at++;
@@ -394,13 +570,15 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     const end = text.indexOf(quote ?? '', at);
     // A raw quote cannot appear inside a quoted value (it would have to be written `&quot;`), so the next quote of the same kind always closes it.
     if (end === -1) {
-      throw XmlParseError.make({ message: `Unterminated value for attribute "${name}"`, position: at, input: text });
+      throw XmlParseError.make({ message: `Unterminated value for attribute "${name}"`, position: at, input: errorInput });
     }
 
+    const valueStart = at;
     const raw = String.slice(at, end)(text);
     at = end + 1;
 
-    return decodeEntities(normalizeAttributeWhitespace(raw));
+    // Normalization replaces characters one for one, so positions in the normalized value are positions in the document.
+    return decodeEntities(normalizeAttributeWhitespace(raw), resolved.xmlVersion, valueStart, errorInput);
   };
 
   const readStartTag = (): StartTag => {
@@ -415,7 +593,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     let hasAttributes = false;
     for (;;) {
       skipSpaces();
-      if (at >= text.length) throw XmlParseError.make({ message: 'Unterminated start tag', position: at, input: text });
+      if (at >= text.length) throw XmlParseError.make({ message: 'Unterminated start tag', position: at, input: errorInput });
       if (Option.getOrElse(String.charCodeAt(text, at), () => -1) === GT) {
         at++;
         return { record, selfClosing: false, hasAttributes };
@@ -428,11 +606,11 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
       const name = readResolvedName('attribute name', 'Attribute');
       skipSpaces();
       if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== EQUALS)
-        throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: text });
+        throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: errorInput });
       at++;
       skipSpaces();
       if (Record.has(record, ATTRIBUTE_PREFIX + name)) {
-        throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: text });
+        throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: errorInput });
       }
       record[ATTRIBUTE_PREFIX + name] = readAttributeValue(name, nameStart);
       hasAttributes = true;
@@ -441,9 +619,9 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
 
   const readElement = (depth: number): Element => {
     if (depth > resolved.maxDepth)
-      throw XmlParseError.make({ message: `Element nesting exceeded maxDepth (${resolved.maxDepth})`, position: at, input: text });
+      throw XmlParseError.make({ message: `Element nesting exceeded maxDepth (${resolved.maxDepth})`, position: at, input: errorInput });
     if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== LT)
-      throw XmlParseError.make({ message: 'Expected an element', position: at, input: text });
+      throw XmlParseError.make({ message: 'Expected an element', position: at, input: errorInput });
     at++;
 
     const name = readResolvedName('element name', 'Element');
@@ -480,7 +658,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
 
     for (;;) {
       if (at >= text.length) {
-        throw XmlParseError.make({ message: `Unclosed element <${name}>`, position: at, input: text });
+        throw XmlParseError.make({ message: `Unclosed element <${name}>`, position: at, input: errorInput });
       }
       // oxlint-disable-next-line effecttsgo/prefer-effect-string -- per-construct dispatch in the body loop, Option allocation on the hot path
       if (text.charCodeAt(at) !== LT) {
@@ -493,7 +671,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
         return { text: childText, hasChildren };
       }
       if (second === QUESTION) {
-        at = skipUntil('?>', at + 2, 'processing instruction');
+        readProcessingInstruction();
         continue;
       }
       if (second === EXCLAMATION) {
@@ -521,7 +699,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     if (String.startsWith('<![CDATA[', at)(text)) {
       return Option.some(readCdata());
     }
-    throw XmlParseError.make({ message: 'A declaration is not allowed inside an element', position: at, input: text });
+    throw XmlParseError.make({ message: 'A declaration is not allowed inside an element', position: at, input: errorInput });
   };
 
   /**
@@ -535,11 +713,11 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     const closingRaw = readName('element name');
     const closing = nameCache.get(closingRaw) ?? resolveUncached(closingRaw, 'Element', closeStart);
     if (closing !== name) {
-      throw XmlParseError.make({ message: `Closing tag </${closingRaw}> does not match <${name}>`, position: closeStart, input: text });
+      throw XmlParseError.make({ message: `Closing tag </${closingRaw}> does not match <${name}>`, position: closeStart, input: errorInput });
     }
     skipSpaces();
     if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== GT) {
-      throw XmlParseError.make({ message: `Malformed closing tag </${closing}>`, position: at, input: text });
+      throw XmlParseError.make({ message: `Malformed closing tag </${closing}>`, position: at, input: errorInput });
     }
     at++;
   };
@@ -553,7 +731,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume at the cursor
     const next = text.indexOf('<', at);
     const end = next === -1 ? text.length : next;
-    const run = decodeEntities(String.slice(at, end)(text));
+    const run = decodeEntities(String.slice(at, end)(text), resolved.xmlVersion, at, errorInput);
     at = end;
     return run;
   };
@@ -567,7 +745,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
   const readCdata = (): string => {
     // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume past `<![CDATA[`
     const end = text.indexOf(']]>', at + 9);
-    if (end === -1) throw XmlParseError.make({ message: 'Unterminated CDATA section', position: at, input: text });
+    if (end === -1) throw XmlParseError.make({ message: 'Unterminated CDATA section', position: at, input: errorInput });
     const data = String.slice(at + 9, end)(text);
     at = end + 3;
     return data;
@@ -614,16 +792,16 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     return record;
   };
 
-  skipMisc();
+  skipMisc(false);
   if (at >= text.length || Option.getOrElse(String.charCodeAt(text, at), () => -1) !== LT) {
-    throw XmlParseError.make({ message: 'Document has no root element', position: at, input: text });
+    throw XmlParseError.make({ message: 'Document has no root element', position: at, input: errorInput });
   }
 
   const root = readElement(0);
 
-  skipMisc();
+  skipMisc(true);
   if (at < text.length) {
-    throw XmlParseError.make({ message: 'Unexpected content after the root element', position: at, input: text });
+    throw XmlParseError.make({ message: 'Unexpected content after the root element', position: at, input: errorInput });
   }
 
   return { name: root.name, value: root.value };
@@ -646,30 +824,72 @@ const parseDocumentResult = (text: string, options: XmlParseOptions): Result.Res
       return Result.fail(cause);
     }
     return Result.fail(
-      XmlParseError.make({ message: Predicate.isError(cause) ? cause.message : globalThis.String(cause), position: -1, input: text })
+      XmlParseError.make({
+        message: Predicate.isError(cause) ? cause.message : globalThis.String(cause),
+        position: -1,
+        input: capParseErrorInput(text),
+      })
     );
   }
 };
 
 /**
- * @description Decodes character references, falling back to the raw text when the reference is not one the decoder recognises. The fallback keeps a
- * bare `&` survivable: the decoder treats it as a malformed reference and fails, and a document containing one is far more likely to be worth reading
- * than to be rejected. The `&` is escaped on the way out, so the value still round-trips. The decoder answers with an `Effect`, and this is the one
- * place a parse still runs one. It is only reached when the raw text holds an `&`, since the common case returns before it, and the effect is
- * synchronous, so the run is cheap next to the decoder's own work.
+ * @description Expands the references in one run of raw text, strictly. Only the five predefined entities and well-formed character references are
+ * expanded: decimal references are digits only, hexadecimal ones take a lowercase `x` and hex digits only, and the codepoint a reference names must
+ * be permitted in the requested XML version (see `isPermittedXmlCodePoint`, which also refuses U+FFFE and U+FFFF). Everything else, a bare `&`
+ * included, is a parse failure at the reference's position. This is deliberately not the public `EntityDecoder`: that port keeps its upstream
+ * leniency for direct users, and letting it near a document produced values the renderer then refused and references nobody wrote.
  *
  * @param raw - Text read straight from the source, with references unexpanded.
+ * @param xmlVersion - The version whose permitted codepoints apply.
+ * @param position - Where `raw` starts in the document, so a failure points at the reference.
+ * @param input - The capped source the failure carries.
  *
- * @returns The decoded text, which cannot fail.
+ * @returns The decoded text.
+ *
+ * @throws {XmlParseError} When a reference is unterminated, unknown, malformed, or names a forbidden codepoint.
  */
-const decodeEntities = (raw: string): string => {
-  if (Option.isNone(String.indexOf('&')(raw))) return raw; // nothing to expand: the common case, and no work
-  // `orElseSucceed` rather than `try`/`catch`: the decoder reports a malformed
-  // reference by failing in its error channel, and a document containing a bare
-  // `&` is far more likely to be worth reading than to be rejected. The `&` is
-  // escaped on the way out, so the value still round-trips.
-  return decoder.decode(raw).pipe(
-    Effect.orElseSucceed(() => raw),
-    Effect.runSync
-  );
+const decodeEntities = (raw: string, xmlVersion: XmlVersion, position: number, input: string): string => {
+  // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume at the cursor
+  let amp = raw.indexOf('&');
+  if (amp === -1) return raw; // nothing to expand: the common case, and no work
+
+  const fail = (message: string, atAmp: number): never => {
+    throw XmlParseError.make({ message, position: position + atAmp, input });
+  };
+
+  // One reference's expansion: a predefined entity, or the character a well-formed numeric reference names.
+  const expandReference = (token: string, atAmp: number): string => {
+    if (Option.getOrElse(String.charCodeAt(0)(token), () => -1) !== 35) {
+      const replacement = PREDEFINED_ENTITIES.get(token);
+      return replacement === undefined ? fail(`Unknown entity reference "&${token};"`, atAmp) : replacement;
+    }
+    const hex = Option.getOrElse(String.charCodeAt(1)(token), () => -1) === 120;
+    const digits = hex ? String.slice(2)(token) : String.slice(1)(token);
+    if (!(hex ? HEX_DIGITS : DECIMAL_DIGITS).test(digits)) fail(`Invalid character reference "&${token};"`, atAmp);
+    const codepoint = Number.parseInt(digits, hex ? 16 : 10);
+    if (!isPermittedXmlCodePoint(codepoint, xmlVersion)) {
+      fail(
+        codepoint <= 0x10_ff_ff
+          ? `Character reference "&${token};" (U+${String.toUpperCase(codepoint.toString(16))}) is not permitted in XML ${xmlVersion}`
+          : `Character reference "&${token};" is not permitted in XML ${xmlVersion}`,
+        atAmp
+      );
+    }
+    return globalThis.String.fromCodePoint(codepoint);
+  };
+
+  let out = '';
+  let copied = 0;
+  while (amp !== -1) {
+    // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume at the cursor
+    const semi = raw.indexOf(';', amp + 1);
+    if (semi === -1) fail('Unterminated entity reference', amp);
+    const token = String.slice(amp + 1, semi)(raw);
+    out += String.slice(copied, amp)(raw) + expandReference(token, amp);
+    copied = semi + 1;
+    // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's indexOf takes no position argument; the scan must resume at the cursor
+    amp = raw.indexOf('&', copied);
+  }
+  return copied === 0 ? raw : out + String.slice(copied)(raw);
 };
