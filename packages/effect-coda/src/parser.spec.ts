@@ -393,6 +393,7 @@ describe('sample fixtures', () => {
       'sample3.cod',
       [
         'Line 2 (record 1): field "account number" must be a 12-digit Belgian account number, got "732XXXXXXXXX".',
+        'Line 4 (record 2.3): record 2.3 for movement with sequence number 1 and detail number 0 must follow record 2.2.',
         'Line 8 (record 9): trailer reports 16 countable record(s), but the file contains 6.',
         'Line 8 (record 9): trailer debit total is 859.090, but detail-0000 movements sum to 812.690.',
         'Line 8 (record 9): trailer credit total is 163.350, but detail-0000 movements sum to 0.000.',
@@ -1123,6 +1124,147 @@ describe('record validation', () => {
       expect(information).toHaveLength(2);
       expect(information[0]?.communication.text).toContain('Reference INV-2026-001');
       expect(information[1]?.communication.text).not.toContain('Reference INV-2026-001');
+    })
+  );
+});
+
+describe('continuation record ordering', () => {
+  const loadLines = (name: string): Array<string> =>
+    Array.fromIterable(String.split('\n')(String.trimEnd(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))));
+
+  const messagesOf = (lines: ReadonlyArray<string>): Array<string> =>
+    Function.pipe(decodeCodaResult(Array.join(lines, '\n')), Result.match({ onSuccess: () => [], onFailure: issues => Array.map(issues, format) }));
+
+  // Inserting lines changes the trailer countable-record count; rebuild it so only the ordering problem is reported.
+  const withTrailerCount = (lines: Array<string>): Array<string> => {
+    const counted = Array.length(Array.filter(lines, line => line.length === 128 && ['1', '2', '3', '8'].includes(line[0]!)));
+    const trailerIndex = Option.getOrThrow(Array.findLastIndex(lines, line => line[0] === '9'));
+    lines[trailerIndex] =
+      `${String.slice(0, 16)(lines[trailerIndex]!)}${String.padStart(6, '0')(`${counted}`)}${String.slice(22)(lines[trailerIndex]!)}`;
+    return lines;
+  };
+
+  it.effect('rejects a 2.3 record that arrives before its 2.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('structured-127.coda');
+      const [continuation] = lines.splice(3, 1);
+      lines.splice(4, 0, continuation!);
+
+      const messages = messagesOf(lines);
+      expect(
+        Array.some(messages, message => String.includes('Line 4 (record 2.3)')(message) && String.includes('must follow record 2.2')(message))
+      ).toBe(true);
+    })
+  );
+
+  it.effect('rejects a duplicate 2.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(9, 0, lines[8]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 10 (record 2.2): duplicate record 2.2 for movement with sequence number 2 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate 2.3 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('structured-127.coda');
+      lines.splice(5, 0, lines[4]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 6 (record 2.3): duplicate record 2.3 for movement with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate movement record 2.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(5, 0, lines[2]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 6 (record 2.1): duplicate movement record 2.1 with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects an information record whose detail number matches no movement', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines[5] = `${String.slice(0, 6)(lines[5]!)}0099${String.slice(10)(lines[5]!)}`;
+
+      expect(Array.some(messagesOf(lines), message => String.includes('detail number 99')(message))).toBe(true);
+    })
+  );
+
+  it.effect('rejects a bad 3.1 detail without cascading onto a later valid 3.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      const info = lines[5]!;
+      lines.splice(6, 0, `${String.slice(0, 6)(info)}0099${String.slice(10)(info)}`);
+      lines.splice(7, 0, `${String.slice(0, 6)(info)}0001${String.slice(10)(info)}`);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 7 (record 3.1): information record 3.1 with sequence number 1 and detail number 99 matches no movement record 2.1 detail and is not the next detail number 1 for that sequence.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate information record 3.1', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(7, 0, lines[5]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 8 (record 3.1): duplicate information record 3.1 with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a 3.3 record that arrives before its 3.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(6, 0, `${String.slice(0, 1)(lines[6]!)}3${String.slice(2)(lines[6]!)}`);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 7 (record 3.3): record 3.3 for information record with sequence number 1 and detail number 0 must follow record 3.2.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate 3.2 record', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(7, 0, lines[6]!);
+
+      expect(messagesOf(withTrailerCount(lines))).toEqual([
+        'Line 8 (record 3.2): duplicate record 3.2 for information record with sequence number 1 and detail number 0.',
+      ]);
+    })
+  );
+
+  it.effect('rejects a duplicate record 4 detail', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      lines.splice(11, 0, lines[10]!);
+
+      expect(messagesOf(lines)).toEqual([
+        'Line 12 (record 4): duplicate or out-of-order free communication record 4 with sequence number 1 and detail number 0; expected detail number 1.',
+      ]);
+    })
+  );
+
+  it.effect('rejects swapped record 4 details', () =>
+    Effect.sync(() => {
+      const lines = loadLines('sample.coda');
+      const [freeCommunication] = lines.splice(10, 1);
+      lines.splice(11, 0, freeCommunication!);
+
+      expect(messagesOf(lines)).toEqual([
+        'Line 12 (record 4): duplicate or out-of-order free communication record 4 with sequence number 1 and detail number 0; expected detail number 2.',
+      ]);
     })
   );
 });

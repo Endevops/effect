@@ -64,6 +64,7 @@ const modelStatement = (lines: ReadonlyArray<string>, offset: number): TrailerMo
   let counted = 0;
   let debitMilli = 0n;
   let creditMilli = 0n;
+  const seenMovements = new Set<string>();
   let reliable = true;
   let trailerLine = offset + lines.length;
   let countRaw = '';
@@ -97,6 +98,9 @@ const modelStatement = (lines: ReadonlyArray<string>, offset: number): TrailerMo
         reliable = false;
         continue;
       }
+      const movementKey = `${line.slice(2, 6)}:${line.slice(6, 10)}`;
+      if (seenMovements.has(movementKey)) continue;
+      seenMovements.add(movementKey);
       if (line.slice(6, 10) === '0000') {
         if (sign === '1') debitMilli += BigInt(amountRaw);
         else creditMilli += BigInt(amountRaw);
@@ -278,6 +282,33 @@ const CASES: ReadonlyArray<TrailerCase> = [
     ],
     validateTrailer: true,
   },
+  trailerCase(
+    'duplicate-21-rebuilt',
+    writeTrailer(((): Array<string> => {
+      const lines = [...sample];
+      lines.splice(firstMovement + 3, 0, sample[firstMovement]!);
+      return lines;
+    })()),
+    { ok: false }
+  ),
+  trailerCase(
+    'duplicate-21-credit-rebuilt',
+    writeTrailer(((): Array<string> => {
+      const lines = [...sample];
+      lines.splice(9, 0, sample[7]!);
+      return lines;
+    })()),
+    { ok: false }
+  ),
+  trailerCase(
+    'duplicate-21-detail1-rebuilt',
+    writeTrailer(((): Array<string> => {
+      const lines = fixtureLines('sample10.cod');
+      lines.splice(7, 0, lines[4]!);
+      return lines;
+    })()),
+    { ok: false }
+  ),
 ];
 
 interface CaseModel {
@@ -605,4 +636,267 @@ oracleProperty({
     },
   ],
   owns: ['src/parser.ts#decodeCodaResult', 'src/from-string.ts#CodaDocumentsFromString'],
+});
+
+const structuredSample = fixtureLines('structured-127.coda');
+
+const swapLines = (lines: ReadonlyArray<string>, first: number, second: number): Array<string> => {
+  const out = [...lines];
+  const held = out[first]!;
+  out[first] = out[second]!;
+  out[second] = held;
+  return out;
+};
+
+const insertLineAt = (lines: ReadonlyArray<string>, index: number, line: string): Array<string> => [
+  ...lines.slice(0, index),
+  line,
+  ...lines.slice(index),
+];
+
+const withDetailNumber = (line: string, detail: string): string => replaceAt(line, 7, detail);
+const withArticleCode = (line: string, article: string): string => replaceAt(line, 2, article);
+
+interface OrderingCase {
+  readonly name: string;
+  readonly lines: ReadonlyArray<string>;
+}
+
+const ORDERING_CASES: ReadonlyArray<OrderingCase> = [
+  { name: 'base-sample', lines: sample },
+  { name: 'base-structured', lines: structuredSample },
+  { name: 'swap-23-before-22', lines: swapLines(structuredSample, 3, 4) },
+  { name: 'duplicate-22', lines: writeTrailer(insertLineAt(sample, 9, sample[8]!)) },
+  { name: 'duplicate-23', lines: writeTrailer(insertLineAt(structuredSample, 5, structuredSample[4]!)) },
+  { name: 'duplicate-21', lines: writeTrailer(insertLineAt(sample, 5, sample[2]!)) },
+  {
+    name: 'information-detail-99',
+    lines: sample.map((line, index) => (index === 5 ? withDetailNumber(line, '0099') : line)),
+  },
+  { name: 'duplicate-31', lines: writeTrailer(insertLineAt(sample, 7, sample[5]!)) },
+  { name: 'information-33-before-32', lines: writeTrailer(insertLineAt(sample, 6, withArticleCode(sample[6]!, '3'))) },
+  { name: 'duplicate-32', lines: writeTrailer(insertLineAt(sample, 7, sample[6]!)) },
+  { name: 'duplicate-record-4', lines: insertLineAt(sample, 11, sample[10]!) },
+  { name: 'swap-record-4-details', lines: swapLines(sample, 10, 11) },
+  {
+    name: 'fresh-information-detail',
+    lines: sample.map((line, index) => (index === 5 || index === 6 ? withDetailNumber(line, '0001') : line)),
+  },
+  {
+    name: 'duplicate-33',
+    lines: writeTrailer(
+      insertLineAt(insertLineAt(sample, 7, withArticleCode(sample[6]!, '3')), 8, withArticleCode(sample[6]!, '3'))
+    ),
+  },
+  {
+    name: 'information-without-movement',
+    lines: sample.map((line, index) => (index === 5 || index === 6 ? replaceAt(line, 3, '0009') : line)),
+  },
+  {
+    name: 'information-bad-comm-type',
+    lines: sample.map((line, index) => (index === 5 ? replaceAt(line, 40, 'X') : line)),
+  },
+  {
+    name: 'rejected-31-does-not-cascade',
+    lines: writeTrailer(insertLineAt(insertLineAt(sample, 6, withDetailNumber(sample[5]!, '0099')), 7, withDetailNumber(sample[5]!, '0001'))),
+  },
+  {
+    name: 'information-detail-below-highest-starter',
+    lines: writeTrailer(
+      insertLineAt(
+        sample.map((line, index) => {
+          if (index === 2 || index === 3 || index === 4) return withDetailNumber(line, '0005');
+          if (index === 5) return withDetailNumber(line, '0003');
+          return line;
+        }),
+        7,
+        withDetailNumber(sample[5]!, '0004')
+      )
+    ),
+  },
+];
+
+// Independent model of the continuation-ordering rules: a movement detail may be continued by at most one
+// 2.2 followed by at most one 2.3, an information record by at most one 3.2 followed by at most one 3.3,
+// movement and information starters may not repeat a sequence:detail key, a 3.1 detail must repeat a
+// movement detail of its sequence or be the next starter detail, and record 4 details increase by one.
+const orderingMessagesFor = (lines: ReadonlyArray<string>): Array<string> => {
+  const messages: Array<string> = [];
+  const movementKeys = new Set<string>();
+  const movementSequences = new Set<number>();
+  const movementContinuations = new Map<string, { saw2: boolean; saw3: boolean }>();
+  const informationKeys = new Set<string>();
+  const informationContinuations = new Map<string, { saw2: boolean; saw3: boolean }>();
+  const highestStarterBySequence = new Map<number, number>();
+  const lastFreeDetailBySequence = new Map<number, number>();
+
+  const continuationsFor = (map: Map<string, { saw2: boolean; saw3: boolean }>, key: string): { saw2: boolean; saw3: boolean } => {
+    const existing = map.get(key);
+    if (existing !== undefined) return existing;
+    const created = { saw2: false, saw3: false };
+    map.set(key, created);
+    return created;
+  };
+  const noteStarter = (sequence: number, detail: number): void => {
+    const current = highestStarterBySequence.get(sequence);
+    if (current === undefined || detail > current) highestStarterBySequence.set(sequence, detail);
+  };
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    const lineNumber = index + 1;
+    if (line.length !== 128) continue;
+    const type = line[0]!;
+    const article = line[1]!;
+    const sequence = Number(line.slice(2, 6));
+    const detail = Number(line.slice(6, 10));
+    const key = `${sequence}:${detail}`;
+
+    if (type === '2' && article === '1') {
+      if (movementKeys.has(key)) {
+        messages.push(`Line ${lineNumber} (record 2.1): duplicate movement record 2.1 with sequence number ${sequence} and detail number ${detail}.`);
+      } else {
+        movementKeys.add(key);
+        movementSequences.add(sequence);
+        noteStarter(sequence, detail);
+      }
+    } else if (type === '2' && (article === '2' || article === '3')) {
+      const recordType = `2.${article}`;
+      if (!movementKeys.has(key)) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): no movement record 2.1 with sequence number ${sequence} and detail number ${detail} precedes this record.`
+        );
+        continue;
+      }
+      const continuations = continuationsFor(movementContinuations, key);
+      if (article === '2') {
+        if (continuations.saw2) {
+          messages.push(
+            `Line ${lineNumber} (record ${recordType}): duplicate record 2.2 for movement with sequence number ${sequence} and detail number ${detail}.`
+          );
+        } else continuations.saw2 = true;
+      } else if (continuations.saw3) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): duplicate record 2.3 for movement with sequence number ${sequence} and detail number ${detail}.`
+        );
+      } else if (!continuations.saw2) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): record 2.3 for movement with sequence number ${sequence} and detail number ${detail} must follow record 2.2.`
+        );
+      } else continuations.saw3 = true;
+    } else if (type === '3' && article === '1') {
+      if (informationKeys.has(key)) {
+        messages.push(
+          `Line ${lineNumber} (record 3.1): duplicate information record 3.1 with sequence number ${sequence} and detail number ${detail}.`
+        );
+        continue;
+      }
+      const highest = highestStarterBySequence.get(sequence);
+      const isNextStarter = highest !== undefined && highest + 1 === detail;
+      if (!movementSequences.has(sequence)) {
+        messages.push(
+          `Line ${lineNumber} (record 3.1): no movement record 2.1 with sequence number ${sequence} and detail number ${detail} precedes this information record.`
+        );
+      } else if (!movementKeys.has(key) && !isNextStarter) {
+        messages.push(
+          `Line ${lineNumber} (record 3.1): information record 3.1 with sequence number ${sequence} and detail number ${detail} matches no movement record 2.1 detail and is not the next detail number ${
+            highest === undefined ? detail : highest + 1
+          } for that sequence.`
+        );
+      } else {
+        informationKeys.add(key);
+        noteStarter(sequence, detail);
+        if (line[39] === '0' || line[39] === '1') informationContinuations.set(key, { saw2: false, saw3: false });
+      }
+    } else if (type === '3' && (article === '2' || article === '3')) {
+      const recordType = `3.${article}`;
+      const continuations = informationContinuations.get(key);
+      if (continuations === undefined) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): no information record 3.1 with sequence number ${sequence} and detail number ${detail} precedes this continuation record.`
+        );
+        continue;
+      }
+      if (article === '2') {
+        if (continuations.saw2) {
+          messages.push(
+            `Line ${lineNumber} (record ${recordType}): duplicate record 3.2 for information record with sequence number ${sequence} and detail number ${detail}.`
+          );
+        } else continuations.saw2 = true;
+      } else if (continuations.saw3) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): duplicate record 3.3 for information record with sequence number ${sequence} and detail number ${detail}.`
+        );
+      } else if (!continuations.saw2) {
+        messages.push(
+          `Line ${lineNumber} (record ${recordType}): record 3.3 for information record with sequence number ${sequence} and detail number ${detail} must follow record 3.2.`
+        );
+      } else continuations.saw3 = true;
+    } else if (type === '4') {
+      const last = lastFreeDetailBySequence.get(sequence);
+      if (last !== undefined && detail !== last + 1) {
+        messages.push(
+          detail <= last
+            ? `Line ${lineNumber} (record 4): duplicate or out-of-order free communication record 4 with sequence number ${sequence} and detail number ${detail}; expected detail number ${last + 1}.`
+            : `Line ${lineNumber} (record 4): out-of-order free communication record 4 with sequence number ${sequence} and detail number ${detail}; expected detail number ${last + 1}.`
+        );
+      } else {
+        lastFreeDetailBySequence.set(sequence, detail);
+      }
+    }
+  }
+  return messages;
+};
+
+const isOrderingMessage = (message: string): boolean =>
+  message === 'threw' ||
+  message.includes('duplicate movement record 2.1') ||
+  message.includes('duplicate record 2.2') ||
+  message.includes('duplicate record 2.3') ||
+  message.includes('must follow record 2.2') ||
+  message.includes('duplicate information record 3.1') ||
+  message.includes('matches no movement record 2.1') ||
+  message.includes('no movement record 2.1 with') ||
+  message.includes('duplicate record 3.2') ||
+  message.includes('duplicate record 3.3') ||
+  message.includes('must follow record 3.2') ||
+  message.includes('no information record 3.1') ||
+  message.includes('free communication record 4 with sequence number');
+
+oracleProperty({
+  id: 'continuation-ordering',
+  law: {
+    statement:
+      'For every generated statement, continuation ordering and duplicate messages appear exactly when a 2.2/2.3 or 3.2/3.3 record repeats or precedes its predecessor, a 2.1 or 3.1 starter repeats its sequence:detail key, a 3.1 detail matches no movement detail and is not the next starter detail, or a record 4 detail does not increase by one.',
+    authority:
+      'GitHub issue Endevops/effect#9 (continuation ordering and duplicates in effect-coda); Febelfin CODA standard section 6: detail numbers increase by one for each record 2.1 and 3.1 of a sequence. Decision by Floryan Simar (GitHub TheYoxy), 2026-12-16: ordering violations are located SchemaIssue values, collected like other record errors.',
+    limits:
+      'Cases are mutations of the bundled sample and structured-127 fixtures; continuation records for a movement with no preceding 2.1 and wrap-around past detail 9999 are outside these histories.',
+  },
+  histories: { enumerated: ORDERING_CASES, states: ['ordered-ok', 'ordering-error'] },
+  label: history => history.name,
+  model: history => orderingMessagesFor(history.lines),
+  reached: history => [orderingMessagesFor(history.lines).length === 0 ? 'ordered-ok' : 'ordering-error'],
+  driver: (history, observe) => {
+    const messages = decodeMessages(history.lines.join('\n'), true).filter(isOrderingMessage);
+    observe('ordering', messages);
+  },
+  check: (_history, observations, expected) => differs('ordering', 'continuation-ordering', observedValueOf(observations, 'ordering'), expected) ?? pass,
+  calibrations: [
+    {
+      name: 'missed-duplicate',
+      law: 'continuation-ordering',
+      history: { enumerated: 3 },
+      corrupt: trace => trace.map(observation => (observation.checkpoint === 'ordering' ? { ...observation, value: [] } : observation)),
+    },
+  ],
+  owns: [
+    'src/parser.ts#handleMovement',
+    'src/parser.ts#addMovement',
+    'src/parser.ts#extendMovement',
+    'src/parser.ts#handleInformation',
+    'src/parser.ts#addInformation',
+    'src/parser.ts#extendInformation',
+    'src/parser.ts#handleFreeCommunication',
+  ],
 });

@@ -551,6 +551,11 @@ const parseTrailer = (state: ParseState, lineNumber: number, line: string, optio
 
 type StatementParseResult = Result.Result<Document, ReadonlyArray<SchemaIssue.Issue>>;
 
+interface ContinuationState {
+  saw2: boolean;
+  saw3: boolean;
+}
+
 interface StatementContext {
   state: ParseState;
   options: SchemaAST.ParseOptions;
@@ -563,8 +568,13 @@ interface StatementContext {
   movements: Array<PendingMovement>;
   movementsByKey: MutableHashMap.MutableHashMap<string, PendingMovement>;
   movementsBySequence: MutableHashMap.MutableHashMap<number, PendingMovement>;
+  movementContinuations: MutableHashMap.MutableHashMap<string, ContinuationState>;
   lastInformationByKey: MutableHashMap.MutableHashMap<string, PendingInformation>;
+  informationContinuations: MutableHashMap.MutableHashMap<string, ContinuationState>;
+  seenInformationStarters: MutableHashMap.MutableHashMap<string, boolean>;
+  starterDetailBySequence: MutableHashMap.MutableHashMap<number, number>;
   freeCommunicationChunks: MutableHashMap.MutableHashMap<number, Array<string>>;
+  freeCommunicationLastDetail: MutableHashMap.MutableHashMap<number, number>;
 }
 
 const makeStatementContext = (yearBase: number, options: SchemaAST.ParseOptions, validateTrailer: boolean): StatementContext => ({
@@ -579,9 +589,31 @@ const makeStatementContext = (yearBase: number, options: SchemaAST.ParseOptions,
   movements: [],
   movementsByKey: MutableHashMap.empty(),
   movementsBySequence: MutableHashMap.empty(),
+  movementContinuations: MutableHashMap.empty(),
   lastInformationByKey: MutableHashMap.empty(),
+  informationContinuations: MutableHashMap.empty(),
+  seenInformationStarters: MutableHashMap.empty(),
+  starterDetailBySequence: MutableHashMap.empty(),
   freeCommunicationChunks: MutableHashMap.empty(),
+  freeCommunicationLastDetail: MutableHashMap.empty(),
 });
+
+// Records 2.1 and 3.1 both start a detail for their sequence number (spec section 6), so each raises the
+// highest starter detail seen for that sequence; record 4 details are tracked separately by sequence too.
+const noteStarterDetail = (context: StatementContext, sequenceNumber: number, detailNumber: number): void => {
+  const current = MutableHashMap.get(context.starterDetailBySequence, sequenceNumber);
+  if (Option.isNone(current) || detailNumber > current.value) {
+    MutableHashMap.set(context.starterDetailBySequence, sequenceNumber, detailNumber);
+  }
+};
+
+const continuationStateFor = (map: MutableHashMap.MutableHashMap<string, ContinuationState>, key: string): ContinuationState => {
+  const existing = MutableHashMap.get(map, key);
+  if (Option.isSome(existing)) return existing.value;
+  const created: ContinuationState = { saw2: false, saw3: false };
+  MutableHashMap.set(map, key, created);
+  return created;
+};
 
 const handleHeader = (context: StatementContext, lineNumber: number, line: string, index: number): void => {
   if (Predicate.isNotNull(context.header)) {
@@ -627,6 +659,23 @@ const handleFreeCommunication = (context: StatementContext, lineNumber: number, 
   const detailNumber = integerField(context.state, lineNumber, '4', line, 7, 10, 'detail number', context.options);
   if (Option.isNone(sequenceNumber) || Option.isNone(detailNumber)) return;
 
+  // The first detail seen for a sequence sets the base (some bank files start above 0); later details must
+  // increase by one, so a repeated or swapped detail is rejected instead of duplicating free text.
+  const lastDetail = MutableHashMap.get(context.freeCommunicationLastDetail, sequenceNumber.value);
+  if (Option.isSome(lastDetail) && detailNumber.value !== lastDetail.value + 1) {
+    const expected = lastDetail.value + 1;
+    fail(
+      context.state,
+      detailNumber.value <= lastDetail.value
+        ? `${where(lineNumber, '4')}: duplicate or out-of-order free communication record 4 with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value}; expected detail number ${expected}.`
+        : `${where(lineNumber, '4')}: out-of-order free communication record 4 with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value}; expected detail number ${expected}.`,
+      line,
+      context.options
+    );
+    return;
+  }
+  MutableHashMap.set(context.freeCommunicationLastDetail, sequenceNumber.value, detailNumber.value);
+
   const chunks = MutableHashMap.get(context.freeCommunicationChunks, sequenceNumber.value);
   if (Option.isNone(chunks)) {
     MutableHashMap.set(context.freeCommunicationChunks, sequenceNumber.value, [at(line, 33, 112)]);
@@ -662,9 +711,26 @@ const addMovement = (context: StatementContext, lineNumber: number, line: string
   const movement = parseMovement(context.state, lineNumber, line, context.options);
   if (Option.isNone(movement)) return;
 
+  const key = detailKey(movement.value.sequenceNumber, movement.value.detailNumber);
+  if (MutableHashMap.has(context.movementsByKey, key)) {
+    fail(
+      context.state,
+      `${where(lineNumber, '2.1')}: duplicate movement record 2.1 with sequence number ${movement.value.sequenceNumber} and detail number ${movement.value.detailNumber}.`,
+      line,
+      context.options
+    );
+    // parseMovement already added a detail-0000 amount to the trailer totals; undo it for the rejected copy.
+    if (movement.value.detailNumber === 0) {
+      if (movement.value.sign === 'debit') context.state.debitTotalMilli -= milli(movement.value.amount);
+      else context.state.creditTotalMilli -= milli(movement.value.amount);
+    }
+    return;
+  }
+
   context.movements.push(movement.value);
-  MutableHashMap.set(context.movementsByKey, detailKey(movement.value.sequenceNumber, movement.value.detailNumber), movement.value);
+  MutableHashMap.set(context.movementsByKey, key, movement.value);
   MutableHashMap.set(context.movementsBySequence, movement.value.sequenceNumber, movement.value);
+  noteStarterDetail(context, movement.value.sequenceNumber, movement.value.detailNumber);
 };
 
 const applyMovementDetails = (movement: PendingMovement, line: string): void => {
@@ -699,8 +765,42 @@ const extendMovement = (context: StatementContext, lineNumber: number, line: str
     return;
   }
 
-  if (articleCode === '2') applyMovementDetails(found.value, line);
-  else applyCounterparty(found.value, line);
+  const continuations = continuationStateFor(context.movementContinuations, detailKey(sequenceNumber.value, detailNumber.value));
+  if (articleCode === '2') {
+    if (continuations.saw2) {
+      fail(
+        context.state,
+        `${where(lineNumber, recordType)}: duplicate record 2.2 for movement with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value}.`,
+        line,
+        context.options
+      );
+      return;
+    }
+    continuations.saw2 = true;
+    applyMovementDetails(found.value, line);
+    return;
+  }
+
+  if (continuations.saw3) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: duplicate record 2.3 for movement with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value}.`,
+      line,
+      context.options
+    );
+    return;
+  }
+  if (!continuations.saw2) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: record 2.3 for movement with sequence number ${sequenceNumber.value} and detail number ${detailNumber.value} must follow record 2.2.`,
+      line,
+      context.options
+    );
+    return;
+  }
+  continuations.saw3 = true;
+  applyCounterparty(found.value, line);
 };
 
 const handleMovement = (context: StatementContext, lineNumber: number, line: string): void => {
@@ -732,15 +832,26 @@ const addInformation = (
   detailNumber: number,
   recordType: string
 ): void => {
-  const information = parseInformation(context.state, lineNumber, line, sequenceNumber, detailNumber, context.options);
-  if (Option.isNone(information)) return;
+  const key = detailKey(sequenceNumber, detailNumber);
+  if (MutableHashMap.has(context.seenInformationStarters, key)) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: duplicate information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber}.`,
+      line,
+      context.options
+    );
+    return;
+  }
+  const movementForSequence = MutableHashMap.get(context.movementsBySequence, sequenceNumber);
+  const exactMovement = MutableHashMap.get(context.movementsByKey, key);
+  // A 3.1 detail number either repeats a movement detail for its sequence, or is the next starter
+  // detail after the highest 2.1/3.1 detail seen for that sequence (spec section 6); anything else
+  // (for example 0099 after detail 0000) matches no movement and must not attach by sequence alone.
+  const highestStarter = MutableHashMap.get(context.starterDetailBySequence, sequenceNumber);
+  const expectedNextDetail = Option.map(highestStarter, Number.increment);
+  const isNextStarter = Option.exists(expectedNextDetail, next => next === detailNumber);
 
-  // Record 3.1 links to its movement by sequence number only; its
-  // detail number counts information records, not movement details.
-  const found = MutableHashMap.get(context.movementsByKey, detailKey(sequenceNumber, detailNumber)).pipe(
-    Option.orElse(() => MutableHashMap.get(context.movementsBySequence, sequenceNumber))
-  );
-  if (Option.isNone(found)) {
+  if (Option.isNone(movementForSequence)) {
     fail(
       context.state,
       `${where(lineNumber, recordType)}: no movement record 2.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} precedes this information record.`,
@@ -750,8 +861,30 @@ const addInformation = (
     return;
   }
 
+  if (Option.isNone(exactMovement) && !isNextStarter) {
+    fail(
+      context.state,
+      `${where(lineNumber, recordType)}: information record 3.1 with sequence number ${sequenceNumber} and detail number ${detailNumber} matches no movement record 2.1 detail and is not the next detail number ${Option.getOrElse(
+        expectedNextDetail,
+        () => detailNumber
+      )} for that sequence.`,
+      line,
+      context.options
+    );
+    return;
+  }
+
+  // Record the accepted starter only after validation passes, so a rejected 3.1 detail cannot raise the
+  // sequence's highest starter detail and cascade false errors onto later legitimate 3.1 records.
+  MutableHashMap.set(context.seenInformationStarters, key, true);
+  noteStarterDetail(context, sequenceNumber, detailNumber);
+
+  const information = parseInformation(context.state, lineNumber, line, sequenceNumber, detailNumber, context.options);
+  if (Option.isNone(information)) return;
+
+  const found = Option.isSome(exactMovement) ? exactMovement : movementForSequence;
   found.value.information.push(information.value);
-  MutableHashMap.set(context.lastInformationByKey, detailKey(sequenceNumber, detailNumber), information.value);
+  MutableHashMap.set(context.lastInformationByKey, key, information.value);
 };
 
 const extendInformation = (
@@ -772,6 +905,40 @@ const extendInformation = (
       context.options
     );
     return;
+  }
+
+  const continuations = continuationStateFor(context.informationContinuations, detailKey(sequenceNumber, detailNumber));
+  if (articleCode === '2') {
+    if (continuations.saw2) {
+      fail(
+        context.state,
+        `${where(lineNumber, recordType)}: duplicate record 3.2 for information record with sequence number ${sequenceNumber} and detail number ${detailNumber}.`,
+        line,
+        context.options
+      );
+      return;
+    }
+    continuations.saw2 = true;
+  } else {
+    if (continuations.saw3) {
+      fail(
+        context.state,
+        `${where(lineNumber, recordType)}: duplicate record 3.3 for information record with sequence number ${sequenceNumber} and detail number ${detailNumber}.`,
+        line,
+        context.options
+      );
+      return;
+    }
+    if (!continuations.saw2) {
+      fail(
+        context.state,
+        `${where(lineNumber, recordType)}: record 3.3 for information record with sequence number ${sequenceNumber} and detail number ${detailNumber} must follow record 3.2.`,
+        line,
+        context.options
+      );
+      return;
+    }
+    continuations.saw3 = true;
   }
 
   found.value.communication.chunks.push(articleCode === '2' ? at(line, 11, 115) : at(line, 11, 100));
