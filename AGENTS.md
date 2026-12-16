@@ -251,10 +251,12 @@ Architecture:
 
 Domain gotchas:
 
-- `isValidIBAN` does **not** normalize input: spaces and dashes make it invalid.
-  `extractIBAN` and `electronicFormatIBAN` do normalize. Keep that split.
-- The registry is immutable. Extend it with `withCountry` / `withBBANValidation`
-  and pass it through `{ registry }`; never reintroduce a mutable global.
+- Every IBAN/BBAN entry point normalizes the same way (strip spaces, dashes
+  and dots, uppercase) before validating; BIC schemas uppercase on decode.
+  The decision table lives in the package README. Keep the split gone.
+- The registry is deep-frozen and immutable. Extend it with `withCountry` /
+  `withBBANValidation` and pass it through `{ registry }`; never reintroduce
+  a mutable global. A usable country needs both `chars` and `bbanRegexp`.
 - `CountrySpec` is optional-field data; the BBAN validator is separate because
   functions cannot live in a `Schema`.
 
