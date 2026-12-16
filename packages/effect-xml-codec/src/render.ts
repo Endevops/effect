@@ -331,9 +331,14 @@ const escape = (value: string, pattern: RegExp, table: ReadonlyArray<string | un
  *
  * - `@`-prefixed keys become attributes, the reserved `#text` key becomes character data, and every other key becomes a child element.
  * - An array repeats its name. A document whose root value is an array wraps it in the root element and names each member `itemName`.
- * - A string is character data. The walk is synchronous, and what can go wrong is reported by throwing an {@link XmlRenderError}; {@link renderXml}
- *   folds that into the effect's typed error channel. A caller not already in an `Effect` runs it with `Effect.runSync`, which throws the failure it
- *   produced.
+ * - A string is character data.
+ *
+ * Keys named after `Object.prototype` members, such as `constructor` or `__proto__`, are ordinary keys to the renderer. A record that carries one as
+ * an own property, which is how `JSON.parse` and {@link parseXml} hand values over, renders it as an element or attribute under that name. An object
+ * literal cannot hold an own `__proto__` key, because writing `__proto__` in a literal sets the prototype instead, so such a literal has no
+ * `__proto__` element to render. The walk is synchronous, and what can go wrong is reported by throwing an {@link XmlRenderError}; {@link renderXml}
+ * folds that into the effect's typed error channel. A caller not already in an `Effect` runs it with `Effect.runSync`, which throws the failure it
+ * produced.
  *
  * @param value - The value to render.
  * @param options - Root name, formatting, empty-element and name-resolution settings.

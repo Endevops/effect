@@ -7,8 +7,11 @@ import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as String from 'effect/String';
+
+import type { XmlValue } from '#/xml-value.ts';
 
 import { XmlParseError } from '#/errors.ts';
 import { parseXml, parseXmlDocument } from '#/parse.ts';
@@ -471,6 +474,58 @@ describe('parseXml(): a document that cannot be read as XML but should be', () =
   it.effect('reads a self-closing tag with a space before the slash', () =>
     Effect.gen(function* () {
       expect(yield* parseXml('<r><a /></r>')).toEqual({ a: '' });
+    })
+  );
+});
+
+describe('parseXml(): elements named after Object.prototype members', () => {
+  it.effect('reads them as ordinary children', () =>
+    Effect.gen(function* () {
+      for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf']) {
+        const value = yield* parseXml(`<r><${name}>x</${name}></r>`);
+        const record = value as globalThis.Record<string, XmlValue | undefined>;
+        expect(Record.has(record, name)).toBe(true);
+        expect(record[name]).toBe('x');
+        expect(Object.getPrototypeOf(value)).toBeNull();
+      }
+    })
+  );
+
+  it.effect('reads repeated elements named __proto__ as an array', () =>
+    Effect.gen(function* () {
+      const value = yield* parseXml('<r><__proto__>a</__proto__><__proto__>b</__proto__></r>');
+      const record = value as globalThis.Record<string, XmlValue | undefined>;
+      expect(Record.has(record, '__proto__')).toBe(true);
+      expect(record['__proto__']).toEqual(['a', 'b']);
+    })
+  );
+
+  it.effect('reads an element named __proto__ carrying attributes and text', () =>
+    Effect.gen(function* () {
+      const value = yield* parseXml('<r><__proto__ a="1">x</__proto__></r>');
+      const record = value as globalThis.Record<string, XmlValue | undefined>;
+      const child = record['__proto__'] as globalThis.Record<string, XmlValue | undefined>;
+      expect(child['@a']).toBe('1');
+      expect(child['#text']).toBe('x');
+    })
+  );
+
+  it.effect('reads an attribute named constructor', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r><a constructor="x">t</a></r>')).toEqual({ a: { '@constructor': 'x', '#text': 't' } });
+    })
+  );
+
+  it.effect('does not write to Object.prototype', () =>
+    Effect.gen(function* () {
+      const before = Record.keys(Object.prototype);
+      const value = yield* parseXml('<r><__proto__><polluted>yes</polluted></__proto__><constructor><polluted>yes</polluted></constructor></r>');
+      expect(Record.keys(Object.prototype)).toEqual(before);
+      expect(Record.has(Object.prototype as globalThis.Record<string, unknown>, 'polluted')).toBe(false);
+      expect(({} as globalThis.Record<string, unknown>)['polluted']).toBeUndefined();
+      const record = value as globalThis.Record<string, XmlValue | undefined>;
+      expect(Record.has(record, '__proto__')).toBe(true);
+      expect(Object.getPrototypeOf(record)).toBeNull();
     })
   );
 });

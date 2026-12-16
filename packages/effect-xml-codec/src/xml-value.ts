@@ -6,7 +6,9 @@ import * as Schema from 'effect/Schema';
 /**
  * @description A record of child elements, attributes and character data. A key starting with `@` is an attribute, the reserved `#text` key is
  * character data, and every other key is a child element name. An `undefined` value means the field is absent, which is how an absent optional field
- * stays distinguishable from an empty one.
+ * stays distinguishable from an empty one. Records a parse produced have no prototype, so an element named `__proto__` or `constructor` is an
+ * ordinary own key rather than an inherited `Object.prototype` member. A record built by hand can have any prototype, as long as each key it means to
+ * write is an own property.
  */
 export interface XmlRecord {
   readonly [name: string]: XmlValue | undefined;

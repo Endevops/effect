@@ -62,6 +62,15 @@ decision rather than the parser's:
   `Schema.Struct({ '@id': Schema.String, '#text': Schema.String })` matches
   `<a id="1">hello</a>`.
 
+Records a parse produces have no prototype (`Object.create(null)`), so an
+element named `__proto__`, `constructor`, `toString` or any other
+`Object.prototype` member is stored as an ordinary own key instead of reading
+through an inherited member or rewriting the record's prototype. The renderer
+treats such keys the same way in any record that carries them as own
+properties, including a value built with `JSON.parse`. An object literal
+cannot hold an own `__proto__` key, because writing `__proto__` in a literal
+sets the prototype instead of creating the key.
+
 A field that wants a plain value does not have to describe the attributes
 themselves. Where the schema wants a scalar, a `#text` node is read on its own
 and the other attributes are discarded, so
