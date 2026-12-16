@@ -93,6 +93,16 @@ Benchmarks are Vitest benchmarks, not scripts. A file named `*.bench.ts` is
 collected by the benchmark project, which `vp test` skips and `vp test bench`
 runs alone.
 
+Benchmarks are **manual-only** (maintainer decision): CI never runs them, no
+threshold gates them, and no baseline is stored — results exist only for the
+person running them. Run them by hand when a change touches codec, render,
+parse, or naming performance, or when investigating a reported slowdown.
+No build is needed first: `vp test bench` runs under Vite, which always
+resolves workspace packages through the `development` condition to `src/`
+(only `NODE_ENV=production` would select the default condition's gitignored
+`dist/`), so benchmarks measure current source. Full steps and how to read
+the comparison rows live in `packages/benchmarks/README.md`.
+
 - `vp run bench` — every benchmark in the workspace (`vp test bench` under the hood).
 - `vp -C packages/benchmarks test bench` — the benchmark project. `vp -C packages/benchmarks test bench -t <name>` narrows by test name.
 - `vp check` covers `bench/` like any other source: the benchmark package's
@@ -136,9 +146,10 @@ A third thing the guide does not warn about, and the one that actually bit:
   suite that cannot exceed 60. The fix is to pin `iterations` on any suite
   whose single iteration is not tens of microseconds — `iterations: 3` samples
   a slow task three times, and a longer `time` window still smooths the sample.
-  The current suites finish well inside the timeout, so none of them pins it;
-  add the pin, and a comment saying why, the moment a workload gets slow enough
-  to need it.
+  Every benchmark budget now pins `iterations: 3` with a comment saying why,
+  because the large-document and large-text rows already run hundreds of
+  microseconds to milliseconds per iteration. Keep the pin when adding a
+  suite whose workload is not tens of microseconds.
 
 # Git
 
