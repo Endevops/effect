@@ -3,10 +3,10 @@
  * @description The `effect-flowin` command line: every Flowin GET operation, grouped by domain, printing the JSON:API response as pretty JSON.
  *
  * Credentials come from the `FLOWIN_*` environment variables, overridable per invocation with the global `--client-id`, `--client-secret-file`,
- * `--base-url`, `--token-url`, `--cert-file`, `--cert-key-file`, `--ca-file` and `--cert-passphrase-file` flags (see `credentialsWithOverrides`); the
- * argv `--client-secret` and `--cert-passphrase` flags remain but are deprecated because argv values are visible in process listings. Run with `pnpm
- * build && pnpm cli <command>` in this package (the script runs the built `dist/cli.mjs`, like the installed `effect-flowin` binary does). Importing
- * this module only builds the command tree; the run starts only when the module is the process entry point.
+ * `--base-url`, `--token-url`, `--request-timeout-ms`, `--cert-file`, `--cert-key-file`, `--ca-file` and `--cert-passphrase-file` flags (see
+ * `credentialsWithOverrides`); the argv `--client-secret` and `--cert-passphrase` flags remain but are deprecated because argv values are visible in
+ * process listings. Run with `pnpm build && pnpm cli <command>` in this package (the script runs the built `dist/cli.mjs`, like the installed
+ * `effect-flowin` binary does). Importing this module only builds the command tree; the run starts only when the module is the process entry point.
  */
 
 import * as NodeRuntime from '@effect/platform-node/NodeRuntime';

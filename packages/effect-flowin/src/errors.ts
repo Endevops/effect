@@ -106,13 +106,42 @@ export class FlowinTokenResponseInvalid
 }
 
 /**
- * @description Minting a token ran past its time limit; every caller waiting on that mint fails with this.
+ * @description Minting a token ran past its time limit; every caller waiting on that mint fails with this. Deliberately not retryable: the 60s limit
+ * bounds the single-flight mint itself, so retry policies must not extend it — a later call mints afresh once the mint has timed out.
  */
 export class FlowinTokenRequestTimedOut
   extends /*@__PURE__*/ Schema.TaggedError<FlowinTokenRequestTimedOut>()('FlowinTokenRequestTimedOut', {
     message: Schema.String,
     timeoutMs: Schema.Number,
   }).pipe(Category.withTimeoutError)
+{
+  override readonly [ErrorReporter.attributes] = { timeoutMs: this.timeoutMs };
+}
+
+/**
+ * @description Flowin rejected the access token with a 401 even after the cached token was dropped and a fresh one minted. The credentials, the
+ * client certificate, or the token itself are being rejected, as distinct from another 4xx the request earned.
+ */
+export class FlowinAuthenticationError
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinAuthenticationError>()('FlowinAuthenticationError', {
+    message: Schema.String,
+    status: Schema.Number,
+    body: /*@__PURE__*/ Schema.optional(Schema.Unknown),
+    cause: /*@__PURE__*/ Schema.optional(Schema.Unknown),
+  }).pipe(Category.withAuthError)
+{
+  override readonly [ErrorReporter.attributes] = { status: this.status };
+}
+
+/**
+ * @description An API operation ran past its per-request timeout (see `requestTimeoutMillis` on the credentials config) and was abandoned. Marked
+ * retryable so reads get the bounded default retries (each attempt timeout-bounded again); mutating operations keep their one attempt by default.
+ */
+export class FlowinRequestTimedOut
+  extends /*@__PURE__*/ Schema.TaggedError<FlowinRequestTimedOut>()('FlowinRequestTimedOut', {
+    message: Schema.String,
+    timeoutMs: Schema.Number,
+  }).pipe(Category.withTimeoutError, /*@__PURE__*/ Category.withRetryable())
 {
   override readonly [ErrorReporter.attributes] = { timeoutMs: this.timeoutMs };
 }

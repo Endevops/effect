@@ -11,11 +11,16 @@
  *
  * The shared part is the merge model: an override wins when present and non-empty, the environment value counts only when present and non-empty, and
  * the base URL then falls back to its default. Decisions by Floryan Simar (GitHub TheYoxy), 2026-12-14: empty overrides fall back like empty env
- * values.
+ * values. Whitespace-only values count as empty everywhere.
  *
  * For every scenario, resolved fields follow the merge model. Resolution fails with the both-required message exactly when the merged id or secret is
  * absent. Certificate failures list exactly the missing labels in cert, key, CA order. Optional fields are present exactly when a value survives
- * merging. Layer builds succeed exactly when resolution succeeds.
+ * merging. Endpoint URLs are trimmed, then rejected when they are not `https:` (or `http:` on localhost), and a request timeout that is not a
+ * positive number is rejected; both checks run after the certificate check. Layer builds succeed exactly when resolution succeeds.
+ *
+ * The driver reads its env record with `preserveEmptyStrings: true`, like production's no-provider path (a raw `process.env` read): Effect's
+ * `fromEnvRecord` drops empty strings by default, which silently turned an empty `FLOWIN_BASE_URL` into a missing one and masked the merge bug
+ * this oracle exists to catch.
  *
  * Limits: a ConfigProvider whose reads themselves fail, and PEM validity at connect time, are outside; histories use env-record providers.
  */
@@ -40,6 +45,7 @@ interface OverridesData {
   readonly clientSecret?: string;
   readonly key?: string;
   readonly passphrase?: string;
+  readonly requestTimeoutMillis?: number;
   readonly tokenUrl?: string;
 }
 
@@ -124,6 +130,18 @@ const SCENARIOS: ReadonlyArray<Scenario> = [
     name: 'no-optional-env',
     overrides: {},
   },
+  { env: { ...FULL_ENV, FLOWIN_BASE_URL: '   ' }, name: 'whitespace-env-base', overrides: {} },
+  { env: FULL_ENV, name: 'whitespace-override-base', overrides: { apiBaseUrl: '  ' } },
+  { env: { ...FULL_ENV, FLOWIN_CLIENT_ID: '   ' }, name: 'whitespace-env-id', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_BASE_URL: 'http://example.com/einvoicing' }, name: 'http-env-base', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_TOKEN_URL: 'http://example.com/token' }, name: 'http-env-token-url', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_BASE_URL: 'http://127.0.0.1:9/einvoicing' }, name: 'http-localhost-base', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_BASE_URL: 'http://localhost:9/einvoicing' }, name: 'http-localhost-name-base', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_BASE_URL: 'not a url' }, name: 'invalid-env-base', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_REQUEST_TIMEOUT_MS: 'abc' }, name: 'invalid-env-timeout', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_REQUEST_TIMEOUT_MS: '5000' }, name: 'env-timeout-ok', overrides: {} },
+  { env: { ...FULL_ENV, FLOWIN_REQUEST_TIMEOUT_MS: '5000' }, name: 'override-timeout-wins', overrides: { requestTimeoutMillis: 250 } },
+  { env: FULL_ENV, name: 'invalid-override-timeout', overrides: { requestTimeoutMillis: -1 } },
 ];
 
 interface ResolvedConfig {
@@ -134,12 +152,30 @@ interface ResolvedConfig {
   readonly clientSecret: string;
   readonly key: string;
   readonly passphrase?: string;
+  readonly requestTimeoutMillis?: number;
   readonly tokenUrl?: string;
 }
 
 type ModelOutcome = { readonly config: ResolvedConfig; readonly ok: true } | { readonly message: string; readonly ok: false };
 
-const present = (value: string | undefined): string | undefined => (value === undefined || value === '' ? undefined : value);
+const present = (value: string | undefined): string | undefined => (value === undefined || value.trim() === '' ? undefined : value);
+
+const isLocalhost = (hostname: string): boolean => {
+  const host = hostname.replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '::1';
+};
+
+const endpointError = (label: string, url: string): string | undefined => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return `${label} is not a valid URL: ${url}`;
+  }
+  if (parsed.protocol === 'https:') return undefined;
+  if (parsed.protocol === 'http:' && isLocalhost(parsed.hostname)) return undefined;
+  return `${label} must use https (http is only allowed on localhost): ${url}`;
+};
 
 const modelResolve = (scenario: Scenario): ModelOutcome => {
   const envValue = (name: string): string | undefined => present(scenario.env[name]);
@@ -159,17 +195,33 @@ const modelResolve = (scenario: Scenario): ModelOutcome => {
   if (missing.length > 0) {
     return { message: `Failed to read the Flowin configuration: Expected ${missing.join(', ')} to be set`, ok: false };
   }
-  const tokenUrl = pick(scenario.overrides.tokenUrl, 'FLOWIN_TOKEN_URL');
+  const apiBaseUrl = (present(scenario.overrides.apiBaseUrl) ?? envValue('FLOWIN_BASE_URL') ?? Flowin.DEFAULT_API_BASE_URL).trim();
+  const pickedTokenUrl = pick(scenario.overrides.tokenUrl, 'FLOWIN_TOKEN_URL');
+  const tokenUrl = pickedTokenUrl === undefined ? undefined : pickedTokenUrl.trim();
+  const badEndpoint = endpointError('FLOWIN_BASE_URL', apiBaseUrl) ?? (tokenUrl === undefined ? undefined : endpointError('FLOWIN_TOKEN_URL', tokenUrl));
+  if (badEndpoint !== undefined) return { message: badEndpoint, ok: false };
+  const envTimeoutRaw = envValue('FLOWIN_REQUEST_TIMEOUT_MS');
+  const envTimeout = envTimeoutRaw === undefined ? undefined : Number(envTimeoutRaw.trim());
+  if (scenario.overrides.requestTimeoutMillis !== undefined) {
+    const timeout = scenario.overrides.requestTimeoutMillis;
+    if (!Number.isFinite(timeout) || timeout <= 0) {
+      return { message: 'requestTimeoutMillis must be a positive number of milliseconds', ok: false };
+    }
+  } else if (envTimeout !== undefined && (!Number.isFinite(envTimeout) || envTimeout <= 0)) {
+    return { message: 'FLOWIN_REQUEST_TIMEOUT_MS must be a positive number of milliseconds', ok: false };
+  }
   const passphrase = pick(scenario.overrides.passphrase, 'FLOWIN_CERT_PASSPHRASE');
+  const requestTimeoutMillis = scenario.overrides.requestTimeoutMillis ?? envTimeout;
   return {
     config: {
-      apiBaseUrl: present(scenario.overrides.apiBaseUrl) ?? envValue('FLOWIN_BASE_URL') ?? Flowin.DEFAULT_API_BASE_URL,
+      apiBaseUrl,
       ca: ca!,
       cert: cert!,
       clientId,
       clientSecret,
       key: key!,
       ...(passphrase === undefined ? {} : { passphrase }),
+      ...(requestTimeoutMillis === undefined ? {} : { requestTimeoutMillis }),
       ...(tokenUrl === undefined ? {} : { tokenUrl }),
     },
     ok: true,
@@ -184,10 +236,14 @@ const toOverrides = (data: OverridesData): Flowin.CredentialsOverrides => ({
   ...(data.clientSecret === undefined ? {} : { clientSecret: Redacted.make(data.clientSecret) }),
   ...(data.key === undefined ? {} : { key: Redacted.make(data.key) }),
   ...(data.passphrase === undefined ? {} : { passphrase: Redacted.make(data.passphrase) }),
+  ...(data.requestTimeoutMillis === undefined ? {} : { requestTimeoutMillis: data.requestTimeoutMillis }),
   ...(data.tokenUrl === undefined ? {} : { tokenUrl: data.tokenUrl }),
 });
 
-const providerFor = (env: Readonly<Record<string, string>>) => Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...env }));
+// `preserveEmptyStrings` mirrors production's raw `process.env` read: without it Effect drops empty values, and an empty
+// `FLOWIN_BASE_URL` would never reach the merge (the masking bug behind issue #10's empty-env-base scenario passing).
+const providerFor = (env: Readonly<Record<string, string>>) =>
+  Layer.succeed(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ ...env }, { preserveEmptyStrings: true }));
 
 type ObservedOutcome = { readonly config: ResolvedConfig; readonly ok: true } | { readonly message: string; readonly ok: false };
 
@@ -206,6 +262,7 @@ const runResolve = (scenario: Scenario): ObservedOutcome => {
         clientSecret: Redacted.value(value.clientSecret),
         key: Redacted.value(value.key),
         ...(value.passphrase === undefined ? {} : { passphrase: Redacted.value(value.passphrase) }),
+        ...(value.requestTimeoutMillis === undefined ? {} : { requestTimeoutMillis: value.requestTimeoutMillis }),
         ...(value.tokenUrl === undefined ? {} : { tokenUrl: value.tokenUrl }),
       },
       ok: true,

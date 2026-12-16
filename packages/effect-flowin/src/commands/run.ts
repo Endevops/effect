@@ -38,6 +38,7 @@ import {
   clientIdSetting,
   clientSecretFileSetting,
   clientSecretSetting,
+  requestTimeoutSetting,
   tokenUrlSetting,
 } from './flags.ts';
 
@@ -62,6 +63,7 @@ const readOverrides = Effect.gen(function* () {
   const clientSecretFile = yield* clientSecretFileSetting;
   const apiBaseUrl = yield* baseUrlSetting;
   const tokenUrl = yield* tokenUrlSetting;
+  const requestTimeoutMillis = yield* requestTimeoutSetting;
   const cert = yield* certSetting;
   const key = yield* certKeySetting;
   const ca = yield* caSetting;
@@ -75,6 +77,7 @@ const readOverrides = Effect.gen(function* () {
     clientSecret: secret,
     apiBaseUrl: Option.getOrUndefined(apiBaseUrl),
     tokenUrl: Option.getOrUndefined(tokenUrl),
+    requestTimeoutMillis: Option.getOrUndefined(requestTimeoutMillis),
     cert: cert.pipe(
       Option.map(value => Redacted.make(value)),
       Option.getOrUndefined

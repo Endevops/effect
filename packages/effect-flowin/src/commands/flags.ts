@@ -52,6 +52,16 @@ export const tokenUrlSetting = GlobalFlag.Setting('tokenUrl')({
 });
 
 /**
+ * @description Global setting flag for the per-request timeout. Overrides `FLOWIN_REQUEST_TIMEOUT_MS`.
+ */
+export const requestTimeoutSetting = GlobalFlag.Setting('requestTimeoutMillis')({
+  flag: Flag.Int('request-timeout-ms').pipe(
+    Flag.withDescription('Per-request timeout in milliseconds (overrides FLOWIN_REQUEST_TIMEOUT_MS)'),
+    Flag.optional
+  ),
+});
+
+/**
  * @description Global setting flag for the client certificate file, PEM encoded. Overrides `FLOWIN_CERT`.
  */
 export const certSetting = GlobalFlag.Setting('cert')({
@@ -116,6 +126,7 @@ export const credentialSettings = [
   clientSecretFileSetting,
   baseUrlSetting,
   tokenUrlSetting,
+  requestTimeoutSetting,
   certSetting,
   certKeySetting,
   caSetting,
