@@ -1,76 +1,18 @@
 import type { XmlValue } from '@endevops/effect-codec-xml';
 
-import { parseXml, renderXml, toCodecXml } from '@endevops/effect-codec-xml';
+import { parseXml, renderXml } from '@endevops/effect-codec-xml';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
-import { describe, test } from 'vite-plus/test';
+import { afterAll, describe, expect, test } from 'vite-plus/test';
 
-/**
- * @description The shape most callers have: a handful of scalar fields, one nested struct, one repeated child, and a couple of attributes. A document
- * like this is what a single API response turns into, so it is the row that matters most.
- */
-const Order = toCodecXml(
-  Schema.Struct({
-    '@id': Schema.String,
-    '@currency': Schema.String,
-    total: Schema.Finite,
-    placed: Schema.Boolean,
-    note: Schema.String,
-    customer: Schema.Struct({ '@id': Schema.String, name: Schema.String, email: Schema.String }),
-    line: Schema.Array(Schema.Struct({ sku: Schema.String, qty: Schema.Finite, price: Schema.Finite })),
-  }),
-  { rootName: 'order' }
-);
-
-/**
- * @description One order, as a plain object. Built once: the benchmarks measure serialization, not the cost of assembling the thing being serialized.
- */
-const order = {
-  '@id': 'A-1001',
-  '@currency': 'EUR',
-  total: 1234.56,
-  placed: true,
-  note: 'deliver after 5pm',
-  customer: { '@id': 'C-77', name: 'Ada Lovelace', email: 'ada@example.com' },
-  line: [
-    { sku: 'SKU-1', qty: 2, price: 199.99 },
-    { sku: 'SKU-2', qty: 1, price: 834.58 },
-  ],
-} satisfies typeof Order.Type;
-
-/**
- * @description A document with many rows, which is where per-element and per-character costs stop being noise: anything that scales with the number
- * of elements or the number of characters shows up here and nowhere else.
- */
-const Row = Schema.Struct({ '@id': Schema.String, '@qty': Schema.String, sku: Schema.String, name: Schema.String, price: Schema.Finite });
-
-/**
- * @description How many rows the large document has. Large enough that per-row costs dominate the per-call costs, small enough to keep the suite
- * quick.
- */
-const ROWS = 500;
-
-/**
- * @description The rows, as one value. Typed against the schema rather than with `satisfies`, so the benchmark cannot drift from the schema it feeds.
- */
-const rows: { row: globalThis.Array<typeof Row.Type> } = {
-  row: Array.from({ length: ROWS }, (_, i) => ({
-    '@id': `R-${i}`,
-    '@qty': `${i % 7}`,
-    sku: `SKU-${i}`,
-    name: `Product number ${i}`,
-    price: i + 0.5,
-  })),
-};
-
-const Report = toCodecXml(Schema.Struct({ row: Schema.Array(Row) }), { rootName: 'report' });
+import { Order, order, Report, report, ROWS } from './fixtures.ts';
 
 /**
  * @description The decode rows' inputs: the documents this codec produces, encoded once here so every decode iteration reads byte-identical bytes and
  * the row measures the decoder rather than the encoder.
  */
-const rowsDocument = Effect.runSync(Schema.encodeEffect(Report)(rows));
+const reportDocument = Effect.runSync(Schema.encodeEffect(Report)(report));
 
 const orderDocument = Effect.runSync(Schema.encodeEffect(Order)(order));
 
@@ -85,10 +27,25 @@ const cleanValue = { title: 'Dune', author: 'Frank Herbert', isbn: '978044101359
 const dirtyValue = { title: 'Dune & <Messiah>', author: 'Frank "Frank" Herbert', isbn: 'a&b<c>d"e' };
 
 /**
- * @description How long to sample each benchmark in a group, and how long to warm it up first. Serialization is measured in the tens of microseconds
- * for the small document, so a shorter sample than Tinybench's default collects plenty of samples without a suite that takes a minute.
+ * @description Result sink: every benchmark body folds its result into this counter (a string's length, a decoded field, a parse assigned to
+ * `lastResult`), and `afterAll` reads it back. A discarded result is one the JIT may delete outright, which would measure nothing and report a very
+ * fast number.
  */
-const BUDGET = { time: 1000, warmupTime: 50 } as const;
+let sink = 0;
+let lastResult: unknown;
+
+afterAll(() => {
+  expect(sink).toBeGreaterThan(0);
+  expect(lastResult).toBeDefined();
+});
+
+/**
+ * @description How long to sample each benchmark in a group, and how long to warm it up first. Serialization is measured in the tens of microseconds
+ * for the small document, so a shorter sample than Tinybench's default collects plenty of samples without a suite that takes a minute. `iterations`
+ * is pinned to 3 because the large-document rows run hundreds of microseconds to milliseconds per iteration: Tinybench's default minimum of 64
+ * samples is what pushes a slow task past the 60s test timeout, and the 1000ms window still smooths the sample.
+ */
+const BUDGET = { time: 1000, warmupTime: 50, iterations: 3 } as const;
 
 describe('codec', () => {
   test('a small document', async ({ bench }) => {
@@ -104,13 +61,13 @@ describe('codec', () => {
 
     await bench.compare(
       bench('encode', () => {
-        Effect.runSync(encodeDocument);
+        sink += Effect.runSync(encodeDocument).length;
       }),
       bench('decode', () => {
-        Effect.runSync(decodeDocument);
+        sink += Effect.runSync(decodeDocument).total;
       }),
       bench('round trip', () => {
-        Effect.runSync(roundTrip);
+        sink += Effect.runSync(roundTrip).total;
       }),
       BUDGET
     );
@@ -120,15 +77,15 @@ describe('codec', () => {
     const encode = Schema.encodeEffect(Report);
     const decode = Schema.decodeEffect(Report);
 
-    const encodeDocument = encode(rows);
-    const decodeDocument = decode(rowsDocument);
+    const encodeDocument = encode(report);
+    const decodeDocument = decode(reportDocument);
 
     await bench.compare(
       bench('encode', () => {
-        Effect.runSync(encodeDocument);
+        sink += Effect.runSync(encodeDocument).length;
       }),
       bench('decode', () => {
-        Effect.runSync(decodeDocument);
+        sink += Effect.runSync(decodeDocument).row.length;
       }),
       BUDGET
     );
@@ -143,10 +100,11 @@ describe('codec', () => {
     const parse = parseXml('<r id="A-1001"><title>Dune</title><total>1234.56</total><placed>true</placed><tag>a</tag><tag>b</tag><tag>c</tag></r>');
     await bench.compare(
       bench('render, no schema', () => {
-        render.pipe(Effect.runSync);
+        sink += render.pipe(Effect.runSync).length;
       }),
       bench('parse, no schema', () => {
-        parse.pipe(Effect.runSync);
+        lastResult = parse.pipe(Effect.runSync);
+        sink += 1;
       }),
       BUDGET
     );
@@ -164,16 +122,16 @@ describe('codec', () => {
 
     await bench.compare(
       bench('render clean text', () => {
-        renderClean.pipe(Effect.runSync);
+        sink += renderClean.pipe(Effect.runSync).length;
       }),
       bench('render text needing escapes', () => {
-        renderDirty.pipe(Effect.runSync);
+        sink += renderDirty.pipe(Effect.runSync).length;
       }),
       bench('render 20k of clean text', () => {
-        renderLong.pipe(Effect.runSync);
+        sink += renderLong.pipe(Effect.runSync).length;
       }),
       bench('render 20k of text with one unsafe character', () => {
-        renderLongDirty.pipe(Effect.runSync);
+        sink += renderLongDirty.pipe(Effect.runSync).length;
       }),
       BUDGET
     );
@@ -185,21 +143,23 @@ describe('codec', () => {
     };
     const render = renderXml(xml, { rootName: 'report' });
     const renderIndented = renderXml(xml, { rootName: 'report', format: true });
-    const parse = parseXml(rowsDocument);
-    const parsePreserveWhitespace = parseXml(rowsDocument, { preserveWhitespace: true });
+    const parse = parseXml(reportDocument);
+    const parsePreserveWhitespace = parseXml(reportDocument, { preserveWhitespace: true });
 
     await bench.compare(
       bench('render, compact', () => {
-        render.pipe(Effect.runSync);
+        sink += render.pipe(Effect.runSync).length;
       }),
       bench('render, indented', () => {
-        renderIndented.pipe(Effect.runSync);
+        sink += renderIndented.pipe(Effect.runSync).length;
       }),
       bench('parse, 500 rows', () => {
-        parse.pipe(Effect.runSync);
+        lastResult = parse.pipe(Effect.runSync);
+        sink += 1;
       }),
       bench('parse, 500 rows, keeping whitespace', () => {
-        parsePreserveWhitespace.pipe(Effect.runSync);
+        lastResult = parsePreserveWhitespace.pipe(Effect.runSync);
+        sink += 1;
       }),
       BUDGET
     );

@@ -1,6 +1,3 @@
-// The benchmark literals declare numbers the schema accepts without coercion.
-// oxlint-disable effecttsgo/schema-number
-
 import { toCodecXml } from '@endevops/effect-codec-xml';
 import { XMLParser as NodableXMLParser } from '@nodable/flexible-xml-parser';
 import * as Effect from 'effect/Effect';
@@ -8,46 +5,11 @@ import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
 import UpstreamXMLBuilder from 'fast-xml-builder';
 import { XMLParser as UpstreamXMLParser } from 'fast-xml-parser';
-import { describe, expect, test } from 'vite-plus/test';
+import { afterAll, describe, expect, test } from 'vite-plus/test';
 
-const Order = toCodecXml(
-  Schema.Struct({
-    '@id': Schema.String,
-    '@currency': Schema.String,
-    total: Schema.Number,
-    placed: Schema.Boolean,
-    note: Schema.String,
-    customer: Schema.Struct({ '@id': Schema.String, name: Schema.String, email: Schema.String }),
-    line: Schema.Array(Schema.Struct({ '@sku': Schema.String, sku: Schema.String, qty: Schema.Number, price: Schema.Number })),
-  }),
-  { rootName: 'order' }
-);
+import { Order, order, Report, report } from './fixtures.ts';
 
-const order = {
-  '@id': 'A-1001',
-  '@currency': 'EUR',
-  total: 1234.56,
-  placed: true,
-  note: 'deliver after 5pm',
-  customer: { '@id': 'C-77', name: 'Ada Lovelace', email: 'ada@example.com' },
-  line: [
-    { '@sku': 'S1', sku: 'SKU-1', qty: 2, price: 19.99 },
-    { '@sku': 'S2', sku: 'SKU-2', qty: 1, price: 834.58 },
-  ],
-} satisfies typeof Order.Type;
 const ROOT = 'order';
-const ROWS = 500;
-const Row = Schema.Struct({ '@id': Schema.String, '@qty': Schema.String, sku: Schema.String, name: Schema.String, price: Schema.Number });
-const Report = toCodecXml(Schema.Struct({ row: Schema.Array(Row) }), { rootName: 'report' });
-const report = {
-  row: Array.from({ length: ROWS }, (_, i) => ({
-    '@id': `R-${i}`,
-    '@qty': `${i % 7}`,
-    sku: `SKU-${i}`,
-    name: `Product number ${i}`,
-    price: i + 0.5,
-  })),
-} satisfies typeof Report.Type;
 const REPORT_ROOT = 'report';
 const Note = toCodecXml(Schema.Struct({ body: Schema.String }), { rootName: 'note' });
 const NOTE = `${String.repeat(700)('lorem ipsum dolor sit amet ')}& <tag> "quoted"`;
@@ -119,72 +81,98 @@ const noteDocument = Effect.runSync(encodeNoteDocument);
 const feedDocument = Effect.runSync(encodeFeedDocument);
 
 /**
- * @description How long to sample each benchmark in a group, and how long to warm it up first. A small document takes single-digit microseconds, so a
- * shorter sample than Tinybench's default still collects tens of thousands of samples without a suite that takes a minute.
+ * @description Result sink: every benchmark body folds its result into this counter (a string's length, a decoded field, a parse assigned to
+ * `lastResult`), and `afterAll` reads it back. A discarded result is one the JIT may delete outright, which would measure nothing and report a very
+ * fast number.
  */
-const BUDGET = { time: 1000, warmupTime: 50 } as const;
+let sink = 0;
+let lastResult: unknown;
+
+afterAll(() => {
+  expect(sink).toBeGreaterThan(0);
+  expect(lastResult).toBeDefined();
+});
+
+/**
+ * @description How long to sample each benchmark in a group, and how long to warm it up first. A small document takes single-digit microseconds, so a
+ * shorter sample than Tinybench's default still collects tens of thousands of samples without a suite that takes a minute. `iterations` is pinned to
+ * 3 because the 500-row and large-text rows run hundreds of microseconds to milliseconds per iteration: Tinybench's default minimum of 64 samples is
+ * what pushes a slow task past the 60s test timeout, and the 1000ms window still smooths the sample.
+ */
+const BUDGET = { time: 1000, warmupTime: 50, iterations: 3 } as const;
 
 describe('encoding', () => {
   test('a small document', async ({ bench }) => {
+    // The encode rows are only a fair comparison if both sides write the same bytes, so assert wire-equality before measuring either one.
+    expect(Effect.runSync(encodeOrderDocument)).toBe(upstreamBuilder.build({ [ROOT]: order }));
     await bench.compare(
       bench('@endevops/effect-codec-xml', () => {
-        encodeOrderDocument.pipe(Effect.runSync);
+        sink += encodeOrderDocument.pipe(Effect.runSync).length;
       }),
       bench('fast-xml-builder', () => {
-        upstreamBuilder.build({ [ROOT]: order });
+        sink += upstreamBuilder.build({ [ROOT]: order }).length;
       }),
       BUDGET
     );
   });
 
   test('a 500-row document', async ({ bench }) => {
+    expect(Effect.runSync(encodeReportDocument)).toBe(upstreamBuilder.build({ [REPORT_ROOT]: report }));
     await bench.compare(
       bench('@endevops/effect-codec-xml', () => {
-        encodeReportDocument.pipe(Effect.runSync);
+        sink += encodeReportDocument.pipe(Effect.runSync).length;
       }),
       bench('fast-xml-builder', () => {
-        upstreamBuilder.build({ [REPORT_ROOT]: report });
+        sink += upstreamBuilder.build({ [REPORT_ROOT]: report }).length;
       }),
       BUDGET
     );
   });
 
   test('one large text node', async ({ bench }) => {
+    expect(Effect.runSync(encodeNoteDocument)).toBe(upstreamBuilder.build({ [NOTE_ROOT]: note }));
     await bench.compare(
       bench('@endevops/effect-codec-xml', () => {
-        encodeNoteDocument.pipe(Effect.runSync);
+        sink += encodeNoteDocument.pipe(Effect.runSync).length;
       }),
       bench('fast-xml-builder', () => {
-        upstreamBuilder.build({ [NOTE_ROOT]: note });
+        sink += upstreamBuilder.build({ [NOTE_ROOT]: note }).length;
       }),
       BUDGET
     );
   });
+
   test('a namespaced document', async ({ bench }) => {
+    expect(Effect.runSync(encodeFeedDocument)).toBe(upstreamBuilder.build({ [FEED_ROOT]: feedWire }));
     await bench.compare(
       bench('@endevops/effect-codec-xml', () => {
-        encodeFeedDocument.pipe(Effect.runSync);
+        sink += encodeFeedDocument.pipe(Effect.runSync).length;
       }),
       bench('fast-xml-builder', () => {
-        upstreamBuilder.build({ [FEED_ROOT]: feedWire });
+        sink += upstreamBuilder.build({ [FEED_ROOT]: feedWire }).length;
       }),
       BUDGET
     );
   });
 });
 
+// The decode rows are not the same job on both sides: the codec row schema-validates into the typed value, the npm rows only parse to a plain
+// object. The labels say so, because comparing them as if they were the same work would flatter the parsers.
 describe('decoding', () => {
   test('a small document', async ({ bench }) => {
     const decode = decodeOrder(orderDocument);
+    expect(Effect.runSync(decode)).toEqual(order);
     await bench.compare(
-      bench('@endevops/effect-codec-xml', () => {
-        decode.pipe(Effect.runSync);
+      bench('@endevops/effect-codec-xml (schema-validated decode)', () => {
+        sink += decode.pipe(Effect.runSync).total;
       }),
-      bench('fast-xml-parser', () => {
-        upstreamParser.parse(orderDocument);
+      bench('fast-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = upstreamParser.parse(orderDocument);
+        sink += 1;
       }),
-      bench('@nodable/flexible-xml-parser', () => {
-        nodableParser.parse(orderDocument);
+      bench('@nodable/flexible-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = nodableParser.parse(orderDocument);
+        sink += 1;
       }),
       BUDGET
     );
@@ -192,16 +180,18 @@ describe('decoding', () => {
 
   test('a 500-row document', async ({ bench }) => {
     const decode = decodeReport(reportDocument);
+    expect(Effect.runSync(decode)).toEqual(report);
     await bench.compare(
-      bench('@endevops/effect-codec-xml', () => {
-        decode.pipe(Effect.runSync);
+      bench('@endevops/effect-codec-xml (schema-validated decode)', () => {
+        sink += decode.pipe(Effect.runSync).row.length;
       }),
-      bench('fast-xml-parser', () => {
-        upstreamParser.parse(reportDocument);
+      bench('fast-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = upstreamParser.parse(reportDocument);
+        sink += 1;
       }),
-
-      bench('@nodable/flexible-xml-parser', () => {
-        nodableParser.parse(reportDocument);
+      bench('@nodable/flexible-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = nodableParser.parse(reportDocument);
+        sink += 1;
       }),
       BUDGET
     );
@@ -209,16 +199,18 @@ describe('decoding', () => {
 
   test('one large text node', async ({ bench }) => {
     const decode = decodeNote(noteDocument);
-
+    expect(Effect.runSync(decode)).toEqual(note);
     await bench.compare(
-      bench('@endevops/effect-codec-xml', () => {
-        decode.pipe(Effect.runSync);
+      bench('@endevops/effect-codec-xml (schema-validated decode)', () => {
+        sink += decode.pipe(Effect.runSync).body.length;
       }),
-      bench('fast-xml-parser', () => {
-        upstreamParser.parse(noteDocument);
+      bench('fast-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = upstreamParser.parse(noteDocument);
+        sink += 1;
       }),
-      bench('@nodable/flexible-xml-parser', () => {
-        nodableParser.parse(noteDocument);
+      bench('@nodable/flexible-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = nodableParser.parse(noteDocument);
+        sink += 1;
       }),
       BUDGET
     );
@@ -228,14 +220,16 @@ describe('decoding', () => {
     const decode = decodeFeed(feedDocument);
     expect(Effect.runSync(decode)).toEqual(feed);
     await bench.compare(
-      bench('@endevops/effect-codec-xml', () => {
-        decodeFeed(feedDocument).pipe(Effect.runSync);
+      bench('@endevops/effect-codec-xml (schema-validated decode)', () => {
+        sink += decodeFeed(feedDocument).pipe(Effect.runSync).entry.length;
       }),
-      bench('fast-xml-parser', () => {
-        upstreamParser.parse(feedDocument);
+      bench('fast-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = upstreamParser.parse(feedDocument);
+        sink += 1;
       }),
-      bench('@nodable/flexible-xml-parser', () => {
-        nodableParser.parse(feedDocument);
+      bench('@nodable/flexible-xml-parser (bare parse, no schema validation)', () => {
+        lastResult = nodableParser.parse(feedDocument);
+        sink += 1;
       }),
       BUDGET
     );
@@ -245,16 +239,18 @@ describe('decoding', () => {
 test('a full round trip, both halves measured', async ({ bench }) => {
   const decode = encodeOrderDocument.pipe(Effect.flatMap(a => decodeOrder(a)));
   await bench.compare(
-    bench('@endevops/effect-codec-xml', () => {
-      decode.pipe(Effect.runSync);
+    bench('@endevops/effect-codec-xml (schema-validated round trip)', () => {
+      sink += decode.pipe(Effect.runSync).total;
     }),
-    bench('then parser, both from npm', () => {
+    bench('fast-xml-builder + fast-xml-parser (bare build and parse, no schema)', () => {
       const document = upstreamBuilder.build({ [ROOT]: order });
-      upstreamParser.parse(document);
+      lastResult = upstreamParser.parse(document);
+      sink += document.length;
     }),
-    bench('then @nodable/parser, both from npm', () => {
+    bench('fast-xml-builder + @nodable/flexible-xml-parser (bare build and parse, no schema)', () => {
       const document = upstreamBuilder.build({ [ROOT]: order });
-      nodableParser.parse(document);
+      lastResult = nodableParser.parse(document);
+      sink += document.length;
     }),
     BUDGET
   );

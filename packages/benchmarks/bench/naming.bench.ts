@@ -19,7 +19,7 @@ import { isName, isNcName, isNmToken, isNmTokens, isQName } from '@endevops/effe
 import * as Array from 'effect/Array';
 import * as Record from 'effect/Record';
 import * as String from 'effect/String';
-import { test } from 'vite-plus/test';
+import { afterAll, expect, test } from 'vite-plus/test';
 
 /**
  * @description The five predicates, keyed by production so the grid below can iterate them. Each is a plain synchronous function — a regex test
@@ -68,11 +68,23 @@ const CASES = {
 const INPUTS: ReadonlyArray<string> = Record.values(CASES);
 
 /**
+ * @description Result sink: every benchmark body folds its boolean result into this counter, and `afterAll` reads it back. A discarded result is one
+ * the JIT may delete outright, which would measure nothing and report a very fast number.
+ */
+let sink = 0;
+
+afterAll(() => {
+  expect(sink).toBeGreaterThan(0);
+});
+
+/**
  * @description How long to sample the benchmarks in one group, in milliseconds, and how long to warm them up first. The validators run in well under
  * a microsecond, so Tinybench's 1000ms default would spend most of a minute on this file for no extra precision; 200ms still collects tens of
- * thousands of samples per benchmark.
+ * thousands of samples per benchmark. `iterations` is pinned to 3, rather than Tinybench's default minimum of 64 samples, so the sample count stays
+ * governed by the time window even if a future input makes a validator slow enough to matter — the 64-sample minimum is what pushes a slow task past
+ * the 60s test timeout.
  */
-const BUDGET = { time: 200, warmupTime: 50 } as const;
+const BUDGET = { time: 200, warmupTime: 50, iterations: 3 } as const;
 
 /**
  * @description Bound a validator to a local. Reading it off the keyed record would go through a property lookup on every call, which is measurable at
@@ -98,7 +110,9 @@ for (const { label, options } of OPTION_SETS) {
         // production does byte-identical work and the rows compare directly.
         // The two 1000-character inputs dominate the per-op time here, which
         // is why the next test measures the shapes separately.
-        for (const input of INPUTS) validate(input, options);
+        for (const input of INPUTS) {
+          if (validate(input, options)) sink += 1;
+        }
       });
     });
 
@@ -112,7 +126,7 @@ test('input shape: name production', async ({ bench }) => {
   const measurements = Array.flatMap(Record.toEntries(CASES), ([caseLabel, input]) =>
     Array.map([false, true], asciiOnly =>
       bench(`${caseLabel} / asciiOnly=${asciiOnly}`, () => {
-        validate(input, { xmlVersion: '1.0', asciiOnly });
+        sink += validate(input, { xmlVersion: '1.0', asciiOnly }) ? 1 : 0;
       })
     )
   );
