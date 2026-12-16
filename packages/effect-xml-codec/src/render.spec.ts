@@ -335,3 +335,29 @@ describe('the escaping helpers', () => {
     })
   );
 });
+
+describe('renderXml(): keys named after Object.prototype members', () => {
+  it.effect('writes own keys with those names as ordinary elements', () =>
+    Effect.gen(function* () {
+      const record: Record<string, XmlValue> = Object.create(null);
+      record['constructor'] = 'c';
+      record['toString'] = 't';
+      record['hasOwnProperty'] = 'h';
+      record['__proto__'] = 'p';
+      record['valueOf'] = 'v';
+      expect(yield* renderXml(record, { rootName: 'r' })).toBe(
+        '<r><constructor>c</constructor><toString>t</toString><hasOwnProperty>h</hasOwnProperty><__proto__>p</__proto__><valueOf>v</valueOf></r>'
+      );
+    })
+  );
+
+  it.effect('writes an own __proto__ key held by a plain record', () =>
+    Effect.gen(function* () {
+      const record: Record<string, XmlValue> = {};
+      Object.defineProperty(record, '__proto__', { configurable: true, enumerable: true, value: 'x', writable: true });
+      record['constructor'] = 'y';
+      expect(yield* renderXml(record, { rootName: 'r' })).toBe('<r><__proto__>x</__proto__><constructor>y</constructor></r>');
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    })
+  );
+});

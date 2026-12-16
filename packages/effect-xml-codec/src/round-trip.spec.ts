@@ -217,6 +217,12 @@ describe('round trip: a document reaches a fixed point', () => {
   it.effect('holds for a document with an empty element', () => fixedPoint('<r><a/><b></b></r>'));
 
   it.effect('holds for a document that is only an empty element', () => fixedPoint('<r/>'));
+
+  it.effect('holds for elements named after Object.prototype members', () =>
+    fixedPoint(
+      '<r><constructor>x</constructor><toString>y</toString><hasOwnProperty>h</hasOwnProperty><__proto__>p</__proto__><valueOf>v</valueOf></r>'
+    )
+  );
 });
 
 describe('round trip: what XML cannot spell, and the caller settles', () => {

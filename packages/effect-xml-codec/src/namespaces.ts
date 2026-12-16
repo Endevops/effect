@@ -856,15 +856,20 @@ export const encodeNames: {
       return Array.map((member: XmlValue) => encodeNames(member, plan, namespace, scope, elementPath))(value);
     }
 
-    const out: Record<string, XmlValue> = {};
-    const inner = { ...scope };
+    // No prototype on either record, as in the parser: a field name or a
+    // namespace prefix can be `__proto__` or `constructor`, which a plain
+    // object would read through inherited members or store as a prototype.
+    const out: Record<string, XmlValue> = Object.create(null);
+    const inner: Record<string, string | undefined> = Object.assign(Object.create(null), scope);
     declare(out, inner, namespace);
 
     if (Predicate.isUndefined(value)) {
       return undefined;
     }
     if (Predicate.isString(value)) {
-      return Record.keys(out).length > 0 ? { ...out, [TEXT_KEY]: value } : value;
+      if (Record.keys(out).length === 0) return value;
+      out[TEXT_KEY] = value;
+      return out;
     }
     // `Predicate.isObject` narrows to a generic index signature, so the value
     // tree's own record type is named here.
@@ -906,7 +911,9 @@ const resolveName = (
  * @returns The element's own scope.
  */
 const scopeOf = (value: XmlRecord, scope: Record<string, string | undefined>): Record<string, string | undefined> => {
-  const inner = { ...scope };
+  // No prototype, so resolving a prefix the document never declared reads
+  // `undefined` rather than an inherited `Object.prototype` member.
+  const inner: Record<string, string | undefined> = Object.assign(Object.create(null), scope);
 
   for (const [key, declaration] of Record.toEntries(value)) {
     if (isDeclarationKey(key) && Predicate.isString(declaration)) {
@@ -968,7 +975,10 @@ const childScopeOf = (child: XmlValue, scope: Record<string, string | undefined>
  */
 const decodeText = (value: string, plan: NamespacePlan, elementPath: string): XmlValue => {
   const valueKey = plan.valueByElement.get(elementPath);
-  return valueKey !== undefined ? { [valueKey]: value } : value;
+  if (valueKey === undefined) return value;
+  const record: Record<string, XmlValue> = Object.create(null);
+  record[valueKey] = value;
+  return record;
 };
 
 /**
@@ -985,7 +995,8 @@ const decodeText = (value: string, plan: NamespacePlan, elementPath: string): Xm
 const decodeRecord = (record: XmlRecord, plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): XmlValue => {
   const inner = scopeOf(record, scope);
   const valueKey = plan.valueByElement.get(elementPath);
-  const out: Record<string, XmlValue> = {};
+  // No prototype, as in the parser: a wire name can be `__proto__`.
+  const out: Record<string, XmlValue> = Object.create(null);
 
   for (const [key, child] of Record.toEntries(record)) {
     if (isDeclarationKey(key)) {

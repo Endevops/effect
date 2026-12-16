@@ -2,10 +2,14 @@ import { assert, describe, expect, it, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
 import * as Layer from 'effect/Layer';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 
+import type { XmlValue } from '#/xml-value.ts';
+
 import { toCodecXml } from '#/codec.ts';
+import { normalizePlainValue } from '#/plain-value.ts';
 
 layer(Layer.empty)('toCodecXml() - the codec', it => {
   it.effect('returns a Schema whose encoded side is XML text', () =>
@@ -1282,6 +1286,66 @@ describe('toCodecXml() - failures', () => {
     Effect.gen(function* () {
       const codec = toCodecXml(Schema.Struct({ 'not a name': Schema.String }), { rootName: 'r' });
       expect(yield* Schema.encodeEffect(codec)({ 'not a name': 'x' })).toEqual('<r><not_a_name>x</not_a_name></r>');
+    })
+  );
+});
+
+layer(Layer.empty)('toCodecXml() - fields named after Object.prototype members', it => {
+  it.effect('round-trips a field named constructor', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String }), { rootName: 'r' });
+      const text = yield* Schema.encodeEffect(codec)({ constructor: 'x' });
+      expect(text).toEqual('<r><constructor>x</constructor></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual({ constructor: 'x' });
+    })
+  );
+
+  it.effect('reads a constructor field whose element carries attributes as a plain value', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String }), { rootName: 'r' });
+      expect(yield* Schema.decodeEffect(codec)('<r><constructor lang="en">x</constructor></r>')).toEqual({ constructor: 'x' });
+    })
+  );
+
+  it.effect('round-trips a namespaced field named constructor', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ constructor: Schema.String.annotate({ xmlNamespace: 'urn:shared' }) }), { rootName: 'r' });
+      const value = { constructor: 'x' };
+      const text = yield* Schema.encodeEffect(codec)(value);
+      expect(text).toEqual('<r><constructor xmlns="urn:shared">x</constructor></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual(value);
+    })
+  );
+
+  it.effect('round-trips a namespaced field named __proto__', () =>
+    Effect.gen(function* () {
+      const fields: globalThis.Record<string, Schema.Codec<string>> = Object.create(null);
+      fields['__proto__'] = Schema.String.annotate({ xmlNamespace: 'urn:shared' });
+      const codec = toCodecXml(Schema.Struct(fields), { rootName: 'r' });
+      const value: globalThis.Record<string, string> = Object.create(null);
+      value['__proto__'] = 'x';
+      const text = yield* Schema.encodeEffect(codec)(value);
+      expect(text).toEqual('<r><__proto__ xmlns="urn:shared">x</__proto__></r>');
+      expect(yield* Schema.decodeEffect(codec)(text)).toEqual(value);
+    })
+  );
+
+  it.effect('normalizes a plain field named __proto__ onto an own key', () =>
+    Effect.gen(function* () {
+      const fields: globalThis.Record<string, Schema.Codec<string>> = Object.create(null);
+      fields['__proto__'] = Schema.String;
+      const ast = Schema.toCodecStringTree(Schema.Struct(fields)).ast;
+      const inner: globalThis.Record<string, XmlValue> = Object.create(null);
+      inner['@id'] = '1';
+      inner['#text'] = 'x';
+      const record: globalThis.Record<string, XmlValue> = Object.create(null);
+      record['__proto__'] = inner;
+      const result = normalizePlainValue(record, ast, '');
+      assert(Result.isSuccess(result));
+      const normalized = result.success as globalThis.Record<string, XmlValue | undefined>;
+      expect(Record.has(normalized, '__proto__')).toBe(true);
+      expect(normalized['__proto__']).toBe('x');
+      expect(Object.getPrototypeOf(normalized)).toBeNull();
     })
   );
 });

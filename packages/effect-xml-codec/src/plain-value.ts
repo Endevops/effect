@@ -138,7 +138,7 @@ const arrayMemberIsStructural = (node: SchemaAST.Arrays): boolean => Option.exis
  *
  * @returns The array to decode.
  */
-const emptyArrayElement = (node: SchemaAST.Arrays): XmlValue => (arrayMemberIsStructural(node) ? [{}] : []);
+const emptyArrayElement = (node: SchemaAST.Arrays): XmlValue => (arrayMemberIsStructural(node) ? [Object.create(null)] : []);
 
 /**
  * @description Whether a parsed element carries nothing at all: no character data, no attributes and no children. The parser reduces such an element
@@ -172,7 +172,7 @@ const childPath = (parent: string, key: string): string => (parent === '' ? key 
  * @returns The `#text` value, or the message describing the child element that makes a plain value impossible.
  */
 const readCharacterData = (record: XmlRecord, path: string): Result.Result<XmlValue, string> => {
-  if (!(TEXT_KEY in record)) return Result.succeed(record);
+  if (!Record.has(record as globalThis.Record<string, XmlValue | undefined>, TEXT_KEY)) return Result.succeed(record);
 
   const child = Option.getOrElse(
     Array.findFirst(Record.keys(record as globalThis.Record<string, XmlValue | undefined>), key => key !== TEXT_KEY && !isAttributeKey(key)),
@@ -209,8 +209,11 @@ const normalizeFields = (record: XmlRecord, node: SchemaAST.Objects, path: strin
       // Nothing here mutates: the value a parse produced is not shared, but
       // copying once on the first changed field keeps the common case, a record
       // where every field is already the value the decoder wants, from
-      // allocating a duplicate of itself.
-      if (out === undefined) out = { ...record };
+      // allocating a duplicate of itself. The copy has no prototype for the
+      // same reason the parser builds records that way: writing a field named
+      // `__proto__` onto a plain object rewrites its prototype instead of
+      // storing the field.
+      if (out === undefined) out = Object.assign(Object.create(null), record) as globalThis.Record<string, XmlValue | undefined>;
       out[key] = normalized.success;
     }
   }
@@ -236,7 +239,7 @@ const normalizeMembers = (value: ReadonlyArray<XmlValue>, node: SchemaAST.Arrays
     if (Option.isNone(element)) {
       normalized = Result.succeed(value[index]);
     } else if (isEmptyElement(value[index]) && isStructural(element.value)) {
-      normalized = Result.succeed({});
+      normalized = Result.succeed(Object.create(null));
     } else {
       normalized = normalizePlainValue(value[index], element.value, `${path}[${index}]`);
     }

@@ -3,6 +3,7 @@ import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
@@ -183,7 +184,7 @@ interface Element {
  * @description What a start tag yielded: the record its attributes went into, which becomes the element's value, and whether the tag closed itself.
  */
 interface StartTag {
-  readonly record: Record<string, XmlValue>;
+  readonly record: globalThis.Record<string, XmlValue>;
   readonly selfClosing: boolean;
 
   /**
@@ -405,8 +406,12 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
   const readStartTag = (): StartTag => {
     // Built as the record the element will end up holding rather than as a
     // separate set of attributes, so that folding the text and the children into
-    // it later costs no copy. One object per element instead of two.
-    const record: Record<string, XmlValue> = {};
+    // it later costs no copy. One object per element instead of two. The record
+    // has no prototype, because an element name can be `__proto__` or
+    // `constructor`: on a plain object those names read through inherited
+    // members and `__proto__` assignment rewrites the prototype instead of
+    // storing the child.
+    const record: globalThis.Record<string, XmlValue> = Object.create(null);
     let hasAttributes = false;
     for (;;) {
       skipSpaces();
@@ -426,7 +431,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
         throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: text });
       at++;
       skipSpaces();
-      if (record[ATTRIBUTE_PREFIX + name] !== undefined) {
+      if (Record.has(record, ATTRIBUTE_PREFIX + name)) {
         throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: text });
       }
       record[ATTRIBUTE_PREFIX + name] = readAttributeValue(name, nameStart);
@@ -469,7 +474,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
    *
    * @returns The body as character data, and whether it held any child element.
    */
-  const readContent = (name: string, record: Record<string, XmlValue>, depth: number): Content => {
+  const readContent = (name: string, record: globalThis.Record<string, XmlValue>, depth: number): Content => {
     let childText = '';
     let hasChildren = false;
 
@@ -575,17 +580,20 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
    * @param record - The parent's record, added to in place.
    * @param child - The child element as it was read.
    */
-  const addChild = (record: Record<string, XmlValue>, child: Element): void => {
-    const existing = record[child.name];
-    if (existing === undefined) record[child.name] = child.value;
-    else if (Array.isArray(existing)) (existing as globalThis.Array<XmlValue>).push(child.value);
+  const addChild = (record: globalThis.Record<string, XmlValue>, child: Element): void => {
+    if (!Record.has(record, child.name)) {
+      record[child.name] = child.value;
+      return;
+    }
+    const existing = record[child.name] as XmlValue;
+    if (Array.isArray(existing)) (existing as globalThis.Array<XmlValue>).push(child.value);
     else record[child.name] = [existing, child.value];
   };
 
   /**
    * @description Decides what an element with the given attributes, text and children reduces to.
    */
-  const finishElement = (record: Record<string, XmlValue>, hasAttributes: boolean, text: string, hasChildren: boolean): XmlValue => {
+  const finishElement = (record: globalThis.Record<string, XmlValue>, hasAttributes: boolean, text: string, hasChildren: boolean): XmlValue => {
     // Whitespace at the edges of a text run is dropped unless the caller asked to
     // keep it. Trimming here makes a pretty-printed document round trip: the
     // indentation a renderer puts around a child element and around a closing tag
