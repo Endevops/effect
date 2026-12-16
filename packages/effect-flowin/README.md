@@ -11,7 +11,7 @@ The SDK is generated from the published Flowin OpenAPI document, then wrapped in
 - OAuth2 client-credentials token cache, refreshed shortly before expiry and shared by concurrent calls
 - A dedicated mutual-TLS `HttpClient`, so an ambient client is never used for Flowin calls
 - Typed errors per HTTP status, plus `UnknownFlowinError` and `FlowinParseError` for anything unmodelled
-- Optional blanket retry policies (`Retry.transient`, `Retry.throttling`, or your own)
+- Per-operation retry defaults: reads retry transient failures with a bounded default, mutating operations are sent once unless you install a policy (`Retry.transient`, `Retry.throttling`, or your own)
 - OpenTelemetry span metadata stamped into the generated model, with `flowin-api` as the system and `Flowin.*` span names
 
 ## Install
@@ -150,6 +150,13 @@ myCall.pipe(Effect.catchTag('NotFound', () => Effect.succeed(undefined)));
 
 ## Retries
 
+Defaults depend on the operation class, so an ambiguous failure (a timeout or 5xx after Flowin committed) cannot silently duplicate a resource:
+
+- **Reads** — every GET, plus the POST searches `createPeppolCustomerSearch`, `createZoomitCustomerSearch`, and `searchPeppolOutboundDocuments` — keep the core bounded default: transient errors only, at most 2 retries (3 attempts), full jitter, from a shared retry budget.
+- **Mutating operations** (supplier create/update/delete, Peppol and Zoomit document creation, business-status creation, B2B/B2C payment and transaction creation) are sent **exactly once** by default. There is no automatic retry unless you install a policy.
+
+Installing a policy overrides the defaults for every call below it:
+
 ```ts
 import * as Flowin from '@endevops/effect-flowin';
 
@@ -157,6 +164,10 @@ myCall.pipe(Flowin.Retry.transient); // retry transient failures indefinitely
 myCall.pipe(Flowin.Retry.throttling); // retry throttling responses indefinitely
 myCall.pipe(Flowin.Retry.none); // disable automatic retries
 ```
+
+`Retry.transient` and `Retry.throttling` are indefinite today: the backoff delay caps at 5 seconds, but neither sets a retry limit nor a budget, so a persistently failing call never gives up. Prefer your own bounded policy (`Retry.policy`) for anything unattended.
+
+Peppol outbound invoice and credit-note creation send the `Flowin-Integrator-Document-Reference` header as a stable per-call reference: if you omit `integratorDocumentReference`, the SDK fills it with a fresh UUID once per call and sends the same value on every retry; a value you pass is sent unchanged. That makes a lost response recoverable — search the reference with `searchPeppolOutboundDocuments` — but it is not server-side deduplication: Flowin creates a new document on resubmission and reassigns the reference to it. Prefer passing your own reference when you need to correlate documents across systems. No mutating Flowin operation dedupes on a client-supplied key, so a policy that retries them — `Retry.transient` above all — can create a duplicate supplier, payment, or document; bound those retries or avoid them.
 
 ## Regenerating the client
 

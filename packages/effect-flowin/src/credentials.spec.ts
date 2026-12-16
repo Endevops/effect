@@ -253,7 +253,9 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
         body: encodeUnknownJson({ error: 'temporarily_unavailable' }),
       }));
 
-      const error = yield* Effect.flip(Flowin.listSuppliers({}));
+      // Retry.none: a token 5xx is transient, so the default read policy would retry the mint
+      // (with real backoff sleeps the test clock cannot advance past); this test pins the error.
+      const error = yield* Effect.flip(Flowin.listSuppliers({}).pipe(Flowin.Retry.none));
 
       expect(error).toBeInstanceOf(Flowin.FlowinTokenRequestServerError);
       expect(error).toMatchObject({

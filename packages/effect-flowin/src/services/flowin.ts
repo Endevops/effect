@@ -2026,6 +2026,7 @@ export const createB2bPayment: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateB2bPayment",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateB2bTransactionError = FlowinOpError;
@@ -2044,6 +2045,7 @@ export const createB2bTransaction: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateB2bTransaction",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateB2cPaymentError = FlowinOpError;
@@ -2062,6 +2064,7 @@ export const createB2cPayment: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateB2cPayment",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateB2cTransactionError = FlowinOpError;
@@ -2080,6 +2083,7 @@ export const createB2cTransaction: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateB2cTransaction",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreatePeppolCustomerSearchError = BadRequest | NotFound | FlowinOpError;
@@ -2116,6 +2120,7 @@ export const createPeppolInboundDocumentBusinessStatus: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreatePeppolInboundDocumentBusinessStatus",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreatePeppolOutboundCreditNoteError = BadRequest | FlowinOpError;
@@ -2134,6 +2139,7 @@ export const createPeppolOutboundCreditNote: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreatePeppolOutboundCreditNote",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreatePeppolOutboundDocumentBusinessStatusError = Forbidden | FlowinOpError;
@@ -2152,6 +2158,7 @@ export const createPeppolOutboundDocumentBusinessStatus: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreatePeppolOutboundDocumentBusinessStatus",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreatePeppolOutboundInvoiceError = BadRequest | FlowinOpError;
@@ -2170,6 +2177,7 @@ export const createPeppolOutboundInvoice: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreatePeppolOutboundInvoice",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateSupplierError = FlowinOpError;
@@ -2188,6 +2196,7 @@ export const createSupplier: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateSupplier",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateZoomitCreditNotesError = FlowinOpError;
@@ -2206,6 +2215,7 @@ export const createZoomitCreditNotes: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateZoomitCreditNotes",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type CreateZoomitCustomerSearchError = FlowinOpError;
@@ -2242,6 +2252,7 @@ export const createZoomitInvoice: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "CreateZoomitInvoice",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type DeleteSupplierError = FlowinOpError;
@@ -2260,6 +2271,7 @@ export const deleteSupplier: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "DeleteSupplier",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 export type GetB2bPaymentError = NotFound | FlowinOpError;
@@ -2620,6 +2632,7 @@ export const updateSupplier: API.OperationMethod<
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "UpdateSupplier",
+  retryPolicy: { maxAttempts: 1 },
 }));
 
 // Schema builders: each runs one schema initializer, on that schema's first use.
@@ -2693,6 +2706,7 @@ function __c2(j: number): any {
           integratorDocumentReference: S.optional(
             S.String.pipe(
               T.Header("Flowin-Integrator-Document-Reference"),
+              T.IdempotencyToken(),
               T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
             ),
           ),
@@ -3840,6 +3854,7 @@ function __c45(j: number): any {
           integratorDocumentReference: S.optional(
             S.String.pipe(
               T.Header("Flowin-Integrator-Document-Reference"),
+              T.IdempotencyToken(),
               T.Validate("integratorDocumentReference", { length: { min: 1, max: 255 } }),
             ),
           ),

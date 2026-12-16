@@ -74,7 +74,7 @@ export class FlowinTokenRequestServerError
     message: Schema.String,
     status: Schema.Number,
     body: Schema.String,
-  }).pipe(Category.withServerError)
+  }).pipe(Category.withServerError, /*@__PURE__*/ Category.withRetryable())
 {
   override readonly [ErrorReporter.attributes] = { status: this.status };
 }
