@@ -6,6 +6,7 @@
 import { describe, expect, it, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
 
@@ -177,6 +178,219 @@ describe('namespaces: a repeated element', () => {
       expect(yield* Schema.decodeEffect(codec)(`<root><i:Item xmlns:i="${ITEMS}"><i:value xmlns:i="${ITEMS}">a</i:value></i:Item></root>`)).toEqual({
         lineItems: [{ value: 'a' }],
       });
+    })
+  );
+});
+
+describe('namespaces: strict decoding', () => {
+  const Envelope = Schema.Struct({
+    Header: Schema.Struct({ Token: Schema.String.annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }).annotate({
+      xmlNamespace: SOAP,
+      xmlPrefix: 'soap',
+    }),
+    Body: Schema.Struct({ GetPrice: Schema.Struct({ item: Schema.String }).annotate({ xmlNamespace: SHOP }) }).annotate({
+      xmlNamespace: SOAP,
+      xmlPrefix: 'soap',
+    }),
+  }).annotate({ xmlNamespace: SOAP, xmlPrefix: 'soap' });
+
+  it.effect('refuses a document whose root element name is not the codec root name', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ a: Schema.String }), { rootName: 'r' });
+      const result = yield* Schema.decodeEffect(codec)('<wrong><a>x</a></wrong>').pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/root element/);
+    })
+  );
+
+  it.effect('refuses a root element in the wrong namespace', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Envelope, { rootName: 'Envelope' });
+      const doc =
+        `<Envelope xmlns="urn:other"><soap:Header xmlns:soap="${SOAP}"><a:Token xmlns:a="${AUTH}">abc</a:Token></soap:Header>` +
+        `<soap:Body><GetPrice xmlns="${SHOP}"><item>widget</item></GetPrice></soap:Body></Envelope>`;
+      const result = yield* Schema.decodeEffect(codec)(doc).pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/namespace/);
+    })
+  );
+
+  it.effect('refuses a document with no namespace bindings against a namespaced schema', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Envelope, { rootName: 'Envelope' });
+      const doc = '<Envelope><Header><Token>abc</Token></Header><Body><GetPrice><item>widget</item></GetPrice></Body></Envelope>';
+      const result = yield* Schema.decodeEffect(codec)(doc).pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/root element|namespace/);
+    })
+  );
+
+  it.effect('refuses an element bound to the wrong namespace URI', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
+        { rootName: 'feed' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>').pipe(
+        Effect.result
+      );
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/namespace/);
+    })
+  );
+
+  it.effect('refuses an undeclared namespace prefix', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
+        { rootName: 'feed' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<feed><q:author><q:name>Ada</q:name></q:author></feed>').pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/undeclared|Undeclared/);
+    })
+  );
+
+  it.effect('refuses two attributes with the same expanded name', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ '@id': Schema.String.annotate({ xmlNamespace: 'urn:meta', xmlPrefix: 'meta' }), a: Schema.String }), {
+        rootName: 'r',
+      });
+      const result = yield* Schema.decodeEffect(codec)('<r xmlns:a="urn:meta" xmlns:b="urn:meta" a:id="1" b:id="2"><a>x</a></r>').pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/duplicate/i);
+    })
+  );
+
+  it.effect('refuses two elements with the same expanded name for a single field', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ payload: Schema.String.annotate({ xmlNamespace: 'urn:shared', xmlPrefix: 's' }) }), { rootName: 'r' });
+      const result = yield* Schema.decodeEffect(codec)(
+        '<r xmlns:a="urn:shared" xmlns:b="urn:shared"><a:payload>1</a:payload><b:payload>2</b:payload></r>'
+      ).pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+    })
+  );
+
+  it.effect('merges repeated elements that arrive under different prefixes for one URI into an array field', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ item: Schema.Array(Schema.String).annotate({ xmlNamespace: 'urn:items', xmlPrefix: 'i' }) }), {
+        rootName: 'r',
+      });
+      expect(yield* Schema.decodeEffect(codec)('<r xmlns:a="urn:items" xmlns:b="urn:items"><a:item>1</a:item><b:item>2</b:item></r>')).toEqual({
+        item: ['1', '2'],
+      });
+    })
+  );
+
+  it.effect('reads the lenient documents again when strict is turned off', () =>
+    Effect.gen(function* () {
+      const plain = toCodecXml(Schema.Struct({ a: Schema.String }), { rootName: 'r', strict: false });
+      expect(yield* Schema.decodeEffect(plain)('<wrong><a>x</a></wrong>')).toEqual({ a: 'x' });
+
+      const codec = toCodecXml(
+        Schema.Struct({ author: Schema.Struct({ name: Schema.String }).annotate({ xmlNamespace: AUTH, xmlPrefix: 'auth' }) }),
+        { rootName: 'feed', strict: false }
+      );
+      expect(yield* Schema.decodeEffect(codec)('<feed><q:author xmlns:q="urn:other"><q:name>Ada</q:name></q:author></feed>')).toEqual({
+        author: { name: 'Ada' },
+      });
+      expect(yield* Schema.decodeEffect(codec)('<feed><q:author><q:name>Ada</q:name></q:author></feed>')).toEqual({ author: { name: 'Ada' } });
+      expect(yield* Schema.decodeEffect(codec)('<feed><author><name>Ada</name></author></feed>')).toEqual({ author: { name: 'Ada' } });
+    })
+  );
+
+  it.effect('still refuses duplicate expanded attributes when strict is turned off', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ '@id': Schema.String.annotate({ xmlNamespace: 'urn:meta', xmlPrefix: 'meta' }), a: Schema.String }), {
+        rootName: 'r',
+        strict: false,
+      });
+      const result = yield* Schema.decodeEffect(codec)('<r xmlns:a="urn:meta" xmlns:b="urn:meta" a:id="1" b:id="2"><a>x</a></r>').pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+    })
+  );
+
+  it.effect('refuses a default-namespaced root in a foreign namespace', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ payload: Schema.String.annotate({ xmlNamespace: 'urn:item', xmlPrefix: 'p' }) }).annotate({ xmlNamespace: 'urn:doc' }),
+        { rootName: 'doc' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<doc xmlns="urn:foreign"><p:payload xmlns:p="urn:item">hello</p:payload></doc>').pipe(
+        Effect.result
+      );
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/Root element "doc" is in namespace "urn:foreign"/);
+    })
+  );
+
+  it.effect('refuses a default-namespaced root with no namespace binding', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(
+        Schema.Struct({ payload: Schema.String.annotate({ xmlNamespace: 'urn:item', xmlPrefix: 'p' }) }).annotate({ xmlNamespace: 'urn:doc' }),
+        { rootName: 'doc' }
+      );
+      const result = yield* Schema.decodeEffect(codec)('<doc><p:payload xmlns:p="urn:item">hello</p:payload></doc>').pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+      if (Result.isFailure(result)) expect(result.failure.message).toMatch(/Root element "doc" has no namespace/);
+    })
+  );
+
+  it.effect('refuses a namespaced root against a schema that annotates none', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ a: Schema.String }), { rootName: 'r' });
+      for (const document of ['<p:r xmlns:p="urn:foreign"><a>x</a></p:r>', '<r xmlns="urn:foreign"><a>x</a></r>']) {
+        const result = yield* Schema.decodeEffect(codec)(document).pipe(Effect.result);
+        expect(Result.isFailure(result)).toBe(true);
+      }
+    })
+  );
+
+  it.effect('refuses a repeated element whose later member redeclares another namespace', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ item: Schema.Array(Schema.String).annotate({ xmlNamespace: 'urn:items' }) }), { rootName: 'root' });
+      for (const document of [
+        '<root><item xmlns="urn:items">1</item><item xmlns="urn:other">2</item></root>',
+        '<root><item xmlns="urn:items">1</item><item xmlns="">2</item></root>',
+      ]) {
+        const result = yield* Schema.decodeEffect(codec)(document).pipe(Effect.result);
+        expect(Result.isFailure(result)).toBe(true);
+        if (Result.isFailure(result)) expect(result.failure.message).toMatch(/\["item"\]/);
+      }
+    })
+  );
+
+  it.effect('refuses a repeated element whose later member rebinds its prefix to another namespace', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ item: Schema.Array(Schema.String).annotate({ xmlNamespace: 'urn:items', xmlPrefix: 'i' }) }), {
+        rootName: 'root',
+      });
+      const result = yield* Schema.decodeEffect(codec)(
+        '<root><i:item xmlns:i="urn:items">1</i:item><i:item xmlns:i="urn:other">2</i:item></root>'
+      ).pipe(Effect.result);
+      expect(Result.isFailure(result)).toBe(true);
+    })
+  );
+
+  it.effect('keeps repeated elements in document order across interleaved prefixes', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ item: Schema.Array(Schema.String).annotate({ xmlNamespace: 'urn:items', xmlPrefix: 'i' }) }), {
+        rootName: 'root',
+      });
+      expect(
+        yield* Schema.decodeEffect(codec)(
+          '<root><a:item xmlns:a="urn:items">1</a:item><b:item xmlns:b="urn:items">2</b:item><a:item xmlns:a="urn:items">3</a:item></root>'
+        )
+      ).toEqual({ item: ['1', '2', '3'] });
+    })
+  );
+
+  it.effect('round-trips fields named toString and constructor', () =>
+    Effect.gen(function* () {
+      const codec = toCodecXml(Schema.Struct({ toString: Schema.String, constructor: Schema.String }), { rootName: 'r' });
+      const value = { toString: 'a', constructor: 'b' };
+      expect(yield* Schema.decodeEffect(codec)(yield* Schema.encodeEffect(codec)(value))).toEqual(value);
     })
   );
 });

@@ -162,6 +162,29 @@ every name is resolved to its URI against the declarations the document
 carries, so the document's choice of prefixes does not matter, and the
 declaration attributes are dropped from the value.
 
+Decoding is strict by default. The codec verifies the root element's name
+and URI (the annotated URI for an annotated root, no namespace for one the
+schema leaves unannotated), every field the schema annotates or inherits a
+namespace for against the URI it resolves to — each member of a repeated
+element against its own declarations — and that every prefix used is declared
+in scope; a mismatch fails with a schema issue at the field's path, and
+`parseXml` alone refuses an undeclared prefix in the same way. Two attributes
+that resolve to the same expanded name (namespace URI and local name) are
+refused however they are spelled (`a:id` and `b:id` bound to one URI), and
+repeated elements are grouped by expanded name under the first spelling, in
+document order, rather than collapsing to the last one. A field the schema
+leaves unannotated carries no namespace constraint, and a root schema that
+declares its own `@xmlns` field leaves the root element's namespace to the
+value. Set `strict: false` in the `toCodecXml` or `parseXml` options to
+restore the older lenient reading, where names resolve by local name
+regardless of URI bindings, an undeclared prefix is kept as plain name
+characters, and the root element's name is not checked. Lenient parsing is
+only lenient at the text layer: a direct `parseXml(…, { strict: false })`
+returns two attributes with the same expanded name under their distinct
+written keys, but the codec still refuses two attributes that resolve to one
+schema field even in lenient mode, because collapsing them would lose a
+value.
+
 Two limits:
 
 - One local name can belong to only one namespace in one codec. Two fields with
@@ -464,6 +487,13 @@ quietly.
   an HTML name such as `&eacute;`, an entity a DOCTYPE internal subset
   declares, and a bare `&` are all parse failures. Write the character, or a
   reference to it, instead.
+- **Namespace checking is strict unless `strict: false` is set.** Decoding
+  verifies the root element and every annotated field's namespace URI, and
+  refuses undeclared prefixes. A schema key spelled with its own undeclared
+  prefix, such as `'soap:Envelope'` with no annotation, therefore encodes to
+  a document strict decoding refuses, and so does a literal prefixed
+  `rootName` such as `{ rootName: 'soap:r' }` with no declaration to bind it;
+  pass `strict: false` to read such literal prefixed names back.
 
 ## Commands
 

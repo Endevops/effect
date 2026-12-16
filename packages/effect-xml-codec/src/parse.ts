@@ -12,7 +12,7 @@ import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
 import type { XmlValue } from './xml-value.ts';
 
-import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, isPermittedXmlCodePoint, resolveNameSync, TEXT_KEY } from './conventions.ts';
+import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, isPermittedXmlCodePoint, resolveNameSync, TEXT_KEY, XML_NAMESPACE_URI } from './conventions.ts';
 import { capParseErrorInput, XmlParseError } from './errors.ts';
 
 const isXmlParseError = Schema.is(XmlParseError);
@@ -112,6 +112,16 @@ export interface XmlParseOptions {
    * @default false
    */
   readonly rejectDoctype?: boolean | undefined;
+
+  /**
+   * @description Check namespace prefixes against the declarations in scope, and refuse two attributes with the same expanded name. An element or
+   * attribute prefix with no declaration in scope is a parse failure, the `xml` prefix being predefined, and two attributes that resolve to the same
+   * namespace URI and local name are a well-formedness error however they are spelled.
+   *
+   * @default true\
+   * Set it to `false` for the older lenient reading: prefixes are kept as plain name characters and never checked against any declaration.
+   */
+  readonly strict?: boolean | undefined;
 }
 
 /**
@@ -138,11 +148,39 @@ export const parseXml: {
   // A string in the first position is the document, never an options object.
   args => typeof args[0] === 'string',
   (text: string, options: XmlParseOptions = {}): Effect.Effect<XmlValue, XmlParseError> =>
+    parseXmlDocumentEffect(text, options).pipe(Effect.map(document => document.value))
+);
+
+/**
+ * @description Parses an XML document into an effect producing the root element's name and content, the {@link parseXml} walk with the name kept. The
+ * codec reads through this so it can check the root element's name and namespace against the schema in strict mode; callers outside the package use
+ * {@link parseXml}.
+ *
+ * @param text - The document to read.
+ * @param options - Whitespace, depth, name-handling and kind settings.
+ *
+ * @returns An effect producing the root element's name and content.
+ */
+export const parseXmlDocumentEffect: {
+  (text: string, options?: XmlParseOptions): Effect.Effect<ParsedXmlDocument, XmlParseError>;
+  (options?: XmlParseOptions): (text: string) => Effect.Effect<ParsedXmlDocument, XmlParseError>;
+} = Function.dual(
+  // A string in the first position is the document, never an options object.
+  args => typeof args[0] === 'string',
+  (text: string, options: XmlParseOptions = {}): Effect.Effect<ParsedXmlDocument, XmlParseError> =>
     Effect.suspend(() => Effect.fromResult(parseDocumentResult(text, options))).pipe(
-      Effect.map(document => document.value),
       Effect.withSpan('XmlCodec.parseXml', { attributes: { 'xml.length': text.length } })
     )
 );
+
+/**
+ * @description A parsed document with the written name of every record-valued element kept alongside its value, keyed by the value object itself.
+ * Repeated elements group by expanded name under the first spelling, so a later member's own spelling (and the prefix it bound) is otherwise lost;
+ * the codec reads it back from here to strict-check each member against its own declarations.
+ */
+export interface ParsedXmlDocument extends XmlDocument {
+  readonly writtenNames: WeakMap<object, string>;
+}
 
 /**
  * @description Parses an XML document, keeping the root element's name. This is the synchronous form of {@link parseXml}: it runs the same walk and
@@ -163,7 +201,10 @@ export const parseXmlDocument: {
 } = Function.dual(
   // A string in the first position is the document, never an options object.
   args => typeof args[0] === 'string',
-  (text: string, options: XmlParseOptions = {}): XmlDocument => parseDocument(text, options)
+  (text: string, options: XmlParseOptions = {}): XmlDocument => {
+    const document = parseDocument(text, options);
+    return { name: document.name, value: document.value };
+  }
 );
 
 /**
@@ -175,7 +216,20 @@ interface ResolvedOptions {
   readonly name: NameMode;
   readonly xmlVersion: XmlVersion;
   readonly rejectDoctype: boolean;
+  readonly strict: boolean;
 }
+
+/**
+ * @description The parse options with every default applied, built once per document.
+ */
+const resolveOptions = (options: XmlParseOptions): ResolvedOptions => ({
+  preserveWhitespace: options.preserveWhitespace ?? false,
+  maxDepth: options.maxDepth ?? 256,
+  name: options.name ?? 'repair',
+  xmlVersion: options.xmlVersion ?? '1.0',
+  rejectDoctype: options.rejectDoctype ?? false,
+  strict: options.strict ?? true,
+});
 
 /**
  * @description Whether a character is XML whitespace. XML defines exactly four, and they are the only ones a parser may treat as insignificant.
@@ -218,6 +272,20 @@ const EXCLAMATION = 33;
 interface Element {
   readonly name: string;
   readonly value: XmlValue;
+
+  /**
+   * @description The element's expanded name, namespace URI and local name joined by a NUL, resolved against the declarations in scope at the
+   * element. Repeated elements group by this, so two spellings of one expanded name stay one run in document order.
+   */
+  readonly expanded: string;
+}
+
+/**
+ * @description One attribute as the parser saw it, kept only in strict mode so a namespace failure can point at the attribute it names.
+ */
+interface ParsedAttribute {
+  readonly name: string;
+  readonly position: number;
 }
 
 /**
@@ -226,6 +294,16 @@ interface Element {
 interface StartTag {
   readonly record: globalThis.Record<string, XmlValue>;
   readonly selfClosing: boolean;
+
+  /**
+   * @description The namespace declarations the tag carried, as prefix and URI pairs (`''` for the default namespace), in strict mode only.
+   */
+  readonly declarations: ReadonlyArray<readonly [string, string]>;
+
+  /**
+   * @description The attributes the tag carried with their positions, in strict mode only.
+   */
+  readonly attributes: ReadonlyArray<ParsedAttribute>;
 
   /**
    * @description Whether the tag carried any attribute. Counted as they are read rather than asked of the record afterwards, which would mean a key
@@ -287,20 +365,18 @@ const normalizeLineEndings = (rawText: string, xmlVersion: XmlVersion): string =
   return xmlVersion === '1.1' ? String.replaceAll(/[\u0085\u2028]/g, '\n')(carriageNormalized) : carriageNormalized;
 };
 
-const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument => {
-  const resolved: ResolvedOptions = {
-    preserveWhitespace: options.preserveWhitespace ?? false,
-    maxDepth: options.maxDepth ?? 256,
-    name: options.name ?? 'repair',
-    xmlVersion: options.xmlVersion ?? '1.0',
-    rejectDoctype: options.rejectDoctype ?? false,
-  };
+const parseDocument = (rawText: string, options: XmlParseOptions): ParsedXmlDocument => {
+  const resolved = resolveOptions(options);
   const text = normalizeLineEndings(rawText, resolved.xmlVersion);
   assertNoForbiddenCharacters(text, resolved.xmlVersion);
   // Every failure raised below carries this capped copy, computed once, rather than the whole document.
   const errorInput = capParseErrorInput(text);
 
   let at = 0;
+
+  // Written name of every record-valued element, by its value object. Only
+  // the codec's per-member strict check reads this.
+  const writtenNames = new WeakMap<object, string>();
 
   /**
    * @description The options every name is resolved with, built once. They cannot change during a parse, and building them per name would allocate
@@ -581,6 +657,32 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     return decodeEntities(normalizeAttributeWhitespace(raw), resolved.xmlVersion, valueStart, errorInput);
   };
 
+  /**
+   * @description Reads one attribute off a start tag into the element's record, noting it and any declaration it carries for the strict namespace
+   * check the completed tag then runs.
+   */
+  const readAttribute = (
+    record: Record<string, XmlValue>,
+    declarations: Array<readonly [string, string]>,
+    attributes: Array<ParsedAttribute>
+  ): void => {
+    const nameStart = at;
+    const name = readResolvedName('attribute name', 'Attribute');
+    skipSpaces();
+    if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== EQUALS)
+      throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: errorInput });
+    at++;
+    skipSpaces();
+    if (Record.has(record, ATTRIBUTE_PREFIX + name)) {
+      throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: errorInput });
+    }
+    const value = readAttributeValue(name, nameStart);
+    record[ATTRIBUTE_PREFIX + name] = value;
+    if (name === 'xmlns') declarations.push(['', value]);
+    else if (String.startsWith('xmlns:')(name)) declarations.push([String.slice('xmlns:'.length)(name), value]);
+    if (resolved.strict) attributes.push({ name, position: nameStart });
+  };
+
   const readStartTag = (): StartTag => {
     // Built as the record the element will end up holding rather than as a
     // separate set of attributes, so that folding the text and the children into
@@ -590,52 +692,134 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     // members and `__proto__` assignment rewrites the prototype instead of
     // storing the child.
     const record: globalThis.Record<string, XmlValue> = Object.create(null);
+    // Declarations are always kept, because grouping repeated elements by
+    // expanded name needs the scope in either mode; the attribute list the
+    // strict check reads is the part only the strict walk pays for.
+    const declarations: Array<readonly [string, string]> = [];
+    const attributes: Array<ParsedAttribute> = [];
     let hasAttributes = false;
     for (;;) {
       skipSpaces();
       if (at >= text.length) throw XmlParseError.make({ message: 'Unterminated start tag', position: at, input: errorInput });
       if (Option.getOrElse(String.charCodeAt(text, at), () => -1) === GT) {
         at++;
-        return { record, selfClosing: false, hasAttributes };
+        return { record, selfClosing: false, hasAttributes, declarations, attributes };
       }
       if (Option.getOrElse(String.charCodeAt(text, at), () => -1) === SLASH && text[at + 1] === '>') {
         at += 2;
-        return { record, selfClosing: true, hasAttributes };
+        return { record, selfClosing: true, hasAttributes, declarations, attributes };
       }
-      const nameStart = at;
-      const name = readResolvedName('attribute name', 'Attribute');
-      skipSpaces();
-      if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== EQUALS)
-        throw XmlParseError.make({ message: `Attribute "${name}" has no "="`, position: at, input: errorInput });
-      at++;
-      skipSpaces();
-      if (Record.has(record, ATTRIBUTE_PREFIX + name)) {
-        throw XmlParseError.make({ message: `Duplicate attribute "${name}"`, position: nameStart, input: errorInput });
-      }
-      record[ATTRIBUTE_PREFIX + name] = readAttributeValue(name, nameStart);
+      readAttribute(record, declarations, attributes);
       hasAttributes = true;
     }
   };
 
-  const readElement = (depth: number): Element => {
+  /**
+   * @description The prefix and local name of a written name, split at its first colon.
+   */
+  const splitName = (name: string): { readonly prefix: string | undefined; readonly local: string } => {
+    const colon = Option.getOrElse(String.indexOf(':')(name), () => -1);
+    return colon === -1 ? { prefix: undefined, local: name } : { prefix: String.slice(0, colon)(name), local: String.slice(colon + 1)(name) };
+  };
+
+  /**
+   * @description Refuses a written name whose prefix no declaration in scope binds, in strict mode. The `xmlns` prefix is reserved for declarations
+   * and never usable as a name prefix, and a prefix bound to the empty string binds nothing.
+   */
+  const checkNamePrefix = (name: string, kind: string, scope: Record<string, string | undefined>, position: number): void => {
+    const { prefix } = splitName(name);
+    if (prefix === undefined) return;
+    if (prefix === 'xmlns' || scope[prefix] === undefined || scope[prefix] === '') {
+      throw XmlParseError.make({ message: `Undeclared namespace prefix "${prefix}" for ${kind} "${name}"`, position, input: errorInput });
+    }
+  };
+
+  /**
+   * @description Refuses, in strict mode, an element or attribute name written with a prefix no in-scope declaration binds, and two attributes on one
+   * tag that resolve to the same expanded name. The check runs after the whole start tag is read, because a declaration on the tag applies to every
+   * name written on it whatever order they appear in.
+   */
+  const checkNamespaceUse = (
+    elementName: string,
+    elementPosition: number,
+    attributes: ReadonlyArray<ParsedAttribute>,
+    scope: Record<string, string | undefined>
+  ): void => {
+    checkNamePrefix(elementName, 'element', scope, elementPosition);
+    const expanded = new Set<string>();
+    for (const attribute of attributes) {
+      if (attribute.name === 'xmlns' || String.startsWith('xmlns:')(attribute.name)) continue;
+      checkNamePrefix(attribute.name, 'attribute', scope, attribute.position);
+      const { prefix, local } = splitName(attribute.name);
+      // An unprefixed attribute is in no namespace, whatever the default namespace is.
+      const uri = prefix === undefined ? '' : (scope[prefix] ?? '');
+      const key = `${uri}\u0000${local}`;
+      if (expanded.has(key)) {
+        throw XmlParseError.make({
+          message: `Duplicate attribute "${attribute.name}": expanded name "${uri}" "${local}" is already present on the element`,
+          position: attribute.position,
+          input: errorInput,
+        });
+      }
+      expanded.add(key);
+    }
+  };
+
+  const readElement = (depth: number, scope: Record<string, string | undefined>): Element => {
     if (depth > resolved.maxDepth)
       throw XmlParseError.make({ message: `Element nesting exceeded maxDepth (${resolved.maxDepth})`, position: at, input: errorInput });
     if (Option.getOrElse(String.charCodeAt(text, at), () => -1) !== LT)
       throw XmlParseError.make({ message: 'Expected an element', position: at, input: errorInput });
+    const elementPosition = at;
     at++;
 
     const name = readResolvedName('element name', 'Element');
-    const { record, selfClosing, hasAttributes } = readStartTag();
+    const { record, selfClosing, hasAttributes, declarations, attributes } = readStartTag();
 
-    if (selfClosing) return { name, value: finishElement(record, hasAttributes, '', false) };
+    // The element's own declarations are in scope for its own name and its
+    // attributes, and for everything inside it. An element that declares
+    // nothing reuses the enclosing scope rather than copying it. Scopes
+    // have no prototype, so a prefix the document never declared reads
+    // `undefined` rather than an inherited member.
+    let innerScope: Record<string, string | undefined> = scope;
+    if (declarations.length > 0) {
+      innerScope = Object.assign(Object.create(null), scope);
+      for (const [prefix, uri] of declarations) innerScope[prefix] = uri;
+    }
+    if (resolved.strict) checkNamespaceUse(name, elementPosition + 1, attributes, innerScope);
 
+    return closeElement(name, record, hasAttributes, selfClosing, depth, innerScope, expandedNameOf(name, innerScope));
+  };
+
+  /**
+   * @description An element's expanded name: its namespace URI resolved against the scope its own declarations make, and its local name.
+   */
+  const expandedNameOf = (name: string, scope: Record<string, string | undefined>): string => {
+    const { prefix, local } = splitName(name);
+    const uri = prefix === undefined ? (scope[''] ?? '') : (scope[prefix] ?? '');
+    return `${uri}\u0000${local}`;
+  };
+
+  /**
+   * @description Finishes an element whose start tag is read: a self-closing tag finishes empty, any other folds its body in first.
+   */
+  const closeElement = (
+    name: string,
+    record: globalThis.Record<string, XmlValue>,
+    hasAttributes: boolean,
+    selfClosing: boolean,
+    depth: number,
+    scope: Record<string, string | undefined>,
+    expanded: string
+  ): Element => {
     // The parser folds character data and child elements into the record the
     // start tag produced, as it goes rather than in passes, because the order
     // they appear in is the only order available: attributes always come first on
     // the tag, but text and children interleave freely.
-    const content = readContent(name, record, depth);
-
-    return { name, value: finishElement(record, hasAttributes, content.text, content.hasChildren) };
+    const content = selfClosing ? undefined : readContent(name, record, depth, scope);
+    const value = finishElement(record, hasAttributes, content?.text ?? '', content?.hasChildren ?? false);
+    if (Predicate.isObject(value)) writtenNames.set(value, name);
+    return { name, value, expanded };
   };
 
   /**
@@ -652,9 +836,17 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
    *
    * @returns The body as character data, and whether it held any child element.
    */
-  const readContent = (name: string, record: globalThis.Record<string, XmlValue>, depth: number): Content => {
+  const readContent = (
+    name: string,
+    record: globalThis.Record<string, XmlValue>,
+    depth: number,
+    scope: Record<string, string | undefined>
+  ): Content => {
     let childText = '';
     let hasChildren = false;
+    // Expanded name to the written name its run is filed under, for this
+    // element's children only.
+    const groups = new Map<string, string>();
 
     for (;;) {
       if (at >= text.length) {
@@ -680,7 +872,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
         continue;
       }
       hasChildren = true;
-      addChild(record, readElement(depth + 1));
+      addChild(record, readElement(depth + 1, scope), groups);
     }
   };
 
@@ -752,20 +944,37 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
   };
 
   /**
-   * @description Adds a child to its parent's record. Two children under one name make an array, and the first one does not: a schema can tell a
-   * repeated field from a single one by the shape, and an array of one is not what a single value encodes to.
+   * @description Adds a child to its parent's record. Two children under one expanded name make an array, and the first one does not: a schema can
+   * tell a repeated field from a single one by the shape, and an array of one is not what a single value encodes to. Children are grouped by expanded
+   * name, so two spellings bound to one URI (`a:item`, `b:item`) form one run under the first spelling, in document order; a written name already
+   * taken by a different expanded name (the same spelling redeclared to another URI) appends to that name's run and leaves any strict refusal to the
+   * check that resolves the name.
    *
    * @param record - The parent's record, added to in place.
    * @param child - The child element as it was read.
+   * @param groups - Expanded names already filed under this parent, to their written names.
    */
-  const addChild = (record: globalThis.Record<string, XmlValue>, child: Element): void => {
-    if (!Record.has(record, child.name)) {
-      record[child.name] = child.value;
+  const addChild = (record: globalThis.Record<string, XmlValue>, child: Element, groups: Map<string, string>): void => {
+    const grouped = groups.get(child.expanded);
+    if (grouped !== undefined) {
+      appendChild(record, grouped, child.value);
       return;
     }
-    const existing = record[child.name] as XmlValue;
-    if (Array.isArray(existing)) (existing as globalThis.Array<XmlValue>).push(child.value);
-    else record[child.name] = [existing, child.value];
+    if (Record.has(record, child.name)) {
+      appendChild(record, child.name, child.value);
+      return;
+    }
+    record[child.name] = child.value;
+    groups.set(child.expanded, child.name);
+  };
+
+  /**
+   * @description Appends a value to the run under one written name: the first stays bare, the second makes the array.
+   */
+  const appendChild = (record: globalThis.Record<string, XmlValue>, key: string, value: XmlValue): void => {
+    const existing = record[key] as XmlValue;
+    if (Array.isArray(existing)) (existing as globalThis.Array<XmlValue>).push(value);
+    else record[key] = [existing, value];
   };
 
   /**
@@ -797,14 +1006,16 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
     throw XmlParseError.make({ message: 'Document has no root element', position: at, input: errorInput });
   }
 
-  const root = readElement(0);
+  // The `xml` prefix is bound in every document without a declaration, and the
+  // scope has no prototype so an undeclared prefix never reads an inherited member.
+  const root = readElement(0, Object.assign(Object.create(null), { xml: XML_NAMESPACE_URI }));
 
   skipMisc(true);
   if (at < text.length) {
     throw XmlParseError.make({ message: 'Unexpected content after the root element', position: at, input: errorInput });
   }
 
-  return { name: root.name, value: root.value };
+  return { name: root.name, value: root.value, writtenNames };
 };
 
 /**
@@ -816,7 +1027,7 @@ const parseDocument = (rawText: string, options: XmlParseOptions): XmlDocument =
  *
  * @returns The document, or the failure to report.
  */
-const parseDocumentResult = (text: string, options: XmlParseOptions): Result.Result<XmlDocument, XmlParseError> => {
+const parseDocumentResult = (text: string, options: XmlParseOptions): Result.Result<ParsedXmlDocument, XmlParseError> => {
   try {
     return Result.succeed(parseDocument(text, options));
   } catch (cause) {

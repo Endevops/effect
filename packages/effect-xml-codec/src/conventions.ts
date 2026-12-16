@@ -105,6 +105,12 @@ export const DEFAULT_ROOT_NAME = 'root';
 export const DEFAULT_ITEM_NAME = 'item';
 
 /**
+ * @description The namespace URI the `xml` prefix is bound to in every XML document, without a declaration. The `xmlns` prefix is reserved and bound
+ * to the xmlns namespace; it is never usable as an element or attribute prefix.
+ */
+export const XML_NAMESPACE_URI = 'http://www.w3.org/XML/1998/namespace';
+
+/**
  * @description What to do with a name that is not a legal XML name.
  *
  * - `repair` rewrites it into the nearest legal name. The default, because a serializer that silently produces a different tag name is worse than one

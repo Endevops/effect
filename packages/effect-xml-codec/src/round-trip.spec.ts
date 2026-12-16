@@ -126,7 +126,6 @@ const cases = [
     ),
     value: Record.fromEntries(Array.from({ length: 50 }, (_, i) => [`f${i}`, `v${i}`])),
   },
-  { about: 'a namespaced field name', schema: Schema.Struct({ 'soap:Envelope': Schema.String }), value: { 'soap:Envelope': 'x' } },
   {
     about: 'every scalar kind side by side',
     schema: Schema.Struct({ s: Schema.String, n: Schema.Finite, b: Schema.Boolean, l: Schema.Literal('lit') }),
@@ -308,6 +307,21 @@ describe('round trip: what XML cannot spell, and the caller settles', () => {
 
       const legal = Schema.Struct({ not_a_name: Schema.String });
       expect(yield* Schema.decodeEffect(toCodecXml(legal, { rootName: 'r' }))(text)).toEqual({ not_a_name: 'x' });
+    })
+  );
+
+  it.effect('reads a field whose name carries a prefix only when strict is off', () =>
+    Effect.gen(function* () {
+      // A schema key spelled with its own prefix and no annotation writes that prefix literally, with no declaration to bind it. Strict
+      // decoding refuses the undeclared prefix rather than reading the name as a plain local name; `strict: false` keeps the older reading.
+      const schema = Schema.Struct({ 'soap:Envelope': Schema.String });
+      const text = yield* Schema.encodeEffect(toCodecXml(schema, { rootName: 'r' }))({ 'soap:Envelope': 'x' });
+      expect(text).toEqual('<r><soap:Envelope>x</soap:Envelope></r>');
+
+      const refused = yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r' }))(text).pipe(Effect.result);
+      assert(Result.isFailure(refused));
+
+      expect(yield* Schema.decodeEffect(toCodecXml(schema, { rootName: 'r', strict: false }))(text)).toEqual({ 'soap:Envelope': 'x' });
     })
   );
 

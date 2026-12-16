@@ -553,6 +553,60 @@ describe('parseXml(): documents it refuses', () => {
     })
   );
 
+  it.effect('refuses an element with an undeclared namespace prefix', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<r><q:a>x</q:a></r>'))).message).toMatch(/undeclared namespace prefix "q"/i);
+    })
+  );
+
+  it.effect('reads an undeclared prefix again when strict is turned off', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r><q:a>x</q:a></r>', { strict: false })).toEqual({ 'q:a': 'x' });
+    })
+  );
+
+  it.effect('refuses an attribute with an undeclared namespace prefix', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<r q:id="1"/>'))).message).toMatch(/undeclared namespace prefix "q"/i);
+    })
+  );
+
+  it.effect('refuses two attributes with the same expanded name', () =>
+    Effect.gen(function* () {
+      expect((yield* Effect.flip(parseXml('<r xmlns:a="urn:x" xmlns:b="urn:x" a:id="1" b:id="2"/>'))).message).toMatch(/duplicate attribute/i);
+    })
+  );
+
+  it.effect('reads two attributes with the same expanded name again when strict is turned off', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r xmlns:a="urn:x" xmlns:b="urn:x" a:id="1" b:id="2"/>', { strict: false })).toEqual({
+        '@a:id': '1',
+        '@b:id': '2',
+        '@xmlns:a': 'urn:x',
+        '@xmlns:b': 'urn:x',
+      });
+    })
+  );
+
+  it.effect('groups repeated elements by expanded name under the first spelling, in document order', () =>
+    Effect.gen(function* () {
+      const document = '<r><a:i xmlns:a="urn:x">1</a:i><b:i xmlns:b="urn:x">2</b:i><a:i xmlns:a="urn:x">3</a:i></r>';
+      expect(yield* parseXml(document, { strict: false })).toEqual({
+        'a:i': [
+          { '@xmlns:a': 'urn:x', '#text': '1' },
+          { '@xmlns:b': 'urn:x', '#text': '2' },
+          { '@xmlns:a': 'urn:x', '#text': '3' },
+        ],
+      });
+    })
+  );
+
+  it.effect('accepts the predefined xml prefix without a declaration', () =>
+    Effect.gen(function* () {
+      expect(yield* parseXml('<r xml:lang="en"><a>x</a></r>')).toEqual({ '@xml:lang': 'en', a: 'x' });
+    })
+  );
+
   it.effect('refuses a document nested past the depth limit', () =>
     Effect.gen(function* () {
       // Built rather than written out: a document deep enough to matter is absurd
