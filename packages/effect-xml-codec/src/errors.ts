@@ -5,7 +5,10 @@
 // part Effect knows nothing about: a document that is not well-formed XML, and a
 // field name that cannot be written as one.
 
+import * as Num from 'effect/Number';
+import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 /**
  * @description A document could not be read as XML.
@@ -30,10 +33,34 @@ export class XmlParseError extends Schema.TaggedError<XmlParseError, { readonly 
   position: Schema.Finite,
 
   /**
-   * @description The source text that failed to parse, so a log can carry the document without the caller re-reading it.
+   * @description The source text that failed to parse, so a caller can point at the problem without re-reading it. Capped at
+   * {@link MAX_PARSE_ERROR_INPUT} characters: a longer document is carried truncated, with a `…[truncated]` marker, so a log line built from this
+   * field cannot emit a whole large document.
    */
   input: Schema.String,
 }) {}
+
+/**
+ * @description The most source text an {@link XmlParseError} carries. A document longer than this is truncated and marked, so the field stays useful
+ * for locating a failure without turning every log line into a document dump.
+ */
+export const MAX_PARSE_ERROR_INPUT = 1024;
+
+/**
+ * @description Caps source text for an {@link XmlParseError} at {@link MAX_PARSE_ERROR_INPUT} characters, marking a truncation instead of silently
+ * ending mid-document.
+ *
+ * @param input - The source text to cap.
+ *
+ * @returns The text unchanged when it fits, and its first {@link MAX_PARSE_ERROR_INPUT} characters plus a marker when it does not.
+ */
+export const capParseErrorInput = (input: string): string => {
+  if (input.length <= MAX_PARSE_ERROR_INPUT) return input;
+  // Do not split a surrogate pair at the cap: end one code unit earlier when the boundary falls inside one.
+  const last = Option.getOrElse(String.charCodeAt(MAX_PARSE_ERROR_INPUT - 1)(input), () => -1);
+  const end = Num.between({ minimum: 0xd8_00, maximum: 0xdb_ff })(last) ? MAX_PARSE_ERROR_INPUT - 1 : MAX_PARSE_ERROR_INPUT;
+  return `${String.slice(0, end)(input)}…[truncated]`;
+};
 
 /**
  * @description A value could not be written as XML. A field name that is not a legal XML name fails here, in `'error'` name mode; repair mode

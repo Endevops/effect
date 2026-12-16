@@ -1,7 +1,9 @@
 import { assert, describe, expect, it, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Function from 'effect/Function';
 import * as Layer from 'effect/Layer';
+import * as Logger from 'effect/Logger';
 import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
@@ -1286,6 +1288,18 @@ describe('toCodecXml() - failures', () => {
     Effect.gen(function* () {
       const codec = toCodecXml(Schema.Struct({ 'not a name': Schema.String }), { rootName: 'r' });
       expect(yield* Schema.encodeEffect(codec)({ 'not a name': 'x' })).toEqual('<r><not_a_name>x</not_a_name></r>');
+    })
+  );
+
+  it.effect('logs nothing containing the document when a decode fails', () =>
+    Effect.gen(function* () {
+      const secret = 'document-secret-text-that-must-not-be-logged';
+      const codec = toCodecXml(Schema.Struct({ a: Schema.String }), { rootName: 'r' });
+      const entries: Array<string> = [];
+      const capture = Logger.layer([Logger.make(({ message }: { message: unknown }) => entries.push(globalThis.String(message)))]);
+      const result = yield* Schema.decodeEffect(codec)(`<r><a>${secret}</b></r>`).pipe(Effect.exit, Effect.provide(capture));
+      assert(Exit.isFailure(result));
+      expect(entries).toEqual([]);
     })
   );
 });

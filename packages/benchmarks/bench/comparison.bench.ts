@@ -114,6 +114,11 @@ const encodeNoteDocument = encodeNote(note);
 const encodeFeedDocument = encodeFeed(feed);
 
 const orderDocument = Effect.runSync(encodeOrderDocument);
+
+// The small order carries no character either builder escapes differently, so the two encoders agree byte for byte on it. Asserted here so
+// the encoding comparison below keeps measuring the same bytes; the large-text case is not asserted, because the builders differ there on
+// which characters in text they escape.
+expect(upstreamBuilder.build({ [ROOT]: order })).toBe(orderDocument);
 const reportDocument = Effect.runSync(encodeReportDocument);
 const noteDocument = Effect.runSync(encodeNoteDocument);
 const feedDocument = Effect.runSync(encodeFeedDocument);

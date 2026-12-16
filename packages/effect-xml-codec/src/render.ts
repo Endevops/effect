@@ -38,16 +38,7 @@ import type { NameMode } from './conventions.ts';
 import type { XmlVersion } from './naming.ts';
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 
-import {
-  attributeName,
-  DEFAULT_ITEM_NAME,
-  DEFAULT_ROOT_NAME,
-  firstForbiddenCharacter,
-  isAttributeKey,
-  isTextKey,
-  resolveNameSync,
-  TEXT_KEY,
-} from './conventions.ts';
+import { attributeName, DEFAULT_ITEM_NAME, DEFAULT_ROOT_NAME, isAttributeKey, isTextKey, resolveNameSync, TEXT_KEY } from './conventions.ts';
 import { XmlRenderError } from './errors.ts';
 
 const isXmlRenderError = Schema.is(XmlRenderError);
@@ -73,8 +64,8 @@ const ATTRIBUTE_WHITESPACE = { 9: '&#9;', 10: '&#10;', 13: '&#13;' } as const;
  *
  * @returns The lookup table.
  */
-const buildTable = (extra: globalThis.Record<number, string>): ReadonlyArray<string | undefined> => {
-  const table = globalThis.Array.from<string | undefined>({ length: 128 }).fill(undefined);
+const buildTable = (extra: globalThis.Record<number, string>, length = 128): Array<string | undefined> => {
+  const table = globalThis.Array.from<string | undefined>({ length }).fill(undefined);
   for (const [code, entity] of Record.toEntries({ ...XML_PREDEFINED, ...extra })) table[Number(code)] = entity;
   return table;
 };
@@ -82,16 +73,42 @@ const buildTable = (extra: globalThis.Record<number, string>): ReadonlyArray<str
 const TEXT_TABLE = buildTable({ 13: '&#13;' });
 const ATTRIBUTE_TABLE = buildTable(ATTRIBUTE_WHITESPACE);
 
+const buildTable11 = (extra: globalThis.Record<number, string>): ReadonlyArray<string | undefined> => {
+  const table = buildTable(extra, 0x20_29);
+  // The characters XML 1.1 permits only as references: the C0 controls other than tab, newline and carriage return, and the C1 range U+007F
+  // to U+009F. U+0085 and U+2028 join them below, though they are content characters in both versions: 1.1 normalizes a literal one to a
+  // newline on the way in (section 2.11), so writing it literally would not read back as itself. A 1.1 render writes each of these as a
+  // numeric reference rather than refusing the value, which is what makes a value parsed from `&#1;` under 1.1 render and parse back.
+  for (let code = 0x01; code < 0xa0; code++) {
+    if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code >= 0x7f) {
+      table[code] = `&#${code};`;
+    }
+  }
+  table[0x20_28] = '&#8232;';
+  return table;
+};
+
+const TEXT_TABLE_11 = buildTable11({ 13: '&#13;' });
+const ATTRIBUTE_TABLE_11 = buildTable11(ATTRIBUTE_WHITESPACE);
+
 /**
- * @description The characters each table escapes, as a pattern rather than as a set of replacement passes. A single pattern finds the first character
- * that needs replacing, which keeps clean text cheap: V8 compiles a single character class into a scan that is several times faster than a JavaScript
- * loop reading the same string a code unit at a time, and clean text is most text. The `render 20k of clean text` benchmark in `bench/codec.bench.ts`
- * measures that difference: a hand-written loop over the same twenty thousand characters is roughly two and a half times slower. Neither pattern is
- * global, so `exec` ignores `lastIndex` and always starts at the beginning. One module-level instance of each is therefore safe to reuse, and nothing
- * has to be reset between calls.
+ * @description The characters each table escapes, as one pattern rather than as a set of replacement passes, with the forbidden ranges folded in. A
+ * single pattern finds the first character that needs replacing, which keeps clean text cheap: V8 compiles a single character class into a scan that
+ * is several times faster than a JavaScript loop reading the same string a code unit at a time, and clean text is most text. The forbidden ranges
+ * ride along in the same class: a match with no table entry is a character the version refuses, and {@link escape} throws on exactly that match, so
+ * there is no separate per-character legality scan in front of the fast path. The `render 20k of clean text` benchmark in `bench/codec.bench.ts`
+ * measures the difference. The patterns carry the `u` flag so the surrogate range matches a lone surrogate only: a valid surrogate pair is one
+ * supplementary codepoint, which no arm of the class covers. They are global, so `exec` resumes from `lastIndex`; {@link escape} resets it before
+ * scanning and runs to exhaustion, leaving the shared instance at the end of the value it just scanned.
  */
-const TEXT_UNSAFE = /[<>&"'\r]/;
-const ATTRIBUTE_UNSAFE = /[<>&"'\n\r\t]/;
+// oxlint-disable-next-line no-control-regex -- the class matches exactly the control characters XML 1.0 forbids, as the doc above says
+const TEXT_UNSAFE = /[<>&"'\r\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF\uD800-\uDFFF]/gu;
+// oxlint-disable-next-line no-control-regex -- the class matches exactly the control characters XML 1.0 forbids, as the doc above says
+const ATTRIBUTE_UNSAFE = /[<>&"'\n\r\t\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF\uD800-\uDFFF]/gu;
+// oxlint-disable-next-line no-control-regex -- the class matches exactly the characters XML 1.1 restricts or forbids, as the doc above says
+const TEXT_UNSAFE_11 = /[<>&"'\r\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\uFFFE\uFFFF\uD800-\uDFFF]/gu;
+// oxlint-disable-next-line no-control-regex -- the class matches exactly the characters XML 1.1 restricts or forbids, as the doc above says
+const ATTRIBUTE_UNSAFE_11 = /[<>&"'\n\r\t\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\uFFFE\uFFFF\uD800-\uDFFF]/gu;
 
 /**
  * @description Options for {@link renderXml}.
@@ -272,7 +289,7 @@ const resolveOptions = (options: XmlRenderOptions): ResolvedOptions => {
  *
  * @returns The text with the XML-unsafe characters replaced by predefined entities, or the very same string when there is nothing to escape.
  */
-export const escapeText = (value: string): string => escape(value, TEXT_UNSAFE, TEXT_TABLE);
+export const escapeText = (value: string): string => escape(value, TEXT_UNSAFE, TEXT_TABLE, '1.0');
 
 /**
  * @description Escapes a value for use inside a double-quoted attribute.
@@ -281,48 +298,68 @@ export const escapeText = (value: string): string => escape(value, TEXT_UNSAFE, 
  *
  * @returns The escaped text, with the whitespace that XML would otherwise normalize spelled as character references.
  */
-export const escapeAttribute = (value: string): string => escape(value, ATTRIBUTE_UNSAFE, ATTRIBUTE_TABLE);
+export const escapeAttribute = (value: string): string => escape(value, ATTRIBUTE_UNSAFE, ATTRIBUTE_TABLE, '1.0');
 
 /**
- * @description Replaces every character the table has an entry for, in one pass over the string. The pattern finds the first character that needs
- * replacing, and a string with none is handed straight back. That is the common case, and the pattern exists to keep it fast. From there the rest of
- * the string is copied in runs between the replacements rather than a character at a time, so the cost is one pattern scan, one copy, and one
- * concatenation per replacement, rather than a whole pass per character class. Only ASCII is looked up. XML carries every other character natively,
- * and a code unit above 127 has no entity an XML parser is required to know.
+ * @description Escapes character data under a render's XML version. The public {@link escapeText} is the 1.0 form; a render asked for 1.1 writes the
+ * restricted characters as references instead of refusing them.
  *
  * @param value - The text to escape.
- * @param pattern - Matches the first character that needs replacing.
- * @param table - The replacement for each ASCII character that needs one.
+ * @param xmlVersion - The version the render was asked for.
+ *
+ * @returns The escaped text.
+ */
+const escapeTextFor = (value: string, xmlVersion: XmlVersion): string =>
+  xmlVersion === '1.1' ? escape(value, TEXT_UNSAFE_11, TEXT_TABLE_11, xmlVersion) : escape(value, TEXT_UNSAFE, TEXT_TABLE, xmlVersion);
+
+/**
+ * @description Escapes an attribute value under a render's XML version, as {@link escapeTextFor} does for character data.
+ *
+ * @param value - The text to escape.
+ * @param xmlVersion - The version the render was asked for.
+ *
+ * @returns The escaped text.
+ */
+const escapeAttributeFor = (value: string, xmlVersion: XmlVersion): string =>
+  xmlVersion === '1.1'
+    ? escape(value, ATTRIBUTE_UNSAFE_11, ATTRIBUTE_TABLE_11, xmlVersion)
+    : escape(value, ATTRIBUTE_UNSAFE, ATTRIBUTE_TABLE, xmlVersion);
+
+/**
+ * @description Replaces every character the table has an entry for, in one pass over the string, and refuses the characters the pattern also matches
+ * but the table has no entry for. The pattern finds each character that needs replacing, and a string with none is handed straight back: that is the
+ * common case, and the pattern exists to keep it fast, with no per-character legality scan in front of it. Between matches the string is copied in
+ * runs rather than a character at a time, so the cost is one pattern scan plus one copy and one concatenation per replacement. A match with no entry
+ * is a forbidden character, which carries no replacement to write.
+ *
+ * @param value - The text to escape.
+ * @param pattern - Matches every character that needs replacing, cheapest arm first in the class.
+ * @param table - The replacement for each character that has one, indexed by codepoint.
+ * @param xmlVersion - The version named when a matched character cannot appear.
  *
  * @returns The escaped text, or `value` itself when there is nothing to escape.
+ *
+ * @throws {XmlRenderError} When the text holds a character the version forbids.
  */
-const assertLegalCharacters = (value: string): void => {
-  const found = Option.getOrNull(firstForbiddenCharacter(value));
-  if (found !== null) {
-    throw XmlRenderError.make({ message: `Character U+${String.toUpperCase(found.code.toString(16))} cannot appear in XML 1.0` });
-  }
-};
+const escape = (value: string, pattern: RegExp, table: ReadonlyArray<string | undefined>, xmlVersion: XmlVersion): string => {
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null = pattern.exec(value);
+  if (match === null) return value; // nothing to escape: hand back the same string
 
-const escape = (value: string, pattern: RegExp, table: ReadonlyArray<string | undefined>): string => {
-  assertLegalCharacters(value);
-  const found = pattern.exec(value);
-  if (found === null) return value; // nothing to escape: hand back the same string
-
-  const length = value.length;
-  const start = found.index;
-  let out = String.slice(0, start)(value);
-  let copied = start;
-
-  for (let index = start; index < length; index++) {
-    const code = Option.getOrElse(String.charCodeAt(index)(value), () => -1);
-    const entity = code < 128 ? table[code] : undefined;
-    if (entity !== undefined) {
-      out += String.slice(copied, index)(value) + entity;
-      copied = index + 1;
+  let out = '';
+  let copied = 0;
+  while (match !== null) {
+    const codepoint = Option.getOrElse(String.codePointAt(0)(match[0]), () => -1);
+    const entity = codepoint < table.length ? table[codepoint] : undefined;
+    if (entity === undefined) {
+      throw XmlRenderError.make({ message: `Character U+${String.toUpperCase(codepoint.toString(16))} cannot appear in XML ${xmlVersion}` });
     }
+    out += String.slice(copied, match.index)(value) + entity;
+    copied = match.index + match[0].length;
+    match = pattern.exec(value);
   }
 
-  return copied === length ? out : out + String.slice(copied)(value);
+  return copied === value.length ? out : out + String.slice(copied)(value);
 };
 
 /**
@@ -514,7 +551,7 @@ const renderLeaf = (out: globalThis.Array<string>, tag: string, value: Option.Op
     writeEmpty(out, tag, options);
     return;
   }
-  out.push('<', tag, '>', escapeText(value.value), '</', tag, '>');
+  out.push('<', tag, '>', escapeTextFor(value.value, options.xmlVersion), '</', tag, '>');
 };
 
 /**
@@ -548,7 +585,7 @@ const renderRecord = (out: globalThis.Array<string>, tag: string, record: XmlRec
   // end up with its first line of text glued to its opening tag.
   if (text !== '') {
     if (children !== undefined && options.format) openLine(out, depth + 1, options);
-    out.push(escapeText(text));
+    out.push(escapeTextFor(text, options.xmlVersion));
   }
 
   if (children !== undefined) {
@@ -652,7 +689,7 @@ const sortedAttributes = (keys: ReadonlyArray<string>, record: XmlRecord, option
  */
 const renderAttribute = (key: string, value: XmlValue, options: ResolvedOptions): string => {
   const name = options.namer(attributeName(key));
-  return ` ${name}="${escapeAttribute(attributeText(value))}"`;
+  return ` ${name}="${escapeAttributeFor(attributeText(value), options.xmlVersion)}"`;
 };
 
 /**
