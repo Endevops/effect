@@ -1,6 +1,8 @@
 [tools]
-node = "latest"
-pnpm = "latest"
+# Keep in sync: node with .node-version and node-version in
+# .github/workflows/ci.yml; pnpm with packageManager in package.json.
+node = "26.15.0"
+pnpm = "12.29.0"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]

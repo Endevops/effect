@@ -183,7 +183,9 @@ characters, and no line in the body exceeds 100 characters.
 # Package rules
 
 Each package below is a single private TypeScript package (despite the monorepo
-layout) using `pnpm` + Vite+ (`vp`). Node >= 26 is pinned via `mise.toml`. Run
+layout) using `pnpm` + Vite+ (`vp`). Node 26.15.0 and pnpm 12.29.0 are pinned
+in `mise.toml` (Node also in `.node-version` and CI; pnpm also in
+`packageManager`). Run
 `pnpm install` first: `prepare` patches `tsc` with `@effect/tsgo` and generates
 the Vite+ config, so `pnpm typecheck` is wrong without it.
 
