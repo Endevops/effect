@@ -31,7 +31,9 @@ is no manual version bumping.
 | `fix:`, `perf:`                                                               | PATCH      |
 | `build:`, `chore:`, `ci:`, `docs:`, `refactor:`, `revert:`, `style:`, `test:` | no release |
 
-Below `1.0.0`, a `feat:` bumps the minor version (release-please's default).
+Below `1.0.0`, a `feat:` bumps the patch version and a breaking change bumps
+the minor version (`bump-patch-for-minor-pre-major` and
+`bump-minor-pre-major` in `release-please-config.json`).
 Breaking changes are expressed with `!` after the type or a `BREAKING CHANGE:`
 trailer.
 
@@ -48,15 +50,17 @@ route releases: release-please decides from the changed file paths.
 ## What CI does
 
 `.github/workflows/ci.yml` is the one pipeline for the repo. Its `check` job
-runs `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check` (format,
-lint and type check), and `pnpm test` on pushes to `master`/`develop`, on
-pull requests, and on manual dispatch.
+runs `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check` (format
+and type-aware lint — no `tsc`; CI runs no separate typecheck step), and
+`pnpm test` on pushes to `master`/`develop`, on pull requests, and on manual
+dispatch.
 
 On `master` (or manual dispatch) the same workflow's `release-please` job
-runs release-please. It maintains one open release PR per package that
-accumulates the pending bumps and changelogs; merging it writes the version,
-commits the changelog, and creates the `<component>-v<version>` tag and
-GitHub Release.
+runs release-please. In manifest mode it maintains one combined open release
+PR that accumulates the pending bumps and changelogs for every package
+(`separate-pull-requests` is not set in `release-please-config.json`);
+merging it writes the versions, commits the changelogs, and creates the
+`<component>-v<version>` tags and GitHub Releases.
 
 The same workflow then publishes. `release-please` reports which package paths
 it released in this run, and a matrix job publishes each one to npm on its own,

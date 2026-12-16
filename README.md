@@ -12,7 +12,7 @@ CI pipeline.
 | [`packages/effect-iban`](packages/effect-iban)           | `@endevops/effect-iban`      | IBAN, BBAN and BIC validation, extraction, composition and formatting.    |
 | [`packages/effect-vcard`](packages/effect-vcard)         | `@endevops/effect-vcard`     | vCard codec: decodes 2.1, 3.0 and 4.0 content into a typed contact.       |
 | [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                             |
-| [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | Private. Vitest benchmarks that drive the packages' public entry points.  |
+| [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | Private. Vitest benchmarks against `@endevops/effect-codec-xml` only.     |
 
 Current versions are not listed here: [`.release-please-manifest.json`](.release-please-manifest.json)
 is the single source of truth (mirrored in each package's `package.json`).

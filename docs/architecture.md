@@ -1,20 +1,24 @@
 # Architecture
 
 This is a pnpm workspace of independent publishable packages plus one private
-benchmark project. Each package is self-contained: its own `src/index.ts` is
-its only entry point, and its `README.md` is the authority for its API. The
+benchmark project. Each publishable package is self-contained: `src/index.ts`
+is its library entry point and its `README.md` is the authority for its API,
+with three exceptions: `@endevops/effect-flowin` and `@endevops/effect-iban`
+also expose a CLI bin at `src/cli.ts`, and `@endevops/oxlint-config` adds a
+`./plugin` export at `src/plugin.ts`. The private `packages/benchmarks`
+project has neither a library entry point nor a README. The
 root [`README.md`](../README.md) carries the workspace layout and commands;
 package-specific rules live in the root [`AGENTS.md`](../AGENTS.md).
 
-| Package                     | Role                                                                 |
-| --------------------------- | -------------------------------------------------------------------- |
-| `packages/effect-coda`      | CODA parser for Belgian bank statement files.                        |
-| `packages/effect-flowin`    | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.             |
-| `packages/effect-iban`      | IBAN, BBAN and BIC validation, extraction and formatting.            |
-| `packages/effect-vcard`     | vCard codec for 2.1, 3.0 and 4.0 documents.                          |
-| `packages/effect-xml-codec` | Round-trip Effect Schema codec for XML.                              |
-| `packages/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                        |
-| `packages/benchmarks`       | Private; runs the `*.bench.ts` suites against each package's output. |
+| Package                     | Role                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `packages/effect-coda`      | CODA parser for Belgian bank statement files.                                    |
+| `packages/effect-flowin`    | Typed SDK for the Wolters Kluwer Flowin e-invoicing API.                         |
+| `packages/effect-iban`      | IBAN, BBAN and BIC validation, extraction and formatting.                        |
+| `packages/effect-vcard`     | vCard codec for 2.1, 3.0 and 4.0 documents.                                      |
+| `packages/effect-xml-codec` | Round-trip Effect Schema codec for XML.                                          |
+| `packages/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                                    |
+| `packages/benchmarks`       | Private; runs the `*.bench.ts` suites against `@endevops/effect-codec-xml` only. |
 
 ## The XML codec in depth
 
@@ -95,8 +99,10 @@ report, so `catchTag`, `retry` and a fallback all see it.
 
 - Specs sit next to their sources as `src/**/*.spec.ts`, the absorbed
   primitives included.
-- Benchmarks live in `packages/benchmarks/bench/` and drive the public entry
-  point against the built `dist/`. `vp test` skips `*.bench.ts`;
+- Benchmarks live in `packages/benchmarks/bench/` and drive
+  `@endevops/effect-codec-xml`'s public entry point — the only workspace
+  package they depend on — against its built `dist/`. `vp test` skips
+  `*.bench.ts`;
   `pnpm build && vp run bench` runs them.
 
 ## Related
