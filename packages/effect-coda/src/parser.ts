@@ -79,6 +79,7 @@ interface ParseState {
   debitTotalMilli: number;
   creditTotalMilli: number;
   totalsReliable: boolean;
+  balancesReliable: boolean;
 }
 
 interface PendingCommunication {
@@ -134,6 +135,7 @@ const makeState = (yearBase: number): ParseState => ({
   debitTotalMilli: 0,
   creditTotalMilli: 0,
   totalsReliable: true,
+  balancesReliable: true,
 });
 
 const fail = (state: ParseState, message: string, input: unknown, options: SchemaAST.ParseOptions): void => {
@@ -238,6 +240,30 @@ const accountStructureField = (state: ParseState, lineNumber: number, line: stri
   return 0;
 };
 
+const validateAccountNumber = (
+  state: ParseState,
+  lineNumber: number,
+  recordType: string,
+  structure: CodaAccountStructure,
+  number: string,
+  options: SchemaAST.ParseOptions
+): void => {
+  // Febelfin CODA §7.5: structure 0 is a Belgian BBAN (12 digits); 1 is a foreign BBAN and 2/3 are IBANs (Belgian/foreign),
+  // so the Belgian check applies to structure 0 only. Structures 1-3 are held to compact electronic form instead.
+  if (number === '') {
+    fail(state, `${where(lineNumber, recordType)}: field "account number" is empty.`, number, options);
+  } else if (structure === 0) {
+    const parsed = decodeField(BelgianAccountNumber, number, options);
+    if (Result.isFailure(parsed)) {
+      fail(state, `${where(lineNumber, recordType)}: field "account number" ${parsed.failure}, got "${number}".`, number, options);
+    }
+  } else if (/\s/.test(number)) {
+    fail(state, `${where(lineNumber, recordType)}: field "account number" must not contain spaces, got "${number}".`, number, options);
+  } else if (!/^[A-Za-z0-9]+$/.test(number)) {
+    fail(state, `${where(lineNumber, recordType)}: field "account number" must be alphanumeric, got "${number}".`, number, options);
+  }
+};
+
 const accountField = (
   state: ParseState,
   lineNumber: number,
@@ -250,14 +276,7 @@ const accountField = (
   const number = String.trim(String.slice(...layout.number)(raw));
   const currency = String.trim(String.slice(...layout.currency)(raw)) || null;
 
-  if (number === '') {
-    fail(state, `${where(lineNumber, recordType)}: field "account number" is empty.`, number, options);
-  } else if (layout.belgianNumber === true) {
-    const parsed = decodeField(BelgianAccountNumber, number, options);
-    if (Result.isFailure(parsed)) {
-      fail(state, `${where(lineNumber, recordType)}: field "account number" ${parsed.failure}, got "${number}".`, number, options);
-    }
-  }
+  validateAccountNumber(state, lineNumber, recordType, structure, number, options);
 
   if (Predicate.isNotNull(currency)) {
     const parsed = decodeField(Currency, currency, options);
@@ -359,15 +378,16 @@ const parseHeader = (state: ParseState, lineNumber: number, line: string, option
 
 const parseOldBalance = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): OldBalance => {
   const structure = accountStructureField(state, lineNumber, line, options);
+  const sign = signField(state, lineNumber, '1', line, 43, 'old balance sign', options);
+  const amount = amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options);
+  if (Option.isNone(sign) || Option.isNone(amount)) state.balancesReliable = false;
 
   return {
     lineNumber,
+    // Positions 126-128: the coded statement sequence, increased by 1 for each file created (CODA §7.2/Annex I).
     statementNumber: text(line, 126, 128),
     account: accountField(state, lineNumber, '1', structure, at(line, 6, 42), options),
-    balance: {
-      sign: Option.getOrElse(signField(state, lineNumber, '1', line, 43, 'old balance sign', options), () => 'credit'),
-      amount: Option.getOrElse(amountField(state, lineNumber, '1', line, 44, 58, 'old balance', options), () => 0),
-    },
+    balance: { sign: Option.getOrElse(sign, () => 'credit'), amount: Option.getOrElse(amount, () => 0) },
     date: Option.getOrElse(dateField(state, lineNumber, '1', line, 59, 64, 'old balance date', false, options), () => ''),
     accountHolderName: text(line, 65, 90),
     accountDescription: text(line, 91, 125),
@@ -380,16 +400,20 @@ const parseNewBalance = (
   line: string,
   structure: CodaAccountStructure,
   options: SchemaAST.ParseOptions
-): NewBalance => ({
-  lineNumber,
-  statementNumber: text(line, 2, 4),
-  account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
-  balance: {
-    sign: Option.getOrElse(signField(state, lineNumber, '8', line, 42, 'new balance sign', options), () => 'credit'),
-    amount: Option.getOrElse(amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options), () => 0),
-  },
-  date: Option.getOrElse(dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options), () => ''),
-});
+): NewBalance => {
+  const sign = signField(state, lineNumber, '8', line, 42, 'new balance sign', options);
+  const amount = amountField(state, lineNumber, '8', line, 43, 57, 'new balance', options);
+  if (Option.isNone(sign) || Option.isNone(amount)) state.balancesReliable = false;
+
+  return {
+    lineNumber,
+    // Positions 2-4: the paper statement sequence, which CODA allows to differ from record 1's coded sequence.
+    statementNumber: text(line, 2, 4),
+    account: accountField(state, lineNumber, '8', structure, at(line, 5, 41), options),
+    balance: { sign: Option.getOrElse(sign, () => 'credit'), amount: Option.getOrElse(amount, () => 0) },
+    date: Option.getOrElse(dateField(state, lineNumber, '8', line, 58, 63, 'new balance date', false, options), () => ''),
+  };
+};
 
 const parseMovement = (state: ParseState, lineNumber: number, line: string, options: SchemaAST.ParseOptions): Option.Option<PendingMovement> => {
   const sequenceNumber = integerField(state, lineNumber, '2.1', line, 3, 6, 'sequence number', options);
@@ -566,6 +590,7 @@ interface StatementContext {
   trailer: Trailer | null;
   sawRecord8: boolean;
   movements: Array<PendingMovement>;
+  lastMovementKey: { readonly sequenceNumber: number; readonly detailNumber: number } | null;
   movementsByKey: MutableHashMap.MutableHashMap<string, PendingMovement>;
   movementsBySequence: MutableHashMap.MutableHashMap<number, PendingMovement>;
   movementContinuations: MutableHashMap.MutableHashMap<string, ContinuationState>;
@@ -587,6 +612,7 @@ const makeStatementContext = (yearBase: number, options: SchemaAST.ParseOptions,
   trailer: null,
   sawRecord8: false,
   movements: [],
+  lastMovementKey: null,
   movementsByKey: MutableHashMap.empty(),
   movementsBySequence: MutableHashMap.empty(),
   movementContinuations: MutableHashMap.empty(),
@@ -648,6 +674,27 @@ const handleNewBalance = (context: StatementContext, lineNumber: number, line: s
     return;
   }
   context.newBalance = parseNewBalance(context.state, lineNumber, line, context.oldBalance.account.structure, context.options);
+
+  // Record 8 carries no structure digit (it inherits record 1's); header record 0 carries no reporting account,
+  // so continuity here is the account number and currency repeating the old balance's.
+  const expected = context.oldBalance.account;
+  const actual = context.newBalance.account;
+  if (actual.number !== expected.number) {
+    fail(
+      context.state,
+      `${where(lineNumber, '8')}: field "account number" is "${actual.number}", but the old balance record specifies "${expected.number}".`,
+      actual.number,
+      context.options
+    );
+  }
+  if (actual.currency !== expected.currency) {
+    fail(
+      context.state,
+      `${where(lineNumber, '8')}: field "currency" is "${actual.currency ?? ''}", but the old balance record specifies "${expected.currency ?? ''}".`,
+      actual.currency,
+      context.options
+    );
+  }
 };
 
 const handleFreeCommunication = (context: StatementContext, lineNumber: number, line: string): void => {
@@ -707,6 +754,41 @@ const checkMovementOrder = (context: StatementContext, lineNumber: number, line:
   }
 };
 
+interface MovementKey {
+  readonly sequenceNumber: number;
+  readonly detailNumber: number;
+}
+
+// CODA §6: sequence numbers increase per movement and detail numbers within one. The only decreases allowed are the
+// documented resets: sequence 9999 restarts at 0000/0001 (detail back at 0000), and detail 9999 restarts at 0000.
+const isMovementOutOfOrder = (previous: MovementKey, movement: MovementKey): boolean => {
+  if (movement.sequenceNumber < previous.sequenceNumber) {
+    const sequenceResets =
+      previous.sequenceNumber === 9999 && (movement.sequenceNumber === 0 || movement.sequenceNumber === 1) && movement.detailNumber === 0;
+    return !sequenceResets;
+  }
+  if (movement.sequenceNumber === previous.sequenceNumber) {
+    if (previous.detailNumber === 9999) return movement.detailNumber !== 0;
+    return movement.detailNumber <= previous.detailNumber;
+  }
+  return false;
+};
+
+// Duplicate 2.1 keys are rejected in addMovement before this check runs, so an equal sequence/detail key reports the
+// duplicate message only; this check covers decreasing keys (and out-of-order details within one sequence).
+const validateMovementSequence = (context: StatementContext, lineNumber: number, movement: PendingMovement): void => {
+  const previous = context.lastMovementKey;
+  if (Predicate.isNotNull(previous) && isMovementOutOfOrder(previous, movement)) {
+    fail(
+      context.state,
+      `${where(lineNumber, '2.1')}: movement sequence number ${movement.sequenceNumber} detail number ${movement.detailNumber} is out of order; movements must follow sequence number ${previous.sequenceNumber} detail number ${previous.detailNumber}.`,
+      detailKey(movement.sequenceNumber, movement.detailNumber),
+      context.options
+    );
+  }
+  context.lastMovementKey = { sequenceNumber: movement.sequenceNumber, detailNumber: movement.detailNumber };
+};
+
 const addMovement = (context: StatementContext, lineNumber: number, line: string): void => {
   const movement = parseMovement(context.state, lineNumber, line, context.options);
   if (Option.isNone(movement)) return;
@@ -726,6 +808,8 @@ const addMovement = (context: StatementContext, lineNumber: number, line: string
     }
     return;
   }
+
+  validateMovementSequence(context, lineNumber, movement.value);
 
   context.movements.push(movement.value);
   MutableHashMap.set(context.movementsByKey, key, movement.value);
@@ -1029,6 +1113,52 @@ const buildFreeCommunications = (context: StatementContext): Array<FreeCommunica
     }))
   );
 
+const signedMilli = (balance: OldBalance['balance']): number => (balance.sign === 'credit' ? milli(balance.amount) : -milli(balance.amount));
+
+const validateContinuity = (context: StatementContext): void => {
+  const { newBalance, oldBalance, state } = context;
+  if (Predicate.isNull(newBalance)) return;
+
+  // Movements (2.1 positions 122-124) and the new balance (8 positions 2-4) both carry the paper statement sequence,
+  // so they must agree. Record 1's coded sequence (positions 126-128) is a different field and may differ per CODA.
+  for (const movement of context.movements) {
+    if (movement.statementNumber !== newBalance.statementNumber) {
+      fail(
+        state,
+        `${where(movement.lineNumber, '2.1')}: field "statement number" is "${movement.statementNumber}", but the new balance record 8 specifies "${newBalance.statementNumber}".`,
+        movement.statementNumber,
+        context.options
+      );
+    }
+  }
+
+  if (Predicate.isNull(oldBalance)) return;
+  validateBalanceEquation(context, oldBalance, newBalance);
+};
+
+const validateBalanceEquation = (context: StatementContext, oldBalance: OldBalance, newBalance: NewBalance): void => {
+  const { state } = context;
+  if (!state.totalsReliable || !state.balancesReliable) return;
+
+  // CODA 7.2.1: in a separate-application file the old and new balances are zeroed out, so the equation cannot hold
+  // there. Skip it only for a non-zero separate-application code with both balances zero, so malformed non-zero
+  // separate-application files still fail.
+  const header = context.header;
+  const separateApplication = Predicate.isNotNull(header) && header.separateApplicationCode !== '' && header.separateApplicationCode !== '00000';
+  if (separateApplication && oldBalance.balance.amount === 0 && newBalance.balance.amount === 0) return;
+
+  const expectedMilli = signedMilli(oldBalance.balance) + state.creditTotalMilli - state.debitTotalMilli;
+  const actualMilli = signedMilli(newBalance.balance);
+  if (expectedMilli !== actualMilli) {
+    fail(
+      state,
+      `${where(newBalance.lineNumber, '8')}: new balance is ${formatAmount(actualMilli / 1000)}, but old balance plus detail-0000 movements equals ${formatAmount(expectedMilli / 1000)}.`,
+      newBalance.balance.amount,
+      context.options
+    );
+  }
+};
+
 const reportMissingRecords = (context: StatementContext): void => {
   if (Predicate.isNull(context.header)) {
     fail(context.state, 'Missing required header record 0.', '', context.options);
@@ -1038,6 +1168,9 @@ const reportMissingRecords = (context: StatementContext): void => {
     fail(context.state, 'Missing required old balance record 1.', '', context.options);
   }
 
+  // CODA §2: an empty file consists of records 0, 1 and 9, while a file containing movements consists of at least
+  // 0, 1, 2, 8 and 9. Record 8 is therefore mandatory only when movements are present, and an empty statement
+  // without record 8 (newBalance null) is accepted by design.
   if (context.movements.length > 0 && !context.sawRecord8) {
     fail(context.state, 'Missing required new balance record 8 for a file containing movements.', '', context.options);
   }
@@ -1057,6 +1190,7 @@ const finishStatement = (context: StatementContext): StatementParseResult => {
     trailer: context.trailer,
   };
 
+  validateContinuity(context);
   reportMissingRecords(context);
 
   if (context.state.errors.length > 0) return Result.fail(context.state.errors);
@@ -1120,6 +1254,53 @@ interface StatementResult {
   startLine: number;
   result: StatementParseResult;
 }
+
+const statementNumberIssue = (
+  previous: Option.Option<string>,
+  current: string,
+  lineNumber: number,
+  parseOptions: SchemaAST.ParseOptions
+): Option.Option<SchemaIssue.Issue> => {
+  const previousValue = previous.pipe(Option.flatMap(Number.parse));
+  const currentValue = Number.parse(current);
+  return Option.isSome(previousValue) && Option.isSome(currentValue) && currentValue.value <= previousValue.value
+    ? Option.some(
+        new SchemaIssue.InvalidValue(
+          {
+            message: `Line ${lineNumber} (record 1): statement number "${current}" does not increase over previous statement number "${Option.getOrElse(previous, () => '')}" for the same account.`,
+          },
+          current,
+          parseOptions
+        )
+      )
+    : Option.none();
+};
+
+// Record 1's coded statement sequence (positions 126-128) starts at 001 each year and increases by 1 for each file
+// created, per CODA Annex I, so successive statements for the same account in one physical file must increase.
+const collectStatementNumberIssues = (results: ReadonlyArray<StatementResult>, parseOptions: SchemaAST.ParseOptions): Array<SchemaIssue.Issue> => {
+  const errors: Array<SchemaIssue.Issue> = [];
+  const lastByAccount = new Map<string, string>();
+
+  for (const { result } of results) {
+    if (Result.isFailure(result)) continue;
+    const oldBalance = result.success.oldBalance;
+    if (Predicate.isNull(oldBalance)) continue;
+
+    const account = oldBalance.account;
+    const key = `${account.structure}:${account.number}:${account.currency ?? ''}`;
+    const issue = statementNumberIssue(
+      Option.fromUndefinedOr(lastByAccount.get(key)),
+      oldBalance.statementNumber,
+      oldBalance.lineNumber,
+      parseOptions
+    );
+    if (Option.isSome(issue)) errors.push(issue.value);
+    if (Option.isSome(Number.parse(oldBalance.statementNumber))) lastByAccount.set(key, oldBalance.statementNumber);
+  }
+
+  return errors;
+};
 
 const collectMultipleFileIssues = (results: ReadonlyArray<StatementResult>, parseOptions: SchemaAST.ParseOptions): Array<SchemaIssue.Issue> => {
   const errors: Array<SchemaIssue.Issue> = [];
@@ -1194,6 +1375,7 @@ export function decodeCodaResult(
   const documents = Array.flatMap(results, ({ result }) => (Result.isSuccess(result) ? [result.success] : []));
   const errors = Array.flatMap(results, ({ result }) => (Result.isFailure(result) ? [...result.failure] : []));
 
+  errors.push(...collectStatementNumberIssues(results, parseOptions));
   if (validateTrailer) errors.push(...collectMultipleFileIssues(results, parseOptions));
 
   return errors.length > 0 ? Result.fail(errors) : Result.succeed(documents);

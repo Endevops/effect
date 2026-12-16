@@ -20,7 +20,10 @@
  * fields.
  *
  * Limits: structured-communication decoding, account structures, dates, and movement linking outside their trailer effects are outside this file. The
- * anonymized rejected fixtures keep their pinned spec expectations.
+ * anonymized rejected fixtures keep their pinned spec expectations. Overall success in the public-agreement model also requires the balance
+ * equation (old balance plus detail-0000 movements equals new balance when record 8 is present), since it now decides whether a statement
+ * decodes at all. Statement-number monotonicity is not modeled; multi-statement cases instead rewrite later statements with increasing
+ * numbers (see withStatementNumber) so they stay valid.
  */
 
 import type { Observation } from '@tanstack/oracles';
@@ -54,6 +57,8 @@ interface TrailerModel {
   readonly creditRaw: string;
   readonly debitRaw: string;
   readonly countRaw: string;
+  readonly newMilli: bigint | null;
+  readonly oldMilli: bigint | null;
   readonly reliable: boolean;
   readonly trailerLine: number;
 }
@@ -71,6 +76,8 @@ const modelStatement = (lines: ReadonlyArray<string>, offset: number): TrailerMo
   let debitRaw = '';
   let creditRaw = '';
   let codeRaw = '';
+  let oldMilli: bigint | null = null;
+  let newMilli: bigint | null = null;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]!;
     const lineNumber = offset + index + 1;
@@ -80,6 +87,14 @@ const modelStatement = (lines: ReadonlyArray<string>, offset: number): TrailerMo
     }
     const type = line[0]!;
     if (type === '1' || type === '2' || type === '3' || type === '8') counted += 1;
+    if (type === '1') {
+      const amount = line.slice(43, 58);
+      oldMilli = /^[0-9]{15}$/.test(amount) ? (line[42] === '1' ? -BigInt(amount) : BigInt(amount)) : null;
+    }
+    if (type === '8') {
+      const amount = line.slice(42, 57);
+      newMilli = /^[0-9]{15}$/.test(amount) ? (line[41] === '1' ? -BigInt(amount) : BigInt(amount)) : null;
+    }
     if (type === '9') {
       trailerLine = lineNumber;
       countRaw = line.slice(16, 22);
@@ -119,6 +134,8 @@ const modelStatement = (lines: ReadonlyArray<string>, offset: number): TrailerMo
     debitFieldMilli: /^[0-9]{15}$/.test(debitRaw) ? BigInt(debitRaw) : null,
     debitMilli,
     debitRaw,
+    newMilli,
+    oldMilli,
     reliable,
     trailerLine,
   };
@@ -180,6 +197,14 @@ const writeTrailer = (
   out[idx] = trailer;
   return out;
 };
+
+const withStatementNumber = (lines: ReadonlyArray<string>, statementNumber: string): Array<string> =>
+  lines.map(line => {
+    if (line[0] === '1') return replaceAt(line, 126, statementNumber);
+    if (line[0] === '8') return replaceAt(line, 2, statementNumber);
+    if (line.startsWith('21')) return replaceAt(line, 122, statementNumber);
+    return line;
+  });
 
 interface TrailerCase {
   readonly name: string;
@@ -260,7 +285,7 @@ const CASES: ReadonlyArray<TrailerCase> = [
     name: 'two-statements-code2-then-more',
     statements: [
       { lines: sample, ok: true },
-      { lines: sample, ok: true },
+      { lines: withStatementNumber(sample, '002'), ok: true },
     ],
     validateTrailer: true,
   },
@@ -268,17 +293,17 @@ const CASES: ReadonlyArray<TrailerCase> = [
     name: 'two-statements-code1-then-code2',
     statements: [
       { lines: writeTrailer(sample, { code: '1' }), ok: true },
-      { lines: sample, ok: true },
+      { lines: withStatementNumber(sample, '002'), ok: true },
     ],
     validateTrailer: true,
   },
-  { name: 'sample2-code1-alone', statements: [{ lines: fixtureLines('sample2.cod'), ok: true }], validateTrailer: true },
+  { name: 'sample2-code1-alone', statements: [{ lines: fixtureLines('sample2.cod'), ok: false }], validateTrailer: true },
   { name: 'sample8-code1-alone', statements: [{ lines: fixtureLines('sample8.cod'), ok: true }], validateTrailer: true },
   {
     name: 'two-statements-second-count-wrong',
     statements: [
       { lines: writeTrailer(sample, { code: '1' }), ok: true },
-      { lines: writeTrailer(sample, { count: 0 }), ok: false },
+      { lines: writeTrailer(withStatementNumber(sample, '002'), { count: 0 }), ok: false },
     ],
     validateTrailer: true,
   },
@@ -567,7 +592,10 @@ const modelTrailers = (trailerCase: TrailerCase): ReadonlyArray<TrailerFields> =
 const modelOverallOk = (trailerCase: TrailerCase): boolean =>
   trailerCase.statements.every(statement => statement.ok) &&
   allTrailerMessages(trailerCase).length === 0 &&
-  multiFileMessagesFor(trailerCase).length === 0;
+  multiFileMessagesFor(trailerCase).length === 0 &&
+  modelCase(trailerCase).models.every(
+    model => model.newMilli === null || (model.oldMilli !== null && model.oldMilli + model.creditMilli - model.debitMilli === model.newMilli)
+  );
 
 oracleProperty({
   id: 'public-agreement',
