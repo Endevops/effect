@@ -1,5 +1,6 @@
 import * as NodeServices from '@effect/platform-node/NodeServices';
-import { assert, describe, expect, it, layer } from '@effect/vitest';
+import { assert, beforeAll, describe, expect, it, layer } from '@effect/vitest';
+import * as Arr from 'effect/Array';
 import * as ByteSize from 'effect/ByteSize';
 import * as Command from 'effect/cli/Command';
 import * as ConfigProvider from 'effect/ConfigProvider';
@@ -13,62 +14,76 @@ import * as Redacted from 'effect/Redacted';
 import * as Result from 'effect/Result';
 import * as Sink from 'effect/Sink';
 import * as Stdio from 'effect/Stdio';
+import * as Str from 'effect/String';
 import * as TestConsole from 'effect/testing/TestConsole';
 import { createFsFromVolume, Volume } from 'memfs';
+import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 
 import { cli } from './cli.ts';
 import * as Flowin from './index.ts';
 
-// Self-signed test certificate and key (ca reuses the cert). Only used to reach a closed local port.
-const certPem = `-----BEGIN CERTIFICATE-----
-MIIC7DCCAdSgAwIBAgIUMv4dXKJZ33V0za9sNVgzv0Q545kwDQYJKoZIhvcNAQEL
-BQAwFjEUMBIGA1UEAwwLZmxvd2luLnRlc3QwHhcNMjYxMjE0MTY0OTA4WhcNMzYx
-MjExMTY0OTA4WjAWMRQwEgYDVQQDDAtmbG93aW4udGVzdDCCASIwDQYJKoZIhvcN
-AQEBBQADggEPADCCAQoCggEBALIA24yHWpMCXam9sd4RC799d6VdGsnQu/QJgL+F
-7a5zGKF5TOPXyvx9KFoO+kphqKaw22IxdjwLHt1sddKJ4hgfeLej4l+gB3ogVOkA
-5bX8pl82v5InvSno121fYyOcl6Mz9Fb9pZTQGnXDH740iNHe9WBjJIs2htFMA8L7
-B5vVv2S3lUKuQ8N5YjVcHo2BIWWj1ArtBZXH3frhscv6XaECGOavHL7jb4yK8DH6
-lpctMflp6YHhX3xAlYhi42cVPLm5F/fcNk1GufPU7QakkqUNVsDW2kpCvK8jzm7I
-wn/sWZoNVfgst7F8FtlqGOuXJb25dBgAH3HMTNWruhM8A5MCAwEAAaMyMDAwHQYD
-VR0OBBYEFEIu3jImo3uOlQrhqRnjuc52GtcdMA8GA1UdEwEB/wQFMAMBAf8wDQYJ
-KoZIhvcNAQELBQADggEBAI9z7qrJ7WqL2dNRmkKZOj4a9Z43bwhK3dA00b97oDLX
-bTvxV0hV3H09b7Nm5nsBQO+zp/BNcL+5VyFxtXIx9HvAuUTj8Kfi9gFyeOd/qSY/
-IcPK/zg5fZUv0g8HLeb9SoPF3uNv5XaRR6z0Uo76zF1haxjhVWlBxRKJkvT4wck/
-j5+B0pPCcf9uY/RiSlGWC1Ws0XDi8gesQ+AGWC1XM87xsLFyPoUYtuhGxwlMqWEo
-okD0bG/XitGdhk2E0RtZxbdsf8VPxmn+mtdMMdR024il3fy5/mo8V4t+5nBm8reW
-WBwWn0t+MMTqq5nvBi/EXg6CD5S8VBPutBVKb4zHJy8=
------END CERTIFICATE-----`;
-const keyPem = `-----BEGIN PRIVATE KEY-----
-MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCyANuMh1qTAl2p
-vbHeEQu/fXelXRrJ0Lv0CYC/he2ucxiheUzj18r8fShaDvpKYaimsNtiMXY8Cx7d
-bHXSieIYH3i3o+JfoAd6IFTpAOW1/KZfNr+SJ70p6NdtX2MjnJejM/RW/aWU0Bp1
-wx++NIjR3vVgYySLNobRTAPC+web1b9kt5VCrkPDeWI1XB6NgSFlo9QK7QWVx936
-4bHL+l2hAhjmrxy+42+MivAx+paXLTH5aemB4V98QJWIYuNnFTy5uRf33DZNRrnz
-1O0GpJKlDVbA1tpKQryvI85uyMJ/7FmaDVX4LLexfBbZahjrlyW9uXQYAB9xzEzV
-q7oTPAOTAgMBAAECggEAO6xq7cUQmbkQ0k88OkCHqjXzLtY0HVUjNXAcH9jTsgh2
-yOdD3hwhOhzxMqPTx6zOn7cpjNUdGIr32W47X44G5GRkkVfZE4qwBwKgxI4e9DAT
-TFcryOEWmt6qncl9EFq2QSmxL5qP8IAFZtY3pYmyFn2C0EHcZektMCwmFK8YQWbK
-KJqMCjBZ/O/wvmBCQt8YIMmAGkpjplZWQWKhbg3cTiGqBGwcZ2BULNJXU//qsY08
-hpATmszCeaYEAKmUZE1Zs9BZJiPdWJoFl5VAPzYTIOWFF+WHMdYz0QkePIeVaXFi
-7ShmOUJ+4HG4Ut8oZqPxI4xVmgiXXyL+Ljx8AjFTtQKBgQDx3n0IDABIuvNn+kdq
-B6G6TenFfFEwk1KW8IyMzKd9tuIkn9BYRUmeP3tbk5JDCN31AWeRPoFDHk0aGLkO
-LYnJB+40WEaik83Ocv4YlVOj5pSYlTy4iPUvQZGCvJdJutDeynBzD3AR3Uc8IddS
-1VNNHbVykU7Ikz8R6U9CsV4JPQKBgQC8ZymAyjHudRptcSPnUXmxSEL7DFnq3zYE
-jTELAWT3TNi9yQnzp2/jJm2ynmGhTF8qX+KsN5pJNfMu69xp3t27ffy5orT0vUW9
-/UjD1UrSr7ZyMcsvh4EjzMrSd5GAlo9cOtYiS0lv6PmZ03rlSxjS5HQzgkY9vrhT
-wb9565ztDwKBgQDWypaOhtnZvOxb8k9pQc3F/VsVHgmb8bjugkDO6Q/0/GxnyeTj
-/uQZvJZ4BN1m2oECC3VF7xQr3sTp3/q3NImgFYLcyWgxCMFEDarJehMFAsgDmMSL
-vFTA2qG2UHSp7VWABJdIFvWXZ8LTC9qEnR2U5kU0sQYd6WWhKmhQ+eJgoQKBgArV
-A5XcCjLjmLliH+ZU0OJYfUFh3Gmcm8Z3N7KiSePOD0gaHvBbWBt/Qh9a69ISSgZt
-rOKp77z11R2Fgg60OZtmCvnBWRYZK8FYpq5bvQmQALVgF4aMC+i7BY5EQaFbBrMO
-zvD50ycUBgXKGu7D+pFlgSjU/KTgKkjmgtPHsCYRAoGAZ4DGam/gA/oVh+IK34oo
-mog3kXATbIKC0F22Hk2ARQwCIcD3V9ecHxNkhHZ57wQ7FRCgYrAQeFgNzIqHVdfF
-knJLyJdI1AiW/W/Yw85/YheHyGT/ZVFtZYRYCaVDtA2r8SbsIIYQTVUIZ+M0WF84
-LkVzB2vdllOxipr+qh+RTQQ=
------END PRIVATE KEY-----`;
+// node:crypto can mint a keypair but has no certificate builder, so the self-signed certificate these
+// tests present is DER-encoded by hand and signed with the generated key. The pair is generated in
+// `beforeAll` instead of committing a PEM block a secret scanner would flag forever; it only has to
+// be a parseable pair that reaches a closed local port (and the ca reuses the cert).
+const derLength = (length: number): Buffer => {
+  if (length < 0x80) return Buffer.from([length]);
+  const bytes: Array<number> = [];
+  let rest = length;
+  while (rest > 0) {
+    bytes.unshift(rest & 0xff);
+    rest >>= 8;
+  }
+  return Buffer.from([0x80 | bytes.length, ...bytes]);
+};
+const der = (tag: number, content: Buffer): Buffer => Buffer.concat([Buffer.from([tag]), derLength(content.length), content]);
+const derSequence = (...parts: Array<Buffer>): Buffer => der(0x30, Buffer.concat(parts));
+const derSet = (...parts: Array<Buffer>): Buffer => der(0x31, Buffer.concat(parts));
+const derOid = (bytes: ReadonlyArray<number>): Buffer => der(0x06, Buffer.from(bytes));
+const derInteger = (bytes: Buffer): Buffer => der(0x02, bytes[0]! >= 0x80 ? Buffer.concat([Buffer.from([0]), bytes]) : bytes);
+const derTime = (date: Date): Buffer => {
+  const pad = (value: number): string => Str.padStart(2, '0')(String(value));
+  const year = date.getUTCFullYear();
+  // UTCTime year digits wrap at 2050, so encode years from 2050 on as GeneralizedTime.
+  const text = `${year >= 2050 ? String(year) : pad(year % 100)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
+  return der(year >= 2050 ? 0x18 : 0x17, Buffer.from(text, 'ascii'));
+};
+
+const generateTestKeypair = (): { readonly certPem: string; readonly keyPem: string } => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const keyPem = privateKey.export({ format: 'pem', type: 'pkcs8' });
+  const sha256WithRsaEncryption = derSequence(derOid([0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b]), Buffer.from([0x05, 0x00]));
+  const name = derSequence(derSet(derSequence(derOid([0x55, 0x04, 0x03]), der(0x0c, Buffer.from('flowin.test', 'utf8')))));
+  // oxlint-disable-next-line effecttsgo/global-date -- a test fixture validity window is plain UTC calendar fields; no Clock needed
+  const now = Date.now();
+  // oxlint-disable-next-line effecttsgo/global-date -- DER validity time fields come from plain Dates; see above
+  const validity = derSequence(derTime(new Date(now - 60_000)), derTime(new Date(now + 10 * 365.25 * 24 * 3600 * 1000)));
+  const basicConstraints = derSequence(derOid([0x55, 0x1d, 0x13]), der(0x04, derSequence(der(0x01, Buffer.from([0xff])))));
+  const tbs = derSequence(
+    der(0xa0, derInteger(Buffer.from([2]))),
+    derInteger(randomBytes(16)),
+    sha256WithRsaEncryption,
+    name,
+    validity,
+    name,
+    publicKey.export({ format: 'der', type: 'spki' }),
+    der(0xa3, derSequence(basicConstraints))
+  );
+  const signer = createSign('RSA-SHA256');
+  signer.update(tbs);
+  const certificate = derSequence(tbs, sha256WithRsaEncryption, der(0x03, Buffer.concat([Buffer.from([0]), signer.sign(privateKey)])));
+  const base64 = certificate.toString('base64');
+  const lines: Array<string> = [];
+  for (let offset = 0; offset < base64.length; offset += 64) lines.push(Str.slice(offset, offset + 64)(base64));
+  const certPem = `-----BEGIN CERTIFICATE-----\n${Arr.join('\n')(lines)}\n-----END CERTIFICATE-----`;
+  return { certPem, keyPem };
+};
+
+let certPem = '';
+let keyPem = '';
 
 // The --cert-file flags read through the FileSystem service, so the fixtures live in a memfs volume, never on disk.
-const memFs = createFsFromVolume(Volume.fromJSON({ '/cert.pem': certPem, '/key.pem': keyPem }));
+const memFs = createFsFromVolume(Volume.fromJSON({}));
 const certFile = '/cert.pem';
 const keyFile = '/key.pem';
 
@@ -110,14 +125,7 @@ const memFileSystem = FileSystem.makeNoop({
 
 const MemFileSystem = Layer.succeed(FileSystem.FileSystem, memFileSystem);
 
-const envConfig = {
-  FLOWIN_BASE_URL: 'http://127.0.0.1:9',
-  FLOWIN_CERT: certPem,
-  FLOWIN_CERT_CA: certPem,
-  FLOWIN_CERT_KEY: keyPem,
-  FLOWIN_CLIENT_ID: 'env-id',
-  FLOWIN_CLIENT_SECRET: 'env-secret',
-};
+let envConfig: Record<string, string> = {};
 
 const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> = {}) =>
   Command.runWith(cli, { version: '1.2.0' })(args).pipe(
@@ -131,6 +139,22 @@ const runCli = (args: ReadonlyArray<string>, envRecord: Record<string, string> =
   );
 
 describe('effect-flowin cli', () => {
+  beforeAll(() => {
+    const keypair = generateTestKeypair();
+    certPem = keypair.certPem;
+    keyPem = keypair.keyPem;
+    memFs.writeFileSync(certFile, certPem);
+    memFs.writeFileSync(keyFile, keyPem);
+    envConfig = {
+      FLOWIN_BASE_URL: 'http://127.0.0.1:9',
+      FLOWIN_CERT: certPem,
+      FLOWIN_CERT_CA: certPem,
+      FLOWIN_CERT_KEY: keyPem,
+      FLOWIN_CLIENT_ID: 'env-id',
+      FLOWIN_CLIENT_SECRET: 'env-secret',
+    };
+  });
+
   layer(NodeServices.layer)(it => {
     it.effect.each([
       ['--help'],
