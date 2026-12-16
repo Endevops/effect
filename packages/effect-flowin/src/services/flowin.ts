@@ -6,6 +6,7 @@ import * as T from "../traits.ts";
 import { FlowinProtocol, type FlowinOpError, type FlowinOpContext } from "../protocol.ts";
 import { FlowinServiceErrors } from "../errors.ts";
 import * as Retry from "../retry.ts";
+import { BinaryStream } from "@distilled.cloud/core/protocol-rest";
 import * as __L from "@distilled.cloud/core/schema-lite";
 // Schema table, filled on first reach (see __S at the end).
 const __s: any[] = [];
@@ -1391,6 +1392,16 @@ export interface DeleteSupplierRequest {
   id: string;
 }
 export interface DeleteSupplierResponse {}
+export interface DownloadPeppolInboundDocumentStreamRequest {
+  documentId: string;
+  /** The format of the document contents to be downloaded, if such representation exists. When absent, the original document contents are returned. Please note that the Accept header must be wildcard/blank or compatible with the requested format. Must not be provided when the Accept header is application/vnd.api+json. */
+  format?: DocumentFormat | (string & {}) | undefined;
+}
+export interface DownloadPeppolInboundDocumentStreamResult {
+  body: BinaryStream;
+  /** Media type of the body, from the response's `Content-Type` header (e.g. `image/jpeg`). */
+  contentType?: string | undefined;
+}
 export interface GetB2bPaymentRequest {
   /** UUID of the supplier (end user) */
   supplierId: string;
@@ -1569,10 +1580,68 @@ export interface ReportingB2cTransactionResource {
 }
 export interface GetPeppolInboundDocumentRequest {
   documentId: string;
-  /** The format of the document contents to be downloaded, if such representation exists. When absent, the original document contents are returned. Please note that the Accept header must be wildcard/blank or compatible with the requested format. Must not be provided when the Accept header is application/vnd.api+json. */
-  format?: DocumentFormat | (string & {}) | undefined;
 }
-export type GetPeppolInboundDocumentDocument = string;
+export type PeppolInboundDocumentType = "peppolInboundDocument";
+/** The technical status of the document. Possible values: - `accepted`: The document passed validation. Its contents can be downloaded and business statuses can be created for it. - `rejected`: The document failed validation. You will receive an error object containing a code and a message explaining what went wrong. Its contents cannot be downloaded and no business statuses can be created for it. */
+export type PeppolInboundDocumentTechnicalStatus = "accepted" | "rejected";
+/** The error code of a rejected document. Possible values: - `rejected-malicious`: the integrity of the document could not be verified - `rejected-schematron`: the document violates one or more schematron rules - `rejected-xsd`: the document does not conform to the XSD - `rejected-format`: the format of the document is not supported - `rejected-customer-not-registered`: the customer is not registered - `rejected-document-type-not-supported`: the document type is not supported */
+export type PeppolInboundDocumentTechnicalStatusErrorCode =
+  | "rejected-malicious"
+  | "rejected-schematron"
+  | "rejected-xsd"
+  | "rejected-format"
+  | "rejected-customer-not-registered"
+  | "rejected-document-type-not-supported";
+export interface PeppolInboundDocumentError {
+  code: PeppolInboundDocumentTechnicalStatusErrorCode;
+  detail: string;
+}
+/** The reason why the document was rejected. Only present for rejected documents. */
+export type PeppolInboundDocumentErrors = Array<PeppolInboundDocumentError>;
+export interface PeppolInboundDocumentRepresentation {
+  format: DocumentFormat;
+  /** The MIME content type of this representation (e.g. `application/xml`, `application/pdf`). */
+  contentType: string;
+}
+/** All available representations of this document. For accepted documents, always contains at least one entry for the original format of the document. Omitted for rejected documents, as their contents cannot be downloaded. Use this to discover which formats can be requested via the `format` query parameter. */
+export type PeppolInboundDocumentResponseAttributesRepresentationsList =
+  Array<PeppolInboundDocumentRepresentation>;
+export interface PeppolInboundDocumentResponseAttributes {
+  createdAt: string;
+  transmissionId?: string | undefined;
+  /** The electronic identifier of the document issuer, including its identification scheme (e.g. `0208:0123456789`). */
+  issuerReference?: string | undefined;
+  /** The legal entity registration name of the document issuer, when readable from the document. */
+  issuerName?: string | undefined;
+  /** The invoice or credit note number assigned by its issuer. Omitted when the number cannot be read from the document. */
+  documentNumber?: string | undefined;
+  /** The format of the original document. Always present for accepted documents. Absent for rejected documents whose format could not be determined. */
+  format?: DocumentFormat | undefined;
+  technicalStatus: PeppolInboundDocumentTechnicalStatus;
+  errors?: PeppolInboundDocumentErrors | undefined;
+  /** All available representations of this document. For accepted documents, always contains at least one entry for the original format of the document. Omitted for rejected documents, as their contents cannot be downloaded. Use this to discover which formats can be requested via the `format` query parameter. */
+  representations?: PeppolInboundDocumentResponseAttributesRepresentationsList | undefined;
+}
+export interface BusinessDocumentStatusRelationshipData {
+  id?: string | undefined;
+  type?: PeppolInboundDocumentBusinessStatusType | undefined;
+}
+export interface BusinessDocumentStatusRelationship {
+  data?: BusinessDocumentStatusRelationshipData | undefined;
+}
+export interface PeppolInboundDocumentResponseRelationships {
+  supplier: SupplierRelationship;
+  businessDocumentStatus?: BusinessDocumentStatusRelationship | undefined;
+}
+export interface PeppolInboundDocumentResponseData {
+  id: string;
+  type: PeppolInboundDocumentType;
+  attributes: PeppolInboundDocumentResponseAttributes;
+  relationships: PeppolInboundDocumentResponseRelationships;
+}
+export interface GetPeppolInboundDocumentResponse {
+  data: PeppolInboundDocumentResponseData;
+}
 export interface GetPeppolInboundDocumentBusinessStatusRequest {
   documentId: string;
   businessStatusId: string;
@@ -1709,8 +1778,6 @@ export type ListPeppolInboundDocumentBusinessStatusResponseDataList =
 export interface ListPeppolInboundDocumentBusinessStatusResponse {
   data: ListPeppolInboundDocumentBusinessStatusResponseDataList;
 }
-/** The technical status of the document. Possible values: - `accepted`: The document passed validation. Its contents can be downloaded and business statuses can be created for it. - `rejected`: The document failed validation. You will receive an error object containing a code and a message explaining what went wrong. Its contents cannot be downloaded and no business statuses can be created for it. */
-export type PeppolInboundDocumentTechnicalStatus = "accepted" | "rejected";
 export type ListPeppolInboundDocumentsRequestTechnicalStatusList = Array<
   PeppolInboundDocumentTechnicalStatus | (string & {})
 >;
@@ -1731,62 +1798,6 @@ export interface Paging {
 }
 export interface ListPeppolInboundDocumentResponseMeta {
   paging: Paging;
-}
-export type PeppolInboundDocumentType = "peppolInboundDocument";
-/** The error code of a rejected document. Possible values: - `rejected-malicious`: the integrity of the document could not be verified - `rejected-schematron`: the document violates one or more schematron rules - `rejected-xsd`: the document does not conform to the XSD - `rejected-format`: the format of the document is not supported - `rejected-customer-not-registered`: the customer is not registered - `rejected-document-type-not-supported`: the document type is not supported */
-export type PeppolInboundDocumentTechnicalStatusErrorCode =
-  | "rejected-malicious"
-  | "rejected-schematron"
-  | "rejected-xsd"
-  | "rejected-format"
-  | "rejected-customer-not-registered"
-  | "rejected-document-type-not-supported";
-export interface PeppolInboundDocumentError {
-  code: PeppolInboundDocumentTechnicalStatusErrorCode;
-  detail: string;
-}
-/** The reason why the document was rejected. Only present for rejected documents. */
-export type PeppolInboundDocumentErrors = Array<PeppolInboundDocumentError>;
-export interface PeppolInboundDocumentRepresentation {
-  format: DocumentFormat;
-  /** The MIME content type of this representation (e.g. `application/xml`, `application/pdf`). */
-  contentType: string;
-}
-/** All available representations of this document. For accepted documents, always contains at least one entry for the original format of the document. Omitted for rejected documents, as their contents cannot be downloaded. Use this to discover which formats can be requested via the `format` query parameter. */
-export type PeppolInboundDocumentResponseAttributesRepresentationsList =
-  Array<PeppolInboundDocumentRepresentation>;
-export interface PeppolInboundDocumentResponseAttributes {
-  createdAt: string;
-  transmissionId?: string | undefined;
-  /** The electronic identifier of the document issuer, including its identification scheme (e.g. `0208:0123456789`). */
-  issuerReference?: string | undefined;
-  /** The legal entity registration name of the document issuer, when readable from the document. */
-  issuerName?: string | undefined;
-  /** The invoice or credit note number assigned by its issuer. Omitted when the number cannot be read from the document. */
-  documentNumber?: string | undefined;
-  /** The format of the original document. Always present for accepted documents. Absent for rejected documents whose format could not be determined. */
-  format?: DocumentFormat | undefined;
-  technicalStatus: PeppolInboundDocumentTechnicalStatus;
-  errors?: PeppolInboundDocumentErrors | undefined;
-  /** All available representations of this document. For accepted documents, always contains at least one entry for the original format of the document. Omitted for rejected documents, as their contents cannot be downloaded. Use this to discover which formats can be requested via the `format` query parameter. */
-  representations?: PeppolInboundDocumentResponseAttributesRepresentationsList | undefined;
-}
-export interface BusinessDocumentStatusRelationshipData {
-  id?: string | undefined;
-  type?: PeppolInboundDocumentBusinessStatusType | undefined;
-}
-export interface BusinessDocumentStatusRelationship {
-  data?: BusinessDocumentStatusRelationshipData | undefined;
-}
-export interface PeppolInboundDocumentResponseRelationships {
-  supplier: SupplierRelationship;
-  businessDocumentStatus?: BusinessDocumentStatusRelationship | undefined;
-}
-export interface PeppolInboundDocumentResponseData {
-  id: string;
-  type: PeppolInboundDocumentType;
-  attributes: PeppolInboundDocumentResponseAttributes;
-  relationships: PeppolInboundDocumentResponseRelationships;
 }
 export type ListPeppolInboundDocumentResponseDataList = Array<PeppolInboundDocumentResponseData>;
 export interface ListPeppolInboundDocumentResponse {
@@ -2018,8 +2029,8 @@ export const createB2bPayment: API.OperationMethod<
   CreateB2bPaymentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(370, __c23, 2) as any as S.Schema<CreateB2bPaymentRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateB2bPaymentResponse>,
+  input: __S(386, __c24, 2) as any as S.Schema<CreateB2bPaymentRequest>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateB2bPaymentResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2037,8 +2048,8 @@ export const createB2bTransaction: API.OperationMethod<
   CreateB2bTransactionError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(546, __c34, 2) as any as S.Schema<CreateB2bTransactionRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateB2bTransactionResponse>,
+  input: __S(578, __c36, 2) as any as S.Schema<CreateB2bTransactionRequest>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateB2bTransactionResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2056,8 +2067,8 @@ export const createB2cPayment: API.OperationMethod<
   CreateB2cPaymentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(578, __c36, 2) as any as S.Schema<CreateB2cPaymentRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateB2cPaymentResponse>,
+  input: __S(610, __c38, 2) as any as S.Schema<CreateB2cPaymentRequest>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateB2cPaymentResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2075,8 +2086,8 @@ export const createB2cTransaction: API.OperationMethod<
   CreateB2cTransactionError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(594, __c37, 2) as any as S.Schema<CreateB2cTransactionRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateB2cTransactionResponse>,
+  input: __S(626, __c39, 2) as any as S.Schema<CreateB2cTransactionRequest>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateB2cTransactionResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2094,8 +2105,8 @@ export const createPeppolCustomerSearch: API.OperationMethod<
   CreatePeppolCustomerSearchError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(624, __c39, 0) as any as S.Schema<CreatePeppolCustomerSearchRequest>,
-  output: __S(629, __c39, 5) as any as S.Schema<PeppolCustomerSearchResponse>,
+  input: __S(656, __c41, 0) as any as S.Schema<CreatePeppolCustomerSearchRequest>,
+  output: __S(661, __c41, 5) as any as S.Schema<PeppolCustomerSearchResponse>,
   errors: [BadRequest, NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2112,8 +2123,8 @@ export const createPeppolInboundDocumentBusinessStatus: API.OperationMethod<
   CreatePeppolInboundDocumentBusinessStatusError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(658, __c41, 2) as any as S.Schema<CreatePeppolInboundDocumentBusinessStatusRequest>,
-  output: __S(688, __c43, 0) as any as S.Schema<PeppolInboundDocumentBusinessStatusResponse>,
+  input: __S(690, __c43, 2) as any as S.Schema<CreatePeppolInboundDocumentBusinessStatusRequest>,
+  output: __S(720, __c45, 0) as any as S.Schema<PeppolInboundDocumentBusinessStatusResponse>,
   errors: [Forbidden],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2131,8 +2142,8 @@ export const createPeppolOutboundCreditNote: API.OperationMethod<
   CreatePeppolOutboundCreditNoteError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(720, __c45, 0) as any as S.Schema<CreatePeppolOutboundCreditNoteRequest>,
-  output: __S(738, __c46, 2) as any as S.Schema<PeppolOutboundCreditNoteResponse>,
+  input: __S(752, __c47, 0) as any as S.Schema<CreatePeppolOutboundCreditNoteRequest>,
+  output: __S(802, __c50, 2) as any as S.Schema<PeppolOutboundCreditNoteResponse>,
   errors: [BadRequest],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2151,7 +2162,7 @@ export const createPeppolOutboundDocumentBusinessStatus: API.OperationMethod<
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(18, __c1, 2) as any as S.Schema<CreatePeppolOutboundDocumentBusinessStatusRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreatePeppolOutboundDocumentBusinessStatusResponse>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreatePeppolOutboundDocumentBusinessStatusResponse>,
   errors: [Forbidden],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2170,7 +2181,7 @@ export const createPeppolOutboundInvoice: API.OperationMethod<
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(32, __c2, 0) as any as S.Schema<CreatePeppolOutboundInvoiceRequest>,
-  output: __S(738, __c46, 2) as any as S.Schema<PeppolOutboundInvoiceResponse>,
+  output: __S(802, __c50, 2) as any as S.Schema<PeppolOutboundInvoiceResponse>,
   errors: [BadRequest],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2208,7 +2219,7 @@ export const createZoomitCreditNotes: API.OperationMethod<
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(64, __c4, 0) as any as S.Schema<CreateZoomitCreditNotesRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateZoomitCreditNotesResponse>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateZoomitCreditNotesResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2245,7 +2256,7 @@ export const createZoomitInvoice: API.OperationMethod<
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(96, __c6, 0) as any as S.Schema<CreateZoomitInvoiceRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<CreateZoomitInvoiceResponse>,
+  output: __S(400, __c25, 0) as any as S.Schema<CreateZoomitInvoiceResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2264,7 +2275,7 @@ export const deleteSupplier: API.OperationMethod<
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(112, __c7, 0) as any as S.Schema<DeleteSupplierRequest>,
-  output: __S(384, __c24, 0) as any as S.Schema<DeleteSupplierResponse>,
+  output: __S(400, __c25, 0) as any as S.Schema<DeleteSupplierResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2272,6 +2283,24 @@ export const deleteSupplier: API.OperationMethod<
   telemetry: TELEMETRY,
   span: "DeleteSupplier",
   retryPolicy: { maxAttempts: 1 },
+}));
+
+export type DownloadPeppolInboundDocumentStreamError = NotFound | FlowinOpError;
+/** Download a Peppol inbound document. The document contents (application/xml, or application/pdf for representations such as factur-x) are returned as a binary stream, never as text. The format query parameter is only applicable when the Accept header is not application/vnd.api+json; this operation sends no Accept header. Use GetPeppolInboundDocument for the JSON:API metadata, including the representations field. */
+export const downloadPeppolInboundDocumentStream: API.OperationMethod<
+  DownloadPeppolInboundDocumentStreamRequest,
+  DownloadPeppolInboundDocumentStreamResult,
+  DownloadPeppolInboundDocumentStreamError,
+  FlowinOpContext
+> = /*@__PURE__*/ API.make(() => ({
+  input: __S(128, __c8, 0) as any as S.Schema<DownloadPeppolInboundDocumentStreamRequest>,
+  output: __S(129, __c8, 1) as any as S.Schema<DownloadPeppolInboundDocumentStreamResult>,
+  errors: [NotFound],
+  serviceErrors: FlowinServiceErrors,
+  protocol: FlowinProtocol,
+  retry: Retry.Retry,
+  telemetry: TELEMETRY,
+  span: "DownloadPeppolInboundDocumentStream",
 }));
 
 export type GetB2bPaymentError = NotFound | FlowinOpError;
@@ -2282,8 +2311,8 @@ export const getB2bPayment: API.OperationMethod<
   GetB2bPaymentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(128, __c8, 0) as any as S.Schema<GetB2bPaymentRequest>,
-  output: __S(131, __c8, 3) as any as S.Schema<ReportingB2bPaymentResource>,
+  input: __S(144, __c9, 0) as any as S.Schema<GetB2bPaymentRequest>,
+  output: __S(147, __c9, 3) as any as S.Schema<ReportingB2bPaymentResource>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2300,8 +2329,8 @@ export const getB2bTransaction: API.OperationMethod<
   GetB2bTransactionError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(144, __c9, 0) as any as S.Schema<GetB2bTransactionRequest>,
-  output: __S(147, __c9, 3) as any as S.Schema<ReportingB2bTransactionResource>,
+  input: __S(160, __c10, 0) as any as S.Schema<GetB2bTransactionRequest>,
+  output: __S(163, __c10, 3) as any as S.Schema<ReportingB2bTransactionResource>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2318,8 +2347,8 @@ export const getB2cPayment: API.OperationMethod<
   GetB2cPaymentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(160, __c10, 0) as any as S.Schema<GetB2cPaymentRequest>,
-  output: __S(163, __c10, 3) as any as S.Schema<ReportingB2cPaymentResource>,
+  input: __S(176, __c11, 0) as any as S.Schema<GetB2cPaymentRequest>,
+  output: __S(179, __c11, 3) as any as S.Schema<ReportingB2cPaymentResource>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2336,8 +2365,8 @@ export const getB2cTransaction: API.OperationMethod<
   GetB2cTransactionError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(176, __c11, 0) as any as S.Schema<GetB2cTransactionRequest>,
-  output: __S(179, __c11, 3) as any as S.Schema<ReportingB2cTransactionResource>,
+  input: __S(192, __c12, 0) as any as S.Schema<GetB2cTransactionRequest>,
+  output: __S(195, __c12, 3) as any as S.Schema<ReportingB2cTransactionResource>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2347,15 +2376,15 @@ export const getB2cTransaction: API.OperationMethod<
 }));
 
 export type GetPeppolInboundDocumentError = NotFound | FlowinOpError;
-/** Download a Peppol inbound document Download a Peppol inbound document, or retrieve its metadata. U+26A0 The `format` query parameter is only applicable when the `Accept` header is not `application/vnd.api+json`. Use the `representations` field in the JSON metadata response to discover which formats are available for a given document. */
+/** Get the metadata of a Peppol inbound document. Sends Accept: application/vnd.api+json; use the representations field to discover which formats are available for a given document. To download the document contents, use DownloadPeppolInboundDocumentStream. */
 export const getPeppolInboundDocument: API.OperationMethod<
   GetPeppolInboundDocumentRequest,
-  GetPeppolInboundDocumentDocument,
+  GetPeppolInboundDocumentResponse,
   GetPeppolInboundDocumentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(192, __c12, 0) as any as S.Schema<GetPeppolInboundDocumentRequest>,
-  output: __S(193, __c12, 1) as any as S.Schema<GetPeppolInboundDocumentDocument>,
+  input: __S(208, __c13, 0) as any as S.Schema<GetPeppolInboundDocumentRequest>,
+  output: __S(209, __c13, 1) as any as S.Schema<GetPeppolInboundDocumentResponse>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2372,8 +2401,8 @@ export const getPeppolInboundDocumentBusinessStatus: API.OperationMethod<
   GetPeppolInboundDocumentBusinessStatusError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(208, __c13, 0) as any as S.Schema<GetPeppolInboundDocumentBusinessStatusRequest>,
-  output: __S(688, __c43, 0) as any as S.Schema<PeppolInboundDocumentBusinessStatusResponse>,
+  input: __S(240, __c15, 0) as any as S.Schema<GetPeppolInboundDocumentBusinessStatusRequest>,
+  output: __S(720, __c45, 0) as any as S.Schema<PeppolInboundDocumentBusinessStatusResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2390,8 +2419,8 @@ export const getPeppolOutboundCreditNote: API.OperationMethod<
   GetPeppolOutboundCreditNoteError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(224, __c14, 0) as any as S.Schema<GetPeppolOutboundCreditNoteRequest>,
-  output: __S(738, __c46, 2) as any as S.Schema<PeppolOutboundCreditNoteResponse>,
+  input: __S(256, __c16, 0) as any as S.Schema<GetPeppolOutboundCreditNoteRequest>,
+  output: __S(802, __c50, 2) as any as S.Schema<PeppolOutboundCreditNoteResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2408,8 +2437,8 @@ export const getPeppolOutboundInvoice: API.OperationMethod<
   GetPeppolOutboundInvoiceError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(240, __c15, 0) as any as S.Schema<GetPeppolOutboundInvoiceRequest>,
-  output: __S(738, __c46, 2) as any as S.Schema<PeppolOutboundInvoiceResponse>,
+  input: __S(272, __c17, 0) as any as S.Schema<GetPeppolOutboundInvoiceRequest>,
+  output: __S(802, __c50, 2) as any as S.Schema<PeppolOutboundInvoiceResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2426,8 +2455,8 @@ export const getPeppolRegistrations: API.OperationMethod<
   GetPeppolRegistrationsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(256, __c16, 0) as any as S.Schema<GetPeppolRegistrationsRequest>,
-  output: __S(260, __c16, 4) as any as S.Schema<PeppolRegistrationsResponse>,
+  input: __S(288, __c18, 0) as any as S.Schema<GetPeppolRegistrationsRequest>,
+  output: __S(292, __c18, 4) as any as S.Schema<PeppolRegistrationsResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2444,8 +2473,8 @@ export const getSupplier: API.OperationMethod<
   GetSupplierError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(288, __c18, 0) as any as S.Schema<GetSupplierRequest>,
-  output: __S(289, __c18, 1) as any as S.Schema<GetSupplierResponse>,
+  input: __S(320, __c20, 0) as any as S.Schema<GetSupplierRequest>,
+  output: __S(321, __c20, 1) as any as S.Schema<GetSupplierResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2462,8 +2491,8 @@ export const getSupplierEnrollment: API.OperationMethod<
   GetSupplierEnrollmentError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(304, __c19, 0) as any as S.Schema<GetSupplierEnrollmentRequest>,
-  output: __S(307, __c19, 3) as any as S.Schema<SupplierEnrollmentResponse>,
+  input: __S(336, __c21, 0) as any as S.Schema<GetSupplierEnrollmentRequest>,
+  output: __S(339, __c21, 3) as any as S.Schema<SupplierEnrollmentResponse>,
   errors: [NotFound],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2480,8 +2509,8 @@ export const getZoomitCreditNote: API.OperationMethod<
   GetZoomitCreditNoteError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(320, __c20, 0) as any as S.Schema<GetZoomitCreditNoteRequest>,
-  output: __S(338, __c21, 2) as any as S.Schema<ZoomitOutboundCreditNoteResponse>,
+  input: __S(352, __c22, 0) as any as S.Schema<GetZoomitCreditNoteRequest>,
+  output: __S(370, __c23, 2) as any as S.Schema<ZoomitOutboundCreditNoteResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2498,8 +2527,8 @@ export const getZoomitInvoice: API.OperationMethod<
   GetZoomitInvoiceError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(352, __c22, 0) as any as S.Schema<GetZoomitInvoiceRequest>,
-  output: __S(338, __c21, 2) as any as S.Schema<ZoomitOutboundInvoiceResponse>,
+  input: __S(432, __c27, 0) as any as S.Schema<GetZoomitInvoiceRequest>,
+  output: __S(370, __c23, 2) as any as S.Schema<ZoomitOutboundInvoiceResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2516,8 +2545,8 @@ export const listPeppolInboundDocumentBusinessStatuses: API.OperationMethod<
   ListPeppolInboundDocumentBusinessStatusesError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(416, __c26, 0) as any as S.Schema<ListPeppolInboundDocumentBusinessStatusesRequest>,
-  output: __S(418, __c26, 2) as any as S.Schema<ListPeppolInboundDocumentBusinessStatusResponse>,
+  input: __S(448, __c28, 0) as any as S.Schema<ListPeppolInboundDocumentBusinessStatusesRequest>,
+  output: __S(450, __c28, 2) as any as S.Schema<ListPeppolInboundDocumentBusinessStatusResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2534,8 +2563,8 @@ export const listPeppolInboundDocuments: API.OperationMethod<
   ListPeppolInboundDocumentsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(433, __c27, 1) as any as S.Schema<ListPeppolInboundDocumentsRequest>,
-  output: __S(440, __c27, 8) as any as S.Schema<ListPeppolInboundDocumentResponse>,
+  input: __S(465, __c29, 1) as any as S.Schema<ListPeppolInboundDocumentsRequest>,
+  output: __S(467, __c29, 3) as any as S.Schema<ListPeppolInboundDocumentResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2552,8 +2581,8 @@ export const listPeppolOutboundDocuments: API.OperationMethod<
   ListPeppolOutboundDocumentsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(464, __c29, 0) as any as S.Schema<ListPeppolOutboundDocumentsRequest>,
-  output: __S(466, __c29, 2) as any as S.Schema<ListPeppolOutboundDocumentsResponse>,
+  input: __S(496, __c31, 0) as any as S.Schema<ListPeppolOutboundDocumentsRequest>,
+  output: __S(498, __c31, 2) as any as S.Schema<ListPeppolOutboundDocumentsResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2570,8 +2599,8 @@ export const listSuppliers: API.OperationMethod<
   ListSuppliersError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(480, __c30, 0) as any as S.Schema<ListSuppliersRequest>,
-  output: __S(482, __c30, 2) as any as S.Schema<ListSuppliersResponse>,
+  input: __S(512, __c32, 0) as any as S.Schema<ListSuppliersRequest>,
+  output: __S(514, __c32, 2) as any as S.Schema<ListSuppliersResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2588,8 +2617,8 @@ export const listZoomitDocuments: API.OperationMethod<
   ListZoomitDocumentsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(496, __c31, 0) as any as S.Schema<ListZoomitDocumentsRequest>,
-  output: __S(498, __c31, 2) as any as S.Schema<ListZoomitOutboundDocumentsResponse>,
+  input: __S(528, __c33, 0) as any as S.Schema<ListZoomitDocumentsRequest>,
+  output: __S(530, __c33, 2) as any as S.Schema<ListZoomitOutboundDocumentsResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2606,8 +2635,8 @@ export const searchPeppolOutboundDocuments: API.OperationMethod<
   SearchPeppolOutboundDocumentsError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(515, __c32, 3) as any as S.Schema<SearchPeppolOutboundDocumentsRequest>,
-  output: __S(520, __c32, 8) as any as S.Schema<PeppolDocumentSearchResponse>,
+  input: __S(547, __c34, 3) as any as S.Schema<SearchPeppolOutboundDocumentsRequest>,
+  output: __S(552, __c34, 8) as any as S.Schema<PeppolDocumentSearchResponse>,
   errors: [BadRequest],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2624,8 +2653,8 @@ export const updateSupplier: API.OperationMethod<
   UpdateSupplierError,
   FlowinOpContext
 > = /*@__PURE__*/ API.make(() => ({
-  input: __S(528, __c33, 0) as any as S.Schema<UpdateSupplierRequest>,
-  output: __S(529, __c33, 1) as any as S.Schema<UpdateSupplierResponse>,
+  input: __S(560, __c35, 0) as any as S.Schema<UpdateSupplierRequest>,
+  output: __S(561, __c35, 1) as any as S.Schema<UpdateSupplierResponse>,
   errors: [],
   serviceErrors: FlowinServiceErrors,
   protocol: FlowinProtocol,
@@ -2670,7 +2699,7 @@ function __c1(j: number): any {
       return S.suspend(() =>
         S.Struct({
           code: S.String,
-          payments: S.optional(__S(673, __c42, 1)),
+          payments: S.optional(__S(705, __c44, 1)),
         }),
       ).annotate({ identifier: "CreatePeppolOutboundDocumentBusinessStatusAttributes" });
     case 1:
@@ -2753,7 +2782,7 @@ function __c5(j: number): any {
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          data: __S(641, __c40, 1),
+          data: __S(673, __c42, 1),
         }).pipe(
           T.Http({
             method: "POST",
@@ -2818,6 +2847,26 @@ function __c8(j: number): any {
     case 0:
       return S.suspend(() =>
         S.Struct({
+          documentId: S.String.pipe(T.Label()),
+          format: S.optional(S.String.pipe(T.Query())),
+        }).pipe(
+          T.Http({ method: "GET", uri: "/peppol/inbound-documents/{documentId}", code: 200 }),
+        ),
+      ).annotate({ identifier: "DownloadPeppolInboundDocumentStreamRequest" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          body: BinaryStream.pipe(T.RawResponse(), T.BinaryResponse()),
+          contentType: S.optional(S.String.pipe(T.Header("Content-Type"))),
+        }),
+      ).annotate({ identifier: "DownloadPeppolInboundDocumentStreamResult" });
+  }
+}
+function __c9(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
           supplierId: S.String.pipe(T.Label()),
           id: S.String.pipe(T.Label()),
         }).pipe(
@@ -2841,7 +2890,7 @@ function __c8(j: number): any {
           invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
           invoiceDate: S.String,
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(417, __c26, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2bPaymentAttributes" });
     case 2:
@@ -2849,18 +2898,18 @@ function __c8(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(129, __c8, 1),
+          attributes: __S(145, __c9, 1),
         }),
       ).annotate({ identifier: "ReportingB2bPaymentResourceData" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(130, __c8, 2),
+          data: __S(146, __c9, 2),
         }),
       ).annotate({ identifier: "ReportingB2bPaymentResource" });
   }
 }
-function __c9(j: number): any {
+function __c10(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -2894,7 +2943,7 @@ function __c9(j: number): any {
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
           taxTotalAmountCurrency: S.String,
-          taxDetails: __S(561, __c35, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(593, __c37, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           buyerVatNumber: S.optional(S.String),
           buyerCountry: S.String.pipe(T.Validate("buyerCountry", { pattern: "^[a-z]{2}$" })),
           buyerIdentifierScheme: S.String,
@@ -2912,18 +2961,18 @@ function __c9(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(145, __c9, 1),
+          attributes: __S(161, __c10, 1),
         }),
       ).annotate({ identifier: "ReportingB2bTransactionResourceData" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(146, __c9, 2),
+          data: __S(162, __c10, 2),
         }),
       ).annotate({ identifier: "ReportingB2bTransactionResource" });
   }
 }
-function __c10(j: number): any {
+function __c11(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -2949,7 +2998,7 @@ function __c10(j: number): any {
           errorMessage: S.optional(S.String),
           createdAt: S.String,
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(417, __c26, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentAttributes" });
     case 2:
@@ -2957,18 +3006,18 @@ function __c10(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(161, __c10, 1),
+          attributes: __S(177, __c11, 1),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentResourceData" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(162, __c10, 2),
+          data: __S(178, __c11, 2),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentResource" });
   }
 }
-function __c11(j: number): any {
+function __c12(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -2994,7 +3043,7 @@ function __c11(j: number): any {
           errorMessage: S.optional(S.String),
           createdAt: S.String,
           transactionDate: S.String,
-          transactions: __S(611, __c38, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
+          transactions: __S(643, __c40, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionAttributes" });
     case 2:
@@ -3002,35 +3051,79 @@ function __c11(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(177, __c11, 1),
+          attributes: __S(193, __c12, 1),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionResourceData" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(178, __c11, 2),
+          data: __S(194, __c12, 2),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionResource" });
   }
 }
-function __c12(j: number): any {
+function __c13(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           documentId: S.String.pipe(T.Label()),
-          format: S.optional(S.String.pipe(T.Query())),
         }).pipe(
           T.Http({ method: "GET", uri: "/peppol/inbound-documents/{documentId}", code: 200 }),
         ),
       ).annotate({ identifier: "GetPeppolInboundDocumentRequest" });
     case 1:
-      return S.suspend(() => S.String.pipe(T.RawResponseRoot())).annotate({
-        identifier: "GetPeppolInboundDocumentDocument",
-      });
+      return S.suspend(() =>
+        S.Struct({
+          data: __S(228, __c14, 4),
+        }),
+      ).annotate({ identifier: "GetPeppolInboundDocumentResponse" });
   }
 }
-function __c13(j: number): any {
+function __c14(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          format: S.String,
+          contentType: S.String,
+        }),
+      ).annotate({ identifier: "PeppolInboundDocumentRepresentation" });
+    case 1:
+      return S.Array(__S(224, __c14, 0));
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          createdAt: S.String,
+          transmissionId: S.optional(S.String),
+          issuerReference: S.optional(S.String),
+          issuerName: S.optional(S.String),
+          documentNumber: S.optional(S.String),
+          format: S.optional(S.String),
+          technicalStatus: S.String,
+          errors: S.optional(__S(785, __c49, 1)),
+          representations: S.optional(__S(225, __c14, 1)),
+        }),
+      ).annotate({ identifier: "PeppolInboundDocumentResponseAttributes" });
+    case 3:
+      return S.suspend(() =>
+        S.Struct({
+          supplier: __S(769, __c48, 1),
+          businessDocumentStatus: S.optional(__S(769, __c48, 1)),
+        }),
+      ).annotate({ identifier: "PeppolInboundDocumentResponseRelationships" });
+    case 4:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.String,
+          type: S.String,
+          attributes: __S(226, __c14, 2),
+          relationships: __S(227, __c14, 3),
+        }),
+      ).annotate({ identifier: "PeppolInboundDocumentResponseData" });
+  }
+}
+function __c15(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3047,7 +3140,7 @@ function __c13(j: number): any {
       ).annotate({ identifier: "GetPeppolInboundDocumentBusinessStatusRequest" });
   }
 }
-function __c14(j: number): any {
+function __c16(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3064,7 +3157,7 @@ function __c14(j: number): any {
       ).annotate({ identifier: "GetPeppolOutboundCreditNoteRequest" });
   }
 }
-function __c15(j: number): any {
+function __c17(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3084,7 +3177,7 @@ function __c15(j: number): any {
       ).annotate({ identifier: "GetPeppolOutboundInvoiceRequest" });
   }
 }
-function __c16(j: number): any {
+function __c18(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3104,7 +3197,7 @@ function __c16(j: number): any {
           reason: S.optional(S.String),
           failedSince: S.optional(S.String),
           modifiedAt: S.String,
-          accessPoints: __S(272, __c17, 0),
+          accessPoints: __S(304, __c19, 0),
         }),
       ).annotate({ identifier: "PeppolRegistrationAttributes" });
     case 2:
@@ -3112,26 +3205,26 @@ function __c16(j: number): any {
         S.Struct({
           type: S.String,
           id: S.String,
-          attributes: __S(257, __c16, 1),
+          attributes: __S(289, __c18, 1),
         }),
       ).annotate({ identifier: "PeppolRegistration" });
     case 3:
-      return S.Array(__S(258, __c16, 2));
+      return S.Array(__S(290, __c18, 2));
     case 4:
       return S.suspend(() =>
         S.Struct({
-          data: __S(259, __c16, 3),
+          data: __S(291, __c18, 3),
         }),
       ).annotate({ identifier: "PeppolRegistrationsResponse" });
   }
 }
-function __c17(j: number): any {
+function __c19(j: number): any {
   switch (j) {
     case 0:
       return S.Array(S.String);
   }
 }
-function __c18(j: number): any {
+function __c20(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3145,7 +3238,7 @@ function __c18(j: number): any {
       });
   }
 }
-function __c19(j: number): any {
+function __c21(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3165,18 +3258,18 @@ function __c19(j: number): any {
         S.Struct({
           type: S.String,
           id: S.String,
-          attributes: __S(305, __c19, 1),
+          attributes: __S(337, __c21, 1),
         }),
       ).annotate({ identifier: "SupplierEnrollment" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(306, __c19, 2),
+          data: __S(338, __c21, 2),
         }),
       ).annotate({ identifier: "SupplierEnrollmentResponse" });
   }
 }
-function __c20(j: number): any {
+function __c22(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3193,7 +3286,7 @@ function __c20(j: number): any {
       ).annotate({ identifier: "GetZoomitCreditNoteRequest" });
   }
 }
-function __c21(j: number): any {
+function __c23(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3207,19 +3300,71 @@ function __c21(j: number): any {
         S.Struct({
           id: S.optional(S.String),
           type: S.optional(S.String),
-          attributes: S.optional(__S(336, __c21, 0)),
-          relationships: S.optional(__S(768, __c48, 0)),
+          attributes: S.optional(__S(368, __c23, 0)),
+          relationships: S.optional(__S(816, __c51, 0)),
         }),
       ).annotate({ identifier: "ZoomitOutboundCreditNoteResponseData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(337, __c21, 1),
+          data: __S(369, __c23, 1),
         }),
       ).annotate({ identifier: "ZoomitOutboundCreditNoteResponse" });
   }
 }
-function __c22(j: number): any {
+function __c24(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
+          invoiceDate: S.String,
+          paymentDate: S.String,
+          taxDetails: __S(417, __c26, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+        }),
+      ).annotate({ identifier: "ReportingB2bPaymentCreationAttributes" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          type: S.String,
+          attributes: __S(384, __c24, 0),
+        }),
+      ).annotate({ identifier: "CreateB2bPaymentRequestData" });
+    case 2:
+      return S.suspend(() =>
+        S.Struct({
+          supplierId: S.String.pipe(T.Label()),
+          data: __S(385, __c24, 1),
+        }).pipe(
+          T.Http({
+            method: "POST",
+            uri: "/reporting/suppliers/{supplierId}/b2b-payments",
+            code: 200,
+          }),
+        ),
+      ).annotate({ identifier: "CreateB2bPaymentRequest" });
+  }
+}
+function __c25(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() => S.Struct({})).annotate({ identifier: "CreateB2bPaymentResponse" });
+  }
+}
+function __c26(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          taxRate: S.Number,
+          collectedAmount: S.Number,
+        }),
+      ).annotate({ identifier: "PaymentTaxDetailsEntry" });
+    case 1:
+      return S.Array(__S(416, __c26, 0));
+  }
+}
+function __c27(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3239,59 +3384,7 @@ function __c22(j: number): any {
       ).annotate({ identifier: "GetZoomitInvoiceRequest" });
   }
 }
-function __c23(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          invoiceId: S.String.pipe(T.Validate("invoiceId", { length: { min: 1, max: 20 } })),
-          invoiceDate: S.String,
-          paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
-        }),
-      ).annotate({ identifier: "ReportingB2bPaymentCreationAttributes" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          type: S.String,
-          attributes: __S(368, __c23, 0),
-        }),
-      ).annotate({ identifier: "CreateB2bPaymentRequestData" });
-    case 2:
-      return S.suspend(() =>
-        S.Struct({
-          supplierId: S.String.pipe(T.Label()),
-          data: __S(369, __c23, 1),
-        }).pipe(
-          T.Http({
-            method: "POST",
-            uri: "/reporting/suppliers/{supplierId}/b2b-payments",
-            code: 200,
-          }),
-        ),
-      ).annotate({ identifier: "CreateB2bPaymentRequest" });
-  }
-}
-function __c24(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() => S.Struct({})).annotate({ identifier: "CreateB2bPaymentResponse" });
-  }
-}
-function __c25(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          taxRate: S.Number,
-          collectedAmount: S.Number,
-        }),
-      ).annotate({ identifier: "PaymentTaxDetailsEntry" });
-    case 1:
-      return S.Array(__S(400, __c25, 0));
-  }
-}
-function __c26(j: number): any {
+function __c28(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3306,16 +3399,16 @@ function __c26(j: number): any {
         ),
       ).annotate({ identifier: "ListPeppolInboundDocumentBusinessStatusesRequest" });
     case 1:
-      return S.Array(__S(705, __c44, 1));
+      return S.Array(__S(737, __c46, 1));
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(417, __c26, 1),
+          data: __S(449, __c28, 1),
         }),
       ).annotate({ identifier: "ListPeppolInboundDocumentBusinessStatusResponse" });
   }
 }
-function __c27(j: number): any {
+function __c29(j: number): any {
   switch (j) {
     case 0:
       return S.Array(S.String);
@@ -3324,62 +3417,23 @@ function __c27(j: number): any {
         S.Struct({
           fromCreatedAt: S.optional(S.String.pipe(T.Query())),
           supplierId: S.optional(S.String.pipe(T.Query())),
-          technicalStatus: S.optional(__S(432, __c27, 0).pipe(T.Query())),
+          technicalStatus: S.optional(__S(464, __c29, 0).pipe(T.Query())),
           page_number_: S.optional(S.Number.pipe(T.Query("page[number]"))),
           page_size_: S.optional(S.Number.pipe(T.Query("page[size]"))),
         }).pipe(T.Http({ method: "GET", uri: "/peppol/inbound-documents", code: 200 })),
       ).annotate({ identifier: "ListPeppolInboundDocumentsRequest" });
     case 2:
-      return S.suspend(() =>
-        S.Struct({
-          format: S.String,
-          contentType: S.String,
-        }),
-      ).annotate({ identifier: "PeppolInboundDocumentRepresentation" });
+      return S.Array(__S(228, __c14, 4));
     case 3:
-      return S.Array(__S(434, __c27, 2));
-    case 4:
       return S.suspend(() =>
         S.Struct({
-          createdAt: S.String,
-          transmissionId: S.optional(S.String),
-          issuerReference: S.optional(S.String),
-          issuerName: S.optional(S.String),
-          documentNumber: S.optional(S.String),
-          format: S.optional(S.String),
-          technicalStatus: S.String,
-          errors: S.optional(__S(785, __c49, 1)),
-          representations: S.optional(__S(435, __c27, 3)),
-        }),
-      ).annotate({ identifier: "PeppolInboundDocumentResponseAttributes" });
-    case 5:
-      return S.suspend(() =>
-        S.Struct({
-          supplier: __S(753, __c47, 1),
-          businessDocumentStatus: S.optional(__S(753, __c47, 1)),
-        }),
-      ).annotate({ identifier: "PeppolInboundDocumentResponseRelationships" });
-    case 6:
-      return S.suspend(() =>
-        S.Struct({
-          id: S.String,
-          type: S.String,
-          attributes: __S(436, __c27, 4),
-          relationships: __S(437, __c27, 5),
-        }),
-      ).annotate({ identifier: "PeppolInboundDocumentResponseData" });
-    case 7:
-      return S.Array(__S(438, __c27, 6));
-    case 8:
-      return S.suspend(() =>
-        S.Struct({
-          meta: __S(449, __c28, 1),
-          data: __S(439, __c27, 7),
+          meta: __S(481, __c30, 1),
+          data: __S(466, __c29, 2),
         }),
       ).annotate({ identifier: "ListPeppolInboundDocumentResponse" });
   }
 }
-function __c28(j: number): any {
+function __c30(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3392,12 +3446,12 @@ function __c28(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          paging: __S(448, __c28, 0),
+          paging: __S(480, __c30, 0),
         }),
       ).annotate({ identifier: "ListPeppolInboundDocumentResponseMeta" });
   }
 }
-function __c29(j: number): any {
+function __c31(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3414,13 +3468,13 @@ function __c29(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          meta: __S(449, __c28, 1),
-          data: __S(465, __c29, 1),
+          meta: __S(481, __c30, 1),
+          data: __S(497, __c31, 1),
         }),
       ).annotate({ identifier: "ListPeppolOutboundDocumentsResponse" });
   }
 }
-function __c30(j: number): any {
+function __c32(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3436,13 +3490,13 @@ function __c30(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          meta: __S(449, __c28, 1),
-          data: __S(481, __c30, 1),
+          meta: __S(481, __c30, 1),
+          data: __S(513, __c32, 1),
         }),
       ).annotate({ identifier: "ListSuppliersResponse" });
   }
 }
-function __c31(j: number): any {
+function __c33(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3459,13 +3513,13 @@ function __c31(j: number): any {
     case 2:
       return S.suspend(() =>
         S.Struct({
-          meta: __S(449, __c28, 1),
-          data: __S(497, __c31, 1),
+          meta: __S(481, __c30, 1),
+          data: __S(529, __c33, 1),
         }),
       ).annotate({ identifier: "ListZoomitOutboundDocumentsResponse" });
   }
 }
-function __c32(j: number): any {
+function __c34(j: number): any {
   switch (j) {
     case 0:
       return S.Array(
@@ -3476,7 +3530,7 @@ function __c32(j: number): any {
     case 1:
       return S.suspend(() =>
         S.Struct({
-          integratorDocumentReferences: __S(512, __c32, 0).pipe(
+          integratorDocumentReferences: __S(544, __c34, 0).pipe(
             T.Validate("integratorDocumentReferences", { length: { min: 1, max: 2000 } }),
           ),
         }),
@@ -3485,13 +3539,13 @@ function __c32(j: number): any {
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(513, __c32, 1),
+          attributes: __S(545, __c34, 1),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchData" });
     case 3:
       return S.suspend(() =>
         S.Struct({
-          data: __S(514, __c32, 2),
+          data: __S(546, __c34, 2),
         }).pipe(T.Http({ method: "POST", uri: "/peppol/documents", code: 200 })),
       ).annotate({ identifier: "SearchPeppolOutboundDocumentsRequest" });
     case 4:
@@ -3514,28 +3568,28 @@ function __c32(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(516, __c32, 4),
-          relationships: S.optional(__S(768, __c48, 0)),
+          attributes: __S(548, __c34, 4),
+          relationships: S.optional(__S(816, __c51, 0)),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponseDataItem" });
     case 6:
-      return S.Array(__S(517, __c32, 5));
+      return S.Array(__S(549, __c34, 5));
     case 7:
       return S.suspend(() =>
         S.Struct({
-          unmatchedIntegratorDocumentReferences: __S(272, __c17, 0),
+          unmatchedIntegratorDocumentReferences: __S(304, __c19, 0),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponseMeta" });
     case 8:
       return S.suspend(() =>
         S.Struct({
-          data: __S(518, __c32, 6),
-          meta: __S(519, __c32, 7),
+          data: __S(550, __c34, 6),
+          meta: __S(551, __c34, 7),
         }),
       ).annotate({ identifier: "PeppolDocumentSearchResponse" });
   }
 }
-function __c33(j: number): any {
+function __c35(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3550,7 +3604,7 @@ function __c33(j: number): any {
       });
   }
 }
-function __c34(j: number): any {
+function __c36(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3564,7 +3618,7 @@ function __c34(j: number): any {
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
           taxTotalAmountCurrency: S.String,
-          taxDetails: __S(561, __c35, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(593, __c37, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           buyerVatNumber: S.optional(S.String),
           buyerCountry: S.String.pipe(T.Validate("buyerCountry", { pattern: "^[a-z]{2}$" })),
           buyerIdentifierScheme: S.String,
@@ -3581,14 +3635,14 @@ function __c34(j: number): any {
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(544, __c34, 0),
+          attributes: __S(576, __c36, 0),
         }),
       ).annotate({ identifier: "CreateB2bTransactionRequestData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          data: __S(545, __c34, 1),
+          data: __S(577, __c36, 1),
         }).pipe(
           T.Http({
             method: "POST",
@@ -3599,7 +3653,7 @@ function __c34(j: number): any {
       ).annotate({ identifier: "CreateB2bTransactionRequest" });
   }
 }
-function __c35(j: number): any {
+function __c37(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3611,30 +3665,30 @@ function __c35(j: number): any {
         }),
       ).annotate({ identifier: "B2bTransactionTaxDetailsEntry" });
     case 1:
-      return S.Array(__S(560, __c35, 0));
+      return S.Array(__S(592, __c37, 0));
   }
 }
-function __c36(j: number): any {
+function __c38(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           paymentDate: S.String,
-          taxDetails: __S(401, __c25, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(417, __c26, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cPaymentCreationAttributes" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(576, __c36, 0),
+          attributes: __S(608, __c38, 0),
         }),
       ).annotate({ identifier: "CreateB2cPaymentRequestData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          data: __S(577, __c36, 1),
+          data: __S(609, __c38, 1),
         }).pipe(
           T.Http({
             method: "POST",
@@ -3645,27 +3699,27 @@ function __c36(j: number): any {
       ).annotate({ identifier: "CreateB2cPaymentRequest" });
   }
 }
-function __c37(j: number): any {
+function __c39(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           transactionDate: S.String,
-          transactions: __S(611, __c38, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
+          transactions: __S(643, __c40, 3).pipe(T.Validate("transactions", { length: { min: 1 } })),
         }),
       ).annotate({ identifier: "ReportingB2cTransactionCreationAttributes" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(592, __c37, 0),
+          attributes: __S(624, __c39, 0),
         }),
       ).annotate({ identifier: "CreateB2cTransactionRequestData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
           supplierId: S.String.pipe(T.Label()),
-          data: __S(593, __c37, 1),
+          data: __S(625, __c39, 1),
         }).pipe(
           T.Http({
             method: "POST",
@@ -3676,7 +3730,7 @@ function __c37(j: number): any {
       ).annotate({ identifier: "CreateB2cTransactionRequest" });
   }
 }
-function __c38(j: number): any {
+function __c40(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3687,7 +3741,7 @@ function __c38(j: number): any {
         }),
       ).annotate({ identifier: "B2cTransactionTaxDetailsEntry" });
     case 1:
-      return S.Array(__S(608, __c38, 0));
+      return S.Array(__S(640, __c40, 0));
     case 2:
       return S.suspend(() =>
         S.Struct({
@@ -3695,21 +3749,21 @@ function __c38(j: number): any {
           currency: S.String,
           taxBasisTotalAmount: S.Number,
           taxTotalAmount: S.Number,
-          taxDetails: __S(609, __c38, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
+          taxDetails: __S(641, __c40, 1).pipe(T.Validate("taxDetails", { length: { min: 1 } })),
           taxPaymentOptionCodeExtension: S.optional(S.String),
           taxPaymentOptionDebitTaxPaymentActive: S.optional(S.Boolean),
         }),
       ).annotate({ identifier: "B2cTransactionEntry" });
     case 3:
-      return S.Array(__S(610, __c38, 2));
+      return S.Array(__S(642, __c40, 2));
   }
 }
-function __c39(j: number): any {
+function __c41(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          data: __S(641, __c40, 1),
+          data: __S(673, __c42, 1),
         }).pipe(T.Http({ method: "POST", uri: "/peppol/customer-searches", code: 200 })),
       ).annotate({ identifier: "CreatePeppolCustomerSearchRequest" });
     case 1:
@@ -3723,12 +3777,12 @@ function __c39(j: number): any {
         }),
       ).annotate({ identifier: "PeppolCustomerSearchSupportedDocumentFormat" });
     case 2:
-      return S.Array(__S(625, __c39, 1));
+      return S.Array(__S(657, __c41, 1));
     case 3:
       return S.suspend(() =>
         S.Struct({
           customerReference: S.optional(S.String),
-          supportedDocumentFormats: S.optional(__S(626, __c39, 2)),
+          supportedDocumentFormats: S.optional(__S(658, __c41, 2)),
         }),
       ).annotate({ identifier: "PeppolCustomerSearchResponseAttributes" });
     case 4:
@@ -3736,18 +3790,18 @@ function __c39(j: number): any {
         S.Struct({
           type: S.optional(S.String),
           id: S.optional(S.String),
-          attributes: S.optional(__S(627, __c39, 3)),
+          attributes: S.optional(__S(659, __c41, 3)),
         }),
       ).annotate({ identifier: "PeppolCustomerSearchResponseData" });
     case 5:
       return S.suspend(() =>
         S.Struct({
-          data: __S(628, __c39, 4),
+          data: __S(660, __c41, 4),
         }),
       ).annotate({ identifier: "PeppolCustomerSearchResponse" });
   }
 }
-function __c40(j: number): any {
+function __c42(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3759,33 +3813,33 @@ function __c40(j: number): any {
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(640, __c40, 0),
+          attributes: __S(672, __c42, 0),
         }),
       ).annotate({ identifier: "PeppolCustomerSearchData" });
   }
 }
-function __c41(j: number): any {
+function __c43(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
           code: S.String,
           rejectionReasonCode: S.optional(S.String),
-          payments: S.optional(__S(673, __c42, 1)),
+          payments: S.optional(__S(705, __c44, 1)),
         }),
       ).annotate({ identifier: "CreatePeppolInboundDocumentBusinessStatusAttributes" });
     case 1:
       return S.suspend(() =>
         S.Struct({
           type: S.String,
-          attributes: __S(656, __c41, 0),
+          attributes: __S(688, __c43, 0),
         }),
       ).annotate({ identifier: "CreatePeppolInboundDocumentBusinessStatusData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
           documentId: S.String.pipe(T.Label()),
-          data: __S(657, __c41, 1),
+          data: __S(689, __c43, 1),
         }).pipe(
           T.Http({
             method: "POST",
@@ -3796,7 +3850,7 @@ function __c41(j: number): any {
       ).annotate({ identifier: "CreatePeppolInboundDocumentBusinessStatusRequest" });
   }
 }
-function __c42(j: number): any {
+function __c44(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3807,20 +3861,20 @@ function __c42(j: number): any {
         }),
       ).annotate({ identifier: "PeppolInboundDocumentBusinessStatusPayment" });
     case 1:
-      return S.Array(__S(672, __c42, 0));
+      return S.Array(__S(704, __c44, 0));
   }
 }
-function __c43(j: number): any {
+function __c45(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          data: __S(705, __c44, 1),
+          data: __S(737, __c46, 1),
         }),
       ).annotate({ identifier: "PeppolInboundDocumentBusinessStatusResponse" });
   }
 }
-function __c44(j: number): any {
+function __c46(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3831,7 +3885,7 @@ function __c44(j: number): any {
           technicalStatus: S.String,
           errorCode: S.optional(S.String),
           errorMessage: S.optional(S.String),
-          payments: S.optional(__S(673, __c42, 1)),
+          payments: S.optional(__S(705, __c44, 1)),
         }),
       ).annotate({ identifier: "PeppolInboundDocumentBusinessStatusDataAttributes" });
     case 1:
@@ -3839,12 +3893,12 @@ function __c44(j: number): any {
         S.Struct({
           id: S.String,
           type: S.String,
-          attributes: __S(704, __c44, 0),
+          attributes: __S(736, __c46, 0),
         }),
       ).annotate({ identifier: "PeppolInboundDocumentBusinessStatusData" });
   }
 }
-function __c45(j: number): any {
+function __c47(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3869,7 +3923,37 @@ function __c45(j: number): any {
       ).annotate({ identifier: "CreatePeppolOutboundCreditNoteRequest" });
   }
 }
-function __c46(j: number): any {
+function __c48(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          id: S.optional(S.String),
+          type: S.optional(S.String),
+        }),
+      ).annotate({ identifier: "SupplierRelationshipData" });
+    case 1:
+      return S.suspend(() =>
+        S.Struct({
+          data: S.optional(__S(768, __c48, 0)),
+        }),
+      ).annotate({ identifier: "SupplierRelationship" });
+  }
+}
+function __c49(j: number): any {
+  switch (j) {
+    case 0:
+      return S.suspend(() =>
+        S.Struct({
+          code: S.String,
+          detail: S.String,
+        }),
+      ).annotate({ identifier: "PeppolOutboundDocumentError" });
+    case 1:
+      return S.Array(__S(784, __c49, 0));
+  }
+}
+function __c50(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
@@ -3893,56 +3977,26 @@ function __c46(j: number): any {
         S.Struct({
           id: S.optional(S.String),
           type: S.optional(S.String),
-          attributes: S.optional(__S(736, __c46, 0)),
-          relationships: S.optional(__S(768, __c48, 0)),
+          attributes: S.optional(__S(800, __c50, 0)),
+          relationships: S.optional(__S(816, __c51, 0)),
         }),
       ).annotate({ identifier: "PeppolOutboundCreditNoteResponseData" });
     case 2:
       return S.suspend(() =>
         S.Struct({
-          data: __S(737, __c46, 1),
+          data: __S(801, __c50, 1),
         }),
       ).annotate({ identifier: "PeppolOutboundCreditNoteResponse" });
   }
 }
-function __c47(j: number): any {
+function __c51(j: number): any {
   switch (j) {
     case 0:
       return S.suspend(() =>
         S.Struct({
-          id: S.optional(S.String),
-          type: S.optional(S.String),
-        }),
-      ).annotate({ identifier: "SupplierRelationshipData" });
-    case 1:
-      return S.suspend(() =>
-        S.Struct({
-          data: S.optional(__S(752, __c47, 0)),
-        }),
-      ).annotate({ identifier: "SupplierRelationship" });
-  }
-}
-function __c48(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          supplier: S.optional(__S(753, __c47, 1)),
+          supplier: S.optional(__S(769, __c48, 1)),
         }),
       ).annotate({ identifier: "PeppolOutboundDocumentResponseRelationships" });
-  }
-}
-function __c49(j: number): any {
-  switch (j) {
-    case 0:
-      return S.suspend(() =>
-        S.Struct({
-          code: S.String,
-          detail: S.String,
-        }),
-      ).annotate({ identifier: "PeppolOutboundDocumentError" });
-    case 1:
-      return S.Array(__S(784, __c49, 0));
   }
 }
 // Schema table: entry i is schema j of builder f, made on first reach.

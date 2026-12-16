@@ -15,6 +15,8 @@
  */
 export * from './credentials.ts';
 export * from './errors.ts';
+export { downloadPeppolInboundDocument } from './inbound-document.ts';
+export type { PeppolInboundDocumentDownload } from './inbound-document.ts';
 export * as T from './traits.ts';
 export { FlowinProtocol } from './protocol.ts';
 export type { FlowinOpError, FlowinOpContext } from './protocol.ts';

@@ -6,7 +6,7 @@ The SDK is generated from the published Flowin OpenAPI document, then wrapped in
 
 ## Features
 
-- 34 typed operations covering suppliers, Peppol inbound and outbound documents, Zoomit documents, and B2B/B2C payments and transactions
+- 35 typed operations covering suppliers, Peppol inbound and outbound documents, Zoomit documents, and B2B/B2C payments and transactions
 - Typed request and response models generated from the OpenAPI schemas, including the JSON:API resource shapes
 - OAuth2 client-credentials token cache, refreshed shortly before expiry and shared by concurrent calls
 - A dedicated mutual-TLS `HttpClient`, so an ambient client is never used for Flowin calls
@@ -69,33 +69,34 @@ const FlowinLive = Flowin.credentials({
 
 ## CLI
 
-Installing the package also installs an `effect-flowin` binary with every GET operation, grouped by domain. Results print as pretty JSON on stdout. Failures print as JSON on stderr and exit non-zero. A downloaded Peppol document prints verbatim instead of JSON. Every command and flag documents itself in `--help`; the tables below mirror that help.
+Installing the package also installs an `effect-flowin` binary with every GET operation, grouped by domain. Results print as pretty JSON on stdout. Failures print as JSON on stderr and exit non-zero. A downloaded Peppol document is written byte-for-byte to the file given with `--output` (binary content is never printed to stdout); `--metadata` prints the document's JSON:API metadata instead. Every command and flag documents itself in `--help`; the tables below mirror that help.
 
-| Command                                                                          | Description                                                     |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `suppliers list`                                                                 | List suppliers (GET /suppliers)                                 |
-| `suppliers get <id>`                                                             | Get one supplier by id (GET /suppliers/{id})                    |
-| `suppliers enrollment <id>`                                                      | Get a supplier enrollment (GET /suppliers/{id}/enrollment)      |
-| `peppol registrations list <supplierId>`                                         | List the Peppol registrations of a supplier                     |
-| `peppol outbound-invoices get <supplierId> <invoiceId>`                          | Get one outbound Peppol invoice                                 |
-| `peppol outbound-credit-notes get <supplierId> <creditNoteId>`                   | Get one outbound Peppol credit note                             |
-| `peppol outbound-documents list`                                                 | List outbound Peppol documents whose status changed in a window |
-| `peppol inbound-documents list`                                                  | List inbound Peppol documents                                   |
-| `peppol inbound-documents get <documentId>`                                      | Download one inbound Peppol document                            |
-| `peppol inbound-documents business-statuses list <documentId>`                   | List the business statuses of an inbound document               |
-| `peppol inbound-documents business-statuses get <documentId> <businessStatusId>` | Get one business status of an inbound document                  |
-| `zoomit invoices get <supplierId> <invoiceId>`                                   | Get one Zoomit invoice                                          |
-| `zoomit credit-notes get <supplierId> <creditNoteId>`                            | Get one Zoomit credit note                                      |
-| `zoomit documents list`                                                          | List Zoomit documents whose status changed in a window          |
-| `reporting b2b-transactions get <supplierId> <id>`                               | Get one B2B reporting transaction                               |
-| `reporting b2c-transactions get <supplierId> <id>`                               | Get one B2C reporting transaction                               |
-| `reporting b2b-payments get <supplierId> <id>`                                   | Get one B2B reporting payment                                   |
-| `reporting b2c-payments get <supplierId> <id>`                                   | Get one B2C reporting payment                                   |
+| Command                                                                          | Description                                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `suppliers list`                                                                 | List suppliers (GET /suppliers)                                                             |
+| `suppliers get <id>`                                                             | Get one supplier by id (GET /suppliers/{id})                                                |
+| `suppliers enrollment <id>`                                                      | Get a supplier enrollment (GET /suppliers/{id}/enrollment)                                  |
+| `peppol registrations list <supplierId>`                                         | List the Peppol registrations of a supplier                                                 |
+| `peppol outbound-invoices get <supplierId> <invoiceId>`                          | Get one outbound Peppol invoice                                                             |
+| `peppol outbound-credit-notes get <supplierId> <creditNoteId>`                   | Get one outbound Peppol credit note                                                         |
+| `peppol outbound-documents list`                                                 | List outbound Peppol documents whose status changed in a window                             |
+| `peppol inbound-documents list`                                                  | List inbound Peppol documents                                                               |
+| `peppol inbound-documents get <documentId>`                                      | Download one inbound Peppol document to `--output`, or print its metadata with `--metadata` |
+| `peppol inbound-documents business-statuses list <documentId>`                   | List the business statuses of an inbound document                                           |
+| `peppol inbound-documents business-statuses get <documentId> <businessStatusId>` | Get one business status of an inbound document                                              |
+| `zoomit invoices get <supplierId> <invoiceId>`                                   | Get one Zoomit invoice                                                                      |
+| `zoomit credit-notes get <supplierId> <creditNoteId>`                            | Get one Zoomit credit note                                                                  |
+| `zoomit documents list`                                                          | List Zoomit documents whose status changed in a window                                      |
+| `reporting b2b-transactions get <supplierId> <id>`                               | Get one B2B reporting transaction                                                           |
+| `reporting b2c-transactions get <supplierId> <id>`                               | Get one B2C reporting transaction                                                           |
+| `reporting b2b-payments get <supplierId> <id>`                                   | Get one B2B reporting payment                                                               |
+| `reporting b2c-payments get <supplierId> <id>`                                   | Get one B2C reporting payment                                                               |
 
 ```sh
 effect-flowin suppliers list --onboarding-status ONBOARDED --page-size 50
 effect-flowin peppol inbound-documents list --technical-status accepted --technical-status rejected
-effect-flowin peppol inbound-documents get <documentId> --format si-ubl
+effect-flowin peppol inbound-documents get <documentId> --format si-ubl --output invoice.xml
+effect-flowin peppol inbound-documents get <documentId> --metadata
 effect-flowin peppol outbound-documents list --from-status-changed 2026-01-01T00:00:00+01:00
 effect-flowin reporting b2b-transactions get <supplierId> <id>
 effect-flowin --help   # every group and flag
@@ -146,6 +147,8 @@ const invoice = Effect.gen(function* () {
 ```
 
 Outbound invoice, credit-note, and Zoomit invoice bodies are raw Peppol XML strings. They are sent verbatim as `application/xml`; every other bodied request uses `application/vnd.api+json`.
+
+An inbound Peppol document is fetched two ways. `getPeppolInboundDocument({ documentId })` returns its JSON:API metadata (including the available `representations`). `downloadPeppolInboundDocument({ documentId, format? })` downloads the contents as `{ contentType, bytes }`, byte-identical for XML and PDF (`factur-x`) payloads alike; `downloadPeppolInboundDocumentStream` is its streaming form, returning the body as a `BinaryStream`.
 
 Typed status errors share their `_tag` with the core HTTP classes, so either import works with `Effect.catchTag`:
 
