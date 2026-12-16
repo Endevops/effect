@@ -41,10 +41,12 @@ const derSequence = (...parts: Array<Buffer>): Buffer => der(0x30, Buffer.concat
 const derSet = (...parts: Array<Buffer>): Buffer => der(0x31, Buffer.concat(parts));
 const derOid = (bytes: ReadonlyArray<number>): Buffer => der(0x06, Buffer.from(bytes));
 const derInteger = (bytes: Buffer): Buffer => der(0x02, bytes[0]! >= 0x80 ? Buffer.concat([Buffer.from([0]), bytes]) : bytes);
-const derUtcTime = (date: Date): Buffer => {
+const derTime = (date: Date): Buffer => {
   const pad = (value: number): string => Str.padStart(2, '0')(String(value));
-  const text = `${pad(date.getUTCFullYear() % 100)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
-  return der(0x17, Buffer.from(text, 'ascii'));
+  const year = date.getUTCFullYear();
+  // UTCTime year digits wrap at 2050, so encode years from 2050 on as GeneralizedTime.
+  const text = `${year >= 2050 ? String(year) : pad(year % 100)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
+  return der(year >= 2050 ? 0x18 : 0x17, Buffer.from(text, 'ascii'));
 };
 
 const generateTestKeypair = (): { readonly certPem: string; readonly keyPem: string } => {
@@ -54,8 +56,8 @@ const generateTestKeypair = (): { readonly certPem: string; readonly keyPem: str
   const name = derSequence(derSet(derSequence(derOid([0x55, 0x04, 0x03]), der(0x0c, Buffer.from('flowin.test', 'utf8')))));
   // oxlint-disable-next-line effecttsgo/global-date -- a test fixture validity window is plain UTC calendar fields; no Clock needed
   const now = Date.now();
-  // oxlint-disable-next-line effecttsgo/global-date -- DER UTCTime fields come from plain Dates; see above
-  const validity = derSequence(derUtcTime(new Date(now - 60_000)), derUtcTime(new Date(now + 10 * 365.25 * 24 * 3600 * 1000)));
+  // oxlint-disable-next-line effecttsgo/global-date -- DER validity time fields come from plain Dates; see above
+  const validity = derSequence(derTime(new Date(now - 60_000)), derTime(new Date(now + 10 * 365.25 * 24 * 3600 * 1000)));
   const basicConstraints = derSequence(derOid([0x55, 0x1d, 0x13]), der(0x04, derSequence(der(0x01, Buffer.from([0xff])))));
   const tbs = derSequence(
     der(0xa0, derInteger(Buffer.from([2]))),
