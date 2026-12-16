@@ -5,7 +5,7 @@ import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
 
-import { VCard21FromString, VCard30FromString, VCard40FromString, VCardFromString, VCardsFromString, parseVCards } from './index.ts';
+import { VCard21FromString, VCard30FromString, VCard40FromString, VCardEntry, VCardFromString, VCardsFromString, parseVCards } from './index.ts';
 
 const decodeAny = Schema.decodeEffect(VCardFromString);
 const decodeMany = Schema.decodeEffect(VCardsFromString);
@@ -479,11 +479,121 @@ describe('VCardFromString', () => {
       Effect.gen(function* () {
         const card30 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John\r\nEMAIL;TYPE=PREF;PREF=2:john@example.com\r\nEND:VCARD');
         if (card30.version === '3.0') expect(card30.emails[0]?.pref).toBe(2);
-        expect(yield* decodeAny(yield* encodeAny(card30))).toEqual(card30);
+        // 3.0 has no PREF parameter and carries only preferred/not-preferred, so the rank collapses to TYPE=pref on encode.
+        const encoded30 = yield* encodeAny(card30);
+        expect(encoded30).toContain('EMAIL;TYPE=pref:john@example.com');
+        expect(encoded30).not.toContain(';PREF=');
+        const roundTripped30 = yield* decodeAny(encoded30);
+        if (roundTripped30.version === '3.0') expect(roundTripped30.emails[0]?.pref).toBe(1);
 
         const card40 = yield* decodeAny('BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada\r\nEMAIL;TYPE=work;PREF=1:ada@example.com\r\nEND:VCARD');
         if (card40.version === '4.0') expect(card40.emails[0]?.pref).toBe(1);
-        expect(yield* encodeAny(card40)).toContain('EMAIL;TYPE=work;PREF=1:ada@example.com');
+        const encoded40 = yield* encodeAny(card40);
+        expect(encoded40).toContain('EMAIL;TYPE=work;PREF=1:ada@example.com');
+        expect(encoded40).not.toContain('TYPE=pref');
+      })
+    );
+
+    it.effect('encodes 4.0 preference as PREF= and never TYPE=pref, with or without a pref type', () =>
+      Effect.gen(function* () {
+        const withType = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;TYPE=pref;PREF=1:ada@example.com', 'END:VCARD'));
+        if (withType.version === '4.0') {
+          expect(withType.emails[0]?.types).toEqual(['pref']);
+          expect(withType.emails[0]?.pref).toBe(1);
+        }
+        const encodedWithType = yield* encodeAny(withType);
+        expect(encodedWithType).toContain('EMAIL;PREF=1:ada@example.com');
+        expect(encodedWithType).not.toContain('TYPE=pref');
+        const roundTripped = yield* decodeAny(encodedWithType);
+        if (roundTripped.version === '4.0') {
+          expect(roundTripped.emails[0]?.types).toEqual([]);
+          expect(roundTripped.emails[0]?.pref).toBe(1);
+        }
+        expect(yield* encodeAny(roundTripped)).toBe(encodedWithType);
+
+        const typeOnly = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;TYPE=work,pref:ada@example.com', 'END:VCARD'));
+        if (typeOnly.version === '4.0') {
+          expect(typeOnly.emails[0]?.types).toEqual(['work', 'pref']);
+          expect(typeOnly.emails[0]?.pref).toBe(1);
+        }
+        const encodedTypeOnly = yield* encodeAny(typeOnly);
+        expect(encodedTypeOnly).toContain('EMAIL;TYPE=work;PREF=1:ada@example.com');
+        expect(encodedTypeOnly).not.toContain('TYPE=pref');
+        expect(encodedTypeOnly).not.toContain(',pref');
+
+        const plain = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;PREF=1:ada@example.com', 'END:VCARD'));
+        const encodedPlain = yield* encodeAny(plain);
+        expect(encodedPlain).toContain('EMAIL;PREF=1:ada@example.com');
+        expect(encodedPlain).not.toContain('TYPE=pref');
+      })
+    );
+
+    it.effect('normalizes a PREF= parameter to TYPE=PREF on 3.0 and 2.1 encode', () =>
+      Effect.gen(function* () {
+        const card30 = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:3.0', 'FN:John', 'EMAIL;TYPE=work;PREF=1:john@example.com', 'END:VCARD'));
+        if (card30.version === '3.0') {
+          expect(card30.emails[0]?.types).toEqual(['work']);
+          expect(card30.emails[0]?.pref).toBe(1);
+        }
+        const encoded30 = yield* encodeAny(card30);
+        expect(encoded30).toContain('EMAIL;TYPE=work,pref:john@example.com');
+        expect(encoded30).not.toContain(';PREF=');
+        const roundTripped30 = yield* decodeAny(encoded30);
+        if (roundTripped30.version === '3.0') expect(roundTripped30.emails[0]?.pref).toBe(1);
+        expect(yield* encodeAny(roundTripped30)).toBe(encoded30);
+
+        const card21 = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:2.1', 'FN:Jane', 'EMAIL;TYPE=WORK;PREF=1:jane@example.com', 'END:VCARD'));
+        const encoded21 = yield* encodeAny(card21);
+        expect(encoded21).toContain('EMAIL;TYPE=work,pref:jane@example.com');
+        expect(encoded21).not.toContain(';PREF=');
+        const roundTripped21 = yield* decodeAny(encoded21);
+        if (roundTripped21.version === '2.1') expect(roundTripped21.emails[0]?.pref).toBe(1);
+        expect(yield* encodeAny(roundTripped21)).toBe(encoded21);
+
+        const legacy21 = yield* decodeAny(
+          join('BEGIN:VCARD', 'VERSION:2.1', 'FN:Jane', 'EMAIL;TYPE=WORK;TYPE=PREF:jane@example.com', 'TEL;PREF;HOME:555-0100', 'END:VCARD')
+        );
+        if (legacy21.version === '2.1') {
+          expect(legacy21.emails[0]?.types).toEqual(['work', 'pref']);
+          expect(legacy21.emails[0]?.pref).toBe(1);
+          expect(legacy21.telephones[0]?.types).toEqual(['pref', 'home']);
+          expect(legacy21.telephones[0]?.pref).toBe(1);
+        }
+        const encodedLegacy21 = yield* encodeAny(legacy21);
+        expect(encodedLegacy21).toContain('EMAIL;TYPE=work,pref:jane@example.com');
+        expect(encodedLegacy21).toContain('TEL;TYPE=pref,home:555-0100');
+        expect(encodedLegacy21).not.toContain(';PREF=');
+        expect(yield* decodeAny(encodedLegacy21)).toEqual(legacy21);
+      })
+    );
+
+    it.effect('rejects out-of-range PREF values at decode; the RFC 6350 range is 1-100', () =>
+      Effect.gen(function* () {
+        const zero = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;TYPE=work;PREF=0:ada@example.com', 'END:VCARD'));
+        if (zero.version === '4.0') expect(zero.emails[0]?.pref).toBeUndefined();
+        const encodedZero = yield* encodeAny(zero);
+        expect(encodedZero).not.toContain('PREF=');
+        expect(encodedZero).not.toContain('TYPE=pref');
+
+        const tooLarge = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;PREF=101:ada@example.com', 'END:VCARD'));
+        if (tooLarge.version === '4.0') expect(tooLarge.emails[0]?.pref).toBeUndefined();
+
+        const boundary = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;PREF=100:ada@example.com', 'END:VCARD'));
+        if (boundary.version === '4.0') expect(boundary.emails[0]?.pref).toBe(100);
+        expect(yield* encodeAny(boundary)).toContain('EMAIL;PREF=100:ada@example.com');
+
+        // An invalid explicit PREF is discarded, so a TYPE=pref spelling still carries rank 1.
+        const discarded = yield* decodeAny(join('BEGIN:VCARD', 'VERSION:4.0', 'FN:Ada', 'EMAIL;TYPE=pref;PREF=0:ada@example.com', 'END:VCARD'));
+        if (discarded.version === '4.0') expect(discarded.emails[0]?.pref).toBe(1);
+      })
+    );
+
+    it.effect('the entry schema rejects an out-of-range pref in a hand-built document', () =>
+      Effect.gen(function* () {
+        const decodeEntry = Schema.decodeResult(VCardEntry);
+        expect(Result.isFailure(decodeEntry({ value: 'ada@example.com', types: [], pref: 0 }))).toBe(true);
+        expect(Result.isFailure(decodeEntry({ value: 'ada@example.com', types: [], pref: 101 }))).toBe(true);
+        expect(Result.isSuccess(decodeEntry({ value: 'ada@example.com', types: [], pref: 100 }))).toBe(true);
       })
     );
   });

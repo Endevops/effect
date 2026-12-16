@@ -807,8 +807,8 @@ interface MediaLike extends EntryLike {
   readonly mediaType?: string | undefined;
 }
 
-const paramsOf = (entry: Parameterized): string =>
-  formatParams(entry.types, Option.fromUndefinedOr(entry.pref), Option.fromUndefinedOr(entry.encoding));
+const paramsOf = (entry: Parameterized, version: string): string =>
+  formatParams(entry.types, Option.fromUndefinedOr(entry.pref), Option.fromUndefinedOr(entry.encoding), version);
 
 const encodingParamOf = (encoding: Option.Option<string>): string =>
   Option.match(encoding, { onNone: () => '', onSome: value => `;ENCODING=${quoteParam(value)}` });
@@ -823,23 +823,27 @@ const textLine = (name: string, value: Option.Option<string>, encoding: Option.O
 const rawLine = (name: string, value: Option.Option<string>): Array<string> =>
   Option.match(value, { onNone: () => [], onSome: text => [`${name}:${text}`] });
 
-const textEntries = (name: string, entries: ReadonlyArray<EntryLike>, extra = ''): Array<string> =>
-  Array.map(entries, entry => `${name}${extra}${paramsOf(entry)}:${writtenValue(escapeText(entry.value), Option.fromUndefinedOr(entry.encoding))}`);
+const textEntries = (name: string, entries: ReadonlyArray<EntryLike>, version: string, extra = ''): Array<string> =>
+  Array.map(
+    entries,
+    entry => `${name}${extra}${paramsOf(entry, version)}:${writtenValue(escapeText(entry.value), Option.fromUndefinedOr(entry.encoding))}`
+  );
 
-const rawEntries = (name: string, entries: ReadonlyArray<EntryLike>): Array<string> =>
-  Array.map(entries, entry => `${name}${paramsOf(entry)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`);
+const rawEntries = (name: string, entries: ReadonlyArray<EntryLike>, version: string): Array<string> =>
+  Array.map(entries, entry => `${name}${paramsOf(entry, version)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`);
 
-const mediaLines = (name: string, entries: ReadonlyArray<MediaLike>): Array<string> =>
+const mediaLines = (name: string, entries: ReadonlyArray<MediaLike>, version: string): Array<string> =>
   Array.map(
     entries,
     entry =>
-      `${name}${entry.mediaType === undefined ? '' : `;MEDIATYPE=${quoteParam(entry.mediaType)}`}${paramsOf(entry)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`
+      `${name}${entry.mediaType === undefined ? '' : `;MEDIATYPE=${quoteParam(entry.mediaType)}`}${paramsOf(entry, version)}:${writtenValue(entry.value, Option.fromUndefinedOr(entry.encoding))}`
   );
 
-const textListLines = (name: string, lists: ReadonlyArray<typeof VCardTextList.Encoded>): Array<string> =>
+const textListLines = (name: string, lists: ReadonlyArray<typeof VCardTextList.Encoded>, version: string): Array<string> =>
   Array.map(
     lists,
-    list => `${name}${paramsOf(list)}:${writtenValue(Array.join(Array.map(list.values, escapeText), ','), Option.fromUndefinedOr(list.encoding))}`
+    list =>
+      `${name}${paramsOf(list, version)}:${writtenValue(Array.join(Array.map(list.values, escapeText), ','), Option.fromUndefinedOr(list.encoding))}`
   );
 
 const nameLine = (name: Option.Option<typeof VCardName.Encoded>): Array<string> =>
@@ -869,7 +873,7 @@ const extensionLines = (extensions: ReadonlyArray<Extension>, quotedPrintable: b
     )}:${writtenValue(extension.value, encoded ? Option.some('QUOTED-PRINTABLE') : Option.none())}`;
   });
 
-const addressLines = (addresses: ReadonlyArray<typeof VCardAddress.Encoded>): Array<string> =>
+const addressLines = (addresses: ReadonlyArray<typeof VCardAddress.Encoded>, version: string): Array<string> =>
   Array.map(addresses, address => {
     const joined = Array.join(
       Array.map([address.poBox, address.extended, address.street, address.locality, address.region, address.postalCode, address.country], part =>
@@ -877,7 +881,7 @@ const addressLines = (addresses: ReadonlyArray<typeof VCardAddress.Encoded>): Ar
       ),
       ';'
     );
-    return `ADR${paramsOf(address)}:${writtenValue(joined, Option.fromUndefinedOr(address.encoding))}`;
+    return `ADR${paramsOf(address, version)}:${writtenValue(joined, Option.fromUndefinedOr(address.encoding))}`;
   });
 
 const commonLines = (card: VCardEncoded, telExtra: string): Array<string> => {
@@ -895,13 +899,13 @@ const commonLines = (card: VCardEncoded, telExtra: string): Array<string> => {
         ]),
     ...textLine('TITLE', Option.fromUndefinedOr(card.title), Option.fromUndefinedOr(card.titleEncoding)),
     ...textLine('ROLE', Option.fromUndefinedOr(card.role), Option.fromUndefinedOr(card.roleEncoding)),
-    ...textEntries('TEL', card.telephones, telExtra),
-    ...addressLines(card.addresses),
-    ...rawEntries('URL', card.urls),
-    ...mediaLines('PHOTO', card.photos),
-    ...mediaLines('LOGO', card.logos),
-    ...mediaLines('SOUND', card.sounds),
-    ...mediaLines('KEY', card.keys),
+    ...textEntries('TEL', card.telephones, card.version, telExtra),
+    ...addressLines(card.addresses, card.version),
+    ...rawEntries('URL', card.urls, card.version),
+    ...mediaLines('PHOTO', card.photos, card.version),
+    ...mediaLines('LOGO', card.logos, card.version),
+    ...mediaLines('SOUND', card.sounds, card.version),
+    ...mediaLines('KEY', card.keys, card.version),
     ...rawLine('BDAY', Option.fromUndefinedOr(card.birthday)),
     ...rawLine('TZ', Option.fromUndefinedOr(card.timezone)),
     ...rawLine('GEO', Option.fromUndefinedOr(card.geo)),
@@ -919,10 +923,10 @@ export const formatVCard21 = (card: typeof VCard21.Encoded): string =>
     'BEGIN:VCARD',
     'VERSION:2.1',
     ...commonLines(card, ''),
-    ...textEntries('EMAIL', card.emails),
-    ...textEntries('LABEL', card.labels),
+    ...textEntries('EMAIL', card.emails, '2.1'),
+    ...textEntries('LABEL', card.labels, '2.1'),
     ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
-    ...rawEntries('AGENT', card.agents),
+    ...rawEntries('AGENT', card.agents, '2.1'),
     ...extensionLines(card.extensions, true),
     'END:VCARD',
   ]);
@@ -935,14 +939,14 @@ export const formatVCard30 = (card: typeof VCard30.Encoded): string =>
     'BEGIN:VCARD',
     'VERSION:3.0',
     ...commonLines(card, ''),
-    ...textListLines('NICKNAME', card.nicknames),
-    ...textEntries('EMAIL', card.emails),
-    ...rawEntries('LANG', card.languages),
-    ...textEntries('LABEL', card.labels),
+    ...textListLines('NICKNAME', card.nicknames, '3.0'),
+    ...textEntries('EMAIL', card.emails, '3.0'),
+    ...rawEntries('LANG', card.languages, '3.0'),
+    ...textEntries('LABEL', card.labels, '3.0'),
     ...textLine('MAILER', Option.fromUndefinedOr(card.mailer), Option.fromUndefinedOr(card.mailerEncoding)),
-    ...rawEntries('AGENT', card.agents),
+    ...rawEntries('AGENT', card.agents, '3.0'),
     ...textLine('CLASS', Option.fromUndefinedOr(card.classification), Option.fromUndefinedOr(card.classificationEncoding)),
-    ...textListLines('CATEGORIES', card.categories),
+    ...textListLines('CATEGORIES', card.categories, '3.0'),
     ...textLine('PRODID', Option.fromUndefinedOr(card.productId), Option.fromUndefinedOr(card.productIdEncoding)),
     ...textLine('SORT-STRING', Option.fromUndefinedOr(card.sortString), Option.fromUndefinedOr(card.sortStringEncoding)),
     ...textLine('NAME', Option.fromUndefinedOr(card.cardName), Option.fromUndefinedOr(card.cardNameEncoding)),
@@ -960,21 +964,21 @@ export const formatVCard40 = (card: typeof VCard40.Encoded): string =>
     'BEGIN:VCARD',
     'VERSION:4.0',
     ...commonLines(card, ';VALUE=text'),
-    ...textListLines('NICKNAME', card.nicknames),
+    ...textListLines('NICKNAME', card.nicknames, '4.0'),
     ...rawLine('ANNIVERSARY', Option.fromUndefinedOr(card.anniversary)),
     ...rawLine('GENDER', Option.fromUndefinedOr(card.gender)),
-    ...textEntries('EMAIL', card.emails),
-    ...rawEntries('IMPP', card.impps),
-    ...rawEntries('LANG', card.languages),
-    ...rawEntries('MEMBER', card.members),
-    ...rawEntries('RELATED', card.related),
-    ...textListLines('CATEGORIES', card.categories),
+    ...textEntries('EMAIL', card.emails, '4.0'),
+    ...rawEntries('IMPP', card.impps, '4.0'),
+    ...rawEntries('LANG', card.languages, '4.0'),
+    ...rawEntries('MEMBER', card.members, '4.0'),
+    ...rawEntries('RELATED', card.related, '4.0'),
+    ...textListLines('CATEGORIES', card.categories, '4.0'),
     ...rawLine('PRODID', Option.fromUndefinedOr(card.productId)),
     ...Array.map(card.clientPidMaps, map => `CLIENTPIDMAP:${map}`),
     ...rawLine('FBURL', Option.fromUndefinedOr(card.fburl)),
     ...rawLine('CALADRURI', Option.fromUndefinedOr(card.caladruri)),
     ...rawLine('CALURI', Option.fromUndefinedOr(card.caluri)),
-    ...rawEntries('XML', card.xmls),
+    ...rawEntries('XML', card.xmls, '4.0'),
     ...rawLine('SOURCE', Option.fromUndefinedOr(card.source)),
     ...textLine('KIND', Option.fromUndefinedOr(card.kind)),
     ...extensionLines(card.extensions, false),
