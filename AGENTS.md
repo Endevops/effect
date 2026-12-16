@@ -267,12 +267,11 @@ validation, extraction and parsing.
 Effect SDK for the Wolters Kluwer Flowin e-invoicing API. `src/services/` is
 generated from `spec/openapi.json`; everything else in `src/` is hand-written.
 
-| Task                                       | Command                 |
-| ------------------------------------------ | ----------------------- |
-| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>`    |
-| Regenerate the client                      | `pnpm generate`         |
-| Convert the spec only                      | `pnpm convert`          |
-| Refresh spec + regenerate                  | `mise run spec:refresh` |
+| Task                                       | Command              |
+| ------------------------------------------ | -------------------- |
+| CLI (built file, needs `pnpm build` first) | `pnpm cli <command>` |
+| Regenerate the client                      | `pnpm generate`      |
+| Convert the spec only                      | `pnpm convert`       |
 
 Toolchain notes:
 
@@ -297,7 +296,7 @@ Architecture:
 | `src/errors.ts`          | Common HTTP errors re-exported from core, plus `UnknownFlowinError`, `FlowinParseError`, the per-kind token errors, and the service error union.                                                                                                                                                                 |
 | `src/retry.ts`           | Per-SDK `Retry` service and the `transient`, `throttling`, `none`, and `policy` helpers.                                                                                                                                                                                                                         |
 | `src/traits.ts`          | Re-exports the distilled trait vocabulary the generated module imports.                                                                                                                                                                                                                                          |
-| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.js` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                                                                                           |
+| `src/cli.ts`             | `effect/cli` entry point, packed to `dist/cli.mjs` and exposed as the `effect-flowin` bin. Registers the credential flags as global settings, so `--help` needs no env.                                                                                                                                          |
 | `src/commands/`          | One command group per domain (`suppliers`, `peppol`, `zoomit`, `reporting`), every command described with its endpoint. `run.ts` holds the global credential settings, the shared described arguments, and `call` (resolve flags over env, run, print JSON, report failures on stderr). Factories take no layer. |
 | `scripts/convert.ts`     | OpenAPI → Smithy conversion, media-type normalization, patches, and explicit telemetry defaults.                                                                                                                                                                                                                 |
 | `scripts/generate.ts`    | Smithy → Effect SDK compilation and Flowin's provider `SdkSpec`.                                                                                                                                                                                                                                                 |
@@ -345,7 +344,7 @@ Tests:
   take none): help paths, the missing-config error, flag-over-env precedence
   against a closed local port, and `resolveCredentialsConfig` merging.
   Network-touching cases use `it.live`; under `it.effect` the TestClock blocks
-  the token cache timeout. The `cli` script runs `dist/cli.js`, not
+  the token cache timeout. The `cli` script runs `dist/cli.mjs`, not
   `src/cli.ts`: Node cannot strip types from the vendored TS the bun-condition
   export resolves to.
 - New protocol behaviour (media types, error envelopes, token caching) needs a

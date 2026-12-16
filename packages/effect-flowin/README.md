@@ -105,19 +105,24 @@ In this repo, build first, then run the built file: `pnpm build && pnpm cli <com
 
 Credentials come from the `FLOWIN_*` variables above by default. The global flags below override them per invocation, field by field, and can be placed anywhere after the binary name. Certificate values come from files, since a PEM block passed as a flag value would be read as more flags.
 
-| Flag                | Overrides                | Value                                   |
-| ------------------- | ------------------------ | --------------------------------------- |
-| `--client-id`       | `FLOWIN_CLIENT_ID`       | OAuth2 client id                        |
-| `--client-secret`   | `FLOWIN_CLIENT_SECRET`   | OAuth2 client secret                    |
-| `--base-url`        | `FLOWIN_BASE_URL`        | API root                                |
-| `--token-url`       | `FLOWIN_TOKEN_URL`       | OAuth2 token endpoint                   |
-| `--cert-file`       | `FLOWIN_CERT`            | Client certificate file, PEM encoded    |
-| `--cert-key-file`   | `FLOWIN_CERT_KEY`        | Private key file for `--cert-file`, PEM |
-| `--ca-file`         | `FLOWIN_CERT_CA`         | Certificate authority file, PEM encoded |
-| `--cert-passphrase` | `FLOWIN_CERT_PASSPHRASE` | Passphrase of an encrypted private key  |
+> **Warning: do not pass secrets as flag values.** `--client-secret` and `--cert-passphrase` stay available but are deprecated: an argv value is visible to every user on the machine in process listings and lands in shell history. Put secrets in files (for example `chmod 600 ./client-secret.txt`) and pass `--client-secret-file` / `--cert-passphrase-file` instead, or use the `FLOWIN_*` variables. The file flags win over the argv flags, which win over the environment; a trailing newline in a secret file is trimmed.
+
+| Flag                     | Overrides                | Value                                                              |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------ |
+| `--client-id`            | `FLOWIN_CLIENT_ID`       | OAuth2 client id                                                   |
+| `--client-secret-file`   | `FLOWIN_CLIENT_SECRET`   | File holding the OAuth2 client secret                              |
+| `--client-secret`        | `FLOWIN_CLIENT_SECRET`   | OAuth2 client secret (deprecated: visible in process listings)     |
+| `--base-url`             | `FLOWIN_BASE_URL`        | API root                                                           |
+| `--token-url`            | `FLOWIN_TOKEN_URL`       | OAuth2 token endpoint                                              |
+| `--cert-file`            | `FLOWIN_CERT`            | Client certificate file, PEM encoded                               |
+| `--cert-key-file`        | `FLOWIN_CERT_KEY`        | Private key file for `--cert-file`, PEM                            |
+| `--ca-file`              | `FLOWIN_CERT_CA`         | Certificate authority file, PEM encoded                            |
+| `--cert-passphrase-file` | `FLOWIN_CERT_PASSPHRASE` | File holding the passphrase of an encrypted private key            |
+| `--cert-passphrase`      | `FLOWIN_CERT_PASSPHRASE` | Passphrase of an encrypted private key (deprecated: visible in ps) |
 
 ```sh
 effect-flowin --base-url https://flowin-einvoicing.api.wolterskluwer.cloud/einvoicing \
+  --client-secret-file ./client-secret.txt \
   --cert-file ./cert.pem --cert-key-file ./key.pem --ca-file ./ca.pem \
   suppliers list
 ```
@@ -182,7 +187,6 @@ git submodule update --init   # fetch vendor/distilled, the shared codegen
 pnpm install
 pnpm generate                 # convert + generate
 pnpm convert                  # convert only
-mise run spec:refresh         # download the latest spec and regenerate
 ```
 
 The converter and compiler are the shared distilled codegen, vendored as the `vendor/distilled` git submodule. Patches correct what the converter cannot express: raw XML bodies, raw document responses, and the optional `Flowin-Integrator-Document-Reference` header. Change the model with a patch, not by editing the generated TypeScript.
@@ -199,7 +203,7 @@ pnpm build
 pnpm fallow     # dead code, duplication, complexity, dependencies
 ```
 
-Tests are colocated as `src/*.spec.ts`. See [AGENTS.md](./AGENTS.md) for contributor notes. Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`. The `development` condition is declared in the source manifest for workspace and tooling resolution; `publishConfig` replaces `exports` in the published manifest, leaving it dist-only, and shipping `src/` is deliberate.
+Tests are colocated as `src/*.spec.ts`. See [AGENTS.md](../../AGENTS.md) for contributor notes. Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`. The `development` condition is declared in the source manifest for workspace and tooling resolution; `publishConfig` replaces `exports` in the published manifest, leaving it dist-only, and shipping `src/` is deliberate.
 
 ## License
 

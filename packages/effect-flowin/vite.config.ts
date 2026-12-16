@@ -8,7 +8,7 @@ export default defineConfig({
     define: { 'import.meta.env.DEV': 'undefined' },
     dts: { generator: 'tsrs', sourcemap: true },
     entry: { cli: './src/cli.ts', index: './src/index.ts' },
-    exports: { bin: { 'flowin-cli': './src/cli.ts' }, devExports: 'development', exclude: ['cli'], packageJson: true },
+    exports: { bin: { 'effect-flowin': './src/cli.ts' }, devExports: 'development', exclude: ['cli'], packageJson: true },
     fixedExtension: true,
     outputOptions: { comments: { annotation: true, jsdoc: false, legal: true } },
     platform: 'neutral',

@@ -23,7 +23,7 @@
     "directory": "packages/effect-flowin"
   },
   "bin": {
-    "flowin-cli": "./src/cli.ts"
+    "effect-flowin": "./src/cli.ts"
   },
   "files": [
     "dist",
@@ -47,7 +47,7 @@
   },
   "publishConfig": {
     "bin": {
-      "flowin-cli": "./dist/cli.mjs"
+      "effect-flowin": "./dist/cli.mjs"
     },
     "exports": {
       ".": "./dist/index.mjs",
@@ -58,7 +58,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "cli": "node ./dist/cli.js",
+    "cli": "node ./dist/cli.mjs",
     "convert": "node --conditions=bun ./scripts/convert.ts",
     "dev": "vp pack --watch",
     "fallow": "fallow",

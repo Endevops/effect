@@ -18,6 +18,7 @@ import * as Str from 'effect/String';
 import * as TestConsole from 'effect/testing/TestConsole';
 import { createFsFromVolume, Volume } from 'memfs';
 import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
 
 import { cli } from './cli.ts';
 import * as Flowin from './index.ts';
@@ -82,8 +83,9 @@ const generateTestKeypair = (): { readonly certPem: string; readonly keyPem: str
 let certPem = '';
 let keyPem = '';
 
-// The --cert-file flags read through the FileSystem service, so the fixtures live in a memfs volume, never on disk.
-const memFs = createFsFromVolume(Volume.fromJSON({}));
+// The --cert-file and secret-file flags read through the FileSystem service, so the fixtures live in a memfs volume, never on disk. The secret
+// files end in a newline, as `echo secret > file` writes them; the CLI trims it. The cert/key files are written by `beforeAll` below.
+const memFs = createFsFromVolume(Volume.fromJSON({ '/client-secret.txt': 'file-secret\n', '/passphrase.txt': 'file-passphrase\n' }));
 const certFile = '/cert.pem';
 const keyFile = '/key.pem';
 
@@ -214,6 +216,117 @@ describe('effect-flowin cli', () => {
     Effect.gen(function* () {
       const error = yield* Effect.flip(runCli(['suppliers', 'list', '--base-url', 'http://127.0.0.1:8'], envConfig));
       expect(error).toMatchObject({ _tag: 'FlowinTokenRequestNetworkError', message: expect.stringContaining('127.0.0.1:8') });
+    })
+  );
+
+  // A local token endpoint that captures the Authorization header and rejects, so a test can see which secret was sent.
+  interface CapturedTokenServer {
+    readonly authorization: Array<string | undefined>;
+    readonly tokenUrl: string;
+    readonly close: Effect.Effect<void>;
+  }
+
+  const capturingTokenServer = Effect.acquireRelease(
+    Effect.callback<CapturedTokenServer>(resume => {
+      const authorization: Array<string | undefined> = [];
+      const server = createServer((request, response) => {
+        authorization.push(request.headers['authorization']);
+        response.writeHead(401, { 'content-type': 'application/json' });
+        response.end('{"error":"invalid_client"}');
+      });
+      server.listen(0, '127.0.0.1', () => {
+        const address = server.address();
+        if (address === null || typeof address === 'string') {
+          resume(Effect.die(new Error('token server has no port')));
+          return;
+        }
+        resume(
+          Effect.succeed({
+            authorization,
+            tokenUrl: `http://127.0.0.1:${address.port}/oauth2/token`,
+            close: Effect.callback<void>(done => {
+              server.close(() => {
+                done(Effect.void);
+              });
+            }),
+          })
+        );
+      });
+    }),
+    server => server.close
+  );
+
+  const secretFrom = (header: Option.Option<string>, clientId: string) => {
+    const value = header.pipe(
+      Option.getOrElse(() => {
+        throw new Error('no Authorization header captured');
+      })
+    );
+    expect(Str.startsWith('Basic ')(value)).toBe(true);
+    const decoded = Buffer.from(Str.slice('Basic '.length)(value), 'base64').toString('utf8');
+    expect(Str.startsWith(`${clientId}:`)(decoded)).toBe(true);
+    return Str.slice(clientId.length + 1)(decoded);
+  };
+
+  it.live('--client-secret-file overrides FLOWIN_CLIENT_SECRET and --client-secret, trimming the file newline', () =>
+    Effect.gen(function* () {
+      const server = yield* capturingTokenServer;
+      const error = yield* Effect.flip(
+        runCli(
+          [
+            'suppliers',
+            'list',
+            '--client-id',
+            'flag-id',
+            '--client-secret',
+            'argv-secret',
+            '--client-secret-file',
+            '/client-secret.txt',
+            '--token-url',
+            server.tokenUrl,
+            '--cert-file',
+            certFile,
+            '--cert-key-file',
+            keyFile,
+            '--ca-file',
+            certFile,
+          ],
+          envConfig
+        )
+      );
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected' });
+      expect(secretFrom(Option.fromUndefinedOr(server.authorization[0]), 'flag-id')).toBe('file-secret');
+    })
+  );
+
+  it.live('falls back to --client-secret when no secret file is passed, and accepts --cert-passphrase-file', () =>
+    Effect.gen(function* () {
+      const server = yield* capturingTokenServer;
+      const error = yield* Effect.flip(
+        runCli(
+          [
+            'suppliers',
+            'list',
+            '--client-id',
+            'flag-id',
+            '--client-secret',
+            'argv-secret',
+            '--cert-passphrase-file',
+            '/passphrase.txt',
+            '--token-url',
+            server.tokenUrl,
+            '--cert-file',
+            certFile,
+            '--cert-key-file',
+            keyFile,
+            '--ca-file',
+            certFile,
+          ],
+          envConfig
+        )
+      );
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected' });
+      expect(secretFrom(Option.fromUndefinedOr(server.authorization[0]), 'flag-id')).toBe('argv-secret');
     })
   );
 
