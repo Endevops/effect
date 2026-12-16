@@ -126,6 +126,8 @@ pnpm test
 pnpm build
 ```
 
+Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`.
+
 Fixtures live in `src/fixtures/*.coda` and are fixed-width: every line is exactly 128 characters. See [AGENTS.md](./AGENTS.md) for detailed contributor notes.
 
 ## License

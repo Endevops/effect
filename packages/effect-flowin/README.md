@@ -199,7 +199,7 @@ pnpm build
 pnpm fallow     # dead code, duplication, complexity, dependencies
 ```
 
-Tests are colocated as `src/*.spec.ts`. See [AGENTS.md](./AGENTS.md) for contributor notes.
+Tests are colocated as `src/*.spec.ts`. See [AGENTS.md](./AGENTS.md) for contributor notes. Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`.
 
 ## License
 

@@ -429,6 +429,8 @@ vp -C packages/effect-xml-codec pack            # build
 pnpm build && vp run bench                      # the benchmarks, from the workspace root
 ```
 
+Published tarballs ship `dist/` and the TypeScript sources under `src/` because the `development` export condition resolves to `./src/index.ts`; `*.spec.ts` suites and `*.oracle.property.test.ts` oracle suites are excluded from the published `files`.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
