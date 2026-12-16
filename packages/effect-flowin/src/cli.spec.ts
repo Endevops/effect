@@ -1,3 +1,5 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import { assert, beforeAll, describe, expect, it, layer } from '@effect/vitest';
 import * as Arr from 'effect/Array';
@@ -19,6 +21,7 @@ import * as TestConsole from 'effect/testing/TestConsole';
 import { createFsFromVolume, Volume } from 'memfs';
 import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 
 import { cli } from './cli.ts';
 import * as Flowin from './index.ts';
@@ -83,11 +86,102 @@ const generateTestKeypair = (): { readonly certPem: string; readonly keyPem: str
 let certPem = '';
 let keyPem = '';
 
+// A separate self-signed pair with an IP SAN, so the passphrase test can run its token endpoint over TLS on 127.0.0.1; `ipEncryptedKeyPem` is
+// `ipKeyPem` encrypted under `file-passphrase`.
+const ipCertPem = `-----BEGIN CERTIFICATE-----
+MIIC+TCCAeGgAwIBAgIUCLEPOw0VKH9rCVd3b3PPXC7rfgQwDQYJKoZIhvcNAQEL
+BQAwFDESMBAGA1UEAwwJMTI3LjAuMC4xMB4XDTI2MTIxNjA1MDEwNFoXDTM2MTIx
+MzA1MDEwNFowFDESMBAGA1UEAwwJMTI3LjAuMC4xMIIBIjANBgkqhkiG9w0BAQEF
+AAOCAQ8AMIIBCgKCAQEA6OGQ//lKh3NJWXimMK52lktZRPzg6CIu0oRZV39GM2N8
+zsiIi9bTI0eKHN2MKWcHgo4hW3lTy6wJ1hNwkDc6neD3VWwQoSC3f7YqeKrjyevq
+fb2n3EmQPyAvxM+uEIOITSbwmr2kSnxpxA4LBmHUmDD6YtTjfLuDF9e19dJG3mIf
+pJY6J5Kc1dEG0/N0cZ2BTPQloA0mcCYc2iF2tYeZXGvKBV6WUlmPQa/iZgRxj1CV
+GQ2BQaMK0ZZJswYoeMBDzLaiNzzvz/ioa4drY4Wy3srq+J5QyQCcMx0skajprTxx
+XePjUawOlZV2/lG8G8Czt5uDZZH8wMNM2Vx9ljeskQIDAQABo0MwQTAdBgNVHQ4E
+FgQU8EydfCmnaExACk0kN5voxj0qapkwDwYDVR0TAQH/BAUwAwEB/zAPBgNVHREE
+CDAGhwR/AAABMA0GCSqGSIb3DQEBCwUAA4IBAQAu/RwCqiB0SjHnPJ5mT/pEJQvn
+TXtWr527OiAHoX4webcyiPCpl3cNeDSLghAUKWymJSZhQCX4ciD3ygTk9tzpN4n+
+4mVeEW2J9gEhhwztt0EI9Ujrb4UIIOBjakKA+dmXT9SK1rXc/yZ49rCKL1X5Ugq9
+wqSjsu6EyHae80mPvMnTg7v4UtURiePPpigSeAcR2sSLUlgSv0qJpSSCCI/vO9b2
+le3CdmbSXZMJR+FdklGgmLamMH/Ng5JCthSDSa1qpz0LQ1WeEBDIkrOEcQAK2pV9
+mv7GyoYwuDokqrrkc4vBP7EmrIRmhev+HPPAsC/2MrCnwYK4Qi1PB07pc0xx
+-----END CERTIFICATE-----`;
+const ipKeyPem = `-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDo4ZD/+UqHc0lZ
+eKYwrnaWS1lE/ODoIi7ShFlXf0YzY3zOyIiL1tMjR4oc3YwpZweCjiFbeVPLrAnW
+E3CQNzqd4PdVbBChILd/tip4quPJ6+p9vafcSZA/IC/Ez64Qg4hNJvCavaRKfGnE
+DgsGYdSYMPpi1ON8u4MX17X10kbeYh+kljonkpzV0QbT83RxnYFM9CWgDSZwJhza
+IXa1h5lca8oFXpZSWY9Br+JmBHGPUJUZDYFBowrRlkmzBih4wEPMtqI3PO/P+Khr
+h2tjhbLeyur4nlDJAJwzHSyRqOmtPHFd4+NRrA6VlXb+UbwbwLO3m4NlkfzAw0zZ
+XH2WN6yRAgMBAAECggEAE3pJQ8WMlJ1he0aeZMg0wi+JZv4dDAFO5/vakplCLHpj
+1hI67HJCbMsXG8CycESOId7kHpfcWLa6CGIOGjvKTunh2e7MycM4IcoBTaAiZvEw
+xsVJ8MBk3IjDQgtqODaeG/DXsyONJg83k+amSKl+S9/d004RvE0dIu1/ajDlDUSg
+FpAjWzQXtotlrerWBtEZSAnOaKns0LtZpqELwvP2L0AvGoZOyxIXA9W2LKFy5JJN
+x2YqZynMl+3TaowTuwdU84jDxiMff92cp0UsUXBwHeUU/ww0vdOQe4J4u2NmIZu6
+3oSoJjuYVvXA4KydpRgdZZW7ODh8Cf+U/+l9m8gvOQKBgQD+i8/h/xNKZVOZraC0
+pKZ5otTfxOQ5XKxDjZrQwSjX0Lt3f2cwev0TNoxLDmGnSwTmh+SSB7XdN5UinyHr
+6EMEBQoCeY8hcunfqoBxggehO8+TFoulTNY+oPr8ahe/7PYYEwG+f7ZrsAVyphuo
+aV3D7mH6bRTBjI7kQO9F77bJ2QKBgQDqNhOaC/+1U/Fr/aNJT/H5vBBdfs+tLCCz
+9FudsaTDoC+kqMy8ms9FrZ27fJKcruAx12YdIFvFn3MBeb2ifvX3nJSEMLzy/0cM
+qqQWuIz1efGC7RRm4zhhMtZEFId6HbBBkTHG/2z9ZmDiEsZjSxbc3JtJ+z2yRow5
+HxjRMXxNeQKBgDNMyiCp36FmumqGa5T8efCZuH1AmR5WZwFWUJUx2KFmF+IFcy56
+Gvb8T1nxFA07OUmcqZwkoaprwUqw940ryhXNTi8hgI8lMa06F5jIs/DytOrX6Fzw
+F12X4/1rBE5R22cOrZNO+dzKJM7uWzSdx5/tMyHdSgmX4lRuIcrefOBBAoGAVWw5
+xALCVgFy2V9eEdwttldIZMFev5uLpfbm/2IOZSdkmRrT6apRFOnY0MwDsU/7B1K3
+tMHblv2r9YrQhpbl4VTjuj8Ie1xuLomCZaMUDmhWlNkhitEu/AyNp7ERJJH1ekSZ
+sinxN48CoRIV95sokI+Jt/cBrqcad68G3y28V4kCgYEA0mM36wXDaz5BUVZp2Pz1
+L0pnRHYfct4m0egetHdjB8QAJ7/e0Xndh5aPWcN6cbdJYAmO7MhwzFtb8p+R+26L
+bdPkJRKp7YCxX9jaLepkW2WPBRWkNucRlVV+J6XG3Ceme3gUMT+pwbSp7Uqs9ifo
+9q2i8Pxe2pOAgCjkrYtviMA=
+-----END PRIVATE KEY-----`;
+const ipEncryptedKeyPem = `-----BEGIN ENCRYPTED PRIVATE KEY-----
+MIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQFOnO/3x998f6rhgP
+knyrqQICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEIBeTE07pTzDfitB
+XM7gK6oEggTQzgQ01CKn+2M8T71N0xxkwCLk9U8+7TqOgnOv6+JwoFLqkw/GqWB8
+2JKaN8n5Z/80eh7RqDcUrzjguPhbZYJK4M59Q5zV0Fvr2hnuZF8timAXC1CvMveY
+n+yhsoF1+QNBT99F2EChsLB92NbgMY1J+vf2A60FEgJ4bpbi3U1zGlLWY7yvVXfy
+nTPbLo4hKoh+dj1x3gKgZ6/sgsqmadCUPKgOTxWgLEMGg1tc6jqfa7RBTxMiy0CG
+JFyP3Jke5lHeCZ0tUv9C2Mr+QPLXWoaBezBekz+fFdbdbcg/XuX0ItPahejrp25a
+zVDA0JTMh56dSOJTW4RvgHkk836MUsI5lyDHbynM2MZw8L5EzFqpI4nbfqSLAveG
+nPvQWbKd7WM/RRfHkyFsLLJSQPFxL+v8WnaXRsiPG933M7pL4p9ExQa5PCn4YD8t
+eymhMiS0cXz9qrtutHjEC7m/2f2lakVp0Jsgj1nOcEORkta/D0PMS4lgs/7LM8ot
+9ibonAnb6oSeDW0CK0YbOX4Qtv+W2JZEvbiWEJQOVVQ/J/t4rL/zLyTXa/rKWfv7
+YdTkiUxIT+tv23+o6/LvNxiyvYhhDGhrmzk5zY16Uh6ui8e/Wi21Y4RJV8TB0XrN
+rvjMjzV7SqVAvPvhxtSDtQbV+aq29bEbD1ZQLYP3H+0JJrHKqQaV/+sG7Suq/yYn
+aBWBm88dam1CaoMdAV9KTEMZThjITqyymoxcBlsJwN6yYWmB5zzDQC7wA8NbR0Ru
+jRqh6Dkm+rFWNpJ3WZf15pB3xqqBG5tdlY/zkI2LM6qObF2KTkt4nqsJZi1o3JB2
+/JQhipFXLpLAuWpLEJVZNQbUF0meBX1/vHycy0eYOjjOdooNRrXR8zewcfKhKIVZ
+84MEBh4eiKzrOP+Xu8uqekwk2yymFMZWkzKki5JEyYLKHBTERqRNzCKpdVBQDRLJ
+g7eAmbGmL8+00SKhdLbuPSYEnTOprVMsfR4+6KNUPUlrEFyo9y5EykMbTGEDZ84B
+OoyPGPNtMFjFVCIZpVaYuaypNQ7vKWu56uLVDI0boKeih7kF6GWC61Um/klngCKf
+K72RV3Vi7goFpEwjTJXgwoC/bc+bLuck7Fpe17h+5v5IgRYXPLrxAzYKqPz9bpEc
+qYzwylzUVQmZOB/nAvxCFp//negO86PfETnb/+RyGmD44HxgogvOYqBU3UyzQsYS
+09y/Cto1ViGQAGQywlNnlP3xKVczetBron00m7SZ+zTk0bZmbSM/KpigpXAU9Eby
+24s3zlxehRR9rCY+WkHYD02R2X4J5mwk3mn9Kl5XURL9SsZaCkYNRNufKBTU+kic
+bOZX8TXdp0uAJ/BbjDkJ8ho3lfECEzh8F8+lgWbkffDO9tNtgDA6dUinrxHVgIKT
+3n/yuezVlsuAa5nCSlGLOIb228VbgoAixf9AewVn3isGyBEKpbSuHpxt0tszpkg5
+7A1Puc66gle9zuCb7qMA7ICmXvoZXwx74f2xFLcK1hMzvOQIqwOo0xh0uLSE93/M
+wkWVYtRpr1FS8TiEYBw/SI7Q4hHog0LOekwZU5mZXaUhHo7NjFSqiaKqlnO2ZNIJ
+AROABZzHIxGCYW/fp9SHleDDdMd2ktSR4o43gCWZ1YJ8mPsHewIyFBI=
+-----END ENCRYPTED PRIVATE KEY-----`;
+
 // The --cert-file and secret-file flags read through the FileSystem service, so the fixtures live in a memfs volume, never on disk. The secret
-// files end in a newline, as `echo secret > file` writes them; the CLI trims it. The cert/key files are written by `beforeAll` below.
-const memFs = createFsFromVolume(Volume.fromJSON({ '/client-secret.txt': 'file-secret\n', '/passphrase.txt': 'file-passphrase\n' }));
+// files end in a newline, as `echo secret > file` writes them; the CLI trims it. The empty secret file is just that newline. The cert/key files
+// are written by `beforeAll` below.
+const memFs = createFsFromVolume(
+  Volume.fromJSON({
+    '/cert-ip.pem': ipCertPem,
+    '/key-ip.pem': ipKeyPem,
+    '/key-ip-encrypted.pem': ipEncryptedKeyPem,
+    '/client-secret.txt': 'file-secret\n',
+    '/empty-secret.txt': '\n',
+    '/passphrase.txt': 'file-passphrase\n',
+  })
+);
 const certFile = '/cert.pem';
 const keyFile = '/key.pem';
+const certIpFile = '/cert-ip.pem';
+const encryptedIpKeyFile = '/key-ip-encrypted.pem';
 
 const isConfigError = Predicate.isTagged('ConfigError');
 
@@ -226,35 +320,37 @@ describe('effect-flowin cli', () => {
     readonly close: Effect.Effect<void>;
   }
 
-  const capturingTokenServer = Effect.acquireRelease(
-    Effect.callback<CapturedTokenServer>(resume => {
-      const authorization: Array<string | undefined> = [];
-      const server = createServer((request, response) => {
-        authorization.push(request.headers['authorization']);
-        response.writeHead(401, { 'content-type': 'application/json' });
-        response.end('{"error":"invalid_client"}');
-      });
-      server.listen(0, '127.0.0.1', () => {
-        const address = server.address();
-        if (address === null || typeof address === 'string') {
-          resume(Effect.die(new Error('token server has no port')));
-          return;
-        }
-        resume(
-          Effect.succeed({
-            authorization,
-            tokenUrl: `http://127.0.0.1:${address.port}/oauth2/token`,
-            close: Effect.callback<void>(done => {
-              server.close(() => {
-                done(Effect.void);
-              });
-            }),
-          })
-        );
-      });
-    }),
-    server => server.close
-  );
+  const capturingTokenServer = (useTls: boolean) =>
+    Effect.acquireRelease(
+      Effect.callback<CapturedTokenServer>(resume => {
+        const authorization: Array<string | undefined> = [];
+        const onRequest = (request: IncomingMessage, response: ServerResponse) => {
+          authorization.push(request.headers['authorization']);
+          response.writeHead(401, { 'content-type': 'application/json' });
+          response.end('{"error":"invalid_client"}');
+        };
+        const server = useTls ? createHttpsServer({ cert: ipCertPem, key: ipKeyPem }, onRequest) : createServer(onRequest);
+        server.listen(0, '127.0.0.1', () => {
+          const address = server.address();
+          if (address === null || typeof address === 'string') {
+            resume(Effect.die(new Error('token server has no port')));
+            return;
+          }
+          resume(
+            Effect.succeed({
+              authorization,
+              tokenUrl: `${useTls ? 'https' : 'http'}://127.0.0.1:${address.port}/oauth2/token`,
+              close: Effect.callback<void>(done => {
+                server.close(() => {
+                  done(Effect.void);
+                });
+              }),
+            })
+          );
+        });
+      }),
+      server => server.close
+    );
 
   const secretFrom = (header: Option.Option<string>, clientId: string) => {
     const value = header.pipe(
@@ -270,7 +366,7 @@ describe('effect-flowin cli', () => {
 
   it.live('--client-secret-file overrides FLOWIN_CLIENT_SECRET and --client-secret, trimming the file newline', () =>
     Effect.gen(function* () {
-      const server = yield* capturingTokenServer;
+      const server = yield* capturingTokenServer(false);
       const error = yield* Effect.flip(
         runCli(
           [
@@ -301,7 +397,7 @@ describe('effect-flowin cli', () => {
 
   it.live('falls back to --client-secret when no secret file is passed, and accepts --cert-passphrase-file', () =>
     Effect.gen(function* () {
-      const server = yield* capturingTokenServer;
+      const server = yield* capturingTokenServer(false);
       const error = yield* Effect.flip(
         runCli(
           [
@@ -327,6 +423,69 @@ describe('effect-flowin cli', () => {
       );
       expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected' });
       expect(secretFrom(Option.fromUndefinedOr(server.authorization[0]), 'flag-id')).toBe('argv-secret');
+    })
+  );
+
+  it.live('an empty --client-secret-file counts as absent and falls through to --client-secret over the env', () =>
+    Effect.gen(function* () {
+      const server = yield* capturingTokenServer(false);
+      const error = yield* Effect.flip(
+        runCli(
+          [
+            'suppliers',
+            'list',
+            '--client-id',
+            'flag-id',
+            '--client-secret',
+            'argv-secret',
+            '--client-secret-file',
+            '/empty-secret.txt',
+            '--token-url',
+            server.tokenUrl,
+            '--cert-file',
+            certFile,
+            '--cert-key-file',
+            keyFile,
+            '--ca-file',
+            certFile,
+          ],
+          envConfig
+        )
+      );
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected' });
+      expect(secretFrom(Option.fromUndefinedOr(server.authorization[0]), 'flag-id')).toBe('argv-secret');
+    })
+  );
+
+  it.live('--cert-passphrase-file overrides --cert-passphrase and FLOWIN_CERT_PASSPHRASE, trimming the file newline', () =>
+    Effect.gen(function* () {
+      const server = yield* capturingTokenServer(true);
+      const error = yield* Effect.flip(
+        runCli(
+          [
+            'suppliers',
+            'list',
+            '--client-id',
+            'flag-id',
+            '--cert-passphrase',
+            'argv-passphrase',
+            '--cert-passphrase-file',
+            '/passphrase.txt',
+            '--token-url',
+            server.tokenUrl,
+            '--cert-file',
+            certIpFile,
+            '--cert-key-file',
+            encryptedIpKeyFile,
+            '--ca-file',
+            certIpFile,
+          ],
+          { ...envConfig, FLOWIN_CERT_PASSPHRASE: 'env-passphrase' }
+        )
+      );
+      // Only the file passphrase (`file-passphrase`, trimmed) can unlock the encrypted key, so reaching the server's 401 proves it won.
+      expect(error).toMatchObject({ _tag: 'FlowinTokenRequestRejected' });
+      expect(secretFrom(Option.fromUndefinedOr(server.authorization[0]), 'flag-id')).toBe('env-secret');
     })
   );
 

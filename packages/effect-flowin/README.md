@@ -196,7 +196,7 @@ The generation scripts set telemetry explicitly (`flowin-api`, `Flowin.*`, `flow
 ## Scripts
 
 ```sh
-pnpm check      # format + lint
+pnpm -C ../.. check  # format + lint (root-level; this package has no check script)
 pnpm typecheck
 pnpm test
 pnpm build

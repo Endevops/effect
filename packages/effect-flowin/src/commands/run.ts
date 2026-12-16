@@ -45,6 +45,16 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 // Secret files are written with `echo`, so drop the trailing newline(s) they carry; an interior or leading character is the secret itself.
 const trimTrailingNewlines = (value: string) => Str.replace(/[\r\n]+$/, '')(value);
 
+// A secret file that is empty after trimming counts as absent, so precedence falls through to the argv flag and then the env, matching the
+// empty-value filtering in `resolveCredentialsConfig`.
+const secretFromFile = (file: Option.Option<string>, argv: Option.Option<Redacted.Redacted>): Option.Option<Redacted.Redacted> =>
+  file.pipe(
+    Option.map(trimTrailingNewlines),
+    Option.filter(value => Str.trim(value) !== ''),
+    Option.map(value => Redacted.make(value)),
+    Option.orElse(() => argv)
+  );
+
 const readOverrides = Effect.gen(function* () {
   const clientId = yield* clientIdSetting;
   const clientSecret = yield* clientSecretSetting;
@@ -57,16 +67,8 @@ const readOverrides = Effect.gen(function* () {
   const passphrase = yield* certPassphraseSetting;
   const passphraseFile = yield* certPassphraseFileSetting;
   // The *-file flags win over the deprecated argv secret flags, which win over the FLOWIN_* env (see `credentialsWithOverrides`).
-  const secret = clientSecretFile.pipe(
-    Option.map(value => Redacted.make(trimTrailingNewlines(value))),
-    Option.orElse(() => clientSecret),
-    Option.getOrUndefined
-  );
-  const passphraseValue = passphraseFile.pipe(
-    Option.map(value => Redacted.make(trimTrailingNewlines(value))),
-    Option.orElse(() => passphrase),
-    Option.getOrUndefined
-  );
+  const secret = secretFromFile(clientSecretFile, clientSecret).pipe(Option.getOrUndefined);
+  const passphraseValue = secretFromFile(passphraseFile, passphrase).pipe(Option.getOrUndefined);
   const overrides: CredentialsOverrides = {
     clientId: Option.getOrUndefined(clientId),
     clientSecret: secret,
