@@ -212,6 +212,8 @@ const weightedSum = (value: string, weights: ReadonlyArray<number>): number | nu
 };
 
 const mod97Digits = (value: string): number | null => {
+  // No digits is not a numeric string: production parses through IntFromDigits, where a missing digit fails the check.
+  if (value === '') return null;
   let remainder = 0;
   for (const character of value) {
     const digit = digitValue(character);
@@ -1330,6 +1332,18 @@ const validateConstructed = [
       picks: digits('31999123000889012'),
       tamper: 0,
     }),
+  },
+  {
+    // A country-only input leaves the French BBAN empty; empty digits are not 0 modulo 97.
+    name: 'fr-empty-bban',
+    enters: [],
+    build: (generated: ValidateHistory): ValidateHistory => ({ ...generated, inputMode: 1, rawText: 're' }),
+  },
+  {
+    // A two-digit Belgian BBAN leaves the checked head empty; empty digits are not 0 modulo 97 either.
+    name: 'be-empty-head',
+    enters: [],
+    build: (generated: ValidateHistory): ValidateHistory => ({ ...generated, inputMode: 1, rawText: 'BE9797' }),
   },
 ];
 
