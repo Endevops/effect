@@ -39,6 +39,26 @@ const MAX_GUARD_DEPTH = 512;
 export const isXmlValue = (input: unknown): input is XmlValue => check(input, 0);
 
 /**
+ * @description Whether a value already typed as an {@link XmlValue} is the record case of the union. The input is taken as `XmlValue` rather than
+ * `unknown` because the record case is only sound once the tree is known well-formed; for untrusted input use {@link isXmlValue} first.
+ *
+ * @param input - The value to check.
+ *
+ * @returns Whether the value is a record of child elements, attributes and character data.
+ */
+export const isXmlRecord = (input: XmlValue): input is XmlRecord => Predicate.isObject(input);
+
+/**
+ * @description Whether a value already typed as an {@link XmlValue} is the repeated-run case of the union. The input is taken as `XmlValue` rather
+ * than `unknown` because the array case is only sound once the tree is known well-formed; for untrusted input use {@link isXmlValue} first.
+ *
+ * @param input - The value to check.
+ *
+ * @returns Whether the value is a repeated run of `XmlValue`s.
+ */
+export const isXmlArray = (input: XmlValue): input is ReadonlyArray<XmlValue> => Array.isArray(input);
+
+/**
  * @description One level of {@link isXmlValue}, with the depth it was reached at. The depth is the whole defence against a value built to be hostile.
  * A self-referential object would otherwise recurse until the stack gave out, and a value nested thousands deep would take it with it. This rejects
  * both, so it is a bounded recursion rather than a loop. The model is a tree, and walking a tree means walking it.

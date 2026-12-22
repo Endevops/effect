@@ -13,6 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as FileSystem from 'effect/FileSystem';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
 import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
 import * as Rec from 'effect/Record';
 import * as Redacted from 'effect/Redacted';
 import * as Runtime from 'effect/Runtime';
@@ -135,9 +136,10 @@ const objectErrorJson = (value: object, seen: Set<object>, depth: number): unkno
   // Only the method and URL of a request matter, never its headers (Authorization) or body bytes.
   if (HttpClientRequest.isHttpClientRequest(value)) return { method: value.method, url: value.url };
   const out: Record<string, unknown> = {};
-  for (const key of Rec.keys(value as Record<string, unknown>)) {
+  if (!Predicate.isObject(value)) return out;
+  for (const key of Rec.keys(value)) {
     if (key === 'stack' || Str.startsWith('~')(key)) continue;
-    const entry = errorJson((value as Record<string, unknown>)[key], seen, depth + 1);
+    const entry = errorJson(value[key], seen, depth + 1);
     if (entry !== undefined) out[key] = entry;
   }
   return value instanceof Error ? withErrorFields(out, value, seen, depth) : out;

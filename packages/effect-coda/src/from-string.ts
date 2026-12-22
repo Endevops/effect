@@ -17,11 +17,15 @@ export const CodaDocumentsFromString = (options?: { readonly yearBase?: number; 
         const result = decodeCodaResult(input, options, parseOptions);
         if (Result.isSuccess(result)) return Effect.succeed(result.success);
 
-        const [first, ...rest] = result.failure;
-        if (parseOptions.errors === 'all' && rest.length > 0) {
-          return Effect.fail(new SchemaIssue.Composite(Schema.String.ast, [first!, ...rest], input, parseOptions));
+        const first = result.failure.at(0);
+        if (first === undefined) {
+          return Effect.fail(new SchemaIssue.InvalidValue({ message: 'Failed to decode CODA documents.' }, input, parseOptions));
         }
-        return Effect.fail(first!);
+        if (parseOptions.errors === 'all' && result.failure.length > 1) {
+          const issues: readonly [SchemaIssue.Issue, ...Array<SchemaIssue.Issue>] = [first, ...result.failure.slice(1)];
+          return Effect.fail(new SchemaIssue.Composite(Schema.String.ast, issues, input, parseOptions));
+        }
+        return Effect.fail(first);
       }),
       encode: SchemaGetter.forbiddenEncoding,
     })

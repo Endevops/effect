@@ -349,8 +349,8 @@ const buildRawRows = (lines: ReadonlyArray<readonly [string, ReadonlyArray<strin
   const rows: Array<RawRow> = [];
   for (const [label, values] of lines) {
     Arr.forEach(values, (value, index) => {
-      rows[index] ??= {};
-      LABEL_HANDLERS[label]?.(rows[index]!, value);
+      const row: RawRow = (rows[index] ??= {});
+      LABEL_HANDLERS[label]?.(row, value);
     });
   }
   return rows;
@@ -436,7 +436,10 @@ export function buildCountrySpecsSource(textOrHash: string, maybeHash?: string):
     `} from '#/checksums.ts';`,
     '',
     'export const countrySpecs = {',
-    ...Arr.map(codes, code => renderEntry(code, entries.get(code)!)),
+    ...Arr.flatMap(codes, code => {
+      const fields = entries.get(code);
+      return fields === undefined ? [] : [renderEntry(code, fields)];
+    }),
     '} satisfies Record<string, CountryDefinition>;',
     '',
   ]);

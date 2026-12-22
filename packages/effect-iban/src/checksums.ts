@@ -240,8 +240,8 @@ const CIN_ODD_LETTERS: ReadonlyArray<number> = [1, 0, 5, 7, 9, 13, 15, 17, 19, 2
 const cinCharacterValue = (character: string, oddPosition: boolean): Option.Option<number> =>
   Str.charCodeAt(0)(character).pipe(
     Option.flatMap(code => {
-      if (Num.between({ minimum: 48, maximum: 57 })(code)) return Option.some(oddPosition ? CIN_ODD_DIGITS[code - 48]! : code - 48);
-      if (Num.between({ minimum: 65, maximum: 90 })(code)) return Option.some(oddPosition ? CIN_ODD_LETTERS[code - 65]! : code - 65);
+      if (Num.between({ minimum: 48, maximum: 57 })(code)) return oddPosition ? Arr.get(CIN_ODD_DIGITS, code - 48) : Option.some(code - 48);
+      if (Num.between({ minimum: 65, maximum: 90 })(code)) return oddPosition ? Arr.get(CIN_ODD_LETTERS, code - 65) : Option.some(code - 65);
       return Option.none();
     })
   );

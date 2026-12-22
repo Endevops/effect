@@ -40,6 +40,7 @@ import type { XmlRecord, XmlValue } from './xml-value.ts';
 
 import { attributeName, DEFAULT_ITEM_NAME, DEFAULT_ROOT_NAME, isAttributeKey, isTextKey, resolveNameSync, TEXT_KEY } from './conventions.ts';
 import { XmlRenderError } from './errors.ts';
+import { isXmlArray, isXmlRecord } from './xml-value.ts';
 
 const isXmlRenderError = Schema.is(XmlRenderError);
 
@@ -268,6 +269,8 @@ const makeLineAt = (indent: string): ((depth: number) => string) => {
  * @returns Every option a render reads, defaulted, with the resolver and the indent lines attached.
  */
 const resolveOptions = (options: XmlRenderOptions): ResolvedOptions => {
+  const name: NameMode = options.name ?? 'repair';
+  const xmlVersion: XmlVersion = options.xmlVersion ?? '1.0';
   const resolved = {
     rootName: options.rootName ?? DEFAULT_ROOT_NAME,
     itemName: options.itemName ?? DEFAULT_ITEM_NAME,
@@ -275,8 +278,8 @@ const resolveOptions = (options: XmlRenderOptions): ResolvedOptions => {
     indent: options.indent ?? '  ',
     suppressEmptyNode: flag(Option.fromUndefinedOr(options.suppressEmptyNode), true),
     sortKeys: flag(Option.fromUndefinedOr(options.sortKeys), false),
-    name: options.name ?? ('repair' as NameMode),
-    xmlVersion: options.xmlVersion ?? ('1.0' as XmlVersion),
+    name,
+    xmlVersion,
     maxDepth: options.maxDepth ?? 256,
   };
   return { ...resolved, namer: makeNamer(resolved), lineAt: makeLineAt(resolved.indent) };
@@ -436,10 +439,10 @@ const render = (value: XmlValue, options: XmlRenderOptions): string => {
   // is wrapped rather than emitted as several roots. Inside a named element an
   // array repeats that element's own name, so this wrapping is the only place
   // `itemName` is ever used.
-  if (Array.isArray(value)) {
+  if (isXmlArray(value)) {
     const tag = resolved.namer(resolved.rootName);
     out.push('<', tag, '>');
-    for (const member of value as ReadonlyArray<XmlValue>) renderElement(out, resolved.itemName, member, 1, resolved);
+    for (const member of value) renderElement(out, resolved.itemName, member, 1, resolved);
     if (resolved.format) out.push('\n');
     out.push('</', tag, '>');
   } else {
@@ -464,8 +467,8 @@ const render = (value: XmlValue, options: XmlRenderOptions): string => {
 const renderElement = (out: globalThis.Array<string>, name: string, value: XmlValue, depth: number, options: ResolvedOptions): void => {
   assertWithinDepth(depth, options);
 
-  if (Array.isArray(value)) {
-    renderRepeated(out, name, value as ReadonlyArray<XmlValue>, depth, options);
+  if (isXmlArray(value)) {
+    renderRepeated(out, name, value, depth, options);
     return;
   }
 
@@ -481,10 +484,8 @@ const renderElement = (out: globalThis.Array<string>, name: string, value: XmlVa
     return;
   }
 
-  // The array case returned above; `Predicate.isObject` narrows what is left to
-  // a record, since `Array.isArray` alone leaves a `ReadonlyArray` in the union.
-  if (!Predicate.isObject(value)) return;
-  renderRecord(out, tag, value as XmlRecord, depth, options);
+  if (!isXmlRecord(value)) return;
+  renderRecord(out, tag, value, depth, options);
 };
 
 /**
@@ -626,13 +627,12 @@ interface Fields {
  * @returns The element's rendered attributes and its child names.
  */
 const collectFields = (record: XmlRecord, options: ResolvedOptions): Fields => {
-  const keys = Record.keys(record as globalThis.Record<string, XmlValue | undefined>);
+  const keys = Record.keys<string, XmlValue | undefined>(record);
   let attributes = '';
   let children: globalThis.Array<string> | undefined;
-  const sortAttributes = options.sortKeys ? ([] as globalThis.Array<string>) : undefined;
+  const sortAttributes: globalThis.Array<string> | undefined = options.sortKeys ? [] : undefined;
 
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i] as string;
+  for (const key of keys) {
     const child = record[key];
 
     // An absent field is not written at all, so an unset optional attribute
@@ -709,8 +709,7 @@ const writeChildren = (
   depth: number,
   options: ResolvedOptions
 ): void => {
-  for (let i = 0; i < children.length; i++) {
-    const key = children[i] as string;
+  for (const key of children) {
     const child = record[key];
     if (child === undefined) continue;
     renderElement(out, key, child, depth + 1, options);

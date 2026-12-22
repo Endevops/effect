@@ -46,6 +46,7 @@ import * as SchemaAST from 'effect/SchemaAST';
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 
 import { isAttributeKey, TEXT_KEY } from './conventions.ts';
+import { isXmlArray, isXmlRecord } from './xml-value.ts';
 
 /**
  * @description Whether an AST describes a structure - a struct, an array, or a union reachable to one - rather than a plain value. A node that
@@ -172,10 +173,10 @@ const childPath = (parent: string, key: string): string => (parent === '' ? key 
  * @returns The `#text` value, or the message describing the child element that makes a plain value impossible.
  */
 const readCharacterData = (record: XmlRecord, path: string): Result.Result<XmlValue, string> => {
-  if (!Record.has(record as globalThis.Record<string, XmlValue | undefined>, TEXT_KEY)) return Result.succeed(record);
+  if (!Record.has<string, XmlValue | undefined>(record, TEXT_KEY)) return Result.succeed(record);
 
   const child = Option.getOrElse(
-    Array.findFirst(Record.keys(record as globalThis.Record<string, XmlValue | undefined>), key => key !== TEXT_KEY && !isAttributeKey(key)),
+    Array.findFirst(Record.keys<string, XmlValue | undefined>(record), key => key !== TEXT_KEY && !isAttributeKey(key)),
     () => undefined
   );
   if (child !== undefined) {
@@ -213,7 +214,10 @@ const normalizeFields = (record: XmlRecord, node: SchemaAST.Objects, path: strin
       // same reason the parser builds records that way: writing a field named
       // `__proto__` onto a plain object rewrites its prototype instead of
       // storing the field.
-      if (out === undefined) out = Object.assign(Object.create(null), record) as globalThis.Record<string, XmlValue | undefined>;
+      if (out === undefined) {
+        const copy: globalThis.Record<string, XmlValue | undefined> = Object.assign(Object.create(null), record);
+        out = copy;
+      }
       out[key] = normalized.success;
     }
   }
@@ -324,16 +328,15 @@ export const normalizePlainValue: {
       return Result.succeed(value);
     }
 
-    if (Array.isArray(value)) {
-      const members = value as ReadonlyArray<XmlValue>;
-      return Option.isSome(arrays) ? normalizeMembers(members, arrays.value, path) : Result.succeed(value);
+    if (isXmlArray(value)) {
+      return Option.isSome(arrays) ? normalizeMembers(value, arrays.value, path) : Result.succeed(value);
     }
 
-    if (!Predicate.isReadonlyObject(value)) return Result.succeed(value);
+    if (!isXmlRecord(value)) return Result.succeed(value);
 
     // The same empty element, after the codec dropped the namespace declarations it carried, arrives as an empty record.
     if (Option.isSome(arrays) && isEmptyElement(value)) return Result.succeed(emptyArrayElement(arrays.value));
 
-    return normalizeRecord(value as XmlRecord, node, path);
+    return normalizeRecord(value, node, path);
   }
 );

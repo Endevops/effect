@@ -53,9 +53,9 @@ export const withCountry = (registry: CountryRegistry, code: string, definition:
 // oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
 export const withBBANValidation = (registry: CountryRegistry, code: string, validate: BBANValidator): Option.Option<CountryRegistry> => {
   const normalized = normalizeCountryCode(code);
-  return Record_.has(registry.countries, normalized)
-    ? Option.some(withCountry(registry, normalized, { ...registry.countries[normalized]!, bbanValidation: validate }))
-    : Option.none();
+  return Option.map(Record_.get(registry.countries, normalized), country =>
+    withCountry(registry, normalized, { ...country, bbanValidation: validate })
+  );
 };
 
 /**
@@ -64,8 +64,9 @@ export const withBBANValidation = (registry: CountryRegistry, code: string, vali
 // oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- data-first only by design; no data-last overload (issue #19)
 export const withoutBBANValidation = (registry: CountryRegistry, code: string): CountryRegistry => {
   const normalized = normalizeCountryCode(code);
-  if (!Record_.has(registry.countries, normalized)) return registry;
-  const { bbanValidation: _, ...rest } = registry.countries[normalized]!;
+  const country = Record_.get(registry.countries, normalized);
+  if (Option.isNone(country)) return registry;
+  const { bbanValidation: _, ...rest } = country.value;
   return withCountry(registry, normalized, rest);
 };
 

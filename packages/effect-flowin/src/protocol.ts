@@ -100,7 +100,7 @@ const flowinClient = FlowinHttpClient.pipe(Effect.map(client => HttpClient.mapRe
 const METADATA_OPERATION = 'GetPeppolInboundDocument';
 
 const isMetadataOperation = (config: Operation['config']): boolean =>
-  config.operationName === METADATA_OPERATION || (config as { readonly span?: unknown }).span === METADATA_OPERATION;
+  config.operationName === METADATA_OPERATION || ('span' in config && config.span === METADATA_OPERATION);
 
 const withMetadataAccept = (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest =>
   HttpClientRequest.setHeader(request, 'accept', JSON_API_MEDIA_TYPE);

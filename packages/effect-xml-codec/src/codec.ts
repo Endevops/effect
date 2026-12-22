@@ -37,7 +37,6 @@ import * as String from 'effect/String';
 import type { DecodeFailure, NamespacePlan } from './namespaces.ts';
 import type { XmlParseOptions } from './parse.ts';
 import type { XmlRenderOptions } from './render.ts';
-import type { XmlValue } from './xml-value.ts';
 
 import { DEFAULT_ROOT_NAME } from './conventions.ts';
 import { checkRootName, decodeNamesChecked, encodeNames, namespacePlan, ROOT_ELEMENT } from './namespaces.ts';
@@ -184,7 +183,7 @@ export const toCodecXml: {
               );
             }
 
-            const wire = active ? encodeNames(value as XmlValue, plan, Option.fromUndefinedOr(plan.root), {}, ROOT_ELEMENT) : (value as XmlValue);
+            const wire = active ? encodeNames(value, plan, Option.fromUndefinedOr(plan.root), {}, ROOT_ELEMENT) : value;
             return renderXml(wire, renderOptions).pipe(
               Effect.mapError(error => new SchemaIssue.InvalidValue({ message: error.message }, value, parseOptions))
             );

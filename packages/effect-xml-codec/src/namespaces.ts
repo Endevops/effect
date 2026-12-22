@@ -49,6 +49,7 @@ import * as String from 'effect/String';
 import type { XmlRecord, XmlValue } from './xml-value.ts';
 
 import { ATTRIBUTE_PREFIX, isAttributeKey, TEXT_KEY, XML_NAMESPACE_URI } from './conventions.ts';
+import { isXmlArray, isXmlRecord } from './xml-value.ts';
 
 const isUnion = Predicate.isTagged('Union');
 const isSuspend = Predicate.isTagged('Suspend');
@@ -875,7 +876,7 @@ export const encodeNames: {
     scope: Record<string, string | undefined>,
     elementPath: string
   ): XmlValue => {
-    if (Array.isArray(value)) {
+    if (isXmlArray(value)) {
       return Array.map((member: XmlValue) => encodeNames(member, plan, namespace, scope, elementPath))(value);
     }
 
@@ -894,13 +895,11 @@ export const encodeNames: {
       out[TEXT_KEY] = value;
       return out;
     }
-    // `Predicate.isObject` narrows to a generic index signature, so the value
-    // tree's own record type is named here.
-    if (!Predicate.isObject(value)) {
+    if (!isXmlRecord(value)) {
       return value;
     }
 
-    encodeFields(value as XmlRecord, plan, out, inner, elementPath);
+    encodeFields(value, plan, out, inner, elementPath);
     return out;
   }
 );
@@ -1080,11 +1079,10 @@ const schemaKeyChecked = (
  * @returns The scope to resolve the child's own name with.
  */
 const childScopeOf = (child: XmlValue, scope: Record<string, string | undefined>): Record<string, string | undefined> => {
-  if (Array.isArray(child)) {
-    // Effect's `Array.isArray` narrows the elements to `unknown`, and the members of an `XmlValue` array are `XmlValue` by construction.
-    return child.length > 0 ? childScopeOf(child[0] as XmlValue, scope) : scope;
+  if (isXmlArray(child)) {
+    return child.length > 0 ? childScopeOf(child[0], scope) : scope;
   }
-  return Predicate.isObject(child) ? scopeOf(child as XmlRecord, scope) : scope;
+  return isXmlRecord(child) ? scopeOf(child, scope) : scope;
 };
 
 /**
@@ -1125,9 +1123,9 @@ const memberNameFailure = (
   scope: Record<string, string | undefined>,
   writtenNames: WeakMap<object, string>
 ): Option.Option<DecodeFailure> => {
-  if (!Array.isArray(child)) return Option.none();
-  for (const member of child as ReadonlyArray<XmlValue>) {
-    const memberScope = Predicate.isObject(member) ? scopeOf(member as XmlRecord, scope) : scope;
+  if (!isXmlArray(child)) return Option.none();
+  for (const member of child) {
+    const memberScope = isXmlRecord(member) ? scopeOf(member, scope) : scope;
     // A member grouped under the run's first spelling may have been written
     // under another prefix bound to the same URI; the parser keeps each
     // record-valued element's written name, and a text-only member carries
@@ -1223,7 +1221,7 @@ const mergeDecoded = (
   decoded: XmlValue,
   wrapAsArray: boolean
 ): Option.Option<DecodeFailure> => {
-  const value = wrapAsArray && !Array.isArray(decoded) ? [decoded] : decoded;
+  const value = wrapAsArray && !isXmlArray(decoded) ? [decoded] : decoded;
   if (isAttributeKey(key)) {
     if (childKey in out) {
       return Option.some({
@@ -1236,8 +1234,8 @@ const mergeDecoded = (
   }
   if (childKey in out) {
     const previous: XmlValue = out[childKey];
-    const previousList: ReadonlyArray<XmlValue> = Array.isArray(previous) ? (previous as ReadonlyArray<XmlValue>) : [previous];
-    const valueList: ReadonlyArray<XmlValue> = Array.isArray(value) ? (value as ReadonlyArray<XmlValue>) : [value];
+    const previousList: ReadonlyArray<XmlValue> = isXmlArray(previous) ? previous : [previous];
+    const valueList: ReadonlyArray<XmlValue> = isXmlArray(value) ? value : [value];
     out[childKey] = [...previousList, ...valueList];
   } else {
     out[childKey] = value;
@@ -1320,9 +1318,9 @@ export const decodeNamesChecked: {
     strict: boolean,
     writtenNames: WeakMap<object, string>
   ): Result.Result<XmlValue, DecodeFailure> => {
-    if (Array.isArray(value)) {
+    if (isXmlArray(value)) {
       const out: Array<XmlValue> = [];
-      for (const member of value as ReadonlyArray<XmlValue>) {
+      for (const member of value) {
         const decoded = decodeNamesChecked(member, plan, scope, elementPath, strict, writtenNames);
         if (Result.isFailure(decoded)) return decoded;
         out.push(decoded.success);
@@ -1332,10 +1330,10 @@ export const decodeNamesChecked: {
     if (Predicate.isString(value)) {
       return Result.succeed(decodeText(value, plan, elementPath));
     }
-    if (!Predicate.isObject(value)) {
+    if (!isXmlRecord(value)) {
       return Result.succeed(value);
     }
-    return decodeRecordChecked(value as XmlRecord, plan, scope, elementPath, strict, writtenNames);
+    return decodeRecordChecked(value, plan, scope, elementPath, strict, writtenNames);
   }
 );
 
@@ -1411,8 +1409,7 @@ export const checkRootName: {
   // The data-first form takes four arguments, the curried form three, so the arity is the discriminator.
   4,
   (plan: NamespacePlan, expectedRootName: string, actualRootName: string, actualValue: XmlValue): Option.Option<DecodeFailure> => {
-    // `Predicate.isObject` already excludes arrays, so a record root is the only object case.
-    const scope: Record<string, string | undefined> = Predicate.isObject(actualValue) ? scopeOf(actualValue as XmlRecord, {}) : Object.create(null);
+    const scope: Record<string, string | undefined> = isXmlRecord(actualValue) ? scopeOf(actualValue, {}) : Object.create(null);
     const actual = resolveName(actualRootName, false, scope);
     const expectedColon = Option.getOrElse(String.indexOf(':')(expectedRootName), () => -1);
     const expectedLocal = expectedColon === -1 ? expectedRootName : String.slice(expectedColon + 1)(expectedRootName);

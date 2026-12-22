@@ -733,8 +733,8 @@ export interface ParsedVCards {
 }
 
 const firstLineNumberOf = (message: string, fallback: number): number => {
-  const match = /Line (\d+):/.exec(message);
-  return match === null ? fallback : Number.parseInt(match[1]!, 10);
+  const digits = /Line (\d+):/.exec(message)?.[1];
+  return digits === undefined ? fallback : Number.parseInt(digits, 10);
 };
 
 interface BlockState {
@@ -745,12 +745,13 @@ interface BlockState {
 }
 
 const finishBlock = (state: BlockState, lines: ReadonlyArray<UnfoldedLine>): void => {
-  if (lines.length === 0) return;
+  const firstLine = lines.at(0);
+  if (firstLine === undefined) return;
   const cardIndex = state.blockCount;
   state.blockCount++;
   const parsed = parseCardLines(lines);
   if (Result.isSuccess(parsed)) state.cards.push(projectParsed(parsed.success));
-  else state.issues.push({ message: parsed.failure, line: firstLineNumberOf(parsed.failure, lines[0]!.line), cardIndex });
+  else state.issues.push({ message: parsed.failure, line: firstLineNumberOf(parsed.failure, firstLine.line), cardIndex });
 };
 
 const advanceBlock = (state: BlockState, line: UnfoldedLine): void => {

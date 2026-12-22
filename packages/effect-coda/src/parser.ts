@@ -1209,8 +1209,8 @@ const parseStatement = (
 ): StatementParseResult => {
   const context = makeStatementContext(yearBase, options, validateTrailer);
 
-  for (let index = 0; index < lines.length; index++) {
-    parseRecord(context, startLineNumber + index, lines[index]!, index);
+  for (const [index, line] of lines.entries()) {
+    parseRecord(context, startLineNumber + index, line, index);
   }
 
   return finishStatement(context);
@@ -1225,8 +1225,7 @@ const splitStatements = (lines: ReadonlyArray<string>): Array<StatementBlock> =>
   const blocks: Array<StatementBlock> = [];
   let start = 0;
 
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index]!;
+  for (const [index, line] of lines.entries()) {
     if (line.length === RECORD_LENGTH && at(line, 1) === TRAILER_RECORD_TYPE) {
       blocks.push({ lines: lines.slice(start, index + 1), startLine: start + 1 });
       start = index + 1;
@@ -1305,8 +1304,8 @@ const collectStatementNumberIssues = (results: ReadonlyArray<StatementResult>, p
 const collectMultipleFileIssues = (results: ReadonlyArray<StatementResult>, parseOptions: SchemaAST.ParseOptions): Array<SchemaIssue.Issue> => {
   const errors: Array<SchemaIssue.Issue> = [];
 
-  for (let index = 0; index < results.length; index++) {
-    const current = results[index]!.result;
+  for (const [index, entry] of results.entries()) {
+    const current = entry.result;
     if (Result.isFailure(current)) continue;
 
     const trailer = current.success.trailer;
@@ -1336,6 +1335,16 @@ const collectMultipleFileIssues = (results: ReadonlyArray<StatementResult>, pars
   return errors;
 };
 
+// The curried overload passes its parse options through unchecked at runtime: every `ParseOptions` field is optional, so an object (or
+// `undefined`) already satisfies the type, and the public overloads are what fix a caller's argument to that shape.
+const isParseOptions = (value: unknown): value is SchemaAST.ParseOptions | undefined => value === undefined || Predicate.isObject(value);
+
+const yearBaseOf = (options: unknown): number =>
+  Predicate.isObject(options) && typeof options['yearBase'] === 'number' ? options['yearBase'] : DEFAULT_YEAR_BASE;
+
+const validateTrailerOf = (options: unknown): boolean =>
+  Predicate.isObject(options) && typeof options['validateTrailer'] === 'boolean' ? options['validateTrailer'] : true;
+
 /**
  * @description Parses a physical CODA file. A physical file may contain several logical statements; on success each is returned in file order. Every
  * problem found is collected on failure.
@@ -1358,14 +1367,13 @@ export function decodeCodaResult(
   | ((input: string) => Result.Result<ReadonlyArray<typeof CodaDocument.Encoded>, ReadonlyArray<SchemaIssue.Issue>>) {
   if (typeof inputOrOptions !== 'string') {
     const options = inputOrOptions;
-    const parseOptions = optionsOrParseOptions as SchemaAST.ParseOptions | undefined;
+    const parseOptions = isParseOptions(optionsOrParseOptions) ? optionsOrParseOptions : undefined;
     return input => decodeCodaResult(input, options, parseOptions);
   }
   const input = inputOrOptions;
-  const options = optionsOrParseOptions as { readonly yearBase?: number; readonly validateTrailer?: boolean } | undefined;
   const parseOptions = maybeParseOptions ?? {};
-  const yearBase = options?.yearBase ?? DEFAULT_YEAR_BASE;
-  const validateTrailer = options?.validateTrailer ?? true;
+  const yearBase = yearBaseOf(optionsOrParseOptions);
+  const validateTrailer = validateTrailerOf(optionsOrParseOptions);
 
   const results = Array.map(splitStatements(splitLines(input)), block => ({
     startLine: block.startLine,

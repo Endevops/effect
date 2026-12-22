@@ -4,6 +4,7 @@ import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Number from 'effect/Number';
 import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as SchemaIssue from 'effect/SchemaIssue';
@@ -22,6 +23,14 @@ const formatter = SchemaIssue.makeFormatterDefault();
  */
 export const formatIssue = (issue: SchemaIssue.Issue): string => formatter(issue);
 
+// The curried overloads pass their options argument through unchecked at runtime: every `ParseOptions` field is optional, so an object (or
+// `undefined`) already satisfies the type, and the public overloads are what fix a caller's argument to that shape.
+const isParseOptions = (value: unknown): value is SchemaAST.ParseOptions | undefined => value === undefined || Predicate.isObject(value);
+
+// `Schema.isSchema` narrows to the bare `Top` schema, whose service requirement is `unknown`; the three-argument overload only admits a
+// decoder, whose services are `never`, so this guard names that contract directly.
+const isDecoderSchema = (value: unknown): value is Schema.ConstraintDecoder<unknown> => Schema.isSchema(value);
+
 /**
  * @description Decodes a value with a schema and returns either the decoded value or its formatted message.
  */
@@ -39,13 +48,12 @@ export function decodeField(
   valueOrOptions?: unknown,
   maybeOptions?: SchemaAST.ParseOptions
 ): Result.Result<unknown, string> | ((schema: Schema.ConstraintDecoder<unknown>) => Result.Result<unknown, string>) {
-  if (Schema.isSchema(schemaOrValue)) {
-    // `Schema.isSchema` narrows to a bare schema; the overload contract already fixed the decoder type.
-    const parsed = Schema.decodeUnknownResult(schemaOrValue as unknown as Schema.ConstraintDecoder<unknown>)(valueOrOptions, maybeOptions);
+  if (isDecoderSchema(schemaOrValue)) {
+    const parsed = Schema.decodeUnknownResult(schemaOrValue)(valueOrOptions, maybeOptions);
     return Result.isFailure(parsed) ? Result.fail(formatIssue(parsed.failure.issue)) : Result.succeed(parsed.success);
   }
   const value = schemaOrValue;
-  const options = valueOrOptions as SchemaAST.ParseOptions | undefined;
+  const options = isParseOptions(valueOrOptions) ? valueOrOptions : undefined;
   return schema => decodeField(schema, value, options);
 }
 
@@ -90,8 +98,30 @@ export const AccountStructure = Schema.Literals(['0', '1', '2', '3']).pipe(
   Schema.decodeTo(
     Schema.Literals([0, 1, 2, 3]),
     SchemaTransformation.transform({
-      decode: (digit: '0' | '1' | '2' | '3'): 0 | 1 | 2 | 3 => Option.getOrThrow(Number.parse(digit)) as 0 | 1 | 2 | 3,
-      encode: (structure: 0 | 1 | 2 | 3): '0' | '1' | '2' | '3' => `${structure}` as '0' | '1' | '2' | '3',
+      decode: (digit: '0' | '1' | '2' | '3'): 0 | 1 | 2 | 3 => {
+        switch (digit) {
+          case '0':
+            return 0;
+          case '1':
+            return 1;
+          case '2':
+            return 2;
+          default:
+            return 3;
+        }
+      },
+      encode: (structure: 0 | 1 | 2 | 3): '0' | '1' | '2' | '3' => {
+        switch (structure) {
+          case 0:
+            return '0';
+          case 1:
+            return '1';
+          case 2:
+            return '2';
+          default:
+            return '3';
+        }
+      },
     })
   )
 );
@@ -183,7 +213,7 @@ export function at(lineOrStart: string | number, startOrEnd?: number, maybeEnd?:
     const start = lineOrStart;
     return line => at(line, start, startOrEnd ?? start);
   }
-  const start = startOrEnd as number;
+  const start = Option.fromUndefinedOr(startOrEnd).pipe(Option.getOrThrow);
   return String.slice(start - 1, maybeEnd ?? start)(lineOrStart);
 }
 
@@ -197,7 +227,7 @@ export function text(lineOrStart: string | number, startOrEnd?: number, maybeEnd
     const start = lineOrStart;
     return line => text(line, start, startOrEnd ?? start);
   }
-  return String.trim(at(lineOrStart, startOrEnd as number, maybeEnd));
+  return String.trim(at(lineOrStart, Option.fromUndefinedOr(startOrEnd).pipe(Option.getOrThrow), maybeEnd));
 }
 
 export type CodaDateResult = Result.Result<string, 'format' | 'calendar'>;
@@ -213,7 +243,7 @@ export function parseCodaDate(valueOrYearBase: string | number, maybeYearBase?: 
     return value => parseCodaDate(value, yearBase);
   }
   const value = valueOrYearBase;
-  const yearBase = maybeYearBase as number;
+  const yearBase = Option.fromUndefinedOr(maybeYearBase).pipe(Option.getOrThrow);
   if (!/^\d{6}$/.test(value)) return Result.fail('format');
 
   const day = Option.getOrThrow(Number.parse(String.slice(0, 2)(value)));

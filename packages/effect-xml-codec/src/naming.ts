@@ -538,7 +538,10 @@ export const sanitize: {
         part => part !== ''
       );
       if (parts.length === 0) return replacement;
-      if (parts.length === 1) return parts[0]!;
+      if (parts.length === 1) {
+        const [only] = parts;
+        return only ?? replacement;
+      }
       return `${parts[0]}:${parts[1]}${Array.join('')(Array.drop(2)(parts))}`;
     }
     if (production === 'ncName') {

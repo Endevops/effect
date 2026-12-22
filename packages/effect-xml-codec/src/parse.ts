@@ -1,4 +1,3 @@
-import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
 import * as Option from 'effect/Option';
@@ -14,6 +13,7 @@ import type { XmlValue } from './xml-value.ts';
 
 import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, isPermittedXmlCodePoint, resolveNameSync, TEXT_KEY, XML_NAMESPACE_URI } from './conventions.ts';
 import { capParseErrorInput, XmlParseError } from './errors.ts';
+import { isXmlArray } from './xml-value.ts';
 
 const isXmlParseError = Schema.is(XmlParseError);
 
@@ -972,8 +972,8 @@ const parseDocument = (rawText: string, options: XmlParseOptions): ParsedXmlDocu
    * @description Appends a value to the run under one written name: the first stays bare, the second makes the array.
    */
   const appendChild = (record: globalThis.Record<string, XmlValue>, key: string, value: XmlValue): void => {
-    const existing = record[key] as XmlValue;
-    if (Array.isArray(existing)) (existing as globalThis.Array<XmlValue>).push(value);
+    const existing = record[key];
+    if (existing !== undefined && isXmlArray(existing)) record[key] = [...existing, value];
     else record[key] = [existing, value];
   };
 

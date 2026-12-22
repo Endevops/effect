@@ -617,11 +617,12 @@ export const resolveCredentialsConfig = (
     if (Option.isNone(clientId) || Option.isNone(clientSecret)) {
       return yield* new DistilledErrors.ConfigError({ message: 'FLOWIN_CLIENT_ID and FLOWIN_CLIENT_SECRET are both required' });
     }
-    const ca = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.ca), env.ca));
-    const cert = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.cert), env.cert));
-    const key = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.key), env.certKey));
-    const missing = missingCertificateLabels(Option.fromUndefinedOr(cert), Option.fromUndefinedOr(key), Option.fromUndefinedOr(ca));
-    if (missing.length > 0) {
+    const ca = pick(Option.fromUndefinedOr(overrides.ca), env.ca);
+    const cert = pick(Option.fromUndefinedOr(overrides.cert), env.cert);
+    const key = pick(Option.fromUndefinedOr(overrides.key), env.certKey);
+    const certificate = Option.all({ ca, cert, key });
+    if (Option.isNone(certificate)) {
+      const missing = missingCertificateLabels(cert, key, ca);
       return yield* new DistilledErrors.ConfigError({
         message: `Failed to read the Flowin configuration: Expected ${Arr.join(', ')(missing)} to be set`,
       });
@@ -646,9 +647,9 @@ export const resolveCredentialsConfig = (
       apiBaseUrl,
       ...(tokenUrl === undefined ? {} : { tokenUrl }),
       ...(Option.isSome(resolvedTimeout) ? { requestTimeoutMillis: resolvedTimeout.value } : {}),
-      ca: ca!,
-      cert: cert!,
-      key: key!,
+      ca: certificate.value.ca,
+      cert: certificate.value.cert,
+      key: certificate.value.key,
       ...(passphrase === undefined ? {} : { passphrase }),
     };
   });

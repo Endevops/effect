@@ -83,8 +83,7 @@ export interface UnfoldedLine {
 export const unfoldLines = (input: string): Array<UnfoldedLine> => {
   const lines = String.split(/\r\n|\r|\n/)(String.replace(/^\uFEFF/, '')(input));
   const unfolded: Array<UnfoldedLine> = [];
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index]!;
+  for (const [index, line] of lines.entries()) {
     const first = line[0];
     const previous = unfolded.at(-1);
     if ((first === ' ' || first === '\t') && previous !== undefined) {
@@ -185,7 +184,7 @@ const textDecoder = new TextDecoder('utf-8');
 export const decodeQuotedPrintable = (value: string): string => {
   const bytes: Array<number> = [];
   for (let index = 0; index < value.length;) {
-    const char = value[index]!;
+    const char = String.slice(index, index + 1)(value);
     if (char === '=') {
       const hex = String.slice(index + 1, index + 3)(value);
       if (/^[0-9A-Fa-f]{2}$/.test(hex)) {
@@ -226,7 +225,7 @@ export const encodeQuotedPrintable = (value: string): string => {
 export const unescapeText = (value: string): string => {
   let unescaped = '';
   for (let index = 0; index < value.length; index++) {
-    const char = value[index]!;
+    const char = String.slice(index, index + 1)(value);
     const next = value[index + 1];
     if (char !== '\\' || next === undefined) {
       unescaped += char;
@@ -261,7 +260,7 @@ export const splitEscaped: { (value: string, separator: string): Array<string>; 
     const parts: Array<string> = [];
     let current = '';
     for (let index = 0; index < value.length; index++) {
-      const char = value[index]!;
+      const char = String.slice(index, index + 1)(value);
       const next = value[index + 1];
       if (char === '\\' && next !== undefined) {
         current += char + next;
