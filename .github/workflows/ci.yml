@@ -100,6 +100,13 @@ jobs:
             echo "created=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The repo's pre-push hook runs `vp check`, whose lint step loads the
+      # @endevops/oxlint-config plugin from its built dist/. Without a build
+      # in this job the hook fails and the push-back below is rejected.
+      - name: Build packages for the pre-push hook
+        if: steps.release.outputs.created == 'true'
+        run: pnpm run build
+
       - name: Push release commit and tags
         if: steps.release.outputs.created == 'true'
         run: |
