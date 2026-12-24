@@ -16,6 +16,8 @@ export default defineConfig({
       // Oracle files state laws against independent models in plain arithmetic; production style rules do not apply.
       '**/*.oracle.property.test.ts',
       '**/CHANGELOG.md',
+      // Nx rewrites nx.json (expanded JSON) whenever it runs; its formatting is Nx's.
+      'nx.json',
     ],
     importOrderCaseSensitive: false,
     jsdoc: {
