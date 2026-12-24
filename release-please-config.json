@@ -6,11 +6,11 @@
   "bump-patch-for-minor-pre-major": true,
   "include-commit-authors": true,
   "packages": {
-    "packages/effect-coda": { "component": "effect-coda" },
-    "packages/effect-flowin": { "component": "effect-flowin" },
-    "packages/effect-iban": { "component": "effect-iban" },
-    "packages/effect-vcard": { "component": "effect-vcard" },
-    "packages/oxlint-config": { "component": "oxlint-config" },
-    "packages/effect-xml-codec": { "component": "effect-codec-xml" }
+    "packages/effect-coda": { "component": "effect-coda", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true },
+    "packages/effect-flowin": { "component": "effect-flowin", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true },
+    "packages/effect-iban": { "component": "effect-iban", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true },
+    "packages/effect-vcard": { "component": "effect-vcard", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true },
+    "packages/oxlint-config": { "component": "oxlint-config", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true },
+    "packages/effect-xml-codec": { "component": "effect-codec-xml", "bump-minor-pre-major": true, "bump-patch-for-minor-pre-major": true }
   }
 }

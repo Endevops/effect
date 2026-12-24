@@ -21,21 +21,31 @@ is no manual version bumping.
   had in their original repositories, so existing published versions are never
   re-issued. The manifest (mirrored in each package's `package.json`) is the
   single source of truth for current versions; they are not repeated here.
+- **No major bumps.** Every package is kept below `1.0.0` (each old major was
+  folded into the minor: `3.0.0` → `0.3.0`, `2.0.0` → `0.2.0`, `1.1.1` →
+  `0.1.1`). While a package is pre-major, `bump-minor-pre-major` demotes a
+  breaking change to a minor bump and `bump-patch-for-minor-pre-major` demotes
+  a feature to a patch bump, so release-please only ever bumps minor or patch.
+  Both flags are set at the top level of `release-please-config.json` and
+  repeated per package. Do not let a package reach `1.0.0` unless a major bump
+  is intended: past `1.0.0` those flags stop applying and a breaking change
+  bumps major again.
 
 ## Bump rules
 
 | Commit message                                                                | Bump       |
 | ----------------------------------------------------------------------------- | ---------- |
-| `feat!:` / `fix!:` / `BREAKING CHANGE:` footer                                | MAJOR      |
-| `feat:`                                                                       | MINOR      |
+| `feat!:` / `fix!:` / `BREAKING CHANGE:` footer                                | MINOR      |
+| `feat:`                                                                       | PATCH      |
 | `fix:`, `perf:`                                                               | PATCH      |
 | `build:`, `chore:`, `ci:`, `docs:`, `refactor:`, `revert:`, `style:`, `test:` | no release |
 
-Below `1.0.0`, a `feat:` bumps the patch version and a breaking change bumps
-the minor version (`bump-patch-for-minor-pre-major` and
-`bump-minor-pre-major` in `release-please-config.json`).
-Breaking changes are expressed with `!` after the type or a `BREAKING CHANGE:`
-trailer.
+All packages are below `1.0.0`, so a `feat:` bumps the patch version and a
+breaking change bumps the minor version (`bump-patch-for-minor-pre-major` and
+`bump-minor-pre-major` in `release-please-config.json`, set top-level and per
+package). Major is never bumped by a commit message. Breaking changes are
+still expressed with `!` after the type or a `BREAKING CHANGE:` trailer; they
+just land as a minor bump while the package stays pre-major.
 
 Scopes identify the package a commit touches (`fix(parser): ...`) but do not
 route releases: release-please decides from the changed file paths.
@@ -90,13 +100,16 @@ package needs one bootstrap publish with a token (or manually) first.
 
 ## Manual operations
 
-| Goal                        | How                                                     |
-| --------------------------- | ------------------------------------------------------- |
-| Cut a patch for one package | Merge a `fix:` commit that touches that package's paths |
-| Cut a feature release       | Merge a `feat:` commit for that package                 |
-| Cut a breaking release      | Merge a commit with `BREAKING CHANGE:` / `feat!:`       |
-| Force a version             | Set `"release-as"` on that package in the config        |
-| Release no version          | Use `chore:`, `ci:`, `test:`, etc.                      |
+| Goal                        | How                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Cut a patch for one package | Merge a `fix:` commit that touches that package's paths                          |
+| Cut a feature release       | Merge a `feat:` commit for that package (still a patch bump while pre-major)     |
+| Cut a breaking release      | Merge a commit with `BREAKING CHANGE:` / `feat!:` (a minor bump while pre-major) |
+| Force a version             | Set `"release-as"` on that package in the config                                 |
+| Release no version          | Use `chore:`, `ci:`, `test:`, etc.                                               |
+
+Only an explicit `Release-As:` commit or `"release-as"` can cross `1.0.0`;
+do not use either to force a version below `1.0.0` past this policy.
 
 Do **not** tag releases by hand: a hand-made tag desynchronises the manifest,
 the changelog and the next release PR.
