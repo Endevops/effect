@@ -1,3 +1,7 @@
+## 0.3.2 (2026-12-24)
+
+This was a version bump only for effect-iban to align it with other projects, there were no code changes.
+
 ## 0.3.1 (2026-12-24)
 
 ### 🩹 Fixes

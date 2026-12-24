@@ -1,3 +1,9 @@
+## 0.1.1 (2026-12-24)
+
+### 🩹 Fixes
+
+- bump effect to 4.2.1 and distilled core to rc.24 ([c4f97ec](https://github.com/Endevops/effect/commit/c4f97ec))
+
 ## 0.1.0 (2026-12-24)
 
 ### 🚀 Features

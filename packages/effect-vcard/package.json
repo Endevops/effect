@@ -1,6 +1,6 @@
 {
   "name": "@endevops/effect-vcard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Effect-native vCard codecs: full schemas for vCard 2.1, 3.0 and 4.0 documents, the union they form, and a codec that decodes any supported format.",
   "keywords": [
     "contact",
