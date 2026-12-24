@@ -570,6 +570,35 @@ layer(TestFlowin, { buildPerTest: true })('flowin client', it => {
     })
   );
 
+  it.effect('keeps tilde literal in Basic credentials with specials and non-ASCII', () =>
+    Effect.gen(function* () {
+      respond.mockImplementation(request =>
+        request.url === `${apiBaseUrl}/oauth2/token`
+          ? tokenReply
+          : { status: 200, contentType: 'application/vnd.api+json', body: encodeUnknownJson(supplierList) }
+      );
+      const local = Layer.effect(
+        Flowin.Credentials,
+        Flowin.makeClientCredentials({ apiBaseUrl, clientId: 'clïent~id', clientSecret: Redacted.make("së~cret:+/= !*'()🔑") })
+      ).pipe(Layer.provide(TestFlowinClient));
+
+      const result = yield* Flowin.listSuppliers({}).pipe(Effect.provide(local));
+
+      expect(result).toEqual(supplierList);
+      // RFC 3986 unreserved `~` (and the other mark characters) stay literal; Flowin's endpoint rejects `%7E`.
+      const expectedPayload = "cl%C3%AFent~id:s%C3%AB~cret%3A%2B%2F%3D+!*'()%F0%9F%94%91";
+      const authorization = calls[0]?.headers['authorization'];
+      expect(authorization).toBe(`Basic ${btoa(expectedPayload)}`);
+      const decoded = atob(Str.slice('Basic '.length)(authorization ?? ''));
+      expect(decoded).toBe(expectedPayload);
+      expect(decoded).toContain('~');
+      expect(decoded).not.toContain('%7E');
+      const [encodedId, encodedSecret] = Str.split(':')(decoded);
+      expect(decodeURIComponent(Str.replaceAll('+', '%20')(encodedId ?? ''))).toBe('clïent~id');
+      expect(decodeURIComponent(Str.replaceAll('+', '%20')(encodedSecret ?? ''))).toBe("së~cret:+/= !*'()🔑");
+    })
+  );
+
   it.effect('fails with a typed token error, not a defect, when a non-ASCII secret is rejected', () =>
     Effect.gen(function* () {
       respond.mockImplementation(() => ({ status: 401, contentType: 'application/json', body: encodeUnknownJson({ error: 'invalid_client' }) }));
