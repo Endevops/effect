@@ -9,7 +9,7 @@ allowBuilds:
 # toolchain build than its siblings.
 catalog:
   '@arethetypeswrong/core': ^0.18.5
-  '@tanstack/oracles': ^0.0.7
+  '@tanstack/oracles': ^0.0.11
   '@effect/platform-node': 4.1.7
   '@effect/tsgo': 0.78.0
   '@effect/vitest': 4.1.7
@@ -20,7 +20,7 @@ catalog:
   effect: 4.1.7
   fallow: ^3.57.0
   fallow-type-aware: ^3.57.0
-  fast-check: ^4.11.0
+  fast-check: ^4.11.1
   memfs: ^4.80.1
   publint: ^0.3.25
   typescript: ^7.0.2
@@ -34,12 +34,24 @@ catalog:
 # for a needed upgrade still inside that window, with a dated reason and the
 # version/date at which it can be removed again.
 
+# @tanstack/oracles 0.0.11 (published 2026-12-24) is inside the 2-day
+# minimumReleaseAge window; remove this exemption on/after 2026-12-26.
+minimumReleaseAgeExclude:
+  - '@tanstack/oracles@0.0.11'
+
+# fast-check stays on the latest v4 (4.11.1): @tanstack/oracles peers
+# fast-check ^4.0.0, so v5 must not surface in `pnpm outdated` or be moved
+# by a bare `pnpm update`/`pnpm upgrade`. Remove once oracles allows v5.
+update:
+  ignoreDeps:
+    - fast-check
+
 overrides:
   vite@*: 'catalog:'
 
 permissions:
   '@tanstack/oracles':
-    skills: [oracles-design, oracles-evaluate-review, oracles-explore, oracles-review, oracles-setup]
+    skills: [oracles-design, oracles-evaluate-review, oracles-explain, oracles-explore, oracles-review, oracles-setup, oracles-visualize]
   fallow:
     skills: true
 
