@@ -1,3 +1,13 @@
+## 0.3.1 (2026-12-24)
+
+### 🩹 Fixes
+
+- **effect-iban:** treat empty digits as non-numeric in the oracle model ([0e8ab7c](https://github.com/Endevops/effect/commit/0e8ab7c))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.3.0 (2026-12-24)
 
 ### 🚀 Features
