@@ -1,7 +1,7 @@
 name: CI
 
 # One pipeline for the whole repo: check and test every change, and on master
-# release the changed packages with release-please and publish them to npm.
+# publish whichever packages the maintainer's local `nx release` tagged.
 on:
   push:
     branches: [master, develop]
@@ -44,45 +44,25 @@ jobs:
       - name: Test
         run: pnpm test
 
-  release-please:
-    name: Release PR
-    needs: check
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      releases_created: ${{ steps.release.outputs.releases_created }}
-      paths_released: ${{ steps.release.outputs.paths_released }}
-    steps:
-      # On every master push, opens/updates one release PR per package whose
-      # path changed since its last tag. Merging it writes the version bump and
-      # changelog, then creates a `<component>-v<version>` tag and GitHub
-      # Release.
-      - uses: googleapis/release-please-action@v5
-        id: release
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
   publish:
-    name: Publish ${{ matrix.package }}
-    needs: release-please
-    if: needs.release-please.outputs.releases_created == 'true'
+    name: Publish tagged packages
+    needs: check
+    # Only master publishes. The maintainer cuts a release locally with
+    # `nx release --skip-publish` and pushes the release commit plus its
+    # `<project>-v<version>` tags; this job publishes the projects tagged
+    # at HEAD. Triggering on the branch push (not on tags) also sidesteps
+    # GitHub's limit that a push of more than three tags fires no workflow.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    # id-token is what lets pnpm exchange a GitHub OIDC token for a short-lived
-    # npm publish token. No NPM_TOKEN secret is involved.
     permissions:
-      contents: read
-      id-token: write
-    strategy:
-      fail-fast: false
-      matrix:
-        package: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+      contents: write # create the GitHub Releases for the tags
+      id-token: write # npm trusted publishing (OIDC)
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
       - uses: pnpm/action-setup@v6
 
       # No registry-url on purpose: it writes an .npmrc with
@@ -97,8 +77,54 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # prepublishOnly runs `vp pack`, and pnpm rewrites catalog:/workspace:
-      # ranges in the packed manifest.
+      - name: Find release tags at HEAD
+        id: tags
+        run: |
+          projects=()
+          for tag in $(git tag --points-at HEAD --list '*-v*'); do
+            project="${tag%-v*}"
+            case ",effect-coda,effect-flowin,effect-iban,effect-vcard,effect-codec-xml,oxlint-config," in
+              *",$project,"*) projects+=("$project") ;;
+            esac
+          done
+          echo "projects=$(IFS=,; echo "${projects[*]}")" >> "$GITHUB_OUTPUT"
+          echo "has_tags=$([ ${#projects[@]} -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ ${#projects[@]} -eq 0 ]; then
+            echo "No release tags at HEAD; nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # `nx release publish` runs `pnpm publish` per project (each package's
+      # prepublishOnly runs `vp pack`) and skips versions already on npm, so
+      # re-running this job is safe. Trusted publishing exchanges the GitHub
+      # OIDC token for a short-lived npm token; no NPM_TOKEN secret exists.
       - name: Publish to npm
-        working-directory: ${{ matrix.package }}
-        run: pnpm publish --no-git-checks
+        if: steps.tags.outputs.has_tags == 'true'
+        run: pnpm exec nx release publish --yes --projects=${{ steps.tags.outputs.projects }}
+
+      - name: Create GitHub Releases
+        if: steps.tags.outputs.has_tags == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for tag in $(git tag --points-at HEAD --list '*-v*'); do
+            project="${tag%-v*}"
+            version="${tag#$project-v}"
+            case "$project" in
+              effect-coda) dir=packages/effect-coda ;;
+              effect-flowin) dir=packages/effect-flowin ;;
+              effect-iban) dir=packages/effect-iban ;;
+              effect-vcard) dir=packages/effect-vcard ;;
+              effect-codec-xml) dir=packages/effect-xml-codec ;;
+              oxlint-config) dir=packages/oxlint-config ;;
+              *) continue ;;
+            esac
+            if gh release view "$tag" >/dev/null 2>&1; then
+              continue
+            fi
+            notes="$(mktemp)"
+            awk -v ver="$version" '$0 ~ "^## " ver " \\(" { found=1; next } found && /^## / { exit } found { print }' "$dir/CHANGELOG.md" > "$notes"
+            if [ ! -s "$notes" ]; then
+              echo "Release $tag" > "$notes"
+            fi
+            gh release create "$tag" --title "$tag" --notes-file "$notes"
+          done

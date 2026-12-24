@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "pluginsConfig": { "@nx/js": { "analyzeSourceFiles": false } },
+  "release": {
+    "projects": ["effect-coda", "effect-flowin", "effect-iban", "effect-vcard", "effect-codec-xml", "oxlint-config"],
+    "projectsRelationship": "independent",
+    "releaseTag": { "pattern": "{projectName}-v{version}" },
+    "version": { "conventionalCommits": true, "adjustSemverBumpsForZeroMajorVersion": true },
+    "conventionalCommits": { "useCommitScope": false, "types": { "perf": { "semverBump": "patch" } } },
+    "changelog": { "projectChangelogs": true, "automaticFromRef": true },
+    "git": { "commitMessage": "chore(release): publish" }
+  }
+}

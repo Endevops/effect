@@ -14,8 +14,9 @@ CI pipeline.
 | [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                             |
 | [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | Private. Vitest benchmarks against `@endevops/effect-codec-xml` only.     |
 
-Current versions are not listed here: [`.release-please-manifest.json`](.release-please-manifest.json)
-is the single source of truth (mirrored in each package's `package.json`).
+Current versions are not listed here: each package's `<project>-v<version>` git
+tag is the version ledger, mirrored in its `package.json`. See
+[`docs/versioning.md`](docs/versioning.md).
 
 ## Getting started
 
@@ -39,8 +40,9 @@ package under its own tsconfig.
 - `tsconfig.shared.json` — compiler options every package extends.
 - `pnpm-workspace.yaml` — workspace globs, the dependency `catalog`, and the
   shared pnpm settings.
-- `release-please-config.json` + `.release-please-manifest.json` — independent
-  versioning per package. Tags are `<component>-v<version>`.
+- `nx.json` — Nx Release configuration for independent versioning per package.
+  Tags are `<project>-v<version>`; releases are cut locally with `nx release`
+  (see [`docs/versioning.md`](docs/versioning.md)).
 - `AGENTS.md` — conventions for agents and humans working in this repo.
 
 Each package keeps its own `README.md`, `LICENSE`, and (where the original repo

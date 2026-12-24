@@ -4,6 +4,9 @@ node_modules
 dist
 coverage
 
+# Nx daemon/project-graph cache (nx.json itself is committed)
+.nx
+
 # effect-flowin codegen output and reference checkout
 .generated-specs
 .ref

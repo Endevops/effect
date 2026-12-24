@@ -7,13 +7,6 @@ pnpm = "12.29.0"
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
 
-[tasks."release-please:next"]
-description = "Print the next version of each package from a release-please dry run"
-env = { GITHUB_TOKEN = { redact = true, required = true } }
-tools = { "npm:release-please" = "17.13.1" }
-run = '''
-release-please release-pr --dry-run \
-  --token="{{env.GITHUB_TOKEN}}" \
-  --repo-url=Endevops/effect \
-  --target-branch=master 2>&1 | grep -E 'summary>|updating from|Would open'
-'''
+[tasks."release:next"]
+description = "Preview the next release (versions, changelogs, tags) without changing anything"
+run = "nx release --dry-run"

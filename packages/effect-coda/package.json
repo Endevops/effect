@@ -76,5 +76,8 @@
   },
   "engines": {
     "node": ">=26"
+  },
+  "nx": {
+    "name": "effect-coda"
   }
 }

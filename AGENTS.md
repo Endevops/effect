@@ -82,10 +82,10 @@ package boundaries — depend on the package name instead.
 
 # Versioning
 
-Packages version independently through release-please: see
-`docs/versioning.md`. A commit touching one package releases only that package,
-with a `<component>-v<version>` tag. Never edit a released `version` field or
-create release tags by hand.
+Packages version independently through Nx Release, cut locally with
+`nx release` (see `docs/versioning.md`). A commit touching one package
+releases only that package, with a `<project>-v<version>` tag. Never edit a
+released `version` field or create release tags by hand.
 
 # Benchmarks
 
