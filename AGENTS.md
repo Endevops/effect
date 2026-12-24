@@ -82,8 +82,8 @@ package boundaries — depend on the package name instead.
 
 # Versioning
 
-Packages version independently through Nx Release, cut locally with
-`nx release` (see `docs/versioning.md`). A commit touching one package
+Packages version independently through Nx Release, cut automatically by CI
+on push to `master` (see `docs/versioning.md`). A commit touching one package
 releases only that package, with a `<project>-v<version>` tag. Never edit a
 released `version` field or create release tags by hand.
 

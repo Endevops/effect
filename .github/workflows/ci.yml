@@ -45,17 +45,23 @@ jobs:
         run: pnpm test
 
   publish:
-    name: Publish tagged packages
+    name: Release and publish
     needs: check
-    # Only master publishes. The maintainer cuts a release locally with
-    # `nx release --skip-publish` and pushes the release commit plus its
-    # `<project>-v<version>` tags; this job publishes the projects tagged
-    # at HEAD. Triggering on the branch push (not on tags) also sidesteps
-    # GitHub's limit that a push of more than three tags fires no workflow.
+    # Only master releases and publishes. On every push to master this job
+    # cuts a release from the conventional commits since each package's last
+    # tag (`nx release --skip-publish`): version bumps, changelog entries, one
+    # release commit and one `<project>-v<version>` tag per changed package.
+    # It then pushes that commit and its tags back to master and publishes
+    # the tagged projects. Triggering on the branch push (not on tags) also
+    # sidesteps GitHub's limit that a push of more than three tags fires no
+    # workflow, and the push-back by GITHUB_TOKEN does not recurse into a
+    # second run — publishing continues in this job. Re-running the job on
+    # the release commit itself is a no-op cut (chore commits release
+    # nothing) that still publishes the tags at HEAD.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the GitHub Releases for the tags
+      contents: write # push the release commit/tags, create GitHub Releases
       id-token: write # npm trusted publishing (OIDC)
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +83,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Cut release from commits since last tags
+        id: release
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          pnpm exec nx release --skip-publish
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push release commit and tags
+        if: steps.release.outputs.created == 'true'
+        run: |
+          git push origin HEAD:master
+          git push --tags
+
       - name: Find release tags at HEAD
         id: tags
         run: |
@@ -90,7 +119,7 @@ jobs:
           echo "projects=$(IFS=,; echo "${projects[*]}")" >> "$GITHUB_OUTPUT"
           echo "has_tags=$([ ${#projects[@]} -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           if [ ${#projects[@]} -eq 0 ]; then
-            echo "No release tags at HEAD; nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "No releasable changes since the last tags; nothing to publish." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # `nx release publish` runs `pnpm publish` per project (each package's

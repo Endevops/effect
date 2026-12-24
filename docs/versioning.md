@@ -1,9 +1,10 @@
 # Versioning strategy
 
-Semantic versioning driven by **Conventional Commits**, executed locally by
-[**Nx Release**](https://nx.dev/docs/features/manage-releases). There is no
-release bot and no release PR: the maintainer cuts a release by running one
-command locally, and CI publishes it.
+Semantic versioning driven by **Conventional Commits**, executed by
+[**Nx Release**](https://nx.dev/docs/features/manage-releases) in CI on every
+push to `master`. There is no release PR and nothing to run locally: push a
+releasable commit touching a package and CI cuts, tags, and publishes that
+package's release.
 
 ## Model
 
@@ -42,21 +43,23 @@ scopes (`fix(parser): …`) are for humans, not routing.
 
 ## Cutting a release
 
-From a clean, up-to-date `master`:
+Pushing a `feat:`/`fix:`/`perf:` (or breaking) commit that touches a package
+to `master` releases it. CI runs `nx release --skip-publish`, which versions
+the changed packages, writes each `CHANGELOG.md`, commits everything in one
+`chore(release): publish` commit, tags that commit once per released package,
+and pushes the commit and tags back to `master` — all in the same workflow
+run that then publishes (see below). A push whose commits release nothing
+(e.g. `chore:`-only) cuts no commit and publishes nothing.
+
+Preview what the next push would release, without changing anything:
 
 ```sh
-pnpm exec nx release --dry-run   # preview versions, changelogs and tags
-pnpm exec nx release --skip-publish
-git push && git push --tags
+pnpm exec nx release --dry-run   # or: mise run release:next
 ```
 
-`nx release` versions the changed packages, writes each `CHANGELOG.md`,
-commits everything in one `chore(release): publish` commit, and tags that
-commit once per released package. Reviewing the dry-run output (or the commit
-diff before pushing) is the review gate.
-
-Publishing the tags in small pushes is not required: CI does not trigger on
-tags (see below).
+Cutting a release locally (`pnpm exec nx release --skip-publish`, then push
+the commit and tags) still works and produces the same result; CI simply
+finds the tags already at `HEAD` and publishes them.
 
 ## What CI does
 
@@ -67,12 +70,17 @@ dispatch.
 
 On `master` only, the same workflow's `publish` job then:
 
-1. Lists the release tags pointing at `HEAD` (`<project>-v<version>`).
-2. Publishes those projects — and only those — with `nx release publish`,
-   which is idempotent (already-published versions are skipped) and invokes
-   `pnpm publish` for this pnpm workspace. Each package's `prepublishOnly`
-   runs `vp pack`; `publishConfig` already sets `access: public` and
-   `provenance: true`.
+1. Cuts the release with `nx release --skip-publish` (conventional-commits
+   bumps since each package's last tag) and pushes the resulting release
+   commit and `<project>-v<version>` tags back to `master`. This push-back
+   does not trigger a second run; publishing continues in the same job.
+   Re-running the job on the release commit cuts nothing new and still
+   publishes its tags.
+2. Publishes the projects tagged at `HEAD` — and only those — with
+   `nx release publish`, which is idempotent (already-published versions are
+   skipped) and invokes `pnpm publish` for this pnpm workspace. Each
+   package's `prepublishOnly` runs `vp pack`; `publishConfig` already sets
+   `access: public` and `provenance: true`.
 3. Creates the matching GitHub Release for each tag from the package's
    changelog entry.
 
