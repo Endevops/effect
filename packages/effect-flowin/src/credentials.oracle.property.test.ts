@@ -16,7 +16,9 @@
  *
  * For every scenario, sequential resolves reuse the token until its refresh instant. Concurrent resolves share one mint and its outcome. A mint past
  * sixty seconds times out for owner and waiters alike. Every token reply classifies to the modeled token or typed error. Token requests have the
- * modeled shape for every config. Lifetime defaults and non-positive lifetimes follow the modeled expiry rule, and an empty access token is invalid.
+ * modeled shape for every config, with Basic credentials form-encoded per RFC 6749 Appendix B: alphanumeric and `-`, `_`, `.`, `!`, `~`, `*`, `'`,
+ * `(` and `)` stay literal (a `%7E` in place of `~` is rejected by Flowin's endpoint), space becomes `+`, and every other UTF-8 byte is
+ * percent-encoded. Lifetime defaults and non-positive lifetimes follow the modeled expiry rule, and an empty access token is invalid.
  * A token body past 16384 bytes is invalid, and a failed token reply keeps only a 512-byte excerpt in its error.
  * Decisions by Floryan Simar (GitHub TheYoxy), 2026-12-14.
  *
@@ -61,6 +63,8 @@ type StepSpec =
 
 interface Scenario {
   readonly apiBaseUrl?: string;
+  readonly clientId?: string;
+  readonly clientSecret?: string;
   readonly initialReply: ReplySpec;
   readonly name: string;
   readonly refreshWindowMillis?: number;
@@ -82,8 +86,20 @@ type Outcome =
 
 const stripBase = (scenario: Scenario): string => (scenario.apiBaseUrl ?? DEFAULT_BASE).replace(/\/+$/, '');
 const tokenUrlFor = (scenario: Scenario): string => scenario.tokenUrl ?? `${stripBase(scenario)}/oauth2/token`;
+// The RFC 6749 Appendix B model: alphanumeric and mark characters stay literal, space is `+`, other UTF-8 bytes are percent-encoded.
+// Written byte by byte here so the model does not restate production's `encodeURIComponent` call.
+const formEncodeModel = (value: string): string => {
+  let encoded = '';
+  for (const byte of new TextEncoder().encode(value)) {
+    const char = String.fromCharCode(byte);
+    if (byte === 0x20) encoded += '+';
+    else if (/[A-Za-z0-9\-_.!~*'()]/.test(char)) encoded += char;
+    else encoded += `%${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+  }
+  return encoded;
+};
 const expectedCall = (scenario: Scenario): CallShape => ({
-  authorization: `Basic ${btoa('client:secret')}`,
+  authorization: `Basic ${btoa(`${formEncodeModel(scenario.clientId ?? 'client')}:${formEncodeModel(scenario.clientSecret ?? 'secret')}`)}`,
   body: 'grant_type=client_credentials',
   contentType: 'application/x-www-form-urlencoded',
   method: 'POST',
@@ -232,8 +248,8 @@ const runScenario = async (scenario: Scenario): Promise<{ calls: ReadonlyArray<C
       Flowin.Credentials,
       Flowin.makeClientCredentials({
         apiBaseUrl: scenario.apiBaseUrl ?? DEFAULT_BASE,
-        clientId: 'client',
-        clientSecret: Redacted.make('secret'),
+        clientId: scenario.clientId ?? 'client',
+        clientSecret: Redacted.make(scenario.clientSecret ?? 'secret'),
         ...(scenario.refreshWindowMillis === undefined ? {} : { refreshWindowMillis: scenario.refreshWindowMillis }),
         ...(scenario.tokenUrl === undefined ? {} : { tokenUrl: scenario.tokenUrl }),
       }) as Effect.Effect<Flowin.CredentialsService, never, Flowin.FlowinHttpClient>
@@ -379,6 +395,13 @@ const SHAPE_SCENARIOS: ReadonlyArray<Scenario> = [
   { apiBaseUrl: 'https://flowin.test/einvoicing/', initialReply: okReply('tok', 3600), name: 'trailing-slash-base', steps: [{ type: 'resolve' }] },
   { initialReply: okReply('tok', 3600), name: 'custom-token-url', steps: [{ type: 'resolve' }], tokenUrl: 'https://custom.test/token' },
   { apiBaseUrl: 'https://flowin.test/einvoicing///', initialReply: okReply('tok', 3600), name: 'multi-trailing-slash', steps: [{ type: 'resolve' }] },
+  {
+    clientId: 'clïent~id',
+    clientSecret: "së~cret:+/= !*'()🔑",
+    initialReply: okReply('tok', 3600),
+    name: 'tilde-and-specials-credentials',
+    steps: [{ type: 'resolve' }],
+  },
 ];
 
 const LIFETIME_SCENARIOS: ReadonlyArray<Scenario> = [
@@ -479,9 +502,9 @@ mintProperty(
 
 mintProperty(
   'token-request-shape',
-  'For every config scenario, each token request is a POST to the resolved token URL with Basic authorization, the client-credentials urlencoded body, and the resolved base URL stripped of trailing slashes.',
-  'packages/effect-flowin/src/credentials.ts:176 base URL and token URL resolution; credentials.ts:184 the request construction.',
-  'Client secret values are the fixed scenario credentials.',
+  'For every config scenario, each token request is a POST to the resolved token URL with Basic authorization whose credentials are form-encoded per RFC 6749 Appendix B (mark characters including `~` literal, space as `+`, other UTF-8 bytes percent-encoded), the client-credentials urlencoded body, and the resolved base URL stripped of trailing slashes.',
+  'RFC 6749 Appendix B; verified live against the Flowin token endpoint 2026-12-24: a `%7E`-encoded credential was rejected (400) where the literal-`~` encoding minted a token. packages/effect-flowin/src/credentials.ts base URL and token URL resolution; the request construction.',
+  'Credential values are the enumerated scenario credentials, including tilde, specials, space and non-ASCII.',
   SHAPE_SCENARIOS,
   'calls'
 );

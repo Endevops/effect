@@ -22,7 +22,6 @@ import * as Base64 from 'effect/encoding/Base64';
 import * as Exit from 'effect/Exit';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
-import * as UrlParams from 'effect/http/UrlParams';
 import * as Layer from 'effect/Layer';
 import * as Metric from 'effect/Metric';
 import * as Option from 'effect/Option';
@@ -252,10 +251,14 @@ const decodeTokenResponse = Schema.decodeUnknownEffect(TokenResponse, { errors: 
 const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
- * @description Form-encodes one Basic credential per RFC 6749 section 2.3.1, using the same `application/x-www-form-urlencoded` serializer request
- * bodies are sent with, so a secret containing `:`, `+`, `/`, whitespace or non-ASCII reaches the token endpoint intact.
+ * @description Form-encodes one Basic credential per RFC 6749 Appendix B, so a secret containing `:`, `+`, `/`, whitespace or non-ASCII reaches the
+ * token endpoint intact. `encodeURIComponent` leaves the RFC 3986 unreserved characters and the Appendix B mark characters (`-`, `.`, `_`, `~`, `!`,
+ * `*`, `'`, `(`, `)`) literal and percent-encodes the rest as UTF-8; `%20` then maps back to `+` for form semantics. The WHATWG
+ * `application/x-www-form-urlencoded` serializer (`UrlParams`) is deliberately not used here: it escapes `~` to `%7E`, which Flowin's token endpoint
+ * rejects (verified live 2026-12-24: `%7E` returned 400 where a literal `~` minted a token).
  */
-const formEncode = (value: string | Redacted.Redacted): string => UrlParams.make([['', value]]).pipe(UrlParams.toString, Str.slice(1));
+const formEncode = (value: string | Redacted.Redacted): string =>
+  Str.replaceAll('%20', '+')(encodeURIComponent(Redacted.isRedacted(value) ? Redacted.value(value) : value));
 
 type CappedBody =
   | { readonly _tag: 'Text'; readonly text: string; readonly truncated: boolean }
