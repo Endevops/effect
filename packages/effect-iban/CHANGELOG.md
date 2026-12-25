@@ -1,3 +1,13 @@
+## 0.3.3 (2026-12-25)
+
+### 🔥 Performance
+
+- **effect-iban:** annotate pure schema factories for tree-shaking ([00d0d8c](https://github.com/Endevops/effect/commit/00d0d8c))
+
+### ❤️ Thank You
+
+- trial
+
 ## 0.3.2 (2026-12-24)
 
 This was a version bump only for effect-iban to align it with other projects, there were no code changes.
