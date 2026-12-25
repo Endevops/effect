@@ -62,32 +62,34 @@ const isQRIBANWith = (iban: string): boolean => {
 /**
  * @description The parts of an IBAN. Optional parts are `Option`, and `valid` says whether the input passed validation.
  */
-export class ExtractIBANResult extends Schema.Opaque<ExtractIBANResult, { readonly brand: unique symbol }>()(
-  Schema.Struct({
-    iban: Schema.OptionFromNullOr(Schema.String),
-    bban: Schema.OptionFromNullOr(Schema.String),
-    countryCode: Schema.OptionFromNullOr(CountryCode),
-    accountNumber: Schema.OptionFromNullOr(Schema.String),
-    branchIdentifier: Schema.OptionFromNullOr(Schema.String),
-    bankIdentifier: Schema.OptionFromNullOr(Schema.String),
-    valid: Schema.Boolean,
-  })
-) {}
+export class ExtractIBANResult
+  extends /*@__PURE__*/ Schema.Opaque<ExtractIBANResult, { readonly brand: unique symbol }>()(
+    /*@__PURE__*/ Schema.Struct({
+      iban: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      bban: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      countryCode: /*@__PURE__*/ Schema.OptionFromNullOr(CountryCode),
+      accountNumber: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      branchIdentifier: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      bankIdentifier: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      valid: Schema.Boolean,
+    })
+  ) {}
 
 /**
  * @description A validated IBAN with its parts. Construct one with {@link parseIBAN}.
  */
-export class IBAN extends Schema.Opaque<IBAN, { readonly brand: unique symbol }>()(
-  Schema.Struct({
-    value: Schema.String,
-    countryCode: CountryCode,
-    checkDigits: Schema.String,
-    bban: Schema.String,
-    accountNumber: Schema.OptionFromNullOr(Schema.String),
-    bankIdentifier: Schema.OptionFromNullOr(Schema.String),
-    branchIdentifier: Schema.OptionFromNullOr(Schema.String),
-  })
-) {}
+export class IBAN
+  extends /*@__PURE__*/ Schema.Opaque<IBAN, { readonly brand: unique symbol }>()(
+    /*@__PURE__*/ Schema.Struct({
+      value: Schema.String,
+      countryCode: CountryCode,
+      checkDigits: Schema.String,
+      bban: Schema.String,
+      accountNumber: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      bankIdentifier: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      branchIdentifier: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+    })
+  ) {}
 
 const invalid = (
   value: unknown,
@@ -96,7 +98,7 @@ const invalid = (
   options: SchemaAST.ParseOptions
 ): Schema.FilterIssue => ({ path, issue: new SchemaIssue.InvalidValue(annotations, value, options) });
 
-const IBANProvided = Schema.makeFilter<string>(
+const IBANProvided = /*@__PURE__*/ Schema.makeFilter<string>(
   (input, _ast, options) => (input === '' ? invalid(input, [], { message: 'No IBAN provided' }, options) : undefined),
   undefined,
   true
@@ -147,14 +149,14 @@ const IBANNationalChecksum = (registry: CountryRegistry) =>
         );
   });
 
-const IBANCheckDigits = Schema.makeFilter<string>((input, _ast, options) => {
+const IBANCheckDigits = /*@__PURE__*/ Schema.makeFilter<string>((input, _ast, options) => {
   const checkDigits = Str.slice(2, 4)(input);
   return /^[0-9]{2}$/.test(checkDigits)
     ? undefined
     : invalid(checkDigits, ['checkDigits'], { message: 'Check digits must be two numbers', expected: 'two digits' }, options);
 });
 
-const IBANChecksum = Schema.makeFilter<string>((input, _ast, options) =>
+const IBANChecksum = /*@__PURE__*/ Schema.makeFilter<string>((input, _ast, options) =>
   isValidIBANChecksum(input) ? undefined : invalid(Str.slice(2, 4)(input), ['checkDigits'], { message: 'Wrong IBAN checksum' }, options)
 );
 
@@ -179,7 +181,7 @@ const ibanChecks = (options?: IBANOptions): [SchemaAST.Check<string>, ...Array<S
   ];
 };
 
-const normalizeIBAN = SchemaTransformation.transform<string, string>({ decode: normalizeText, encode: value => value });
+const normalizeIBAN = /*@__PURE__*/ SchemaTransformation.transform<string, string>({ decode: normalizeText, encode: value => value });
 
 const toIBAN = (registry: CountryRegistry) =>
   SchemaTransformation.transform<typeof IBAN.Encoded, string>({
@@ -341,7 +343,7 @@ export const friendlyFormatIBAN = (iban: Option.Option<string>, separator = ' ')
     )
   );
 
-const decodeExtractIBANResult = Schema.decodeEffect(ExtractIBANResult);
+const decodeExtractIBANResult = /*@__PURE__*/ Schema.decodeEffect(ExtractIBANResult);
 
 /**
  * @description Split an IBAN into country code, BBAN and the country's bank/branch/account identifiers. Input is normalized first (spaces, dashes and

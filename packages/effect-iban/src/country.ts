@@ -10,48 +10,48 @@ import * as Schema from 'effect/Schema';
 /**
  * @description A two-letter ISO 3166-1 alpha-2 code, as used at the start of an IBAN and in the fifth and sixth characters of a BIC.
  */
-export class CountryCode extends Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{2}$/))) {}
+export class CountryCode extends /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^[A-Z]{2}$/))) {}
 
 /**
  * @description A `"from-to"` position pair in BBAN coordinates: 0-based offsets inside the BBAN (the part after the country code and check digits),
  * both ends inclusive, e.g. `"4-7"` is the fifth through eighth BBAN characters. Every identifier range uses this one coordinate system; slicing
  * happens on the BBAN, never on the whole IBAN.
  */
-export class IdentifierRange extends Schema.String.pipe(Schema.check(Schema.isPattern(/^\d+-\d+$/))) {}
+export class IdentifierRange extends /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^\d+-\d+$/))) {}
 
 /**
  * @description What a country's IBAN looks like. Every field is optional because a country may be known without being usable (the bundled registry
  * lists all ISO countries; only some have IBAN rules).
  */
-export const CountrySpecSchema = Schema.Struct({
+export const CountrySpecSchema = /*@__PURE__*/ Schema.Struct({
   /**
    * @description Total IBAN length, including country code and check digits.
    */
-  chars: Schema.optional(Schema.Int),
+  chars: /*@__PURE__*/ Schema.optional(Schema.Int),
   /**
    * @description Regular expression the BBAN (the part after the check digits) must match.
    */
-  bbanRegexp: Schema.optional(Schema.String),
+  bbanRegexp: /*@__PURE__*/ Schema.optional(Schema.String),
   /**
    * @description Whether the country is part of the official IBAN registry.
    */
-  ibanRegistry: Schema.optional(Schema.Boolean),
+  ibanRegistry: /*@__PURE__*/ Schema.optional(Schema.Boolean),
   /**
    * @description Whether the country is part of the SEPA initiative.
    */
-  sepa: Schema.optional(Schema.Boolean),
+  sepa: /*@__PURE__*/ Schema.optional(Schema.Boolean),
   /**
    * @description Position of the bank identifier inside the BBAN.
    */
-  bankIdentifier: Schema.optional(IdentifierRange),
+  bankIdentifier: /*@__PURE__*/ Schema.optional(IdentifierRange),
   /**
    * @description Position of the branch identifier inside the BBAN.
    */
-  branchIdentifier: Schema.optional(IdentifierRange),
+  branchIdentifier: /*@__PURE__*/ Schema.optional(IdentifierRange),
   /**
    * @description Position of the account number inside the BBAN.
    */
-  accountIdentifier: Schema.optional(IdentifierRange),
+  accountIdentifier: /*@__PURE__*/ Schema.optional(IdentifierRange),
 });
 
 /**
@@ -83,9 +83,9 @@ export interface CountryRegistry {
  * @description The public, data-only view of a country returned by `getCountrySpecifications`. Nullable fields become `Option`, matching how absent
  * data is modelled across the package.
  */
-export const CountryInfoSchema = Schema.Struct({
-  chars: Schema.OptionFromNullOr(Schema.Int),
-  bbanRegexp: Schema.OptionFromNullOr(Schema.String),
+export const CountryInfoSchema = /*@__PURE__*/ Schema.Struct({
+  chars: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.Int),
+  bbanRegexp: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
   ibanRegistry: Schema.Boolean,
   sepa: Schema.Boolean,
 });
