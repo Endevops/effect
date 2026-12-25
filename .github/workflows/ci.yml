@@ -22,7 +22,11 @@ jobs:
     name: Check and test
     runs-on: ubuntu-latest
     steps:
+      # Full history so the PR test step can diff against the verified base
+      # SHA (`github.event.pull_request.base.sha`) for `--changed`.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
 
@@ -41,8 +45,52 @@ jobs:
       - name: Check
         run: pnpm check
 
+      # Full suite on master/develop pushes, dispatches and schedules. On
+      # pull requests, run only the tests affected since the verified base
+      # SHA; `test.forceRerunTriggers` in vite.config.ts makes runtime-only
+      # inputs (fixtures, registry text, codegen inputs, configs) run the
+      # full suite. Missing base, an empty diff, or an unexplained zero
+      # affected tests also fall back to the full suite; only an all-docs
+      # diff skips tests.
       - name: Test
-        run: pnpm test
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run_full() {
+            echo "Running the full test suite."
+            pnpm test run
+          }
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ -z "$BASE_SHA" ]; then
+            run_full
+            exit 0
+          fi
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::warning::Base commit $BASE_SHA is not available; running the full suite."
+            run_full
+            exit 0
+          fi
+          changed_files=$(git diff --name-only "$BASE_SHA" HEAD)
+          if [ -z "$changed_files" ]; then
+            echo "::warning::No changed files against $BASE_SHA; running the full suite."
+            run_full
+            exit 0
+          fi
+          if ! printf '%s\n' "$changed_files" | grep -Ev '(\.md$|/LICENSE[^/]*$|^LICENSE[^/]*$|^docs/)' | grep -q .; then
+            echo "Only documentation changed; skipping tests." >> "$GITHUB_STEP_SUMMARY"
+            echo "Only documentation changed; skipping tests."
+            exit 0
+          fi
+          output=$(mktemp)
+          pnpm test run --changed "$BASE_SHA" > "$output" 2>&1
+          rc=$?
+          cat "$output"
+          if [ $rc -ne 0 ]; then
+            exit $rc
+          fi
+          if grep -q "No affected test files found" "$output"; then
+            echo "::warning::--changed selected no tests for a non-docs diff; running the full suite."
+            run_full
+          fi
 
   publish:
     name: Release and publish

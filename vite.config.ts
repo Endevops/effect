@@ -272,6 +272,30 @@ export default defineConfig({
   test: {
     coverage: { exclude: ['**/*.spec.ts', '**/test/**', 'packages/effect-flowin/src/services/**'] },
     exclude: ['packages/effect-flowin/vendor/**'],
+    // `--changed` selects tests through the import graph only, so files the
+    // tests read at runtime — fixtures, the SWIFT registry text, Flowin's
+    // codegen inputs — or execute as built artifacts must rerun everything.
+    // The first three patterns are Vitest's defaults, repeated because
+    // setting the option replaces them.
+    forceRerunTriggers: [
+      '**/__snapshots__/**',
+      '**/fixtures/**',
+      '**/package.json',
+      '**/pnpm-lock.yaml',
+      '**/pnpm-workspace.yaml',
+      '**/src/cli.ts',
+      '**/tsconfig*.json',
+      '**/vite.config.*',
+      '**/vitest*.config.*',
+      '**/vitest.workspace.*',
+      '.node-version',
+      'mise.toml',
+      'packages/effect-flowin/patches/**',
+      'packages/effect-flowin/scripts/**',
+      'packages/effect-flowin/spec/**',
+      'packages/effect-iban/registry/**',
+      'packages/effect-iban/src/data/countrySpecs.ts',
+    ],
     fsModuleCache: true,
     isolate: false,
     // One Vitest project per package, each collecting only its own specs.
