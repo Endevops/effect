@@ -1,3 +1,9 @@
+## 0.1.2 (2026-12-25)
+
+### 🩹 Fixes
+
+- **effect-flowin:** keep tilde literal in token Basic credentials ([591b52b](https://github.com/Endevops/effect/commit/591b52b))
+
 ## 0.1.1 (2026-12-24)
 
 ### 🩹 Fixes
