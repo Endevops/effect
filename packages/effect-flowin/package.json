@@ -81,7 +81,6 @@
     "fallow": "catalog:",
     "fallow-type-aware": "catalog:",
     "memfs": "catalog:",
-    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

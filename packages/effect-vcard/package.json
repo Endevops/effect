@@ -62,7 +62,6 @@
     "@vitest/coverage-v8": "catalog:",
     "effect": "catalog:",
     "fallow": "catalog:",
-    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

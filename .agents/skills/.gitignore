@@ -1,0 +1,11 @@
+# pnpm
+/fallow
+/fallow-setup
+/pnpm-@tanstack+oracles-oracles-design
+/pnpm-@tanstack+oracles-oracles-evaluate-review
+/pnpm-@tanstack+oracles-oracles-explain
+/pnpm-@tanstack+oracles-oracles-explore
+/pnpm-@tanstack+oracles-oracles-review
+/pnpm-@tanstack+oracles-oracles-setup
+/pnpm-@tanstack+oracles-oracles-visualize
+# pnpm end

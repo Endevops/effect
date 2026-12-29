@@ -77,7 +77,6 @@
     "effect": "catalog:",
     "fallow": "catalog:",
     "fast-check": "catalog:",
-    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
