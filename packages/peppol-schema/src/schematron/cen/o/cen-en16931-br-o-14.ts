@@ -15,7 +15,7 @@ const rule = {
 function evaluateCenEn16931BrO14(document: PeppolDocument): boolean {
   const passed =
     !hasVatBreakdownCode(document, 'O') ||
-    Array.every(document.allowanceCharges ?? [], ac => !ac.chargeIndicator || ac.taxCategory?.id === undefined || ac.taxCategory.id === 'O');
+    Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true || ac.taxCategory?.id === undefined || ac.taxCategory.id === 'O');
   return passed;
 }
 

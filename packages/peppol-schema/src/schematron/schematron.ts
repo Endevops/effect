@@ -42,7 +42,7 @@ export interface SchematronShape {
  *
  * @see {@link SchematronShape}
  */
-export class Schematron extends Context.Service<Schematron, SchematronShape>()('@endevops/peppol-schema/schematron/Schematron') {
+export class Schematron extends Context.Service<Schematron, SchematronShape>()('@endevops/peppol-schema/schematron/schematron') {
   /**
    * @description Layer that builds the {@link Schematron} service from the rule validators in `ruleValidators`.
    */
@@ -52,7 +52,7 @@ export class Schematron extends Context.Service<Schematron, SchematronShape>()('
       const run = Effect.fn('Schematron.run')(function* (document: PeppolDocument) {
         const [_, errors] = yield* Effect.partition(ruleValidators, validator => validator(document));
         if (errors.length > 0) {
-          return yield* new SchematronValidationError({ errors });
+          return yield* SchematronValidationError.make({ errors });
         }
       }, Effect.result);
       return Schematron.of({ run });

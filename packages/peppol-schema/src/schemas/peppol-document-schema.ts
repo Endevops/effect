@@ -35,12 +35,12 @@ export const PeppolDocumentSchema = Schema.Union(
 /**
  * @description Encoded form of {@link PeppolDocumentSchema}: the XML string representation.
  */
-export type PeppolDocumentEncoded = Schema.Codec.Encoded<typeof PeppolDocumentSchema>;
+export type PeppolDocumentEncoded = typeof PeppolDocumentSchema.Encoded;
 
 /**
  * @description Decoded form of {@link PeppolDocumentSchema}: the union of supported document classes.
  */
-export type PeppolDocumentDecoded = Schema.Schema.Type<typeof PeppolDocumentSchema>;
+export type PeppolDocumentDecoded = typeof PeppolDocumentSchema.Type;
 
 /**
  * @description This defines the types of documents that are sent/received through the peppol network.

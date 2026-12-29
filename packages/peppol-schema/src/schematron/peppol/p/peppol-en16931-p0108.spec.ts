@@ -13,7 +13,7 @@ import { validatePeppolEn16931P0108 } from './peppol-en16931-p0108.ts';
 async function withExemptionReason(code: string, id: string): Promise<PeppolDocument> {
   const document = await decodeBaseExample();
   const subtotal = document.taxTotals[0]?.taxSubtotals?.[0];
-  if (!subtotal) {
+  if (subtotal === undefined) {
     throw new Error('base example has no tax subtotal');
   }
   return {

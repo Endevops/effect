@@ -18,4 +18,4 @@ export const PeppolInvoiceTypeCode = Schema.Literals(invoiceTypeCodesKeys).pipe(
 /**
  * @description Decoded form of {@link PeppolInvoiceTypeCode}: a branded invoice type code.
  */
-export type PeppolInvoiceTypeCode = Schema.Schema.Type<typeof PeppolInvoiceTypeCode>;
+export type PeppolInvoiceTypeCode = typeof PeppolInvoiceTypeCode.Type;

@@ -9,8 +9,7 @@ const rule = {
   message: 'Document level charge reason code (BT-105) and Document level charge reason (BT-104) shall indicate the same type of charge.',
 } as const satisfies SchematronRule;
 
-function evaluateCenEn16931BrCo06(document: PeppolDocument): boolean {
-  void document;
+function evaluateCenEn16931BrCo06(_document: PeppolDocument): boolean {
   return true;
 }
 

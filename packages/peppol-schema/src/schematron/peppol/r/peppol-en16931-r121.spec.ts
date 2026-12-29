@@ -25,7 +25,7 @@ describe('PEPPOL-EN16931-R121 (base quantity positive)', () => {
       const document = yield* Effect.promise(async () => decodeBaseExample());
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ price: any }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {

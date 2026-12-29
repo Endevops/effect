@@ -9,8 +9,7 @@ const rule = {
   message: 'Document level allowance reason code (BT-98) and Document level allowance reason (BT-97) shall indicate the same type of allowance.',
 } as const satisfies SchematronRule;
 
-function evaluateCenEn16931BrCo05(document: PeppolDocument): boolean {
-  void document;
+function evaluateCenEn16931BrCo05(_document: PeppolDocument): boolean {
   return true;
 }
 

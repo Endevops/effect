@@ -28,7 +28,7 @@ describe('SchematronFieldIssueSchema', () => {
 
 describe('SchematronRuleError', () => {
   it('defaults fields to an empty array when constructed without them', () => {
-    const fields: ReadonlyArray<SchematronFieldIssue> = new SchematronRuleError({ id: 'x', level: 'fatal', message: 'm' }).fields;
+    const fields: ReadonlyArray<SchematronFieldIssue> = SchematronRuleError.make({ id: 'x', level: 'fatal', message: 'm' }).fields;
     expect(fields).toEqual([]);
   });
 
@@ -53,11 +53,13 @@ describe('SchematronRuleError', () => {
   });
 
   it('encodes fields', () => {
-    const encoded = Effect.runSync(
-      Schema.encodeEffect(SchematronRuleError)(
-        new SchematronRuleError({ id: 'PEPPOL-EN16931-R001', level: 'fatal', message: 'boom', fields: [{ path: 'a', expected: 1, actual: 2 }] })
-      )
-    );
+    const error = SchematronRuleError.make({
+      id: 'PEPPOL-EN16931-R001',
+      level: 'fatal',
+      message: 'boom',
+      fields: [{ path: 'a', expected: 1, actual: 2 }],
+    });
+    const encoded = Effect.runSync(error.pipe(Schema.encodeEffect(SchematronRuleError)));
     expect(encoded).toEqual({
       _tag: 'SchematronRuleError',
       fields: [{ path: 'a', expected: 1, actual: 2 }],
@@ -71,9 +73,9 @@ describe('SchematronRuleError', () => {
 describe('SchematronValidationError', () => {
   it('wraps rule errors with their fields', () => {
     const errors = [
-      new SchematronRuleError({ id: 'PEPPOL-EN16931-R001', level: 'fatal', message: 'boom', fields: [{ path: 'a', expected: null, actual: null }] }),
+      SchematronRuleError.make({ id: 'PEPPOL-EN16931-R001', level: 'fatal', message: 'boom', fields: [{ path: 'a', expected: null, actual: null }] }),
     ];
-    const validationError = new SchematronValidationError({ errors });
+    const validationError = SchematronValidationError.make({ errors });
     expect(validationError.errors[0]?.fields).toEqual([{ path: 'a', expected: null, actual: null }]);
   });
 });

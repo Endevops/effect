@@ -45,7 +45,7 @@ describe('DK-R-003 (UNSPSC version)', () => {
       const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {
@@ -66,7 +66,7 @@ describe('DK-R-003 (UNSPSC version)', () => {
       const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {

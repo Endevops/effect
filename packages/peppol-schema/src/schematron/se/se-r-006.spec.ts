@@ -45,7 +45,7 @@ describe('SE-R-006 (standard VAT rate)', () => {
       const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         expect.unreachable('base example has no invoice line');
       }
       const altered = {
@@ -66,7 +66,7 @@ describe('SE-R-006 (standard VAT rate)', () => {
       const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         expect.unreachable('base example has no invoice line');
       }
       const altered = {

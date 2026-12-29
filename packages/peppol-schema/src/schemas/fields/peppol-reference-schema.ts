@@ -27,4 +27,4 @@ export const peppolReferenceSchema = Schema.Union([PeppolReferenceId, Schema.Und
 /**
  * @description The decoded type of {@link peppolReferenceSchema}, either a {@link PeppolReferenceId} or `undefined`.
  */
-export type PeppolReferenceSchema = Schema.Schema.Type<typeof peppolReferenceSchema>;
+export type PeppolReferenceSchema = typeof peppolReferenceSchema.Type;

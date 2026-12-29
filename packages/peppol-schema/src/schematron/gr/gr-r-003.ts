@@ -22,7 +22,7 @@ function evaluateGrR003(document: PeppolDocument): boolean {
       scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
     )
   )?.companyId;
-  if (!vatCompanyId) {
+  if (vatCompanyId === undefined || vatCompanyId.length === 0) {
     return false;
   }
   return String.startsWith('EL')(vatCompanyId) && greekTinVerification(String.slice(2)(vatCompanyId));

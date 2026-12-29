@@ -32,7 +32,7 @@ describe('PeppolMessageLevelResponse', () => {
   const decode = decoding(PeppolMessageLevelResponse);
 
   beforeAll(() => {
-    vi.useFakeTimers({ now: new Date('1970-01-01T00:00:00.000Z') });
+    vi.useFakeTimers({ now: 0 });
   });
 
   afterAll(() => {

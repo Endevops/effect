@@ -11,16 +11,17 @@ const rule = {
   message: 'Invoice total VAT amount and Invoice total VAT amount in accounting currency MUST have the same operational sign',
 } as const satisfies SchematronRule;
 
+function taxAmountForCurrency(document: PeppolDocument, currencyCode: string): number | undefined {
+  return Option.getOrUndefined(Array.findFirst(document.taxTotals, total => total.taxAmount.currencyId === currencyCode))?.taxAmount.value;
+}
+
 function evaluatePeppolEn16931R055(document: PeppolDocument): boolean {
   const taxCurrency = document.taxCurrencyCode;
-  if (!taxCurrency) {
+  if (taxCurrency === undefined || taxCurrency.length === 0) {
     return true;
   }
-  const documentCurrencyAmount = Option.getOrUndefined(
-    Array.findFirst(document.taxTotals, total => total.taxAmount.currencyId === document.documentCurrencyCode)
-  )?.taxAmount.value;
-  const taxCurrencyAmount = Option.getOrUndefined(Array.findFirst(document.taxTotals, total => total.taxAmount.currencyId === taxCurrency))?.taxAmount
-    .value;
+  const documentCurrencyAmount = taxAmountForCurrency(document, document.documentCurrencyCode);
+  const taxCurrencyAmount = taxAmountForCurrency(document, taxCurrency);
   if (typeof documentCurrencyAmount !== 'number' || typeof taxCurrencyAmount !== 'number') {
     return false;
   }

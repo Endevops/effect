@@ -13,30 +13,30 @@ const rule = {
     "When the Supplier is Greek, the Invoice Id first segment must be a valid TIN Number and match either the Supplier's or the Tax Representative's Tin Number",
 } as const satisfies SchematronRule;
 
+function supplierVatTin(document: PeppolDocument): string | undefined {
+  return Option.fromNullishOr(
+    Option.getOrUndefined(
+      Array.findFirst(
+        document.accountingSupplierParty.party.partyTaxSchemes ?? [],
+        scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
+      )
+    )?.companyId
+  ).pipe(Option.map(String.slice(2)), Option.getOrUndefined);
+}
+
 function evaluateGrR001_2(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {
     return true;
   }
   const segments = String.split('|')(document.id);
   const firstSegment = segments[0];
-  if (!firstSegment || String.trim(firstSegment).length !== 9) {
+  if (firstSegment.length === 0 || String.trim(firstSegment).length !== 9) {
     return false;
   }
-  const supplierTin = Option.getOrUndefined(
-    Option.map(
-      Option.fromNullishOr(
-        Option.getOrUndefined(
-          Array.findFirst(
-            document.accountingSupplierParty.party.partyTaxSchemes ?? [],
-            scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
-          )
-        )?.companyId
-      ),
-      String.slice(2)
-    )
-  );
-  const taxRepTin = Option.getOrUndefined(
-    Option.map(Option.fromNullishOr(document.taxRepresentativeParty?.partyTaxScheme.companyId), String.slice(2))
+  const supplierTin = supplierVatTin(document);
+  const taxRepTin = Option.fromNullishOr(document.taxRepresentativeParty?.partyTaxScheme.companyId).pipe(
+    Option.map(String.slice(2)),
+    Option.getOrUndefined
   );
   const matchesTin = firstSegment === supplierTin || firstSegment === taxRepTin;
   return greekTinVerification(firstSegment) && matchesTin;

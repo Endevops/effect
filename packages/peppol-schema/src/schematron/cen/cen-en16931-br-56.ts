@@ -10,7 +10,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br56(document: PeppolDocument): boolean {
-  const passed = !document.taxRepresentativeParty || hasTaxRepresentativeVatCompanyId(document);
+  const passed = document.taxRepresentativeParty === undefined || hasTaxRepresentativeVatCompanyId(document);
   return passed;
 }
 

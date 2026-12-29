@@ -18,4 +18,4 @@ export const PeppolOpStatusReason = Schema.Literals(opStatusReasonKeys).pipe(Sch
 /**
  * @description Decoded form of {@link PeppolOpStatusReason}.
  */
-export type PeppolOpStatusReason = Schema.Schema.Type<typeof PeppolOpStatusReason>;
+export type PeppolOpStatusReason = typeof PeppolOpStatusReason.Type;

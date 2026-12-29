@@ -12,7 +12,7 @@ const rule = {
 
 function evaluateCenEn16931Br19(document: PeppolDocument): boolean {
   const passed =
-    !document.taxRepresentativeParty ||
+    document.taxRepresentativeParty === undefined ||
     (typeof document.taxRepresentativeParty.postalAddress === 'object' && document.taxRepresentativeParty.postalAddress !== null);
   return passed;
 }

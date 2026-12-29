@@ -43,7 +43,7 @@ describe('PEPPOL-EN16931-R053 (only one tax total with subtotals)', () => {
       const document = yield* Effect.promise(async () => decodeBaseExample());
       const subtotal = document.taxTotals[0]?.taxSubtotals?.[0];
       const taxAmount = document.taxTotals[0]?.taxAmount;
-      if (!subtotal || !taxAmount) {
+      if (subtotal === undefined || taxAmount === undefined) {
         throw new Error('base example has no tax subtotal');
       }
       const altered = {

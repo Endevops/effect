@@ -13,12 +13,12 @@ const rule = {
 
 function evaluatePeppolEn16931R111(document: PeppolDocument): boolean {
   const invoicePeriodEnd = document.invoicePeriod?.endDate;
-  if (!invoicePeriodEnd) {
+  if (invoicePeriodEnd === undefined) {
     return true;
   }
   const passed = Array.every(getLines(document), line => {
     const lineEnd = line.invoicePeriod?.endDate;
-    return !lineEnd || lineEnd <= invoicePeriodEnd;
+    return lineEnd === undefined || lineEnd <= invoicePeriodEnd;
   });
   return passed;
 }

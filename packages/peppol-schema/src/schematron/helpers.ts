@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, String } from 'effect';
+import { Array, Effect, Function, Number as EffectNumber, Option, Predicate, String } from 'effect';
 
 import type { PeppolInvoicePeriod } from '#/schemas/fields/peppol-invoice-period-schema.ts';
 import type { PeppolDocument, PeppolDocumentLine } from '#/schemas/peppol-document-schema.ts';
@@ -62,20 +62,23 @@ export type SchematronRulePredicate = (document: PeppolDocument) => boolean | Re
  * @see {@link SchematronRule}
  * @see {@link SchematronRulePredicate}
  */
-export function schematronRule(rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator {
-  return Effect.fn(`schematron.${rule.id}`)(function* (document: PeppolDocument) {
+export const schematronRule: {
+  (rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator;
+  (predicate: SchematronRulePredicate): (rule: SchematronRule) => SchematronDocumentValidator;
+} = Function.dual(2, (rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator =>
+  Effect.fn(`schematron.${rule.id}`)(function* (document: PeppolDocument) {
     const result = predicate(document);
     if (result === true) {
       return;
     }
     if (result === false) {
-      return yield* new SchematronRuleError({ id: rule.id, level: rule.level, message: rule.message });
+      return yield* SchematronRuleError.make({ id: rule.id, level: rule.level, message: rule.message });
     }
     if (result.length > 0) {
-      return yield* new SchematronRuleError({ id: rule.id, level: rule.level, message: rule.message, fields: result });
+      return yield* SchematronRuleError.make({ id: rule.id, level: rule.level, message: rule.message, fields: result });
     }
-  });
-}
+  })
+);
 
 /**
  * @description Rounds a number to 2 decimals, mirroring the schematron `round(x * 10 * 10) div 100`.
@@ -90,7 +93,7 @@ export function schematronRule(rule: SchematronRule, predicate: SchematronRulePr
  * @returns The value rounded to 2 decimals.
  */
 export function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+  return EffectNumber.round(value, 2);
 }
 
 /**
@@ -107,9 +110,10 @@ export function round2(value: number): number {
  *
  * @returns `true` when `val` is within `tolerance` of `exp`, otherwise `false`.
  */
-export function slack(exp: number, val: number, tolerance: number): boolean {
-  return exp + tolerance >= val && exp - tolerance <= val;
-}
+export const slack: { (exp: number, val: number, tolerance: number): boolean; (val: number, tolerance: number): (exp: number) => boolean } =
+  Function.dual(3, (exp: number, val: number, tolerance: number): boolean =>
+    EffectNumber.between(val, { maximum: exp + tolerance, minimum: exp - tolerance })
+  );
 
 /**
  * @description Extracts the process number from the business process identifier, mirroring the schematron `$profile` variable. Returns `'Unknown'`
@@ -149,19 +153,19 @@ export function getSupplierCountry(document: PeppolDocument): string {
   const vatScheme = Option.getOrUndefined(
     Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], s => s.taxSchemeId.id === 'VAT')
   );
-  const prefix = Option.getOrUndefined(Option.map(Option.fromNullishOr(vatScheme?.companyId), String.slice(0, 2)));
-  if (prefix) {
+  const prefix = Option.fromNullishOr(vatScheme?.companyId).pipe(Option.map(String.slice(0, 2)), Option.getOrUndefined);
+  if (prefix !== undefined && prefix.length > 0) {
     return String.toUpperCase(prefix);
   }
   const taxRep = document.taxRepresentativeParty;
   if (taxRep?.partyTaxScheme.taxSchemeId.id === 'VAT') {
     const taxRepPrefix = String.slice(0, 2)(taxRep.partyTaxScheme.companyId);
-    if (taxRepPrefix) {
+    if (taxRepPrefix.length > 0) {
       return String.toUpperCase(taxRepPrefix);
     }
   }
   const country = document.accountingSupplierParty.party.postalAddress.countryCode.identificationCode;
-  return country ? String.toUpperCase(country) : 'XX';
+  return country.length > 0 ? String.toUpperCase(country) : 'XX';
 }
 
 /**
@@ -181,12 +185,12 @@ export function getCustomerCountry(document: PeppolDocument): string {
   const vatScheme = Option.getOrUndefined(
     Array.findFirst(document.accountingCustomerParty.party.partyTaxSchemes ?? [], s => s.taxSchemeId.id === 'VAT')
   );
-  const prefix = Option.getOrUndefined(Option.map(Option.fromNullishOr(vatScheme?.companyId), String.slice(0, 2)));
-  if (prefix) {
+  const prefix = Option.fromNullishOr(vatScheme?.companyId).pipe(Option.map(String.slice(0, 2)), Option.getOrUndefined);
+  if (prefix !== undefined && prefix.length > 0) {
     return String.toUpperCase(prefix);
   }
   const country = document.accountingCustomerParty.party.postalAddress.countryCode.identificationCode;
-  return country ? String.toUpperCase(country) : 'XX';
+  return country.length > 0 ? String.toUpperCase(country) : 'XX';
 }
 
 /**
@@ -310,7 +314,7 @@ export function getLinesArrayName(document: PeppolDocument): 'creditNoteLines' |
  */
 export function getLineQuantity(line: PeppolDocumentLine): number {
   const quantity = 'invoicedQuantity' in line ? line.invoicedQuantity : 'creditedQuantity' in line ? line.creditedQuantity : undefined;
-  return quantity ? quantity.value : 1;
+  return quantity !== undefined ? quantity.value : 1;
 }
 
 /**
@@ -372,9 +376,10 @@ export function getAllAllowanceCharges(
  *
  * @returns `true` when any VAT breakdown group carries `code`, otherwise `false`.
  */
-export function hasVatBreakdownCode(document: PeppolDocument, code: string): boolean {
-  return Array.some(document.taxTotals, t => Array.some(t.taxSubtotals ?? [], s => s.taxCategory.id === code) ?? false);
-}
+export const hasVatBreakdownCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
+  Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+    Array.some(document.taxTotals, t => Array.some(t.taxSubtotals ?? [], s => s.taxCategory.id === code) ?? false)
+  );
 
 /**
  * @description Whether the document contains a VAT category code (BT-151, BT-95 or BT-102) equal to `code`.
@@ -389,11 +394,12 @@ export function hasVatBreakdownCode(document: PeppolDocument, code: string): boo
  *
  * @returns `true` when any line or document level allowance/charge carries `code`, otherwise `false`.
  */
-export function hasVatCategoryCode(document: PeppolDocument, code: string): boolean {
-  const lineCategories = Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code);
-  const allowanceCharges = Array.some(document.allowanceCharges ?? [], ac => ac.taxCategory?.id === code);
-  return lineCategories || allowanceCharges;
-}
+export const hasVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
+  Function.dual(2, (document: PeppolDocument, code: string): boolean => {
+    const lineCategories = Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code);
+    const allowanceCharges = Array.some(document.allowanceCharges ?? [], ac => ac.taxCategory?.id === code);
+    return lineCategories || allowanceCharges;
+  });
 
 /**
  * @description Resolves the supplier VAT identifier (BT-31) or the seller tax registration identifier (BT-32).
@@ -467,7 +473,7 @@ export function hasBuyerTaxIdentifier(document: PeppolDocument): boolean {
  * @returns `true` when the value has at most two fraction digits, otherwise `false`.
  */
 export function hasMaxTwoDecimals(value: number): boolean {
-  return Math.abs(Math.round(value * 100) / 100 - value) < 1e-9;
+  return Math.abs(EffectNumber.round(value, 2) - value) < 1e-9;
 }
 
 /**
@@ -483,9 +489,10 @@ export function hasMaxTwoDecimals(value: number): boolean {
  *
  * @returns `true` when the two values differ by less than `1e-9`, otherwise `false`.
  */
-export function amountsEqual(a: number, b: number): boolean {
-  return Math.abs(a - b) < 1e-9;
-}
+export const amountsEqual: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = Function.dual(
+  2,
+  (a: number, b: number): boolean => Math.abs(a - b) < 1e-9
+);
 
 /**
  * @description Builds a {@link SchematronFieldIssue} describing one field compared by a schematron rule.
@@ -501,9 +508,14 @@ export function amountsEqual(a: number, b: number): boolean {
  *
  * @returns The field issue carrying the path, required value and found value.
  */
-export function fieldIssue(path: string, expected: SchematronFieldIssue['expected'], actual: SchematronFieldIssue['actual']): SchematronFieldIssue {
-  return { path, expected, actual };
-}
+export const fieldIssue: {
+  (path: string, expected: SchematronFieldIssue['expected'], actual: SchematronFieldIssue['actual']): SchematronFieldIssue;
+  (expected: SchematronFieldIssue['expected'], actual: SchematronFieldIssue['actual']): (path: string) => SchematronFieldIssue;
+} = Function.dual(3, (path: string, expected: SchematronFieldIssue['expected'], actual: SchematronFieldIssue['actual']): SchematronFieldIssue => ({
+  path,
+  expected,
+  actual,
+}));
 
 /**
  * @description Compares an aggregate field against the sum of its component fields, reporting the aggregate and every component when they differ.
@@ -554,13 +566,14 @@ export function sumFieldIssues(params: {
  *
  * @returns The number of VAT breakdown groups carrying `code`.
  */
-export function countVatBreakdownCode(document: PeppolDocument, code: string): number {
-  return Array.reduce(
-    document.taxTotals,
-    0,
-    (count, total) => count + (Array.filter(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory.id === code).length ?? 0)
+export const countVatBreakdownCode: { (document: PeppolDocument, code: string): number; (code: string): (document: PeppolDocument) => number } =
+  Function.dual(2, (document: PeppolDocument, code: string): number =>
+    Array.reduce(
+      document.taxTotals,
+      0,
+      (count, total) => count + (Array.filter(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory.id === code).length ?? 0)
+    )
   );
-}
 
 /**
  * @description Counts the occurrences of a VAT category code (BT-151, BT-95 or BT-102) on invoice lines and document level allowance/charges.
@@ -584,9 +597,10 @@ function countVatCategoryCode(document: PeppolDocument, code: string): number {
  *
  * @returns `true` when any invoice line carries `code`, otherwise `false`.
  */
-export function hasLineVatCategoryCode(document: PeppolDocument, code: string): boolean {
-  return Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code);
-}
+export const hasLineVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
+  Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+    Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code)
+  );
 
 /**
  * @description Whether a document level allowance (BG-20) carries a VAT category code (BT-95) equal to `code`.
@@ -601,9 +615,12 @@ export function hasLineVatCategoryCode(document: PeppolDocument, code: string): 
  *
  * @returns `true` when any document level allowance carries `code`, otherwise `false`.
  */
-export function hasDocumentAllowanceVatCategoryCode(document: PeppolDocument, code: string): boolean {
-  return Array.some(document.allowanceCharges ?? [], ac => !ac.chargeIndicator && ac.taxCategory?.id === code);
-}
+export const hasDocumentAllowanceVatCategoryCode: {
+  (document: PeppolDocument, code: string): boolean;
+  (code: string): (document: PeppolDocument) => boolean;
+} = Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+  Array.some(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true && ac.taxCategory?.id === code)
+);
 
 /**
  * @description Whether a document level charge (BG-21) carries a VAT category code (BT-102) equal to `code`.
@@ -618,9 +635,12 @@ export function hasDocumentAllowanceVatCategoryCode(document: PeppolDocument, co
  *
  * @returns `true` when any document level charge carries `code`, otherwise `false`.
  */
-export function hasDocumentChargeVatCategoryCode(document: PeppolDocument, code: string): boolean {
-  return Array.some(document.allowanceCharges ?? [], ac => Boolean(ac.chargeIndicator) && ac.taxCategory?.id === code);
-}
+export const hasDocumentChargeVatCategoryCode: {
+  (document: PeppolDocument, code: string): boolean;
+  (code: string): (document: PeppolDocument) => boolean;
+} = Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+  Array.some(document.allowanceCharges ?? [], ac => Boolean(ac.chargeIndicator) && ac.taxCategory?.id === code)
+);
 
 /**
  * @description Whether the supplier has a VAT identifier (BT-31) on a party tax scheme whose tax scheme is "VAT".
@@ -678,7 +698,7 @@ export function hasBuyerVatCompanyId(document: PeppolDocument): boolean {
  */
 export function hasTaxRepresentativeVatCompanyId(document: PeppolDocument): boolean {
   const taxRepresentative = document.taxRepresentativeParty;
-  if (!taxRepresentative) {
+  if (taxRepresentative === undefined) {
     return false;
   }
   return (
@@ -717,9 +737,12 @@ export function hasBuyerLegalCompanyId(document: PeppolDocument): boolean {
  *
  * @returns `true` when every matching line satisfies `predicate`, otherwise `false`.
  */
-export function everyLineCategoryPercent(document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean {
-  return Array.every(getLines(document), line => line.item.classifiedTaxCategory.id !== code || predicate(line.item.classifiedTaxCategory.percent));
-}
+export const everyLineCategoryPercent: {
+  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
+  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
+} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+  Array.every(getLines(document), line => line.item.classifiedTaxCategory.id !== code || predicate(line.item.classifiedTaxCategory.percent))
+);
 
 /**
  * @description Whether every document level allowance carrying a VAT category code (BT-95) equal to `code` satisfies `predicate` on its VAT rate
@@ -736,13 +759,12 @@ export function everyLineCategoryPercent(document: PeppolDocument, code: string,
  *
  * @returns `true` when every matching allowance satisfies `predicate`, otherwise `false`.
  */
-export function everyDocumentAllowanceCategoryPercent(
-  document: PeppolDocument,
-  code: string,
-  predicate: (percent: number | undefined) => boolean
-): boolean {
-  return Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent));
-}
+export const everyDocumentAllowanceCategoryPercent: {
+  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
+  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
+} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+  Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
+);
 
 /**
  * @description Whether every document level charge carrying a VAT category code (BT-102) equal to `code` satisfies `predicate` on its VAT rate
@@ -759,13 +781,12 @@ export function everyDocumentAllowanceCategoryPercent(
  *
  * @returns `true` when every matching charge satisfies `predicate`, otherwise `false`.
  */
-export function everyDocumentChargeCategoryPercent(
-  document: PeppolDocument,
-  code: string,
-  predicate: (percent: number | undefined) => boolean
-): boolean {
-  return Array.every(document.allowanceCharges ?? [], ac => !ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent));
-}
+export const everyDocumentChargeCategoryPercent: {
+  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
+  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
+} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+  Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
+);
 
 /**
  * @description Returns the VAT breakdown groups (BG-23) whose VAT category code (BT-118) equals `code`.
@@ -780,30 +801,50 @@ export function everyDocumentChargeCategoryPercent(
  *
  * @returns The matching VAT breakdown groups with their amounts and category details.
  */
-export function getTaxSubtotalsWithCode(
-  document: PeppolDocument,
-  code: string
-): Array<{
-  taxAmount: number;
-  taxableAmount: number;
-  taxCategory: { id: string; percent: number | undefined; taxExemptionReason: string | undefined; taxExemptionReasonCode: string | undefined };
-}> {
-  return Array.flatMap(document.taxTotals, total =>
-    Array.map(
-      Array.filter(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory.id === code),
-      subtotal => ({
-        taxAmount: subtotal.taxAmount.value,
-        taxableAmount: subtotal.taxableAmount.value,
-        taxCategory: {
-          id: subtotal.taxCategory.id,
-          percent: subtotal.taxCategory.percent,
-          taxExemptionReason: subtotal.taxCategory.taxExemptionReason,
-          taxExemptionReasonCode: subtotal.taxCategory.taxExemptionReasonCode,
-        },
-      })
+export const getTaxSubtotalsWithCode: {
+  (
+    document: PeppolDocument,
+    code: string
+  ): Array<{
+    taxAmount: number;
+    taxableAmount: number;
+    taxCategory: { id: string; percent: number | undefined; taxExemptionReason: string | undefined; taxExemptionReasonCode: string | undefined };
+  }>;
+  (
+    code: string
+  ): (
+    document: PeppolDocument
+  ) => Array<{
+    taxAmount: number;
+    taxableAmount: number;
+    taxCategory: { id: string; percent: number | undefined; taxExemptionReason: string | undefined; taxExemptionReasonCode: string | undefined };
+  }>;
+} = Function.dual(
+  2,
+  (
+    document: PeppolDocument,
+    code: string
+  ): Array<{
+    taxAmount: number;
+    taxableAmount: number;
+    taxCategory: { id: string; percent: number | undefined; taxExemptionReason: string | undefined; taxExemptionReasonCode: string | undefined };
+  }> =>
+    Array.flatMap(document.taxTotals, total =>
+      Array.map(
+        Array.filter(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory.id === code),
+        subtotal => ({
+          taxAmount: subtotal.taxAmount.value,
+          taxableAmount: subtotal.taxableAmount.value,
+          taxCategory: {
+            id: subtotal.taxCategory.id,
+            percent: subtotal.taxCategory.percent,
+            taxExemptionReason: subtotal.taxCategory.taxExemptionReason,
+            taxExemptionReasonCode: subtotal.taxCategory.taxExemptionReasonCode,
+          },
+        })
+      )
     )
-  );
-}
+);
 
 /**
  * @description Whether the seller has a legal registration identifier (BT-30), used by BR-CO-26.
@@ -835,22 +876,23 @@ export function hasSellerLegalCompanyId(document: PeppolDocument): boolean {
  *
  * @returns `true` when every non-empty country code on the document equals `code`, otherwise `false`.
  */
-export function everyCountryCodeIs(document: PeppolDocument, code: string): boolean {
-  const codes = Array.filter(
-    [
-      document.accountingSupplierParty.party.postalAddress.countryCode.identificationCode,
-      document.accountingCustomerParty.party.postalAddress.countryCode.identificationCode,
-      document.taxRepresentativeParty?.postalAddress.countryCode.identificationCode,
-      document.delivery?.deliveryLocation?.address?.countryCode.identificationCode,
-      ...Array.filter(
-        Array.map(getLines(document), line => line.item.originCountryCode?.identificationCode),
-        v => Predicate.isString(v)
-      ),
-    ],
-    <T>(v: T): v is NonNullable<T> => Predicate.isString(v) && String.isNonEmpty(String.trim(v))
-  );
-  return Array.every(codes, value => String.toUpperCase(value) === code);
-}
+export const everyCountryCodeIs: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
+  Function.dual(2, (document: PeppolDocument, code: string): boolean => {
+    const codes = Array.filter(
+      [
+        document.accountingSupplierParty.party.postalAddress.countryCode.identificationCode,
+        document.accountingCustomerParty.party.postalAddress.countryCode.identificationCode,
+        document.taxRepresentativeParty?.postalAddress.countryCode.identificationCode,
+        document.delivery?.deliveryLocation?.address?.countryCode.identificationCode,
+        ...Array.filter(
+          Array.map(getLines(document), line => line.item.originCountryCode?.identificationCode),
+          v => Predicate.isString(v)
+        ),
+      ],
+      <T>(v: T): v is NonNullable<T> => Predicate.isString(v) && String.isNonEmpty(String.trim(v))
+    );
+    return Array.every(codes, value => String.toUpperCase(value) === code);
+  });
 
 /**
  * @description Whether every VAT identifier (BT-31, BT-63, BT-48) carries a country prefix from the ISO 3166-1 alpha-2 list (including EL), used by
@@ -878,7 +920,7 @@ export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boole
   pushVatIds(document.accountingCustomerParty.party.partyTaxSchemes);
   const taxRepresentative = document.taxRepresentativeParty;
   if (
-    taxRepresentative &&
+    taxRepresentative !== undefined &&
     String.toUpperCase(taxRepresentative.partyTaxScheme.taxSchemeId.id) === 'VAT' &&
     String.trim(taxRepresentative.partyTaxScheme.companyId) !== ''
   ) {
@@ -901,7 +943,7 @@ export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boole
  */
 export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
   const ok = (period: PeppolInvoicePeriod | undefined): boolean => {
-    if (!period?.startDate || !period.endDate) {
+    if (period === undefined || period.startDate === undefined || period.endDate === undefined) {
       return true;
     }
     return period.endDate >= period.startDate;
@@ -924,7 +966,7 @@ export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
  */
 export function everyPeriodHasDateOrDescriptionCode(document: PeppolDocument): boolean {
   const ok = (period: PeppolInvoicePeriod | undefined): boolean => {
-    if (!period) {
+    if (period === undefined) {
       return true;
     }
     return typeof period.startDate === 'string' || typeof period.endDate === 'string' || typeof period.descriptionCode === 'string';
@@ -986,9 +1028,11 @@ export function countAllVatBreakdowns(document: PeppolDocument): number {
  *
  * @returns `true` when the code appears on a line, an allowance/charge or a VAT breakdown group, otherwise `false`.
  */
-export function hasAnyVatCategoryCode(document: PeppolDocument, code: string): boolean {
-  return countVatCategoryCode(document, code) > 0 || countVatBreakdownCode(document, code) > 0;
-}
+export const hasAnyVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
+  Function.dual(
+    2,
+    (document: PeppolDocument, code: string): boolean => countVatCategoryCode(document, code) > 0 || countVatBreakdownCode(document, code) > 0
+  );
 
 /**
  * @description Whether `a` and `b` are within 1 of each other, mirroring the schematron slack used by BR-S-08, BR-AF-08 and BR-AG-08.
@@ -1003,9 +1047,10 @@ export function hasAnyVatCategoryCode(document: PeppolDocument, code: string): b
  *
  * @returns `true` when the two values differ by less than `1`, otherwise `false`.
  */
-export function withinSlackOne(a: number, b: number): boolean {
-  return Math.abs(a - b) < 1;
-}
+export const withinSlackOne: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = Function.dual(
+  2,
+  (a: number, b: number): boolean => Math.abs(a - b) < 1
+);
 
 /**
  * @description Returns all identifiers carrying a scheme identifier, used by the PEPPOL-COMMON-R* rules.
@@ -1029,7 +1074,7 @@ export function getIdentifiersWithSchemeId(document: PeppolDocument): Array<{ id
     );
   }
   const payeeIdentification = document.payeeParty?.partyIdentification?.id;
-  if (payeeIdentification) {
+  if (payeeIdentification !== undefined) {
     candidates.push({ id: payeeIdentification.id, schemeId: payeeIdentification.schemeId });
   }
   return Array.filter(candidates, (candidate): candidate is { id: string; schemeId: string } => Boolean(candidate.id) && Boolean(candidate.schemeId));
@@ -1069,7 +1114,7 @@ function collectTaxableAmountComponents(
   });
   const allowanceCharges = document.allowanceCharges ?? [];
   Array.forEach(allowanceCharges, (allowanceCharge, allowanceChargeIndex) => {
-    if (allowanceCharge.chargeIndicator && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
+    if (allowanceCharge.chargeIndicator === true && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
       components.push({
         path: `allowanceCharges[${allowanceChargeIndex}].amount.value`,
         actual: allowanceCharge.amount?.value,
@@ -1078,7 +1123,7 @@ function collectTaxableAmountComponents(
     }
   });
   Array.forEach(allowanceCharges, (allowanceCharge, allowanceChargeIndex) => {
-    if (!allowanceCharge.chargeIndicator && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
+    if (allowanceCharge.chargeIndicator !== true && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
       components.push({
         path: `allowanceCharges[${allowanceChargeIndex}].amount.value`,
         actual: allowanceCharge.amount?.value,
@@ -1105,8 +1150,11 @@ function collectTaxableAmountComponents(
  * @returns An empty array when every matching taxable amount equals its component sum, otherwise one issue per differing subtotal followed by its
  *   operands.
  */
-export function categoryTaxableSumFieldIssues(document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> {
-  return Array.flatMap(document.taxTotals, (total, totalIndex) =>
+export const categoryTaxableSumFieldIssues: {
+  (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue>;
+  (code: string): (document: PeppolDocument) => ReadonlyArray<SchematronFieldIssue>;
+} = Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
+  Array.flatMap(document.taxTotals, (total, totalIndex) =>
     Array.flatMap(total.taxSubtotals ?? [], (subtotal, subtotalIndex) => {
       if (subtotal.taxCategory.id !== code) {
         return [];
@@ -1117,8 +1165,8 @@ export function categoryTaxableSumFieldIssues(document: PeppolDocument, code: st
         isEqual: amountsEqual,
       });
     })
-  );
-}
+  )
+);
 
 /**
  * @description Field issues for the standard-rated, IGIC and IPSI taxable-sum rules (BR-S-08, BR-AF-08 and BR-AG-08): for each VAT category rate
@@ -1171,8 +1219,11 @@ export function standardRatedTaxableSumFieldIssues(document: PeppolDocument): Re
  * @returns An empty array when every matching tax amount is within slack of the computed value, otherwise one issue per differing subtotal followed
  *   by its taxable amount and rate operands.
  */
-export function categoryTaxAmountFieldIssues(document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> {
-  return Array.flatMap(document.taxTotals, (total, taxTotalIndex) =>
+export const categoryTaxAmountFieldIssues: {
+  (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue>;
+  (code: string): (document: PeppolDocument) => ReadonlyArray<SchematronFieldIssue>;
+} = Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
+  Array.flatMap(document.taxTotals, (total, taxTotalIndex) =>
     Array.flatMap(total.taxSubtotals ?? [], (subtotal, taxSubtotalIndex) => {
       if (subtotal.taxCategory.id !== code) {
         return [];
@@ -1189,8 +1240,8 @@ export function categoryTaxAmountFieldIssues(document: PeppolDocument, code: str
         fieldIssue(`${path}.taxCategory.percent`, null, subtotal.taxCategory.percent ?? null),
       ];
     })
-  );
-}
+  )
+);
 
 /**
  * @description Field issues for the invoice line net amount rule (PEPPOL-EN16931-R120): each invoice line net amount (BT-131) must equal the invoiced

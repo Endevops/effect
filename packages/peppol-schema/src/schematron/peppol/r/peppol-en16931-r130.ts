@@ -14,11 +14,11 @@ const rule = {
 function evaluatePeppolEn16931R130(document: PeppolDocument): boolean {
   const passed = Array.every(getLines(document), line => {
     const baseQuantity = line.price.baseQuantity;
-    if (!baseQuantity?.unitCode) {
+    if (baseQuantity?.unitCode === undefined || baseQuantity.unitCode.length === 0) {
       return true;
     }
     const quantity = 'invoicedQuantity' in line ? line.invoicedQuantity : 'creditedQuantity' in line ? line.creditedQuantity : undefined;
-    if (!quantity) {
+    if (quantity === undefined) {
       return true;
     }
     return baseQuantity.unitCode === quantity.unitCode;

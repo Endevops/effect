@@ -21,4 +21,4 @@ export const PeppolIcdCode = Schema.Literals(icdCodesKeys).pipe(Schema.brand('Pe
 /**
  * @description Decoded form of {@link PeppolIcdCode}.
  */
-export type PeppolIcdCode = Schema.Schema.Type<typeof PeppolIcdCode>;
+export type PeppolIcdCode = typeof PeppolIcdCode.Type;

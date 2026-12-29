@@ -56,4 +56,4 @@ export const PeppolVatRegex = Schema.Union([
 /**
  * @description Decoded form of {@link PeppolVatRegex}.
  */
-export type PeppolVatRegex = Schema.Schema.Type<typeof PeppolVatRegex>;
+export type PeppolVatRegex = typeof PeppolVatRegex.Type;

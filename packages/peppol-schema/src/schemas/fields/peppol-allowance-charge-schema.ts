@@ -33,6 +33,66 @@ export class PeppolTaxCategoryTaxSchemeId extends opaque<PeppolTaxCategoryTaxSch
 ) {}
 
 /**
+ * @description Fields shared by document level allowances and charges: reason, multiplier, amount, base amount.
+ */
+const allowanceChargeSharedFields = {
+  /**
+   * @example
+   *   Discount;
+   *
+   * @name cbc:AllowanceChargeReason
+   */
+  allowanceChargeReason: Schema.String.pipe(
+    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
+    Schema.optional
+  ),
+
+  /**
+   * @example
+   *   20;
+   *
+   * @name cbc:MultiplierFactorNumeric
+   */
+  multiplierFactorNumeric: Schema.Finite.pipe(
+    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
+    Schema.optional
+  ),
+
+  /**
+   * @example
+   *   200;
+   *
+   * @name cbc:Amount (+ @currencyID)
+   */
+  amount: PeppolAmount.pipe(
+    Schema.annotate({
+      xmlNamespace: CBC_NAMESPACE,
+      xmlPrefix: 'cbc',
+      xmlName: 'Amount',
+      examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
+    })
+  ),
+
+  /**
+   * @example
+   *   ```
+   *  1000
+   *  ```;
+   *
+   * @name cbc:BaseAmount (+ @currencyID)
+   */
+  baseAmount: PeppolAmount.pipe(
+    Schema.annotate({
+      xmlNamespace: CBC_NAMESPACE,
+      xmlPrefix: 'cbc',
+      xmlName: 'BaseAmount',
+      examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
+    }),
+    Schema.optional
+  ),
+};
+
+/**
  * @description A document level allowance, marked by a `cbc:ChargeIndicator` of `false`. Adds an allowance reason code to the shared document level
  * allowance and charge fields.
  *
@@ -62,60 +122,7 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
       Schema.optional
     ),
 
-    /**
-     * @example
-     *   Discount;
-     *
-     * @name cbc:AllowanceChargeReason
-     */
-    allowanceChargeReason: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   20;
-     *
-     * @name cbc:MultiplierFactorNumeric
-     */
-    multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   200;
-     *
-     * @name cbc:Amount (+ @currencyID)
-     */
-    amount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'Amount',
-        examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
-      })
-    ),
-
-    /**
-     * @example
-     *   ```
-     *  1000
-     *  ```;
-     *
-     * @name cbc:BaseAmount (+ @currencyID)
-     */
-    baseAmount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'BaseAmount',
-        examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
-      }),
-      Schema.optional
-    ),
+    ...allowanceChargeSharedFields,
 
     /**
      * @summary TAX CATEGORY
@@ -175,60 +182,7 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
       Schema.optional
     ),
 
-    /**
-     * @example
-     *   Discount;
-     *
-     * @name cbc:AllowanceChargeReason
-     */
-    allowanceChargeReason: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   20;
-     *
-     * @name cbc:MultiplierFactorNumeric
-     */
-    multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   200;
-     *
-     * @name cbc:Amount (+ @currencyID)
-     */
-    amount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'Amount',
-        examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
-      })
-    ),
-
-    /**
-     * @example
-     *   ```
-     *  1000
-     *  ```;
-     *
-     * @name cbc:BaseAmount (+ @currencyID)
-     */
-    baseAmount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'BaseAmount',
-        examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
-      }),
-      Schema.optional
-    ),
+    ...allowanceChargeSharedFields,
 
     /**
      * @summary TAX CATEGORY
@@ -285,11 +239,11 @@ export const PeppolAllowanceCharge = Schema.Union([PeppolAllowance, PeppolCharge
 /**
  * @description Decoded form of {@link PeppolAllowanceCharge}: a document level allowance or charge.
  */
-export type PeppolAllowanceCharge = Schema.Schema.Type<typeof PeppolAllowanceCharge>;
+export type PeppolAllowanceCharge = typeof PeppolAllowanceCharge.Type;
 
 /**
  * @description Encoded form of {@link PeppolAllowanceCharge} produced by the Effect Schema codec.
  *
  * @see {@link PeppolAllowanceCharge}
  */
-export type PeppolAllowanceChargeEncoded = Schema.Codec.Encoded<typeof PeppolAllowanceCharge>;
+export type PeppolAllowanceChargeEncoded = typeof PeppolAllowanceCharge.Encoded;

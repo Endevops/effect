@@ -45,7 +45,7 @@ describe('NL-R-009 (order line reference requires order reference)', () => {
       const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ orderLineReference?: unknown }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {
@@ -64,7 +64,7 @@ describe('NL-R-009 (order line reference requires order reference)', () => {
       const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ orderLineReference?: unknown }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {

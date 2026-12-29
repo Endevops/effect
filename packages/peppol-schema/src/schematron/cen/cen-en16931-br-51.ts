@@ -13,7 +13,10 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br51(document: PeppolDocument): boolean {
-  const passed = Array.every(document.paymentMeans ?? [], pm => !pm.cardAccount || String.trim(pm.cardAccount.primaryAccountNumberId).length <= 10);
+  const passed = Array.every(
+    document.paymentMeans ?? [],
+    pm => pm.cardAccount === undefined || String.trim(pm.cardAccount.primaryAccountNumberId).length <= 10
+  );
   return passed;
 }
 

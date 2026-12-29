@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Number, Option, pipe, String } from 'effect';
 
 import { normalizeSpace } from './normalize-space.ts';
 
@@ -24,7 +24,7 @@ export function isValidIBAN(iban: string): boolean {
     Array.map(ch => {
       const code = Option.getOrElse(String.charCodeAt(ch, 0), () => NaN);
       // A=10..Z=35, digits 0..9
-      return code >= 65 && code <= 90 ? `${code - 55}` : ch;
+      return Number.between(code, { maximum: 90, minimum: 65 }) ? `${code - 55}` : ch;
     }),
     Array.join('')
   );

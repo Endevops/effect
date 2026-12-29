@@ -16,7 +16,7 @@ function evaluateDeR031(document: PeppolDocument): boolean {
     return true;
   }
   const passed = Array.every(document.paymentMeans ?? [], payment => {
-    if (!payment.paymentMandate) {
+    if (payment.paymentMandate === undefined) {
       return true;
     }
     return Boolean(payment.paymentMandate.payerFinancialAccountId?.id);

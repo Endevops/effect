@@ -25,7 +25,7 @@ describe('PEPPOL-EN16931-R100 (only one invoiced object per line)', () => {
       const document = yield* Effect.promise(async () => decodeBaseExample());
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ documentReference?: Array<unknown> }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {

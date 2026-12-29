@@ -25,4 +25,4 @@ export const PeppolMimeCode = Schema.Literals(mimeCodesKeys).pipe(
 /**
  * @description Decoded form of {@link PeppolMimeCode}.
  */
-export type PeppolMimeCode = Schema.Schema.Type<typeof PeppolMimeCode>;
+export type PeppolMimeCode = typeof PeppolMimeCode.Type;

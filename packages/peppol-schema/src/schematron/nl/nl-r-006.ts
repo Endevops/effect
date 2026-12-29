@@ -17,7 +17,7 @@ function evaluateNlR006(document: PeppolDocument): boolean {
     return true;
   }
   const taxRep = document.taxRepresentativeParty;
-  if (!taxRep || String.toUpperCase(taxRep.postalAddress.countryCode.identificationCode) !== 'NL') {
+  if (taxRep === undefined || String.toUpperCase(taxRep.postalAddress.countryCode.identificationCode) !== 'NL') {
     return true;
   }
   const address = taxRep.postalAddress;

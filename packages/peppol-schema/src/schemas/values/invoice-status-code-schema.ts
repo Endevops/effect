@@ -21,4 +21,4 @@ export const PeppolInvoiceStatusCodes = Schema.Literals(invoiceStatusCodesKeys).
 /**
  * @description Decoded form of {@link PeppolInvoiceStatusCodes}.
  */
-export type PeppolInvoiceStatusCodes = Schema.Schema.Type<typeof PeppolInvoiceStatusCodes>;
+export type PeppolInvoiceStatusCodes = typeof PeppolInvoiceStatusCodes.Type;

@@ -41,7 +41,7 @@ describe('PEPPOL-EN16931-R051 (all currency IDs equal document currency)', () =>
       const document = yield* Effect.promise(async () => decodeBaseExample());
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ lineExtensionAmount: unknown }> }).invoiceLines;
       const line = lines[0];
-      if (!line) {
+      if (line === undefined) {
         throw new Error('base example has no invoice line');
       }
       const altered = {

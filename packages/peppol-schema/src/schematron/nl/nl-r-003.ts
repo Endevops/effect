@@ -16,7 +16,7 @@ function evaluateNlR003(document: PeppolDocument): boolean {
     return true;
   }
   const companyId = document.accountingSupplierParty.party.partyLegalEntity.companyId;
-  if (!companyId?.id) {
+  if (companyId?.id === undefined || companyId.id.length === 0) {
     return true;
   }
   return Boolean(companyId.schemeId && ALLOWED_SCHEMES.has(companyId.schemeId));

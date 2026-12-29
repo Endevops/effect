@@ -17,7 +17,7 @@ function evaluateDkR009(document: PeppolDocument): boolean {
     return true;
   }
   const passed = Array.every(document.paymentMeans ?? [], payment => {
-    if (payment.paymentMeansCode.code !== '50' || !payment.paymentId) {
+    if (payment.paymentMeansCode.code !== '50' || payment.paymentId === undefined || payment.paymentId.length === 0) {
       return true;
     }
     const paymentId = payment.paymentId;

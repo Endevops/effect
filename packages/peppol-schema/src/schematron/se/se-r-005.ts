@@ -18,7 +18,7 @@ function evaluateSeR005(document: PeppolDocument): boolean {
   const nonVatScheme = Option.getOrUndefined(
     Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => String.toUpperCase(scheme.taxSchemeId.id) !== 'VAT')
   );
-  if (!nonVatScheme) {
+  if (nonVatScheme === undefined) {
     return true;
   }
   return String.toUpperCase(String.trim(nonVatScheme.companyId)) === 'GODKÄND FÖR F-SKATT';

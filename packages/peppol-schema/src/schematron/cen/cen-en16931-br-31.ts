@@ -13,7 +13,7 @@ const rule = {
 
 function evaluateCenEn16931Br31(document: PeppolDocument): boolean {
   const passed = Array.every(
-    Array.filter(document.allowanceCharges ?? [], ac => !ac.chargeIndicator),
+    Array.filter(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true),
     ac => typeof ac.amount === 'object' && ac.amount !== null
   );
   return passed;

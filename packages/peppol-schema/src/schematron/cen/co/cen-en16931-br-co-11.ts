@@ -14,7 +14,7 @@ const rule = {
 function evaluateCenEn16931BrCo11(document: PeppolDocument) {
   const allowanceTotalAmount = document.legalMonetaryTotal.allowanceTotalAmount;
   const components = Array.flatMap(document.allowanceCharges ?? [], (allowanceCharge, index) => {
-    if (allowanceCharge.chargeIndicator) {
+    if (allowanceCharge.chargeIndicator === true) {
       return [];
     }
     return [{ actual: allowanceCharge.amount.value, path: `allowanceCharges[${index}].amount.value` }];

@@ -9,8 +9,7 @@ const rule = {
   message: 'Invoice line charge reason code (BT-145) and Invoice line charge reason (BT-144) shall indicate the same type of charge reason.',
 } as const satisfies SchematronRule;
 
-function evaluateCenEn16931BrCo08(document: PeppolDocument): boolean {
-  void document;
+function evaluateCenEn16931BrCo08(_document: PeppolDocument): boolean {
   return true;
 }
 

@@ -10,7 +10,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrCo03(document: PeppolDocument): boolean {
-  const passed = !document.taxPointDate || !document.invoicePeriod?.descriptionCode;
+  const passed = document.taxPointDate === undefined || document.invoicePeriod?.descriptionCode === undefined;
   return passed;
 }
 

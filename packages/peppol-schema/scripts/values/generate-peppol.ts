@@ -39,7 +39,7 @@ function generateFileContent({
 
 /**
  * @title ${title}
-${version ? ` * @version ${version}` : ''}
+${version !== undefined && version !== '' && version !== 0 ? ` * @version ${version}` : ''}
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/${identifier}/
  * @enum
  * @category Peppol Values
@@ -122,7 +122,7 @@ export async function generateFromPeppol(valuePath: string) {
       const keys = Array.map(peppolFileContent['CodeList']['Code'], code => code.Id);
       const content = Array.reduce(peppolFileContent['CodeList']['Code'], '', (prev, code) => {
         const content = `"${code.Id}": "${String.replaceAll('"', '\\"')(normalizeString(code.Name))}",\n`;
-        if (code.Description) {
+        if (code.Description !== undefined && code.Description.length > 0) {
           return `${prev}/**\n* ${normalizeString(code.Description)}\n*/\n${content}`;
         }
         return `${prev}\n${content}`;

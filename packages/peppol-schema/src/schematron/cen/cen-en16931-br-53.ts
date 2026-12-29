@@ -13,7 +13,10 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931Br53(document: PeppolDocument): boolean {
-  const passed = !document.taxCurrencyCode || Array.some(document.taxTotals, total => total.taxAmount.currencyId === document.taxCurrencyCode);
+  const passed =
+    document.taxCurrencyCode === undefined ||
+    document.taxCurrencyCode.length === 0 ||
+    Array.some(document.taxTotals, total => total.taxAmount.currencyId === document.taxCurrencyCode);
   return passed;
 }
 

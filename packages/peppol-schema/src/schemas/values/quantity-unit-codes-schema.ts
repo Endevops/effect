@@ -21,4 +21,4 @@ export const PeppolQuantityUnitCode = Schema.Literals(quantityUnitCodesKeys).pip
 /**
  * @description Decoded form of {@link PeppolQuantityUnitCode}.
  */
-export type PeppolQuantityUnitCode = Schema.Schema.Type<typeof PeppolQuantityUnitCode>;
+export type PeppolQuantityUnitCode = typeof PeppolQuantityUnitCode.Type;

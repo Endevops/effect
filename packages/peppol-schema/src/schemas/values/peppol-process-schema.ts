@@ -29,11 +29,11 @@ export const PeppolProcess = Schema.TemplateLiteral([Schema.Literals(processesKe
 /**
  * @description Decoded form of {@link PeppolProcess}.
  */
-export type PeppolProcess = Schema.Schema.Type<typeof PeppolProcess>;
+export type PeppolProcess = typeof PeppolProcess.Type;
 
 /**
  * @description A PEPPOL business process identifier key as defined by the processes codelist.
  *
  * @see {@link processes}
  */
-export type PeppolProcesses = Schema.Codec.Encoded<typeof PeppolProcess>;
+export type PeppolProcesses = typeof PeppolProcess.Encoded;

@@ -21,7 +21,7 @@ function evaluateDeR023_2(document: PeppolDocument): boolean {
     if (!CREDIT_TRANSFER_CODES.has(payment.paymentMeansCode.code)) {
       return true;
     }
-    return !payment.cardAccount && !payment.paymentMandate;
+    return payment.cardAccount === undefined && payment.paymentMandate === undefined;
   });
   return passed;
 }

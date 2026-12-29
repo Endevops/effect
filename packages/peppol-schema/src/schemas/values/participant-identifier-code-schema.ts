@@ -20,4 +20,4 @@ export const PeppolParticipantIdentifierCode = Schema.Literals(participantIdenti
 /**
  * @description Decoded form of {@link PeppolParticipantIdentifierCode}.
  */
-export type PeppolParticipantIdentifierCode = Schema.Schema.Type<typeof PeppolParticipantIdentifierCode>;
+export type PeppolParticipantIdentifierCode = typeof PeppolParticipantIdentifierCode.Type;

@@ -23,7 +23,7 @@ function evaluateIsR010(document: PeppolDocument): boolean {
     return false;
   }
   const dueDate = document.dueDate;
-  if (!dueDate) {
+  if (dueDate === undefined) {
     return false;
   }
   const passed = Array.every(eindagiReferences, ref => {

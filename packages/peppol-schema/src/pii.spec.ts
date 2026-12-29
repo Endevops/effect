@@ -18,13 +18,16 @@ describe('redactPii', () => {
       const invoice = yield* decodeInvoice(xml);
       const safe = yield* redactPii(PeppolInvoice, invoice, salt);
 
-      expect(safe.accountingCustomerParty.party.contact?.electronicMail).toBe(
-        yield* piiToken(invoice.accountingCustomerParty.party.contact!.electronicMail!, salt)
-      );
-      expect(safe.accountingCustomerParty.party.contact?.name).toBe(yield* piiToken(invoice.accountingCustomerParty.party.contact!.name!, salt));
-      expect(safe.accountingCustomerParty.party.postalAddress.streetName).toBe(
-        yield* piiToken(invoice.accountingCustomerParty.party.postalAddress.streetName!, salt)
-      );
+      const contact = invoice.accountingCustomerParty.party.contact;
+      const email = contact?.electronicMail;
+      const contactName = contact?.name;
+      const streetName = invoice.accountingCustomerParty.party.postalAddress.streetName;
+      if (email === undefined || contactName === undefined || streetName === undefined) {
+        throw new Error('fixture is missing contact email, contact name or street name');
+      }
+      expect(safe.accountingCustomerParty.party.contact?.electronicMail).toBe(yield* piiToken(email, salt));
+      expect(safe.accountingCustomerParty.party.contact?.name).toBe(yield* piiToken(contactName, salt));
+      expect(safe.accountingCustomerParty.party.postalAddress.streetName).toBe(yield* piiToken(streetName, salt));
       expect(safe.id).toBe(yield* piiToken(invoice.id, salt));
       expect(safe.documentCurrencyCode).not.toBe(invoice.documentCurrencyCode);
       expect(safe.documentCurrencyCode).toMatch(/^[A-Z]{3}$/);

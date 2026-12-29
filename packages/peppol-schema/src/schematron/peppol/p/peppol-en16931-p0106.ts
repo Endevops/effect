@@ -16,7 +16,7 @@ function evaluatePeppolEn16931P0106(document: PeppolDocument): boolean {
   const passed = Array.every(
     taxCategories,
     category =>
-      Option.getOrUndefined(Option.map(Option.fromNullishOr(category.taxExemptionReasonCode), String.toUpperCase)) !== 'VATEX-EU-IC' ||
+      Option.fromNullishOr(category.taxExemptionReasonCode).pipe(Option.map(String.toUpperCase), Option.getOrUndefined) !== 'VATEX-EU-IC' ||
       category.id === 'K'
   );
   return passed;

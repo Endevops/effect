@@ -21,4 +21,4 @@ export const PeppolVatexCode = Schema.Literals(vatexCodesKeys).pipe(Schema.brand
 /**
  * @description Decoded form of {@link PeppolVatexCode}.
  */
-export type PeppolVatexCode = Schema.Schema.Type<typeof PeppolVatexCode>;
+export type PeppolVatexCode = typeof PeppolVatexCode.Type;

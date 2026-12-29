@@ -10,7 +10,8 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrDec12(document: PeppolDocument): boolean {
-  const passed = !document.legalMonetaryTotal.taxExclusiveAmount || hasMaxTwoDecimals(document.legalMonetaryTotal.taxExclusiveAmount.value);
+  const passed =
+    document.legalMonetaryTotal.taxExclusiveAmount === undefined || hasMaxTwoDecimals(document.legalMonetaryTotal.taxExclusiveAmount.value);
   return passed;
 }
 

@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Schema, SchemaAST, String as EffectString } from 'effect';
+import { Array, Effect, Function, Option, Schema, SchemaAST, String as EffectString } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
@@ -23,8 +23,12 @@ const digest = (value: string, salt: string): Effect.Effect<string, never, Diges
  *   const token = await Effect.runPromise(piiToken('lj@buyer.se', 'my-secret-salt').pipe(Effect.provide(Digest.layerWebCrypto))); // 'pii_4f2c1a9d2b6e'
  *   ```;
  */
-export const piiToken = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
-  Effect.map(digest(value, salt), hex => `pii_${hex}`);
+export const piiToken: {
+  (value: string, salt: string): Effect.Effect<string, never, Digest.Digest>;
+  (salt: string): (value: string) => Effect.Effect<string, never, Digest.Digest>;
+} = Function.dual(2, (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.map(digest(value, salt), hex => `pii_${hex}`)
+);
 
 const isLeaf = (ast: SchemaAST.AST) => !SchemaAST.isObjects(ast) && !SchemaAST.isArrays(ast) && !SchemaAST.isUnion(ast) && !SchemaAST.isSuspend(ast);
 
@@ -68,7 +72,14 @@ const redactArray = (
   value: ReadonlyArray<unknown>,
   salt: string
 ): Effect.Effect<ReadonlyArray<unknown>, never, Digest.Digest> =>
-  Effect.forEach(value, (item, index) => redact(ast.elements[index] ?? ast.rest[0]!, item, salt));
+  Effect.forEach(
+    value,
+    (item, index) => {
+      const element = ast.elements[index] ?? ast.rest[0];
+      return element === undefined ? Effect.succeed(item) : redact(element, item, salt);
+    },
+    { concurrency: 1 }
+  );
 
 const unionBranch = (ast: SchemaAST.Union, value: unknown): SchemaAST.AST | undefined =>
   Option.getOrUndefined(
@@ -110,12 +121,17 @@ const redact = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect
  *   ); // contact email, names, amounts… replaced
  *   ```;
  */
-export const redactPii = <S extends Schema.Constraint>(
-  schema: S,
-  value: Schema.Schema.Type<S>,
-  salt: string
-): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
-  Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>);
+export const redactPii: {
+  <S extends Schema.Constraint>(schema: S, value: Schema.Schema.Type<S>, salt: string): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest>;
+  <S extends Schema.Constraint>(
+    value: Schema.Schema.Type<S>,
+    salt: string
+  ): (schema: S) => Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest>;
+} = Function.dual(
+  3,
+  <S extends Schema.Constraint>(schema: S, value: Schema.Schema.Type<S>, salt: string): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
+    Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>)
+);
 
 /**
  * @description Decodes a PEPPOL XML document, applies {@link redactPii} and encodes it back to XML.
@@ -125,9 +141,13 @@ export const redactPii = <S extends Schema.Constraint>(
  *   const safeXml = await Effect.runPromise(redactPiiXml(xml, process.env.PII_SALT!).pipe(Effect.provide(Digest.layerWebCrypto)));
  *   ```;
  */
-export const redactPiiXml = (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
+export const redactPiiXml: {
+  (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest>;
+  (salt: string): (xml: string) => Effect.Effect<string, Schema.SchemaError, Digest.Digest>;
+} = Function.dual(2, (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
   Effect.gen(function* () {
     const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
     const redacted = yield* redactPii(PeppolDocumentSchema, document, salt);
     return yield* Schema.encodeEffect(PeppolDocumentSchema)(redacted);
-  });
+  })
+);

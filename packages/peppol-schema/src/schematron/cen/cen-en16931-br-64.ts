@@ -14,7 +14,7 @@ const rule = {
 function evaluateCenEn16931Br64(document: PeppolDocument): boolean {
   const passed = Array.every(
     getLines(document),
-    line => !line.item.standardItemIdentification || typeof line.item.standardItemIdentification.id.schemeId === 'string'
+    line => line.item.standardItemIdentification === undefined || typeof line.item.standardItemIdentification.id.schemeId === 'string'
   );
   return passed;
 }

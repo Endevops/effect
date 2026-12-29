@@ -16,4 +16,4 @@ export const PeppolDocumentTypeValue = Schema.String.check(Schema.makeFilter((va
 /**
  * @description Decoded form of {@link PeppolDocumentTypeValue}.
  */
-export type PeppolDocumentTypeValue = Schema.Schema.Type<typeof PeppolDocumentTypeValue>;
+export type PeppolDocumentTypeValue = typeof PeppolDocumentTypeValue.Type;

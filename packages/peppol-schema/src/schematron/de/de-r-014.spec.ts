@@ -42,7 +42,7 @@ describe('DE-R-014 (VAT category rate)', () => {
     Effect.fn(function* () {
       const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
       const subtotal = document.taxTotals[0]?.taxSubtotals?.[0];
-      if (!subtotal) {
+      if (subtotal === undefined) {
         throw new Error('base example has no tax subtotal');
       }
       const altered = {

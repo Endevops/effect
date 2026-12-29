@@ -75,7 +75,7 @@ ${Array.join(
  */
 const decodeTranslations = Effect.fnUntraced(function* () {
   return yield* Schema.decodeEffect(Translations)(translations).pipe(
-    Effect.mapError(error => new TranslationsDecodeError({ message: error.message }))
+    Effect.mapError(error => TranslationsDecodeError.make({ message: error.message }))
   );
 });
 

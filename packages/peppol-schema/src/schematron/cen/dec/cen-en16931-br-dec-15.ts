@@ -13,7 +13,8 @@ const rule = {
 
 function evaluateCenEn16931BrDec15(document: PeppolDocument): boolean {
   const passed =
-    !document.taxCurrencyCode ||
+    document.taxCurrencyCode === undefined ||
+    document.taxCurrencyCode.length === 0 ||
     Array.every(document.taxTotals, total => total.taxAmount.currencyId !== document.taxCurrencyCode || hasMaxTwoDecimals(total.taxAmount.value));
   return passed;
 }

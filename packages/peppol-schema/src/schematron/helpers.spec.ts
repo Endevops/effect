@@ -372,14 +372,14 @@ describe('schematron helpers', () => {
     it('passes when the predicate returns true', async () => {
       const document = await decodeBaseExample();
       const validator = schematronRule(rule, () => true);
-      const result = await Effect.runPromise(Effect.result(validator(document)));
+      const result = await Effect.runPromise(validator(document).pipe(Effect.result));
       expect(Result.isSuccess(result)).toEqual(true);
     });
 
     it('fails with empty fields when the predicate returns false', async () => {
       const document = await decodeBaseExample();
       const validator = schematronRule(rule, () => false);
-      const result = await Effect.runPromise(Effect.result(validator(document)));
+      const result = await Effect.runPromise(validator(document).pipe(Effect.result));
       expect(Result.isFailure(result)).toEqual(true);
       if (Result.isFailure(result)) {
         expect(result.failure).toBeInstanceOf(SchematronRuleError);
@@ -390,7 +390,7 @@ describe('schematron helpers', () => {
     it('passes when the predicate returns an empty array', async () => {
       const document = await decodeBaseExample();
       const validator = schematronRule(rule, () => []);
-      const result = await Effect.runPromise(Effect.result(validator(document)));
+      const result = await Effect.runPromise(validator(document).pipe(Effect.result));
       expect(Result.isSuccess(result)).toEqual(true);
     });
 
@@ -398,7 +398,7 @@ describe('schematron helpers', () => {
       const document = await decodeBaseExample();
       const issues = [fieldIssue('a', 1, 2), fieldIssue('b', null, 'x')];
       const validator = schematronRule(rule, () => issues);
-      const result = await Effect.runPromise(Effect.result(validator(document)));
+      const result = await Effect.runPromise(validator(document).pipe(Effect.result));
       expect(Result.isFailure(result)).toEqual(true);
       if (Result.isFailure(result)) {
         expect(result.failure).toBeInstanceOf(SchematronRuleError);

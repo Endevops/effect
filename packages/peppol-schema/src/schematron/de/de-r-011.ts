@@ -16,7 +16,7 @@ function evaluateDeR011(document: PeppolDocument): boolean {
     return true;
   }
   const address = document.delivery?.deliveryLocation?.address;
-  if (!address) {
+  if (address === undefined) {
     return true;
   }
   const postalZone = address.postalZone;

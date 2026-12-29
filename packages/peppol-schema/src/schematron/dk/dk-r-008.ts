@@ -22,7 +22,8 @@ function evaluateDkR008(document: PeppolDocument): boolean {
     }
     const paymentId = payment.paymentId;
     const giroAccountId = payment.payeeFinancialAccount?.id;
-    const startsWithValidPrefix = paymentId ? Array.some(['01#', '04#', '15#'], prefix => String.startsWith(prefix)(paymentId)) : false;
+    const startsWithValidPrefix =
+      paymentId !== undefined && paymentId.length > 0 ? Array.some(['01#', '04#', '15#'], prefix => String.startsWith(prefix)(paymentId)) : false;
     return startsWithValidPrefix && typeof giroAccountId === 'string' && /^[0-9]{7,8}$/.test(giroAccountId);
   });
   return passed;

@@ -15,7 +15,7 @@ const rule = {
 function evaluatePeppolEn16931CL001(document: PeppolDocument): boolean {
   const mimeCodes = Array.flatMap(document.additionalDocumentReferences ?? [], ref => {
     const binary = ref.attachment?.embeddedDocumentBinaryObject;
-    return binary ? [binary.mimeCode] : [];
+    return binary !== undefined ? [binary.mimeCode] : [];
   });
   const passed = Array.every(mimeCodes, code => (mimeCodesKeys as ReadonlyArray<string>).includes(code));
   return passed;

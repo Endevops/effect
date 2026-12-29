@@ -13,7 +13,10 @@ const rule = {
 
 function evaluatePeppolEn16931R041(document: PeppolDocument): boolean {
   const allowanceCharges = getAllAllowanceCharges(document);
-  const passed = Array.every(allowanceCharges, ac => !ac.multiplierFactorNumeric || ac.baseAmount !== undefined);
+  const passed = Array.every(
+    allowanceCharges,
+    ac => ac.multiplierFactorNumeric === undefined || ac.multiplierFactorNumeric === 0 || ac.baseAmount !== undefined
+  );
   return passed;
 }
 

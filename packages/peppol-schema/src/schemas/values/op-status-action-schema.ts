@@ -18,4 +18,4 @@ export const PeppolOpStatusAction = Schema.Literals(opStatusActionKeys).pipe(Sch
 /**
  * @description Decoded form of {@link PeppolOpStatusAction}.
  */
-export type PeppolOpStatusAction = Schema.Schema.Type<typeof PeppolOpStatusAction>;
+export type PeppolOpStatusAction = typeof PeppolOpStatusAction.Type;

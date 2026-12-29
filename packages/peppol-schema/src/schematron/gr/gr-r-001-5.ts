@@ -19,7 +19,7 @@ function evaluateGrR001_5(document: PeppolDocument): boolean {
   }
   const segments = String.split('|')(document.id);
   const fourthSegment = segments[3];
-  if (!fourthSegment || String.trim(fourthSegment).length === 0) {
+  if (fourthSegment === undefined || fourthSegment.length === 0 || String.trim(fourthSegment).length === 0) {
     return false;
   }
   return GREEK_DOCUMENT_TYPES.has(fourthSegment);

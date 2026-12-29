@@ -28,7 +28,7 @@ const collectCurrencies = (document: PeppolDocument): Array<string> => {
 
   return [
     document.documentCurrencyCode,
-    ...(document.taxCurrencyCode ? [document.taxCurrencyCode] : []),
+    ...(document.taxCurrencyCode !== undefined && document.taxCurrencyCode.length > 0 ? [document.taxCurrencyCode] : []),
     ...Array.flatMap(getLines(document), line => [line.lineExtensionAmount.currencyId, line.price.priceAmount.currencyId]),
     total.lineExtensionAmount.currencyId,
     total.taxExclusiveAmount.currencyId,

@@ -28,11 +28,11 @@ export const PeppolCurrencyCode = Schema.Literals(currencyCodesKeys).pipe(Schema
 /**
  * @description Decoded form of {@link PeppolCurrencyCode}.
  */
-export type PeppolCurrencyCode = Schema.Schema.Type<typeof PeppolCurrencyCode>;
+export type PeppolCurrencyCode = typeof PeppolCurrencyCode.Type;
 
 /**
  * @description An ISO 4217 currency code as defined by the PEPPOL subset.
  *
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/ISO4217/
  */
-export type PeppolCurrencyCodeEncoded = Schema.Codec.Encoded<typeof PeppolCurrencyCode>;
+export type PeppolCurrencyCodeEncoded = typeof PeppolCurrencyCode.Encoded;

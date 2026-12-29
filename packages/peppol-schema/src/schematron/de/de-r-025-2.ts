@@ -19,7 +19,7 @@ function evaluateDeR025_2(document: PeppolDocument): boolean {
     if (payment.paymentMeansCode.code !== '59') {
       return true;
     }
-    return !payment.payeeFinancialAccount && !payment.cardAccount;
+    return payment.payeeFinancialAccount === undefined && payment.cardAccount === undefined;
   });
   return passed;
 }

@@ -10,7 +10,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931R005(document: PeppolDocument): boolean {
-  if (!document.taxCurrencyCode) {
+  if (document.taxCurrencyCode === undefined || document.taxCurrencyCode.length === 0) {
     return true;
   }
   return document.taxCurrencyCode !== document.documentCurrencyCode;

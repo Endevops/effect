@@ -15,7 +15,7 @@ function evaluatePeppolEn16931P0112(document: PeppolDocument): boolean {
   const invoiceTypeCode = 'invoiceTypeCode' in document ? document.invoiceTypeCode : undefined;
   const creditNoteTypeCode = 'creditNoteTypeCode' in document ? document.creditNoteTypeCode : undefined;
   const code = invoiceTypeCode ?? creditNoteTypeCode;
-  if (!code || !GERMAN_ONLY_CODES.has(code)) {
+  if (code === undefined || code.length === 0 || !GERMAN_ONLY_CODES.has(code)) {
     return true;
   }
   return isSupplierGermany(document) && isCustomerGermany(document);

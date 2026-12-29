@@ -13,7 +13,7 @@ const rule = {
 
 function evaluatePeppolEn16931R054(document: PeppolDocument): boolean {
   const withoutSubtotals = Array.filter(document.taxTotals, total => (total.taxSubtotals?.length ?? 0) === 0);
-  const expected = document.taxCurrencyCode ? 1 : 0;
+  const expected = document.taxCurrencyCode !== undefined && document.taxCurrencyCode.length > 0 ? 1 : 0;
   return withoutSubtotals.length === expected;
 }
 

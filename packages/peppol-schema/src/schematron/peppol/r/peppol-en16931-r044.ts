@@ -12,7 +12,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931R044(document: PeppolDocument): boolean {
-  const passed = Array.every(getLines(document), line => !line.price.allowanceCharge || !line.price.allowanceCharge.chargeIndicator);
+  const passed = Array.every(getLines(document), line => line.price.allowanceCharge === undefined || !line.price.allowanceCharge.chargeIndicator);
   return passed;
 }
 

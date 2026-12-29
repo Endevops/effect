@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import { Function, String } from 'effect';
 
 // NOTE: check and add valid values for the tests in `add-piva.spec.ts`
 
@@ -17,10 +17,13 @@ import { String } from 'effect';
  *
  * @see {@link checkPIVA}
  */
-export function addPIVA(arg: string, pari: number): number {
-  if (!/^\d+$/.test(arg)) return 0;
-  const first = Number(arg[0]);
-  const mapper = pari === 1 ? Number('0246813579'[first]) : first;
-  if (arg.length === 1) return mapper;
-  return mapper + addPIVA(String.slice(1)(arg), pari === 0 ? 1 : 0);
-}
+export const addPIVA: { (arg: string, pari: number): number; (pari: number): (arg: string) => number } = Function.dual(
+  2,
+  (arg: string, pari: number): number => {
+    if (!/^\d+$/.test(arg)) return 0;
+    const first = Number(arg[0]);
+    const mapper = pari === 1 ? Number('0246813579'[first]) : first;
+    if (arg.length === 1) return mapper;
+    return mapper + addPIVA(String.slice(1)(arg), pari === 0 ? 1 : 0);
+  }
+);

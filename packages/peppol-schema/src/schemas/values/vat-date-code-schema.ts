@@ -21,4 +21,4 @@ export const PeppolVatDateCode = Schema.Literals(vatDateCodesKeys).pipe(Schema.t
 /**
  * @description Decoded form of {@link PeppolVatDateCode}.
  */
-export type PeppolVatDateCode = Schema.Schema.Type<typeof PeppolVatDateCode>;
+export type PeppolVatDateCode = typeof PeppolVatDateCode.Type;

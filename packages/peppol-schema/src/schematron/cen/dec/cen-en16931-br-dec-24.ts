@@ -15,7 +15,7 @@ function evaluateCenEn16931BrDec24(document: PeppolDocument): boolean {
   const passed = Array.every(getLines(document), line =>
     Array.every(
       Array.filter(line.allowanceCharges ?? [], ac => !ac.chargeIndicator),
-      ac => !ac.amount || hasMaxTwoDecimals(ac.amount.value)
+      ac => ac.amount === undefined || hasMaxTwoDecimals(ac.amount.value)
     )
   );
   return passed;

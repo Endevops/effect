@@ -24,9 +24,9 @@ export const PeppolDutyTaxFeeCategoryCode = Schema.Literals(dutyTaxFeeCategories
 /**
  * @description Decoded form of {@link PeppolDutyTaxFeeCategoryCode}.
  */
-export type PeppolDutyTaxFeeCategoryCode = Schema.Schema.Type<typeof PeppolDutyTaxFeeCategoryCode>;
+export type PeppolDutyTaxFeeCategoryCode = typeof PeppolDutyTaxFeeCategoryCode.Type;
 
 /**
  * @description The encoded form of {@link PeppolDutyTaxFeeCategoryCode}, a string literal union.
  */
-export type PeppolDutyTaxFeeCategoryCodeEncoded = Schema.Codec.Encoded<typeof PeppolDutyTaxFeeCategoryCode>;
+export type PeppolDutyTaxFeeCategoryCodeEncoded = typeof PeppolDutyTaxFeeCategoryCode.Encoded;

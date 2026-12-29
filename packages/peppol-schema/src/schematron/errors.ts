@@ -23,7 +23,7 @@ export const SchematronFieldIssueSchema = Schema.Struct({
  *
  * @example
  *   ```ts
- *   new SchematronRuleError({
+ *   SchematronRuleError.make({
  *     id: 'PEPPOL-EN16931-R001',
  *     level: 'fatal',
  *     message: 'The document must carry a number.',
@@ -48,7 +48,7 @@ export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError,
  *
  * @example
  *   ```ts
- *   new SchematronValidationError({ errors: [ruleError] });
+ *   SchematronValidationError.make({ errors: [ruleError] });
  *   ```;
  *
  * @see {@link SchematronRuleError}

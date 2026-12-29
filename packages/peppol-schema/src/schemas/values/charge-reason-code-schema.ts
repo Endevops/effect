@@ -24,4 +24,4 @@ export const PeppolChargeReasonCode = Schema.Literals(chargeReasonCodesKeys)
 /**
  * @description Decoded form of {@link PeppolChargeReasonCode}.
  */
-export type PeppolChargeReasonCode = Schema.Schema.Type<typeof PeppolChargeReasonCode>;
+export type PeppolChargeReasonCode = typeof PeppolChargeReasonCode.Type;

@@ -31,4 +31,4 @@ export const PeppolElectronicAddressCode = Schema.Literals(electronicAddressCode
 /**
  * @description Decoded form of {@link PeppolElectronicAddressCode}.
  */
-export type PeppolElectronicAddressCode = Schema.Schema.Type<typeof PeppolElectronicAddressCode>;
+export type PeppolElectronicAddressCode = typeof PeppolElectronicAddressCode.Type;

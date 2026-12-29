@@ -18,7 +18,7 @@ function evaluatePeppolEn16931R046(document: PeppolDocument): ReadonlyArray<Sche
 
   Array.forEach(getLines(document), (line, lineIndex) => {
     const allowanceCharge = line.price.allowanceCharge;
-    if (!allowanceCharge || allowanceCharge.baseAmount === undefined) {
+    if (allowanceCharge === undefined || allowanceCharge.baseAmount === undefined) {
       return;
     }
     const amount = allowanceCharge.amount.value;

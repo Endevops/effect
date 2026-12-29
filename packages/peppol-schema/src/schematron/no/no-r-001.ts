@@ -20,7 +20,7 @@ function evaluateNoR001(document: PeppolDocument): boolean {
   const vatCompanyId = Option.getOrUndefined(
     Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id === 'VAT')
   )?.companyId;
-  if (!vatCompanyId || String.slice(0, 2)(vatCompanyId) !== 'NO') {
+  if (vatCompanyId === undefined || vatCompanyId.length === 0 || String.slice(0, 2)(vatCompanyId) !== 'NO') {
     return true;
   }
   const orgNumber = String.slice(2)(vatCompanyId);

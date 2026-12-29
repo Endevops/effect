@@ -24,7 +24,11 @@ function evaluatePeppolEn16931R040(document: PeppolDocument): ReadonlyArray<Sche
     },
     path: string
   ): void => {
-    if (!allowanceCharge.multiplierFactorNumeric || allowanceCharge.baseAmount === undefined) {
+    if (
+      allowanceCharge.multiplierFactorNumeric === undefined ||
+      allowanceCharge.multiplierFactorNumeric === 0 ||
+      allowanceCharge.baseAmount === undefined
+    ) {
       return;
     }
     const actual = allowanceCharge.amount?.value ?? 0;

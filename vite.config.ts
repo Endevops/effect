@@ -191,6 +191,24 @@ export default defineConfig({
         },
       },
       { files: ['packages/peppol-schema/src/**/{effect,schemas,decoders}/**/*.ts'], excludeFiles: ['**/*.spec.ts'], rules: { 'sort-keys': 'off' } },
+      // Peppol's internal barrels are re-export surfaces (the validations subpath entry and the schema
+      // value/util groupings); internal code is barred from importing them by the no-restricted-imports
+      // rule above, so the barrel rule has nothing left to protect there.
+      {
+        files: [
+          'packages/peppol-schema/src/peppol-validations/index.ts',
+          'packages/peppol-schema/src/schemas/utils/index.ts',
+          'packages/peppol-schema/src/schemas/values/index.ts',
+        ],
+        rules: { 'oxc/no-barrel-file': 'off' },
+      },
+      // `Schematron.layer` is documented public API (the package README pipes it into Effect.provide);
+      // moving it to a module-level export would break consumers for a tree-shaking concern that the
+      // packed single-file entry already sidesteps.
+      { files: ['packages/peppol-schema/src/schematron/schematron.ts'], rules: { 'effecttsgo/no-static-layer-on-service': 'off' } },
+      // The Java-comparison integration suite is `describe.todo` and needs a testcontainer; its one
+      // fetch targets that local container, so HttpClient would only dress up dead code.
+      { files: ['packages/peppol-schema/src/schematron/run-all-rules.int.spec.ts'], rules: { 'effecttsgo/global-fetch': 'off' } },
       {
         files: ['packages/peppol-schema/{scripts,test}/**/*.ts', 'packages/peppol-schema/src/**/*.spec.ts'],
         rules: {
@@ -218,6 +236,14 @@ export default defineConfig({
           'unicorn/numeric-separators-style': 'off',
           'unicorn/text-encoding-identifier-case': 'off',
         },
+      },
+      // Schema factories take their schema/config first with an optional trailing argument, so a
+      // pipeable form would invert config and data and cannot be told apart by arity at runtime
+      // (`decoding` is the test-side mirror of `TestSchema.Asserts`). This block must follow the
+      // peppol test block above, which turns the rule back on for test files.
+      {
+        files: ['packages/peppol-schema/src/schemas/values/process-from-document-type-schema.ts', 'packages/peppol-schema/test/schema-asserts.ts'],
+        rules: { 'effecttsgo/missing-pipeable-signature': 'off' },
       },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],

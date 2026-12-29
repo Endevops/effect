@@ -21,4 +21,4 @@ export const PeppolAdditionalDocumentReferenceCode = Schema.Literals(additionalD
 /**
  * @description Decoded form of {@link PeppolAdditionalDocumentReferenceCode}.
  */
-export type PeppolAdditionalDocumentReferenceCode = Schema.Schema.Type<typeof PeppolAdditionalDocumentReferenceCode>;
+export type PeppolAdditionalDocumentReferenceCode = typeof PeppolAdditionalDocumentReferenceCode.Type;

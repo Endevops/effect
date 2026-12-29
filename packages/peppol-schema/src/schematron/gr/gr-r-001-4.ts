@@ -17,7 +17,7 @@ function evaluateGrR001_4(document: PeppolDocument): boolean {
   }
   const segments = String.split('|')(document.id);
   const thirdSegment = segments[2];
-  if (!thirdSegment || String.trim(thirdSegment).length === 0) {
+  if (thirdSegment === undefined || thirdSegment.length === 0 || String.trim(thirdSegment).length === 0) {
     return false;
   }
   return /^\d+$/.test(thirdSegment) && Number(thirdSegment) >= 0;

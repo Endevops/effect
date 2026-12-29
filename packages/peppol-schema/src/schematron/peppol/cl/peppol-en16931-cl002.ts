@@ -13,7 +13,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluatePeppolEn16931CL002(document: PeppolDocument): boolean {
-  const allowances = Array.filter(getAllAllowanceCharges(document), ac => !ac.chargeIndicator);
+  const allowances = Array.filter(getAllAllowanceCharges(document), ac => ac.chargeIndicator !== true);
   const passed = Array.every(
     allowances,
     ac => ac.reasonCode === undefined || (allowanceChargeReasonCodesKeys as ReadonlyArray<string>).includes(ac.reasonCode)

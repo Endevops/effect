@@ -74,4 +74,4 @@ export const PeppolInvoiceResponseStatusReasonCode = Schema.Union([
 /**
  * @description Decoded form of {@link PeppolInvoiceResponseStatusReasonCode}: a status clarification reason or action.
  */
-export type PeppolInvoiceResponseStatusReasonCode = Schema.Schema.Type<typeof PeppolInvoiceResponseStatusReasonCode>;
+export type PeppolInvoiceResponseStatusReasonCode = typeof PeppolInvoiceResponseStatusReasonCode.Type;

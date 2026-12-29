@@ -17,4 +17,4 @@ export const PeppolDocumentTypeScheme = Schema.Literals(documentTypesScheme as [
 /**
  * @description Decoded form of {@link PeppolDocumentTypeScheme}.
  */
-export type PeppolDocumentTypeScheme = Schema.Schema.Type<typeof PeppolDocumentTypeScheme>;
+export type PeppolDocumentTypeScheme = typeof PeppolDocumentTypeScheme.Type;

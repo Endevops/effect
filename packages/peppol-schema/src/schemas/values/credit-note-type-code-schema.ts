@@ -18,4 +18,4 @@ export const PeppolCreditNoteTypeCode = Schema.Literals(creditNoteTypeCodesKeys)
 /**
  * @description Decoded form of {@link PeppolCreditNoteTypeCode}.
  */
-export type PeppolCreditNoteTypeCode = Schema.Schema.Type<typeof PeppolCreditNoteTypeCode>;
+export type PeppolCreditNoteTypeCode = typeof PeppolCreditNoteTypeCode.Type;

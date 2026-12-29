@@ -1,4 +1,4 @@
-// fallow-ignore-file security-sink
+// fallow-ignore-file security-sinks
 // Offline codegen script: paths are repo-relative constants, no untrusted input.
 import { Array, Effect, Record as EffectRecord, Schema, String } from 'effect';
 import { promises as fs } from 'node:fs';
@@ -20,6 +20,38 @@ const encodeJson = (value: unknown): string => Effect.runSync(Schema.encodeEffec
  */
 const version = 'v9.7';
 
+/**
+ * @description The `${variableName}List` and deprecated-elements exports shared by the generated document-type and process files.
+ */
+const generatedListAndDeprecated = (
+  variableName: string,
+  grouped: Record<string, Array<Record<string, string | undefined>>>,
+  values: ReadonlyArray<Record<string, string | undefined>>
+): string => `export const ${variableName}List = [
+${Array.join(
+  Array.map(EffectRecord.toEntries(grouped), ([key, value]) =>
+    Array.join(
+      Array.map(value, v => `"${key}::${v['value']}"`),
+      ',\n'
+    )
+  ),
+  ',\n'
+)}
+];
+
+/**
+ * The list of elements that are deprecated.
+ */
+export const deprecated${String.capitalize(variableName)} = [
+${Array.join(
+  Array.map(
+    Array.filter(values, value => value['state'] !== 'active'),
+    value => `  "${value['value']}",`
+  ),
+  '\n'
+)}
+];`;
+
 async function generateDocumentTypes(valuePath: string, publicationPath: string) {
   console.log(`Processing ${pc.blueBright('document types')}`);
   const sourceFileName = `Peppol Code Lists - Document types ${version}.json`;
@@ -31,7 +63,9 @@ async function generateDocumentTypes(valuePath: string, publicationPath: string)
   };
 
   const grouped = Array.reduce(documentTypesContent.values, {} as Record<string, Array<Record<string, string>>>, (prev, curr) => {
-    (prev[curr['scheme']!] ??= []).push(curr);
+    const scheme = curr['scheme'];
+    if (scheme === undefined) return prev;
+    (prev[scheme] ??= []).push(curr);
     return prev;
   });
   const tableKeys = EffectRecord.keys(grouped);
@@ -77,30 +111,7 @@ ${Array.join(
 )}
 };
 
-export const ${variableName}List = [
-${Array.join(
-  Array.map(EffectRecord.toEntries(grouped), ([key, value]) =>
-    Array.join(
-      Array.map(value, v => `"${key}::${v['value']}"`),
-      ',\n'
-    )
-  ),
-  ',\n'
-)}
-];
-
-/**
- * The list of elements that are deprecated.
- */
-export const deprecated${String.capitalize(variableName)} = [
-${Array.join(
-  Array.map(
-    Array.filter(documentTypesContent.values, value => value['state'] !== 'active'),
-    value => `  "${value['value']}",`
-  ),
-  '\n'
-)}
-];
+${generatedListAndDeprecated(variableName, grouped, documentTypesContent.values)}
 `
   );
 }
@@ -135,25 +146,27 @@ export const ${variableName}: Record<${String.capitalize(`${variableName}Keys`)}
 ${Array.join(
   Array.map(documentTypesContent.values, value => {
     const schemeName = value['scheme-name'];
-    const examples = value['examples']
-      ? `\n* @example \n* ${Array.join(
-          Array.map(String.split(value['examples'], '\n'), ex => `\`${String.trim(ex)}\``),
-          '\n* '
-        )}`
-      : '';
+    const examples =
+      value['examples'] !== undefined && value['examples'].length > 0
+        ? `\n* @example \n* ${Array.join(
+            Array.map(String.split(value['examples'], '\n'), ex => `\`${String.trim(ex)}\``),
+            '\n* '
+          )}`
+        : '';
 
-    const validations = value['validation-rules']
-      ? `\n* @validation \n* ${Array.join(
-          Array.map(String.split(value['validation-rules'], '\n'), rule => {
-            const r = String.trim(rule);
-            if (String.startsWith('RegEx: ')(r)) {
-              return `\`\`\`regex\n* ${String.slice(7)(r)}\n* \`\`\``;
-            }
-            return r;
-          }),
-          '\n* '
-        )}`
-      : '';
+    const validations =
+      value['validation-rules'] !== undefined && value['validation-rules'].length > 0
+        ? `\n* @validation \n* ${Array.join(
+            Array.map(String.split(value['validation-rules'], '\n'), rule => {
+              const r = String.trim(rule);
+              if (String.startsWith('RegEx: ')(r)) {
+                return `\`\`\`regex\n* ${String.slice(7)(r)}\n* \`\`\``;
+              }
+              return r;
+            }),
+            '\n* '
+          )}`
+        : '';
 
     return `/**
 * @name \`${schemeName === undefined ? 'undefined' : String.replace('\n', ' ')(schemeName)}\`
@@ -166,20 +179,21 @@ ${Array.join(
 )}
 };
 
-${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName: variableName })}
+${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName })}
 
 export const ${variableName}Validations: Record<string, Array<RegExp> | undefined> = {
 ${Array.join(
   Array.map(documentTypesContent.values, value => {
-    const validations = value['validation-rules']
-      ? Array.join(
-          Array.map(
-            Array.filter(String.split(value['validation-rules'], '\n'), rule => String.startsWith('RegEx: ')(String.trim(rule))),
-            rule => `/${String.slice(7)(String.trim(rule))}/g`
-          ),
-          ', '
-        )
-      : '';
+    const validations =
+      value['validation-rules'] !== undefined && value['validation-rules'].length > 0
+        ? Array.join(
+            Array.map(
+              Array.filter(String.split(value['validation-rules'], '\n'), rule => String.startsWith('RegEx: ')(String.trim(rule))),
+              rule => `/${String.slice(7)(String.trim(rule))}/g`
+            ),
+            ', '
+          )
+        : '';
 
     return `"${value['iso6523']}": ${String.isEmpty(validations) ? 'undefined' : `[${validations}]`},`;
   }),
@@ -215,7 +229,9 @@ async function generateProcess(valuePath: string, publicationPath: string) {
   };
 
   const grouped = Array.reduce(documentTypesContent.values, {} as Record<string, Array<Record<string, string | undefined>>>, (prev, curr) => {
-    (prev[curr['scheme']!] ??= []).push(curr);
+    const scheme = curr['scheme'];
+    if (scheme === undefined) return prev;
+    (prev[scheme] ??= []).push(curr);
     return prev;
   });
   const keys = EffectRecord.keys(grouped);
@@ -244,7 +260,7 @@ ${Array.join(
 )}
 };
 
-${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName: variableName })}
+${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName })}
 
 export const ${variableName}Scheme = [
 ${Array.join(
@@ -253,30 +269,7 @@ ${Array.join(
 )}
 ];
 
-export const ${variableName}List = [
-${Array.join(
-  Array.map(EffectRecord.toEntries(grouped), ([key, value]) =>
-    Array.join(
-      Array.map(value, v => `"${key}::${v['value']}"`),
-      ',\n'
-    )
-  ),
-  ',\n'
-)}
-];
-
-/**
- * The list of elements that are deprecated.
- */
-export const deprecated${String.capitalize(variableName)} = [
-${Array.join(
-  Array.map(
-    Array.filter(documentTypesContent.values, value => value['state'] !== 'active'),
-    value => `  "${value['value']}",`
-  ),
-  '\n'
-)}
-];
+${generatedListAndDeprecated(variableName, grouped, documentTypesContent.values)}
 `
   );
 }

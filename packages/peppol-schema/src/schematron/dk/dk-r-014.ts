@@ -15,7 +15,7 @@ function evaluateDkR014(document: PeppolDocument): boolean {
     return true;
   }
   const companyId = document.accountingSupplierParty.party.partyLegalEntity.companyId;
-  const passed = !companyId?.id || companyId.schemeId === '0184';
+  const passed = companyId?.id === undefined || companyId.id.length === 0 || companyId.schemeId === '0184';
   return passed;
 }
 

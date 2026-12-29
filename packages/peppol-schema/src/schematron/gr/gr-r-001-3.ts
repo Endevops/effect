@@ -28,11 +28,11 @@ function evaluateGrR001_3(document: PeppolDocument): boolean {
   }
   const segments = String.split('|')(document.id);
   const secondSegment = segments[1];
-  if (!secondSegment || String.trim(secondSegment).length === 0) {
+  if (secondSegment === undefined || secondSegment.length === 0 || String.trim(secondSegment).length === 0) {
     return false;
   }
   const dateMatch = Option.getOrUndefined(String.match(DATE_REGEX)(secondSegment));
-  if (!dateMatch) {
+  if (dateMatch === undefined) {
     return false;
   }
   const [, day, month, year] = dateMatch;

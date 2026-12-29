@@ -21,7 +21,8 @@ function evaluateDkR010(document: PeppolDocument): boolean {
       return true;
     }
     const paymentId = payment.paymentId;
-    const startsWithValidPrefix = paymentId ? Array.some(['71#', '73#', '75#'], prefix => String.startsWith(prefix)(paymentId)) : false;
+    const startsWithValidPrefix =
+      paymentId !== undefined && paymentId.length > 0 ? Array.some(['71#', '73#', '75#'], prefix => String.startsWith(prefix)(paymentId)) : false;
     const accountId = payment.payeeFinancialAccount?.id;
     return startsWithValidPrefix && typeof accountId === 'string' && accountId.length === 8;
   });

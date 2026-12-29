@@ -13,8 +13,8 @@ const rule = {
 
 function evaluateCenEn16931BrDec02(document: PeppolDocument): boolean {
   const passed = Array.every(
-    Array.filter(document.allowanceCharges ?? [], ac => !ac.chargeIndicator),
-    ac => !ac.baseAmount || hasMaxTwoDecimals(ac.baseAmount.value)
+    Array.filter(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true),
+    ac => ac.baseAmount === undefined || hasMaxTwoDecimals(ac.baseAmount.value)
   );
   return passed;
 }

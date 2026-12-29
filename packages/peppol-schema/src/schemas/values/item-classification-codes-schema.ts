@@ -24,4 +24,4 @@ export const PeppolItemClassificationCode = Schema.Literals(itemClassificationCo
 /**
  * @description Decoded form of {@link PeppolItemClassificationCode}.
  */
-export type PeppolItemClassificationCode = Schema.Schema.Type<typeof PeppolItemClassificationCode>;
+export type PeppolItemClassificationCode = typeof PeppolItemClassificationCode.Type;

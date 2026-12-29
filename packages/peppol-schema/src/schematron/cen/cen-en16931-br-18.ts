@@ -14,7 +14,7 @@ const rule = {
 
 function evaluateCenEn16931Br18(document: PeppolDocument): boolean {
   const passed =
-    !document.taxRepresentativeParty ||
+    document.taxRepresentativeParty === undefined ||
     (typeof document.taxRepresentativeParty.partyName?.name === 'string' && String.trim(document.taxRepresentativeParty.partyName.name) !== '');
   return passed;
 }

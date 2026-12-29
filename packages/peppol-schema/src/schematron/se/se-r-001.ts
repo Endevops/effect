@@ -18,7 +18,10 @@ function evaluateSeR001(document: PeppolDocument): boolean {
   const vatCompanyId = Option.getOrUndefined(
     Array.findFirst(document.accountingSupplierParty.party.partyTaxSchemes ?? [], scheme => scheme.taxSchemeId.id === 'VAT')
   )?.companyId;
-  return Option.exists(Option.map(Option.fromNullishOr(vatCompanyId), String.trim), trimmed => trimmed.length === 14);
+  return Option.fromNullishOr(vatCompanyId).pipe(
+    Option.map(String.trim),
+    Option.exists(trimmed => trimmed.length === 14)
+  );
 }
 
 export const validateSeR001 = schematronRule(rule, evaluateSeR001);

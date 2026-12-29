@@ -161,11 +161,11 @@ export const PeppolLineAllowanceCharge = Schema.Union([PeppolLineAllowance, Pepp
 /**
  * @description Decoded form of {@link PeppolLineAllowanceCharge}: a line level allowance or charge.
  */
-export type PeppolLineAllowanceCharge = Schema.Schema.Type<typeof PeppolLineAllowanceCharge>;
+export type PeppolLineAllowanceCharge = typeof PeppolLineAllowanceCharge.Type;
 
 /**
  * @description Encoded form of {@link PeppolLineAllowanceCharge} produced by the Effect Schema codec.
  *
  * @see {@link PeppolLineAllowanceCharge}
  */
-export type PeppolLineAllowanceChargeEncoded = Schema.Codec.Encoded<typeof PeppolLineAllowanceCharge>;
+export type PeppolLineAllowanceChargeEncoded = typeof PeppolLineAllowanceCharge.Encoded;

@@ -18,4 +18,4 @@ export const PeppolDocumentTypeCode = Schema.Literals(documentTypeCodesKeys).pip
 /**
  * @description Decoded form of {@link PeppolDocumentTypeCode}.
  */
-export type PeppolDocumentTypeCode = Schema.Schema.Type<typeof PeppolDocumentTypeCode>;
+export type PeppolDocumentTypeCode = typeof PeppolDocumentTypeCode.Type;

@@ -1,5 +1,5 @@
 import { parseXml, toCodecXml } from '@endevops/effect-codec-xml';
-import { Arbitrary, Array, DateTime, Effect, Option, Record, Schema, String } from 'effect';
+import { Arbitrary, Array, DateTime, Effect, Number, Option, Record, Schema, String } from 'effect';
 
 /**
  * @description The direct child element names of an XML document, in document order. Attributes (`@`-prefixed) and character data are dropped, so the
@@ -36,9 +36,9 @@ const sanitize = (value: unknown): unknown => {
         codePoint === 0x09 ||
         codePoint === 0x0a ||
         codePoint === 0x0d ||
-        (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
-        (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
-        (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+        Number.between(codePoint, { maximum: 0xd7ff, minimum: 0x20 }) ||
+        Number.between(codePoint, { maximum: 0xfffd, minimum: 0xe000 }) ||
+        Number.between(codePoint, { maximum: 0x10ffff, minimum: 0x10000 });
       cleaned += valid ? char : 'x';
     }
     return cleaned;

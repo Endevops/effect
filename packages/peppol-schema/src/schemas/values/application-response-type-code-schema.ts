@@ -18,4 +18,4 @@ export const PeppolApplicationResponseTypeCode = Schema.Literals(applicationResp
 /**
  * @description Decoded form of {@link PeppolApplicationResponseTypeCode}.
  */
-export type PeppolApplicationResponseTypeCode = Schema.Schema.Type<typeof PeppolApplicationResponseTypeCode>;
+export type PeppolApplicationResponseTypeCode = typeof PeppolApplicationResponseTypeCode.Type;

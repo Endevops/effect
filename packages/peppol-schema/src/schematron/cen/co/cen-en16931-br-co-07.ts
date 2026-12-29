@@ -9,8 +9,7 @@ const rule = {
   message: 'Invoice line allowance reason code (BT-140) and Invoice line allowance reason (BT-139) shall indicate the same type of allowance reason.',
 } as const satisfies SchematronRule;
 
-function evaluateCenEn16931BrCo07(document: PeppolDocument): boolean {
-  void document;
+function evaluateCenEn16931BrCo07(_document: PeppolDocument): boolean {
   return true;
 }
 

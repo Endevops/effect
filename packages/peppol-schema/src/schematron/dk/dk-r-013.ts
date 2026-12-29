@@ -19,7 +19,7 @@ function evaluateDkR013(document: PeppolDocument): boolean {
   const parties = [document.accountingSupplierParty.party, document.accountingCustomerParty.party];
   const passed = Array.every(parties, party => {
     const id = party.partyIdentification?.id;
-    return !id?.id || (typeof id.schemeId === 'string' && String.trim(id.schemeId) !== '');
+    return id?.id === undefined || id.id.length === 0 || (typeof id.schemeId === 'string' && String.trim(id.schemeId) !== '');
   });
   return passed;
 }

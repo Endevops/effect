@@ -164,7 +164,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'Country',
-        examples: [{ identificationCode: 'BE' as Schema.Schema.Type<typeof PeppolCountryCodeValue> }],
+        examples: [{ identificationCode: 'BE' as typeof PeppolCountryCodeValue.Type }],
       })
     ),
   }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' }), Schema.toStandardSchemaV1)

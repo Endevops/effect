@@ -32,4 +32,4 @@ export const PeppolPaymentMeansCodeValue = Schema.Literals(paymentMeansCodesKeys
 /**
  * @description Decoded form of {@link PeppolPaymentMeansCodeValue}.
  */
-export type PeppolPaymentMeansCodeValue = Schema.Schema.Type<typeof PeppolPaymentMeansCodeValue>;
+export type PeppolPaymentMeansCodeValue = typeof PeppolPaymentMeansCodeValue.Type;
