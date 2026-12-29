@@ -64,8 +64,8 @@ export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends op
       Schema.optional
     ),
     /**
-     * @description Clarification is mendatory when the status is UQ-`under query`,RE-`rejected` and `CA`-Conditionally accepted. Clarification may be given as a
-     * code, a description or both. If both are used, they must indicate the same clarification.
+     * @description Clarification is mendatory when the status is UQ-`under query`,RE-`rejected` and `CA`-Conditionally accepted. Clarification may be
+     * given as a code, a description or both. If both are used, they must indicate the same clarification.
      *
      * @summary Clarification information
      *
@@ -114,8 +114,8 @@ export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaqu
       Schema.optional
     ),
     /**
-     * @description Clarification is mendatory when the status is UQ-`under query`,RE-`rejected` and `CA`-Conditionally accepted. Clarification may be given as a
-     * code, a description or both. If both are used, they must indicate the same clarification.
+     * @description Clarification is mendatory when the status is UQ-`under query`,RE-`rejected` and `CA`-Conditionally accepted. Clarification may be
+     * given as a code, a description or both. If both are used, they must indicate the same clarification.
      *
      * @summary Clarification information
      *

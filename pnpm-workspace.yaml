@@ -4,6 +4,10 @@ packages:
 allowBuilds:
   esbuild: true
   nx: true
+  # peppol-schema's testcontainers-based integration specs.
+  cpu-features: true
+  protobufjs: true
+  ssh2: true
 
 # One version per dependency for the whole workspace. Packages reference these
 # with `catalog:` so a library can never resolve a different Effect or

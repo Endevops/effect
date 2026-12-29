@@ -7,17 +7,15 @@ const parseXML = function (content: string | Buffer) {
   return parser.parse(content);
 };
 
-interface CustomMatchers<T = string> {
-  /**
-   * @description Check if the actual XML matches the expected XML.
-   *
-   * @param expected
-   */
-  toMatchXML(expected: string): T;
-}
-
-declare module 'vitest' {
-  interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> extends CustomMatchers<T> {}
+declare module 'vite-plus/test' {
+  interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> {
+    /**
+     * @description Check if the actual XML matches the expected XML.
+     *
+     * @param expected
+     */
+    toMatchXML(expected: string): R;
+  }
 }
 
 function removeUncesessaryAttributes(obj: Record<string, unknown>) {

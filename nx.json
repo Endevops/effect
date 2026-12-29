@@ -12,7 +12,8 @@
       "effect-iban",
       "effect-vcard",
       "effect-codec-xml",
-      "oxlint-config"
+      "oxlint-config",
+      "peppol-schema"
     ],
     "projectsRelationship": "independent",
     "releaseTag": {

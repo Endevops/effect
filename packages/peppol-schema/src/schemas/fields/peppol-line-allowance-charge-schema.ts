@@ -7,8 +7,69 @@ import { PeppolAllowanceChargeReasonCode } from '#/schemas/values/allowance-char
 import { PeppolChargeReasonCode } from '#/schemas/values/charge-reason-code-schema.ts';
 
 /**
- * @description An allowance applied to an Invoice line, marked by a `cbc:ChargeIndicator` of `false`. Adds an allowance reason code to the shared line allowance
- * and charge fields.
+ * @description The fields an invoice-line allowance and charge share: reason, multiplier, amount and base amount. The two variants differ only in
+ * their `chargeIndicator` literal and reason-code schema.
+ */
+const lineAllowanceChargeFields = {
+  /**
+   * @example
+   *   Discount;
+   *
+   * @name cbc:AllowanceChargeReason
+   */
+  allowanceChargeReason: Schema.String.pipe(
+    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
+    Schema.optional
+  ),
+
+  /**
+   * @example
+   *   20;
+   *
+   * @name cbc:MultiplierFactorNumeric
+   */
+  multiplierFactorNumeric: Schema.Finite.pipe(
+    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
+    Schema.optional
+  ),
+
+  /**
+   * @example
+   *   200;
+   *
+   * @name cbc:Amount (+ @currencyID)
+   */
+  amount: PeppolAmount.pipe(
+    Schema.annotate({
+      xmlNamespace: CBC_NAMESPACE,
+      xmlPrefix: 'cbc',
+      xmlName: 'Amount',
+      examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
+    })
+  ),
+
+  /**
+   * @example
+   *   ```
+   *  1000
+   *  ```;
+   *
+   * @name cbc:BaseAmount (+ @currencyID)
+   */
+  baseAmount: PeppolAmount.pipe(
+    Schema.annotate({
+      xmlNamespace: CBC_NAMESPACE,
+      xmlPrefix: 'cbc',
+      xmlName: 'BaseAmount',
+      examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
+    }),
+    Schema.optional
+  ),
+};
+
+/**
+ * @description An allowance applied to an Invoice line, marked by a `cbc:ChargeIndicator` of `false`. Adds an allowance reason code to the shared
+ * line allowance and charge fields.
  *
  * @example
  *   ```ts
@@ -36,66 +97,13 @@ export class PeppolLineAllowance extends opaque<PeppolLineAllowance>()(
       Schema.optional
     ),
 
-    /**
-     * @example
-     *   Discount;
-     *
-     * @name cbc:AllowanceChargeReason
-     */
-    allowanceChargeReason: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   20;
-     *
-     * @name cbc:MultiplierFactorNumeric
-     */
-    multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   200;
-     *
-     * @name cbc:Amount (+ @currencyID)
-     */
-    amount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'Amount',
-        examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
-      })
-    ),
-
-    /**
-     * @example
-     *   ```
-     *  1000
-     *  ```;
-     *
-     * @name cbc:BaseAmount (+ @currencyID)
-     */
-    baseAmount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'BaseAmount',
-        examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
-      }),
-      Schema.optional
-    ),
+    ...lineAllowanceChargeFields,
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 /**
- * @description A charge applied to an Invoice line, marked by a `cbc:ChargeIndicator` of `true`. Adds a charge reason code to the shared line allowance and charge
- * fields.
+ * @description A charge applied to an Invoice line, marked by a `cbc:ChargeIndicator` of `true`. Adds a charge reason code to the shared line
+ * allowance and charge fields.
  *
  * @example
  *   ```ts
@@ -123,66 +131,13 @@ export class PeppolLineCharge extends opaque<PeppolLineCharge>()(
       Schema.optional
     ),
 
-    /**
-     * @example
-     *   Discount;
-     *
-     * @name cbc:AllowanceChargeReason
-     */
-    allowanceChargeReason: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   20;
-     *
-     * @name cbc:MultiplierFactorNumeric
-     */
-    multiplierFactorNumeric: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
-      Schema.optional
-    ),
-
-    /**
-     * @example
-     *   200;
-     *
-     * @name cbc:Amount (+ @currencyID)
-     */
-    amount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'Amount',
-        examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
-      })
-    ),
-
-    /**
-     * @example
-     *   ```
-     *  1000
-     *  ```;
-     *
-     * @name cbc:BaseAmount (+ @currencyID)
-     */
-    baseAmount: PeppolAmount.pipe(
-      Schema.annotate({
-        xmlNamespace: CBC_NAMESPACE,
-        xmlPrefix: 'cbc',
-        xmlName: 'BaseAmount',
-        examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
-      }),
-      Schema.optional
-    ),
+    ...lineAllowanceChargeFields,
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 /**
- * @description An allowance or charge applied to an Invoice line, selected by the `cbc:ChargeIndicator` value: `false` selects an allowance, `true` selects a
- * charge.
+ * @description An allowance or charge applied to an Invoice line, selected by the `cbc:ChargeIndicator` value: `false` selects an allowance, `true`
+ * selects a charge.
  *
  * @example
  *   ```ts

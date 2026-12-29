@@ -14,7 +14,8 @@
  */
 export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
   /**
-   * @description Not defined legally enforceable agreement between two or more parties (expressing a contractual right or a right to the payment of money).
+   * @description Not defined legally enforceable agreement between two or more parties (expressing a contractual right or a right to the payment of
+   * money).
    */
   '1': 'Instrument not defined',
   /**
@@ -90,8 +91,8 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '19': 'ACH demand corporate trade payment (CTP) credit',
   /**
-   * @description Payment by a pre-printed form on which instructions are given to an account holder (a bank or building society) to pay a stated sum to a named
-   * recipient.
+   * @description Payment by a pre-printed form on which instructions are given to an account holder (a bank or building society) to pay a stated sum
+   * to a named recipient.
    */
   '20': 'Cheque',
   /**
@@ -99,13 +100,13 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '21': "Banker's draft",
   /**
-   * @description Cheque drawn by a bank on itself or its agent. A person who owes money to another buys the draft from a bank for cash and hands it to the
-   * creditor who need have no fear that it might be dishonoured.
+   * @description Cheque drawn by a bank on itself or its agent. A person who owes money to another buys the draft from a bank for cash and hands it
+   * to the creditor who need have no fear that it might be dishonoured.
    */
   '22': "Certified banker's draft",
   /**
-   * @description Payment by a pre-printed form, which has been completed by a financial institution, on which instructions are given to an account holder (a bank
-   * or building society) to pay a stated sum to a named recipient.
+   * @description Payment by a pre-printed form, which has been completed by a financial institution, on which instructions are given to an account
+   * holder (a bank or building society) to pay a stated sum to a named recipient.
    */
   '23': 'Bank cheque (issued by a banking or similar establishment)',
   /**
@@ -113,8 +114,8 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '24': 'Bill of exchange awaiting acceptance',
   /**
-   * @description Payment by a pre-printed form stamped with the paying bank's certification on which instructions are given to an account holder (a bank or
-   * building society) to pay a stated sum to a named recipient .
+   * @description Payment by a pre-printed form stamped with the paying bank's certification on which instructions are given to an account holder (a
+   * bank or building society) to pay a stated sum to a named recipient .
    */
   '25': 'Certified cheque',
   /**
@@ -218,17 +219,18 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '50': 'Payment by postgiro',
   /**
-   * @description Banking Standards) - Option A A French standard procedure that allows a debtor to pay an amount due to a creditor. The creditor will forward it
-   * to its bank, which will collect the money on the bank account of the debtor.
+   * @description Banking Standards) - Option A A French standard procedure that allows a debtor to pay an amount due to a creditor. The creditor will
+   * forward it to its bank, which will collect the money on the bank account of the debtor.
    */
   '51': 'FR, norme 6 97-Telereglement CFONB (French Organisation for',
   /**
-   * @description Payment order which requires guaranteed processing by the most appropriate means to ensure it occurs on the requested execution date, provided
-   * that it is issued to the ordered bank before the agreed cut-off time.
+   * @description Payment order which requires guaranteed processing by the most appropriate means to ensure it occurs on the requested execution
+   * date, provided that it is issued to the ordered bank before the agreed cut-off time.
    */
   '52': 'Urgent commercial payment',
   /**
-   * @description Payment order or transfer which must be executed, by the most appropriate means, as urgently as possible and before urgent commercial payments.
+   * @description Payment order or transfer which must be executed, by the most appropriate means, as urgently as possible and before urgent
+   * commercial payments.
    */
   '53': 'Urgent Treasury Payment',
   /**
@@ -256,43 +258,43 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '59': 'SEPA direct debit',
   /**
-   * @description Payment by an unconditional promise in writing made by one person to another, signed by the maker, engaging to pay on demand or at a fixed or
-   * determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by one person to another, signed by the maker, engaging to pay on demand or at a
+   * fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '60': 'Promissory note',
   /**
-   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor, engaging to pay on demand or at a
-   * fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor, engaging to pay on demand
+   * or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '61': 'Promissory note signed by the debtor',
   /**
-   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor and endorsed by a bank, engaging to pay
-   * on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor and endorsed by a bank,
+   * engaging to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '62': 'Promissory note signed by the debtor and endorsed by a bank',
   /**
-   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor and endorsed by a third party, engaging
-   * to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by the debtor to another person, signed by the debtor and endorsed by a third
+   * party, engaging to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '63': 'Promissory note signed by the debtor and endorsed by a third party',
   /**
-   * @description Payment by an unconditional promise in writing made by the bank to another person, signed by the bank, engaging to pay on demand or at a fixed or
-   * determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by the bank to another person, signed by the bank, engaging to pay on demand or
+   * at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '64': 'Promissory note signed by a bank',
   /**
-   * @description Payment by an unconditional promise in writing made by the bank to another person, signed by the bank and endorsed by another bank, engaging to
-   * pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by the bank to another person, signed by the bank and endorsed by another bank,
+   * engaging to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '65': 'Promissory note signed by a bank and endorsed by another bank',
   /**
-   * @description Payment by an unconditional promise in writing made by a third party to another person, signed by the third party, engaging to pay on demand or
-   * at a fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by a third party to another person, signed by the third party, engaging to pay
+   * on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '66': 'Promissory note signed by a third party',
   /**
-   * @description Payment by an unconditional promise in writing made by a third party to another person, signed by the third party and endorsed by a bank,
-   * engaging to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
+   * @description Payment by an unconditional promise in writing made by a third party to another person, signed by the third party and endorsed by a
+   * bank, engaging to pay on demand or at a fixed or determinable future time a sum certain in money, to order or to bearer.
    */
   '67': 'Promissory note signed by a third party and endorsed by a bank',
   /**
@@ -336,12 +338,13 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '93': 'Reference giro',
   /**
-   * @description Ordering customer tells the bank to use the bank service 'Urgent Giro' when transferring the payment. Used in Finnish national banking system.
+   * @description Ordering customer tells the bank to use the bank service 'Urgent Giro' when transferring the payment. Used in Finnish national
+   * banking system.
    */
   '94': 'Urgent giro',
   /**
-   * @description Ordering customer tells the ordering bank to use the bank service 'Free Format Giro' when transferring the payment. Used in Finnish national
-   * banking system.
+   * @description Ordering customer tells the ordering bank to use the bank service 'Free Format Giro' when transferring the payment. Used in Finnish
+   * national banking system.
    */
   '95': 'Free format giro',
   /**
@@ -353,14 +356,14 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    */
   '97': 'Clearing between partners',
   /**
-   * @description An electronically recorded monetary claim is a claim that is separate from the underlying debt that gave rise to its accrual.Therefore, even if
-   * an electronically recorded monetary claim is accrued as a means of payment of the underlying debt, the underlying debt will not be extinguished
-   * as a matter of course.
+   * @description An electronically recorded monetary claim is a claim that is separate from the underlying debt that gave rise to its
+   * accrual.Therefore, even if an electronically recorded monetary claim is accrued as a means of payment of the underlying debt, the underlying debt
+   * will not be extinguished as a matter of course.
    */
   '98': 'JP, Electronically Recorded Monetary Claims',
   /**
-   * @description A code assigned within a code list to be used on an interim basis and as defined among trading partners until a precise code can be assigned to
-   * the code list.
+   * @description A code assigned within a code list to be used on an interim basis and as defined among trading partners until a precise code can be
+   * assigned to the code list.
    */
   ZZZ: 'Mutually defined',
 

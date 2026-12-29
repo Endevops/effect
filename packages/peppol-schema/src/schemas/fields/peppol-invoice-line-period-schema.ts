@@ -5,8 +5,8 @@ import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
- * @description The period relevant for an Invoice line, given by an optional start date and end date. Wraps the `cac:InvoicePeriod` element as used on a line; the
- * document level period extends this shape in {@link PeppolInvoicePeriod}.
+ * @description The period relevant for an Invoice line, given by an optional start date and end date. Wraps the `cac:InvoicePeriod` element as used
+ * on a line; the document level period extends this shape in {@link PeppolInvoicePeriod}.
  *
  * @example
  *   ```ts

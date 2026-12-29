@@ -46,8 +46,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '8': 'First sample test report',
   /**
-   * @description A document/message to enable the transmission of information regarding pricing and catalogue details for goods and services offered by a seller
-   * to a buyer.
+   * @description A document/message to enable the transmission of information regarding pricing and catalogue details for goods and services offered
+   * by a seller to a buyer.
    */
   '9': 'Price/sales catalogue',
   /**
@@ -75,13 +75,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '15': 'Weight list',
   /**
-   * @description Document by means of which the documentary credit applicant specifies the conditions for the certificate and by whom the certificate is to be
-   * issued.
+   * @description Document by means of which the documentary credit applicant specifies the conditions for the certificate and by whom the certificate
+   * is to be issued.
    */
   '16': 'Certificate',
   /**
-   * @description Document identifying goods in which the issuing authority expressly certifies that the goods originate in a specific country or part of, or group
-   * of countries. It also states the price and/or cost of the goods with the purpose of determining the customs origin.
+   * @description Document identifying goods in which the issuing authority expressly certifies that the goods originate in a specific country or part
+   * of, or group of countries. It also states the price and/or cost of the goods with the purpose of determining the customs origin.
    */
   '17': 'Combined certificate of value and origin',
   /**
@@ -161,8 +161,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '36': 'Identity card',
   /**
-   * @description Document/message in which the competent national authorities provide a declarant with an acceptance or a rejection about a received declaration
-   * for European statistical purposes.
+   * @description Document/message in which the competent national authorities provide a declarant with an acceptance or a rejection about a received
+   * declaration for European statistical purposes.
    */
   '37': 'Response to a trade statistics message',
   /**
@@ -202,13 +202,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '46': 'Banking status',
   /**
-   * @description Document/message in which a declarant provides information about extra-Community trade of goods required by the body responsible for the
-   * collection of trade statistics. Trade by a country in the European Union with a country outside the European Union.
+   * @description Document/message in which a declarant provides information about extra-Community trade of goods required by the body responsible for
+   * the collection of trade statistics. Trade by a country in the European Union with a country outside the European Union.
    */
   '47': 'Extra-Community trade statistical declaration',
   /**
-   * @description 10385 Written instructions relating to dangerous goods and defined in the European Agreement of Dangerous Transport by Road known as ADR (Accord
-   * europeen relatif au transport international des marchandises Dangereuses par Route).
+   * @description 10385 Written instructions relating to dangerous goods and defined in the European Agreement of Dangerous Transport by Road known as
+   * ADR (Accord europeen relatif au transport international des marchandises Dangereuses par Route).
    */
   '48': 'Written instructions in conformance with ADR article number',
   /**
@@ -228,8 +228,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '52': 'Price negotiation result',
   /**
-   * @description Document or message to supply advice on a dangerous or hazardous material to industrial customers so as to enable them to take measures to
-   * protect their employees and the environment from any potential harmful effects from these material.
+   * @description Document or message to supply advice on a dangerous or hazardous material to industrial customers so as to enable them to take
+   * measures to protect their employees and the environment from any potential harmful effects from these material.
    */
   '53': 'Safety and hazard data sheet',
   /**
@@ -245,13 +245,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '56': 'Closing statement of an account',
   /**
-   * @description Report on the movement of containers or other items of transport equipment to record physical movement activity and establish the beginning of a
-   * rental period.
+   * @description Report on the movement of containers or other items of transport equipment to record physical movement activity and establish the
+   * beginning of a rental period.
    */
   '57': 'Transport equipment on-hire report',
   /**
-   * @description Report on the movement of containers or other items of transport equipment to record physical movement activity and establish the end of a rental
-   * period.
+   * @description Report on the movement of containers or other items of transport equipment to record physical movement activity and establish the
+   * end of a rental period.
    */
   '58': 'Transport equipment off-hire report',
   /**
@@ -275,8 +275,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '63': 'Treatment - timber',
   /**
-   * @description Document/message issued either by a factor to indicate his preliminary credit assessment on a buyer, or by a seller to request a factor's
-   * preliminary credit assessment on a buyer.
+   * @description Document/message issued either by a factor to indicate his preliminary credit assessment on a buyer, or by a seller to request a
+   * factor's preliminary credit assessment on a buyer.
    */
   '64': 'Preliminary credit assessment',
   /**
@@ -288,17 +288,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '66': 'Current account',
   /**
-   * @description Document/message issued by a party (usually the buyer) to indicate that one or more invoices or one or more credit notes are disputed for
-   * payment.
+   * @description Document/message issued by a party (usually the buyer) to indicate that one or more invoices or one or more credit notes are
+   * disputed for payment.
    */
   '67': 'Commercial dispute',
   /**
-   * @description Document/message issued by a factor to a seller or to another factor to indicate that the rest of the amounts of one or more invoices
-   * uncollectable from buyers are charged back to clear the invoice(s) off the ledger.
+   * @description Document/message issued by a factor to a seller or to another factor to indicate that the rest of the amounts of one or more
+   * invoices uncollectable from buyers are charged back to clear the invoice(s) off the ledger.
    */
   '68': 'Chargeback',
   /**
-   * @description Document/message issued by a factor to a seller or to another factor to reassign an invoice or credit note previously assigned to him.
+   * @description Document/message issued by a factor to a seller or to another factor to reassign an invoice or credit note previously assigned to
+   * him.
    */
   '69': 'Reassignment',
   /**
@@ -350,8 +351,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '81': 'Credit note related to goods or services',
   /**
-   * @description Document/message claiming payment for the supply of metered services (e.g., gas, electricity, etc.) supplied to a fixed meter whose consumption
-   * is measured over a period of time.
+   * @description Document/message claiming payment for the supply of metered services (e.g., gas, electricity, etc.) supplied to a fixed meter whose
+   * consumption is measured over a period of time.
    */
   '82': 'Metered services invoice',
   /**
@@ -363,13 +364,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '84': 'Debit note related to financial adjustments',
   /**
-   * @description Message/document identifying a customs manifest. The document itemises a list of cargo prepared by shipping companies from bills of landing and
-   * presented to customs for formal report of cargo.
+   * @description Message/document identifying a customs manifest. The document itemises a list of cargo prepared by shipping companies from bills of
+   * landing and presented to customs for formal report of cargo.
    */
   '85': 'Customs manifest',
   /**
-   * @description A document code to indicate that the message being transmitted identifies all short and surplus cargoes off-loaded from a vessel at a specified
-   * discharging port.
+   * @description A document code to indicate that the message being transmitted identifies all short and surplus cargoes off-loaded from a vessel at
+   * a specified discharging port.
    */
   '86': 'Vessel unpack report',
   /**
@@ -381,38 +382,38 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '88': 'Consignment unpack report',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that meat or meat by- products comply with the
-   * requirements set by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that meat or meat by- products comply with
+   * the requirements set by the importing country.
    */
   '89': 'Meat and meat by-products sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that meat food products comply with the requirements
-   * set by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that meat food products comply with the
+   * requirements set by the importing country.
    */
   '90': 'Meat food products sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that poultry products comply with the requirements set
-   * by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that poultry products comply with the
+   * requirements set by the importing country.
    */
   '91': 'Poultry sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that horsemeat products comply with the requirements
-   * set by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that horsemeat products comply with the
+   * requirements set by the importing country.
    */
   '92': 'Horsemeat sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that casing products comply with the requirements set
-   * by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that casing products comply with the
+   * requirements set by the importing country.
    */
   '93': 'Casing sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that pharmaceutical products comply with the
-   * requirements set by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that pharmaceutical products comply with
+   * the requirements set by the importing country.
    */
   '94': 'Pharmaceutical sanitary certificate',
   /**
-   * @description Document or message issued by the competent authority in the exporting country evidencing that inedible products comply with the requirements set
-   * by the importing country.
+   * @description Document or message issued by the competent authority in the exporting country evidencing that inedible products comply with the
+   * requirements set by the importing country.
    */
   '95': 'Inedible sanitary certificate',
   /**
@@ -432,8 +433,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '99': 'Cargo release notification',
   /**
-   * @description Certificate asserting that the goods have been submitted to the excise authorities before departure from the exporting country or before delivery
-   * in case of import traffic.
+   * @description Certificate asserting that the goods have been submitted to the excise authorities before departure from the exporting country or
+   * before delivery in case of import traffic.
    */
   '100': 'Excise certificate',
   /**
@@ -453,8 +454,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '104': 'Transport equipment impending arrival advice',
   /**
-   * @description Document/message issued within an enterprise to initiate the purchase of articles, materials or services required for the production or
-   * manufacture of goods to be offered for sale or otherwise supplied to customers.
+   * @description Document/message issued within an enterprise to initiate the purchase of articles, materials or services required for the production
+   * or manufacture of goods to be offered for sale or otherwise supplied to customers.
    */
   '105': 'Purchase order',
   /**
@@ -470,8 +471,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '108': 'Transport equipment empty release instruction',
   /**
-   * @description Report on the inward movement of cargo, containers or other items of transport equipment which have been delivered to a facility by an inland
-   * carrier.
+   * @description Report on the inward movement of cargo, containers or other items of transport equipment which have been delivered to a facility by
+   * an inland carrier.
    */
   '109': 'Transport movement gate in report',
   /**
@@ -479,8 +480,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '110': 'Manufacturing instructions',
   /**
-   * @description Report on the outward movement of cargo, containers or other items of transport equipment (either full or empty) which have been picked up by an
-   * inland carrier.
+   * @description Report on the outward movement of cargo, containers or other items of transport equipment (either full or empty) which have been
+   * picked up by an inland carrier.
    */
   '111': 'Transport movement gate out report',
   /**
@@ -540,7 +541,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '125': 'Transport empty equipment advice',
   /**
-   * @description Order to accept items of transport equipment which are to be delivered by an inland carrier (rail, road or barge) to a specified facility.
+   * @description Order to accept items of transport equipment which are to be delivered by an inland carrier (rail, road or barge) to a specified
+   * facility.
    */
   '126': 'Transport equipment acceptance order',
   /**
@@ -556,7 +558,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '129': 'Transport cargo release order',
   /**
-   * @description Document/message issued within an enterprise containing data about goods sold, to be used as the basis for the preparation of an invoice.
+   * @description Document/message issued within an enterprise containing data about goods sold, to be used as the basis for the preparation of an
+   * invoice.
    */
   '130': 'Invoicing data sheet',
   /**
@@ -576,7 +579,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '134': 'Transport equipment on-hire request',
   /**
-   * @description Order to release empty items of transport equipment for on-hire to a lessee, and authorising collection by or on behalf of a specified party.
+   * @description Order to release empty items of transport equipment for on-hire to a lessee, and authorising collection by or on behalf of a
+   * specified party.
    */
   '135': 'Transport equipment on-hire order',
   /**
@@ -652,7 +656,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '153': 'Indefinite delivery definite quantity contract',
   /**
-   * @description A document indicating a requirements contract that authorizes the filling of all purchase requirements during a specified contract period.
+   * @description A document indicating a requirements contract that authorizes the filling of all purchase requirements during a specified contract
+   * period.
    */
   '154': 'Requirements contract',
   /**
@@ -724,8 +729,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '171': 'Pick-up notice',
   /**
-   * @description Document or message that authorises receiver to plan orders, based on information in this message, and send these orders as suggestions to the
-   * sender.
+   * @description Document or message that authorises receiver to plan orders, based on information in this message, and send these orders as
+   * suggestions to the sender.
    */
   '172': 'Authorisation to plan and suggest orders',
   /**
@@ -737,8 +742,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '174': 'Drawing',
   /**
-   * @description A report identifying the cost performance on a contract at specified levels of the work breakdown structure (format 2 - organizational
-   * categories).
+   * @description A report identifying the cost performance on a contract at specified levels of the work breakdown structure (format 2 -
+   * organizational categories).
    */
   '175': 'Cost Performance Report (CPR) format 2',
   /**
@@ -746,28 +751,28 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '176': 'Cost Schedule Status Report (CSSR)',
   /**
-   * @description A report identifying the cost performance on a contract including the current month's values at specified levels of the work breakdown structure
-   * (format 1 - work breakdown structure).
+   * @description A report identifying the cost performance on a contract including the current month's values at specified levels of the work
+   * breakdown structure (format 1 - work breakdown structure).
    */
   '177': 'Cost Performance Report (CPR) format 1',
   /**
-   * @description A report identifying the cost performance on a contract that summarizes changes to a contract over a given reporting period with beginning and
-   * ending values (format 3 - baseline).
+   * @description A report identifying the cost performance on a contract that summarizes changes to a contract over a given reporting period with
+   * beginning and ending values (format 3 - baseline).
    */
   '178': 'Cost Performance Report (CPR) format 3',
   /**
-   * @description A report identifying the cost performance on a contract including forecasts of labour requirements for the remaining portion of the contract
-   * (format 4 - staffing).
+   * @description A report identifying the cost performance on a contract including forecasts of labour requirements for the remaining portion of the
+   * contract (format 4 - staffing).
    */
   '179': 'Cost Performance Report (CPR) format 4',
   /**
-   * @description A report identifying the cost performance on a contract that summarizes cost or schedule variances (format 5 - explanations and problem
-   * analysis).
+   * @description A report identifying the cost performance on a contract that summarizes cost or schedule variances (format 5 - explanations and
+   * problem analysis).
    */
   '180': 'Cost Performance Report (CPR) format 5',
   /**
-   * @description Document or message progressively issued by the container terminal operator in charge of discharging a vessel identifying containers that have
-   * been discharged from a specific vessel at that point in time.
+   * @description Document or message progressively issued by the container terminal operator in charge of discharging a vessel identifying containers
+   * that have been discharged from a specific vessel at that point in time.
    */
   '181': 'Progressive discharge report',
   /**
@@ -803,8 +808,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '189': 'Project production plan',
   /**
-   * @description Documents/messages issued within an enterprise for the for the purpose of collection of production and other internal statistics, and for other
-   * administration purposes.
+   * @description Documents/messages issued within an enterprise for the for the purpose of collection of production and other internal statistics,
+   * and for other administration purposes.
    */
   '190': 'Statistical and other administrative internal documents',
   /**
@@ -852,7 +857,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '201': 'Direct payment valuation request',
   /**
-   * @description Document/message addressed, for instance, by a general contractor to the owner, in order that a direct payment be made to a subcontractor.
+   * @description Document/message addressed, for instance, by a general contractor to the owner, in order that a direct payment be made to a
+   * subcontractor.
    */
   '202': 'Direct payment valuation',
   /**
@@ -872,8 +878,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '206': 'Quantity valuation request',
   /**
-   * @description Document/message providing a formal specification identifying quantities and prices that are the basis of a contract for a construction project.
-   * BOQ means: Bill of quantity.
+   * @description Document/message providing a formal specification identifying quantities and prices that are the basis of a contract for a
+   * construction project. BOQ means: Bill of quantity.
    */
   '207': 'Contract bill of quantities - BOQ',
   /**
@@ -881,17 +887,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '208': 'Unpriced bill of quantity',
   /**
-   * @description Document/message providing a detailed, quantity based specification, updated with prices to form a tender submission for a construction contract.
-   * BOQ means: Bill of quantity.
+   * @description Document/message providing a detailed, quantity based specification, updated with prices to form a tender submission for a
+   * construction contract. BOQ means: Bill of quantity.
    */
   '209': 'Priced tender BOQ',
   /**
-   * @description Document/message issued by a party interested in the purchase of goods specified therein and indicating particular, desirable conditions
-   * regarding delivery terms, etc., addressed to a prospective supplier with a view to obtaining an offer.
+   * @description Document/message issued by a party interested in the purchase of goods specified therein and indicating particular, desirable
+   * conditions regarding delivery terms, etc., addressed to a prospective supplier with a view to obtaining an offer.
    */
   '210': 'Enquiry',
   /**
-   * @description Document/message containing a provisional assessment in support of a request for payment for completed work for a construction contract.
+   * @description Document/message containing a provisional assessment in support of a request for payment for completed work for a construction
+   * contract.
    */
   '211': 'Interim application for payment',
   /**
@@ -927,12 +934,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '219': 'Payment request for completed units',
   /**
-   * @description Document/message by means of which a buyer initiates a transaction with a seller involving the supply of goods or services as specified,
-   * according to conditions set out in an offer, or otherwise known to the buyer.
+   * @description Document/message by means of which a buyer initiates a transaction with a seller involving the supply of goods or services as
+   * specified, according to conditions set out in an offer, or otherwise known to the buyer.
    */
   '220': 'Order',
   /**
-   * @description Usage of document/message for general order purposes with later split into quantities and delivery dates and maybe delivery locations.
+   * @description Usage of document/message for general order purposes with later split into quantities and delivery dates and maybe delivery
+   * locations.
    */
   '221': 'Blanket order',
   /**
@@ -1132,8 +1140,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '270': 'Delivery note',
   /**
-   * @description Document/message specifying the distribution of goods in individual packages (in trade environment the despatch advice message is used for the
-   * packing list).
+   * @description Document/message specifying the distribution of goods in individual packages (in trade environment the despatch advice message is
+   * used for the packing list).
    */
   '271': 'Packing list',
   /**
@@ -1205,8 +1213,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '288': 'Kanban schedule',
   /**
-   * @description A message to submit master data, a set of data that is rarely changed, to identify and describe products a supplier offers to their (potential)
-   * customer or buyer.
+   * @description A message to submit master data, a set of data that is rarely changed, to identify and describe products a supplier offers to their
+   * (potential) customer or buyer.
    */
   '289': 'Product data message',
   /**
@@ -1230,8 +1238,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '294': 'Application acknowledgement and error report',
   /**
-   * @description An invoice which requests payment for the difference in price between an original invoice and the result of the application of a price variation
-   * formula.
+   * @description An invoice which requests payment for the difference in price between an original invoice and the result of the application of a
+   * price variation formula.
    */
   '295': 'Price variation invoice',
   /**
@@ -1271,8 +1279,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '304': 'Cost performance report',
   /**
-   * @description A message to inform a message issuer that a previously sent message has been received by the addressee's application, or that a previously sent
-   * message has been rejected by the addressee's application.
+   * @description A message to inform a message issuer that a previously sent message has been received by the addressee's application, or that a
+   * previously sent message has been rejected by the addressee's application.
    */
   '305': 'Application error and acknowledgement',
   /**
@@ -1308,13 +1316,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '313': 'Application error message',
   /**
-   * @description A consolidated voyage summary which contains the information in a certificate of analysis, a voyage analysis and a cargo movement time log for a
-   * voyage.
+   * @description A consolidated voyage summary which contains the information in a certificate of analysis, a voyage analysis and a cargo movement
+   * time log for a voyage.
    */
   '314': 'Cargo movement voyage summary',
   /**
-   * @description (1296) Document/message evidencing an agreement between the seller and the buyer for the supply of goods or services; its effects are equivalent
-   * to those of an order followed by an acknowledgement of order.
+   * @description (1296) Document/message evidencing an agreement between the seller and the buyer for the supply of goods or services; its effects
+   * are equivalent to those of an order followed by an acknowledgement of order.
    */
   '315': 'Contract',
   /**
@@ -1350,13 +1358,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '323': 'Preliminary sales report',
   /**
-   * @description Official document specifying, for a given dangerous goods item, information such as nature of hazard, protective devices, actions to be taken in
-   * case of accident, spillage or fire and first aid to be given.
+   * @description Official document specifying, for a given dangerous goods item, information such as nature of hazard, protective devices, actions to
+   * be taken in case of accident, spillage or fire and first aid to be given.
    */
   '324': 'Transport emergency card',
   /**
-   * @description Document/message serving as a preliminary invoice, containing - on the whole - the same information as the final invoice, but not actually
-   * claiming payment.
+   * @description Document/message serving as a preliminary invoice, containing - on the whole - the same information as the final invoice, but not
+   * actually claiming payment.
    */
   '325': 'Proforma invoice',
   /**
@@ -1396,8 +1404,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '334': 'Customs declaration for cargo examination, alternate',
   /**
-   * @description Document/message issued by a supplier to a carrier requesting space to be reserved for a specified consignment, indicating desirable conveyance,
-   * despatch time, etc.
+   * @description Document/message issued by a supplier to a carrier requesting space to be reserved for a specified consignment, indicating desirable
+   * conveyance, despatch time, etc.
    */
   '335': 'Booking request',
   /**
@@ -1421,8 +1429,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '340': 'Shipping instructions',
   /**
-   * @description Document/message issued by a consignor in which he gives details of a consignment of goods that enables an airline or its agent to prepare an air
-   * waybill.
+   * @description Document/message issued by a consignor in which he gives details of a consignment of goods that enables an airline or its agent to
+   * prepare an air waybill.
    */
   '341': "Shipper's letter of instructions (air)",
   /**
@@ -1430,8 +1438,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '342': 'Report of transactions for information only',
   /**
-   * @description Document/message giving instructions regarding local transport of goods, e.g. from the premises of an enterprise to those of a carrier
-   * undertaking further transport.
+   * @description Document/message giving instructions regarding local transport of goods, e.g. from the premises of an enterprise to those of a
+   * carrier undertaking further transport.
    */
   '343': 'Cartage order (local transport)',
   /**
@@ -1523,28 +1531,28 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '365': 'Contract price and delivery quote',
   /**
-   * @description Document/message confirming price conditions under which goods are offered, provided that they are sold to the end-customer specified on the
-   * quote.
+   * @description Document/message confirming price conditions under which goods are offered, provided that they are sold to the end-customer
+   * specified on the quote.
    */
   '366': 'Price quote, specified end-customer',
   /**
-   * @description Document/message confirming price conditions and delivery conditions under which goods are offered, provided that they are sold to the
-   * end-customer specified on the quote.
+   * @description Document/message confirming price conditions and delivery conditions under which goods are offered, provided that they are sold to
+   * the end-customer specified on the quote.
    */
   '367': 'Price and delivery quote, specified end-customer',
   /**
-   * @description Document/message from a supplier to a distributor confirming price conditions under which goods can be sold by a distributor to the end-customer
-   * specified on the quote with compensation for loss of inventory value.
+   * @description Document/message from a supplier to a distributor confirming price conditions under which goods can be sold by a distributor to the
+   * end-customer specified on the quote with compensation for loss of inventory value.
    */
   '368': 'Price quote, ship and debit',
   /**
-   * @description Document/message from a supplier to a distributor confirming price conditions and delivery conditions under which goods can be sold by a
-   * distributor to the end-customer specified on the quote with compensation for loss of inventory value.
+   * @description Document/message from a supplier to a distributor confirming price conditions and delivery conditions under which goods can be sold
+   * by a distributor to the end-customer specified on the quote with compensation for loss of inventory value.
    */
   '369': 'Price and delivery quote, ship and debit',
   /**
-   * @description Document/message in which the party responsible for the issue of a set of trade documents specifies the various recipients of originals and
-   * copies of these documents, with an indication of the number of copies distributed to each of them.
+   * @description Document/message in which the party responsible for the issue of a set of trade documents specifies the various recipients of
+   * originals and copies of these documents, with an indication of the number of copies distributed to each of them.
    */
   '370': 'Advice of distribution of documents',
   /**
@@ -1592,8 +1600,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '381': 'Credit note',
   /**
-   * @description (1111) Document/message in which a seller specifies the amount of commission, the percentage of the invoice amount, or some other basis for the
-   * calculation of the commission to which a sales agent is entitled.
+   * @description (1111) Document/message in which a seller specifies the amount of commission, the percentage of the invoice amount, or some other
+   * basis for the calculation of the commission to which a sales agent is entitled.
    */
   '382': 'Commission note',
   /**
@@ -1657,13 +1665,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '397': 'Commercial account summary response',
   /**
-   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of goods for
-   * cross docking.
+   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of
+   * goods for cross docking.
    */
   '398': 'Cross docking despatch advice',
   /**
-   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of goods for
-   * transshipment.
+   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of
+   * goods for transshipment.
    */
   '399': 'Transshipment despatch advice',
   /**
@@ -1671,13 +1679,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '400': 'Exceptional order',
   /**
-   * @description An order requesting the supply of products packed according to the final delivery point which will be moved across a dock in a distribution
-   * centre without further handling.
+   * @description An order requesting the supply of products packed according to the final delivery point which will be moved across a dock in a
+   * distribution centre without further handling.
    */
   '401': 'Pre-packed cross docking order',
   /**
-   * @description An order requesting the supply of products which will be moved across a dock, de-consolidated and re-consolidated according to the final delivery
-   * location requirements.
+   * @description An order requesting the supply of products which will be moved across a dock, de-consolidated and re-consolidated according to the
+   * final delivery location requirements.
    */
   '402': 'Intermediate handling cross docking order',
   /**
@@ -1705,8 +1713,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '408': 'Notification of meter change',
   /**
-   * @description Document/message containing instructions from a customer to his bank to pay an amount in a specified currency to a nominated party in another
-   * country by a method either specified (e.g. teletransmission, air mail) or left to the discretion of the bank.
+   * @description Document/message containing instructions from a customer to his bank to pay an amount in a specified currency to a nominated party
+   * in another country by a method either specified (e.g. teletransmission, air mail) or left to the discretion of the bank.
    */
   '409': 'Instructions for bank transfer',
   /**
@@ -1714,13 +1722,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '410': 'Notification of metering point identification change',
   /**
-   * @description The Utilities time series message is sent between responsible parties in a utilities infrastructure for the purpose of reporting time series and
-   * connected technical and/or administrative information.
+   * @description The Utilities time series message is sent between responsible parties in a utilities infrastructure for the purpose of reporting
+   * time series and connected technical and/or administrative information.
    */
   '411': 'Utilities time series message',
   /**
-   * @description Application by a customer to his bank to issue a banker's draft stating the amount and currency of the draft, the name of the payee and the place
-   * and country of payment.
+   * @description Application by a customer to his bank to issue a banker's draft stating the amount and currency of the draft, the name of the payee
+   * and the place and country of payment.
    */
   '412': "Application for banker's draft",
   /**
@@ -1744,13 +1752,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '417': 'Farmyard manure analysis',
   /**
-   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the export of cargo carried by commercial means of transport
-   * over land, e.g. truck or train.
+   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the export of cargo carried by commercial means of
+   * transport over land, e.g. truck or train.
    */
   '418': 'WCO Cargo Report Export, Rail or Road',
   /**
-   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the export of cargo carried by commercial means of transport
-   * over water or through the air, e.g. vessel or aircraft.
+   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the export of cargo carried by commercial means of
+   * transport over water or through the air, e.g. vessel or aircraft.
    */
   '419': 'WCO Cargo Report Export, Air or Maritime',
   /**
@@ -1758,25 +1766,25 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '420': 'Optical Character Reading (OCR) payment credit note',
   /**
-   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the import of cargo carried by commercial means of transport
-   * over land, e.g. truck or train.
+   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the import of cargo carried by commercial means of
+   * transport over land, e.g. truck or train.
    */
   '421': 'WCO Cargo Report Import, Rail or Road',
   /**
-   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the import of cargo carried by commercial means of transport
-   * over water or through the air, e.g. vessel or aircraft.
+   * @description Declaration, in accordance with the WCO Customs Data Model, to Customs concerning the import of cargo carried by commercial means of
+   * transport over water or through the air, e.g. vessel or aircraft.
    */
   '422': 'WCO Cargo Report Import, Air or Maritime',
   /**
-   * @description Single step declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for a Customs export procedure
-   * based on the.
+   * @description Single step declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for a Customs export
+   * procedure based on the.
    */
   '423': 'WCO one-step export declaration',
 
   '1999': 'Kyoto Convention.',
   /**
-   * @description First part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs export
-   * procedure based on the 1999 Kyoto Convention.
+   * @description First part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for
+   * Customs export procedure based on the 1999 Kyoto Convention.
    */
   '424': 'WCO first step of two-step export declaration',
   /**
@@ -1796,18 +1804,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '428': 'Documentary credit negotiation advice',
   /**
-   * @description Document/message whereby a customer requests his bank to issue a guarantee in favour of a nominated party in another country, stating the amount
-   * and currency and the specific conditions of the guarantee.
+   * @description Document/message whereby a customer requests his bank to issue a guarantee in favour of a nominated party in another country,
+   * stating the amount and currency and the specific conditions of the guarantee.
    */
   '429': "Application for banker's guarantee",
   /**
-   * @description Document/message in which a bank undertakes to pay out a limited amount of money to a designated party, on conditions stated therein (other than
-   * those laid down in the Uniform Customs Practice).
+   * @description Document/message in which a bank undertakes to pay out a limited amount of money to a designated party, on conditions stated therein
+   * (other than those laid down in the Uniform Customs Practice).
    */
   '430': "Banker's guarantee",
   /**
-   * @description Document/message in which a beneficiary of a documentary credit accepts responsibility for non-compliance with the terms and conditions of the
-   * credit, and undertakes to refund the money received under the credit, with interest and charges accrued.
+   * @description Document/message in which a beneficiary of a documentary credit accepts responsibility for non-compliance with the terms and
+   * conditions of the credit, and undertakes to refund the money received under the credit, with interest and charges accrued.
    */
   '431': 'Documentary credit letter of indemnity',
   /**
@@ -1831,18 +1839,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '436': 'Transport equipment profile report',
   /**
-   * @description Document/message requesting price conditions and delivery conditions under which goods are offered, provided that they are sold to the
-   * end-customer specified on the request for quote.
+   * @description Document/message requesting price conditions and delivery conditions under which goods are offered, provided that they are sold to
+   * the end-customer specified on the request for quote.
    */
   '437': 'Request for price and delivery quote, specified end-user',
   /**
-   * @description Document/message from a distributor to a supplier requesting price conditions under which goods can be sold by the distributor to the
-   * end-customer specified on the request for quote with compensation for loss of inventory value.
+   * @description Document/message from a distributor to a supplier requesting price conditions under which goods can be sold by the distributor to
+   * the end-customer specified on the request for quote with compensation for loss of inventory value.
    */
   '438': 'Request for price quote, ship and debit',
   /**
-   * @description Document/message from a distributor to a supplier requesting price conditions and delivery conditions under which goods can be sold by the
-   * distributor to the end-customer specified on the request for quote with compensation for loss of inventory value.
+   * @description Document/message from a distributor to a supplier requesting price conditions and delivery conditions under which goods can be sold
+   * by the distributor to the end-customer specified on the request for quote with compensation for loss of inventory value.
    */
   '439': 'Request for price and delivery quote, ship and debit',
   /**
@@ -1870,18 +1878,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '445': 'Request for contract price and delivery quote',
   /**
-   * @description Document/message requesting price conditions under which goods are offered, provided that they are sold to the end-customer specified on the
-   * request for quote.
+   * @description Document/message requesting price conditions under which goods are offered, provided that they are sold to the end-customer
+   * specified on the request for quote.
    */
   '446': 'Request for price quote, specified end-customer',
   /**
-   * @description Document/message whereby a bank is instructed (or requested) to handle financial and/or commercial documents in order to obtain acceptance and/or
-   * payment, or to deliver documents on such other terms and conditions as may be specified.
+   * @description Document/message whereby a bank is instructed (or requested) to handle financial and/or commercial documents in order to obtain
+   * acceptance and/or payment, or to deliver documents on such other terms and conditions as may be specified.
    */
   '447': 'Collection order',
   /**
-   * @description Document/message whereby a draft or similar instrument and/or commercial documents are presented to a bank for acceptance, discounting,
-   * negotiation, payment or collection, whether or not against a documentary credit.
+   * @description Document/message whereby a draft or similar instrument and/or commercial documents are presented to a bank for acceptance,
+   * discounting, negotiation, payment or collection, whether or not against a documentary credit.
    */
   '448': 'Documents presentation form',
   /**
@@ -1889,14 +1897,15 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '449': 'Identification match',
   /**
-   * @description Document/message containing information needed to initiate the payment. It may cover the financial settlement for one or more commercial trade
-   * transactions. A payment order is an instruction to the ordered bank to arrange for the payment of one specified amount to the beneficiary.
+   * @description Document/message containing information needed to initiate the payment. It may cover the financial settlement for one or more
+   * commercial trade transactions. A payment order is an instruction to the ordered bank to arrange for the payment of one specified amount to the
+   * beneficiary.
    */
   '450': 'Payment order',
   /**
-   * @description Document/message containing information needed to initiate the payment. It may cover the financial settlement for several commercial trade
-   * transactions, which it is possible to specify in a special payments detail part. It is an instruction to the ordered bank to arrange for the
-   * payment of one specified amount to the beneficiary.
+   * @description Document/message containing information needed to initiate the payment. It may cover the financial settlement for several commercial
+   * trade transactions, which it is possible to specify in a special payments detail part. It is an instruction to the ordered bank to arrange for
+   * the payment of one specified amount to the beneficiary.
    */
   '451': 'Extended payment order',
   /**
@@ -1908,14 +1917,14 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '453': 'Notice that circumstances prevent payment of delivered',
   /**
-   * @description Document/message sent by an account servicing institution to one of its account owners, to inform the account owner of an entry which has been or
-   * will be credited to its account for a specified amount on the date indicated.
+   * @description Document/message sent by an account servicing institution to one of its account owners, to inform the account owner of an entry
+   * which has been or will be credited to its account for a specified amount on the date indicated.
    */
   '454': 'Credit advice',
   /**
-   * @description Document/message sent by an account servicing institution to one of its account owners, to inform the account owner of an entry that has been or
-   * will be credited to its account for a specified amount on the date indicated. It provides extended commercial information concerning the relevant
-   * remittance advice.
+   * @description Document/message sent by an account servicing institution to one of its account owners, to inform the account owner of an entry that
+   * has been or will be credited to its account for a specified amount on the date indicated. It provides extended commercial information concerning
+   * the relevant remittance advice.
    */
   '455': 'Extended credit advice',
   /**
@@ -1947,19 +1956,20 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '462': 'Ready for transshipment despatch advice',
   /**
-   * @description Document by means of which the supplier or consignor informs the buyer, consignee or distribution centre about the despatch of products packed
-   * according to the final delivery point requirements which will be moved across a dock in a distribution centre without further handling.
+   * @description Document by means of which the supplier or consignor informs the buyer, consignee or distribution centre about the despatch of
+   * products packed according to the final delivery point requirements which will be moved across a dock in a distribution centre without further
+   * handling.
    */
   '463': 'Pre-packed cross docking despatch advice',
   /**
-   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of products which
-   * will be moved across a dock, de-consolidated and re-consolidated according to final delivery location requirements.
+   * @description Document by means of which the supplier or consignor informs the buyer, consignee or the distribution centre about the despatch of
+   * products which will be moved across a dock, de-consolidated and re-consolidated according to final delivery location requirements.
    */
   '464': 'Intermediate handling cross docking despatch advice',
   /**
-   * @description Document/message in which a bank states that it has issued a documentary credit under which the beneficiary is to obtain payment, acceptance or
-   * negotiation on compliance with certain terms and conditions and against presentation of stipulated documents and such drafts as may be specified.
-   * The credit may or may not be confirmed by another bank.
+   * @description Document/message in which a bank states that it has issued a documentary credit under which the beneficiary is to obtain payment,
+   * acceptance or negotiation on compliance with certain terms and conditions and against presentation of stipulated documents and such drafts as may
+   * be specified. The credit may or may not be confirmed by another bank.
    */
   '465': 'Documentary credit',
   /**
@@ -1967,7 +1977,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '466': 'Documentary credit notification',
   /**
-   * @description Document/message whereby a bank advises that (part of) a documentary credit is being or has been transferred in favour of a second beneficiary.
+   * @description Document/message whereby a bank advises that (part of) a documentary credit is being or has been transferred in favour of a second
+   * beneficiary.
    */
   '467': 'Documentary credit transfer advice',
   /**
@@ -1975,7 +1986,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '468': 'Documentary credit amendment notification',
   /**
-   * @description Document/message whereby a bank notifies a beneficiary of the details of an amendment to the terms and conditions of a documentary credit.
+   * @description Document/message whereby a bank notifies a beneficiary of the details of an amendment to the terms and conditions of a documentary
+   * credit.
    */
   '469': 'Documentary credit amendment',
   /**
@@ -1991,8 +2003,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '482': 'Port authority waste disposal report',
   /**
-   * @description An endorsement on a passport or any other recognised travel document indicating that it has been examined and found correct, especially as
-   * permitting the holder to enter or leave a country.
+   * @description An endorsement on a passport or any other recognised travel document indicating that it has been examined and found correct,
+   * especially as permitting the holder to enter or leave a country.
    */
   '483': 'Visa',
   /**
@@ -2000,9 +2012,9 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '484': 'Multiple direct debit request',
   /**
-   * @description Draft drawn in favour of a third party either by one bank on another bank, or by a branch of a bank on its head office (or vice versa) or upon
-   * another branch of the same bank. In either case, the draft should comply with the specifications laid down for cheques in the country in which it
-   * is to be payable.
+   * @description Draft drawn in favour of a third party either by one bank on another bank, or by a branch of a bank on its head office (or vice
+   * versa) or upon another branch of the same bank. In either case, the draft should comply with the specifications laid down for cheques in the
+   * country in which it is to be payable.
    */
   '485': "Banker's draft",
   /**
@@ -2022,15 +2034,15 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '489': 'Reefer connection order',
   /**
-   * @description Document/message, issued and signed in conformity with the applicable legislation, which contains an unconditional order whereby the drawer
-   * directs the drawee to pay a definite sum of money to the payee or to his order, on demand or at a definite time, against the surrender of the
-   * document itself.
+   * @description Document/message, issued and signed in conformity with the applicable legislation, which contains an unconditional order whereby the
+   * drawer directs the drawee to pay a definite sum of money to the payee or to his order, on demand or at a definite time, against the surrender of
+   * the document itself.
    */
   '490': 'Bill of exchange',
   /**
-   * @description Document/message, issued and signed in conformity with the applicable legislation, which contains an unconditional promise whereby the maker
-   * undertakes to pay a definite sum of money to the payee or to his order, on demand or at a definite time, against the surrender of the document
-   * itself.
+   * @description Document/message, issued and signed in conformity with the applicable legislation, which contains an unconditional promise whereby
+   * the maker undertakes to pay a definite sum of money to the payee or to his order, on demand or at a definite time, against the surrender of the
+   * document itself.
    */
   '491': 'Promissory note',
   /**
@@ -2038,27 +2050,28 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '493': 'Statement of account message',
   /**
-   * @description Document/message ordering the direct delivery of goods/consignment from one means of transport into another means of transport in one movement.
+   * @description Document/message ordering the direct delivery of goods/consignment from one means of transport into another means of transport in
+   * one movement.
    */
   '494': 'Direct delivery (transport)',
   /**
-   * @description Second part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs export
-   * procedure based on the 1999 Kyoto Convention.
+   * @description Second part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for
+   * Customs export procedure based on the 1999 Kyoto Convention.
    */
   '495': 'WCO second step of two-step export declaration',
   /**
-   * @description Single step declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs import procedure based
-   * on the 1999 Kyoto Convention.
+   * @description Single step declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs import
+   * procedure based on the 1999 Kyoto Convention.
    */
   '496': 'WCO one-step import declaration',
   /**
-   * @description First part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs import
-   * procedure based on the 1999 Kyoto Convention.
+   * @description First part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for
+   * Customs import procedure based on the 1999 Kyoto Convention.
    */
   '497': 'WCO first step of two-step import declaration',
   /**
-   * @description Second part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for Customs import
-   * procedure based on the 1999 Kyoto Convention.
+   * @description Second part of a simplified declaration, in accordance with the WCO Customs Data Model, to Customs by which goods are declared for
+   * Customs import procedure based on the 1999 Kyoto Convention.
    */
   '498': 'WCO second step of two-step import declaration',
   /**
@@ -2066,9 +2079,9 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '499': 'Previous transport document',
   /**
-   * @description Document/message issued to the insured certifying that insurance has been effected and that a policy has been issued. Such a certificate for a
-   * particular cargo is primarily used when good are insured under the terms of a floating or an open policy; at the request of the insured it can be
-   * exchanged for a policy.
+   * @description Document/message issued to the insured certifying that insurance has been effected and that a policy has been issued. Such a
+   * certificate for a particular cargo is primarily used when good are insured under the terms of a floating or an open policy; at the request of the
+   * insured it can be exchanged for a policy.
    */
   '520': 'Insurance certificate',
   /**
@@ -2108,8 +2121,9 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '529': 'Re-Entry Permit',
   /**
-   * @description Document/message issued by the insurer evidencing an agreement to insure and containing the conditions of the agreement concluded whereby the
-   * insurer undertakes for a specific fee to indemnify the insured for the losses arising out of the perils and accidents specified in the contract.
+   * @description Document/message issued by the insurer evidencing an agreement to insure and containing the conditions of the agreement concluded
+   * whereby the insurer undertakes for a specific fee to indemnify the insured for the losses arising out of the perils and accidents specified in
+   * the contract.
    */
   '530': 'Insurance policy',
   /**
@@ -2137,7 +2151,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '536': 'International Ship Security Certificate',
   /**
-   * @description An interim certificate on ship security issued basis under the International code for the Security of Ships and of Port facilities (ISPS code).
+   * @description An interim certificate on ship security issued basis under the International code for the Security of Ships and of Port facilities
+   * (ISPS code).
    */
   '537': 'Interim International Ship Security Certificate',
   /**
@@ -2145,13 +2160,14 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '538': 'Good Manufacturing Practice (GMP) Certificate',
   /**
-   * @description An agreement between one or more contracting authorities and one or more economic operators, the purpose of which is to establish the terms
-   * governing contracts to be awarded during a given period, in particular with regard to price and, where appropriate, the quantity envisaged.
+   * @description An agreement between one or more contracting authorities and one or more economic operators, the purpose of which is to establish
+   * the terms governing contracts to be awarded during a given period, in particular with regard to price and, where appropriate, the quantity
+   * envisaged.
    */
   '539': 'Framework Agreement',
   /**
-   * @description A document/message used when an insured reports to his insurer details of individual shipments which are covered by an insurance contract - an
-   * open cover or a floating policy - between the parties.
+   * @description A document/message used when an insured reports to his insurer details of individual shipments which are covered by an insurance
+   * contract - an open cover or a floating policy - between the parties.
    */
   '550': 'Insurance declaration sheet (bordereau)',
   /**
@@ -2159,8 +2175,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '551': 'Transport capacity offer',
   /**
-   * @description Ship Security Plan (SSP) is a document prepared in terms of the ISPS Code to contribute to the prevention of illegal acts against the ship and
-   * its crew.
+   * @description Ship Security Plan (SSP) is a document prepared in terms of the ISPS Code to contribute to the prevention of illegal acts against
+   * the ship and its crew.
    */
   '552': 'Ship Security Plan',
   /**
@@ -2184,33 +2200,34 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '577': 'Transport capacity request',
   /**
-   * @description Customs declaration for goods under the external Community/common transit procedure. This applies to "non-Community goods" ("T1" under EU
-   * legislation and EC- EFTA "Transit Convention").
+   * @description Customs declaration for goods under the external Community/common transit procedure. This applies to "non-Community goods" ("T1"
+   * under EU legislation and EC- EFTA "Transit Convention").
    */
   '578': 'EU Customs declaration for External Community Transit (T1)',
   /**
-   * @description Customs declaration for goods under the internal Community/common transit procedure. This applies to "Community goods" ("T2" under EU legislation
-   * and EC-EFTA "Transit Convention").
+   * @description Customs declaration for goods under the internal Community/common transit procedure. This applies to "Community goods" ("T2" under
+   * EU legislation and EC-EFTA "Transit Convention").
    */
   '579': 'EU Customs declaration for internal Community Transit (T2)',
   /**
-   * @description Document/message issued by an insurer (insurance broker, agent, etc.) to notify the insured that his insurance have been carried out.
+   * @description Document/message issued by an insurer (insurance broker, agent, etc.) to notify the insured that his insurance have been carried
+   * out.
    */
   '580': 'Cover note',
   /**
-   * @description Community Transit (T2F) Declaration for goods under the internal Community transit procedure in the context of trade between the "VAT" territory
-   * of EU Member States and EU territories where the VAT rules do not apply, such as Canary islands, some French overseas territories, the Channel
-   * islands and the Aaland islands, and between those territories. ("T2F" under EU Legislation).
+   * @description Community Transit (T2F) Declaration for goods under the internal Community transit procedure in the context of trade between the
+   * "VAT" territory of EU Member States and EU territories where the VAT rules do not apply, such as Canary islands, some French overseas
+   * territories, the Channel islands and the Aaland islands, and between those territories. ("T2F" under EU Legislation).
    */
   '581': 'EU Customs declaration for non-fiscal area internal',
   /**
-   * @description (T2SM) Customs declaration for goods under the internal Community transit procedure between the Community and San Marino. ("T2SM" under EU
-   * Legislation).
+   * @description (T2SM) Customs declaration for goods under the internal Community transit procedure between the Community and San Marino. ("T2SM"
+   * under EU Legislation).
    */
   '582': 'EU Customs declaration for internal transit to San Marino',
   /**
-   * @description Customs declaration for goods under the Community/common transit procedure for mixed consignments (i.e. consignments that comprise goods of
-   * different statuses, like "T1" and "T2") ("T" under EU Legislation).
+   * @description Customs declaration for goods under the Community/common transit procedure for mixed consignments (i.e. consignments that comprise
+   * goods of different statuses, like "T1" and "T2") ("T" under EU Legislation).
    */
   '583': 'EU Customs declaration for mixed consignments (T)',
   /**
@@ -2218,14 +2235,14 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '584': 'EU Document for establishing the Community status of goods',
   /**
-   * @description For certain fiscal purposes (T2LF) Form establishing the Community status of goods in the context of trade between the "VAT" territory of EU
-   * Member States and EU territories where the VAT rules do not apply, such as Canary islands, some French overseas territories, the Channel islands
-   * and the Aaland islands, and between those territories ("T2LF" under EU Legislation).
+   * @description For certain fiscal purposes (T2LF) Form establishing the Community status of goods in the context of trade between the "VAT"
+   * territory of EU Member States and EU territories where the VAT rules do not apply, such as Canary islands, some French overseas territories, the
+   * Channel islands and the Aaland islands, and between those territories ("T2LF" under EU Legislation).
    */
   '585': 'EU Document for establishing the Community status of goods',
   /**
-   * @description San Marino (T2LSM) Form establishing the Community status of goods ("T2L" under European Legislation) in the context of trade between the EU and
-   * San Marino. ("T2LSM" under EU Legislation).
+   * @description San Marino (T2LSM) Form establishing the Community status of goods ("T2L" under European Legislation) in the context of trade
+   * between the EU and San Marino. ("T2LSM" under EU Legislation).
    */
   '586': 'Document for establishing the Customs Status of goods for',
   /**
@@ -2241,13 +2258,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '589': 'Halal Slaughtering Certificate',
   /**
-   * @description Document/message issued to a freight forwarder, giving instructions regarding the action to be taken by the forwarder for the forwarding of goods
-   * described therein.
+   * @description Document/message issued to a freight forwarder, giving instructions regarding the action to be taken by the forwarder for the
+   * forwarding of goods described therein.
    */
   '610': 'Forwarding instructions',
   /**
-   * @description Document/message issued by a freight forwarder in an exporting country advising his counterpart in an importing country about the forwarding of
-   * goods described therein.
+   * @description Document/message issued by a freight forwarder in an exporting country advising his counterpart in an importing country about the
+   * forwarding of goods described therein.
    */
   '621': "Forwarder's advice to import agent",
   /**
@@ -2259,18 +2276,19 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '623': "Forwarder's invoice",
   /**
-   * @description Non-negotiable document issued by a forwarder to certify that he has assumed control of a specified consignment, with irrevocable instructions to
-   * send it to the consignee indicated in the document or to hold it at his disposal. E.g. FIATA-FCR.
+   * @description Non-negotiable document issued by a forwarder to certify that he has assumed control of a specified consignment, with irrevocable
+   * instructions to send it to the consignee indicated in the document or to hold it at his disposal. E.g. FIATA-FCR.
    */
   '624': "Forwarder's certificate of receipt",
   /**
-   * @description A certificate verifying the heat treatment of the product is in conformance with international standards to ensure the product�s healthiness
-   * and/or shows the mode of heat treatment indicating the temperature and the amount of time the product or raw material used in the product was
-   * treated (such as milk).
+   * @description A certificate verifying the heat treatment of the product is in conformance with international standards to ensure the product�s
+   * healthiness and/or shows the mode of heat treatment indicating the temperature and the amount of time the product or raw material used in the
+   * product was treated (such as milk).
    */
   '625': 'Heat Treatment Certificate',
   /**
-   * @description Wild Fauna and Flora (CITES) Certificate A certificate used in the trade of endangered species in accordance with the CITES convention.
+   * @description Wild Fauna and Flora (CITES) Certificate A certificate used in the trade of endangered species in accordance with the CITES
+   * convention.
    */
   '626': 'Convention on International Trade in Endangered Species of',
   /**
@@ -2278,25 +2296,25 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '627': 'Free Sale Certificate in the Country of Origin',
   /**
-   * @description Document/message issued by the competent body in accordance with transit regulations in force, by which authorization is granted to a party to
-   * move articles under customs procedure.
+   * @description Document/message issued by the competent body in accordance with transit regulations in force, by which authorization is granted to
+   * a party to move articles under customs procedure.
    */
   '628': 'Transit license',
   /**
-   * @description A certification that livestock or animal products, that are either imported or entering free zones, are kept under health supervision for a time
-   * period determined by veterinary quarantine instructions.
+   * @description A certification that livestock or animal products, that are either imported or entering free zones, are kept under health
+   * supervision for a time period determined by veterinary quarantine instructions.
    */
   '629': 'Veterinary quarantine certificate',
   /**
-   * @description (1123) Document/message provided by the shipper or his agent to the carrier, multimodal transport operator, terminal or other receiving
-   * authority, giving information about export consignments offered for transport, and providing for the necessary receipts and declarations of
-   * liability. Sometimes a multipurpose cargo handling document also fulfilling the functions of document 632, 633, 650 and 655.
+   * @description (1123) Document/message provided by the shipper or his agent to the carrier, multimodal transport operator, terminal or other
+   * receiving authority, giving information about export consignments offered for transport, and providing for the necessary receipts and
+   * declarations of liability. Sometimes a multipurpose cargo handling document also fulfilling the functions of document 632, 633, 650 and 655.
    */
   '630': 'Shipping note',
   /**
-   * @description Document/message issued by a forwarder acting as Warehouse Keeper acknowledging receipt of goods placed in a warehouse, and stating or referring
-   * to the conditions which govern the warehousing and the release of goods. The document contains detailed provisions regarding the rights of
-   * holders-by-endorsement, transfer of ownership, etc. E.g. FIATA-FWR.
+   * @description Document/message issued by a forwarder acting as Warehouse Keeper acknowledging receipt of goods placed in a warehouse, and stating
+   * or referring to the conditions which govern the warehousing and the release of goods. The document contains detailed provisions regarding the
+   * rights of holders-by-endorsement, transfer of ownership, etc. E.g. FIATA-FWR.
    */
   '631': "Forwarder's warehouse receipt",
   /**
@@ -2304,25 +2322,28 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '632': 'Goods receipt',
   /**
-   * @description Documents/messages specifying services rendered, storage and handling costs, demurrage and other charges due to the owner of goods described
-   * therein.
+   * @description Documents/messages specifying services rendered, storage and handling costs, demurrage and other charges due to the owner of goods
+   * described therein.
    */
   '633': 'Port charges documents',
   /**
-   * @description A document legalized from a competent authority that shows the components of the product (food additive, detergent, disinfectant and sanitizer).
+   * @description A document legalized from a competent authority that shows the components of the product (food additive, detergent, disinfectant and
+   * sanitizer).
    */
   '634': 'Certified list of ingredients',
   /**
-   * @description Negotiable receipt document, issued by a Warehouse Keeper to a person placing goods in a warehouse and conferring title to the goods stored.
+   * @description Negotiable receipt document, issued by a Warehouse Keeper to a person placing goods in a warehouse and conferring title to the goods
+   * stored.
    */
   '635': 'Warehouse warrant',
   /**
-   * @description A document legalized from a competent authority that shows that the product has been tested microbiologically and is free from any pathogens and
-   * fit for human consumption and/or declares that the product is in compliance with sanitary and phytosanitary measures.
+   * @description A document legalized from a competent authority that shows that the product has been tested microbiologically and is free from any
+   * pathogens and fit for human consumption and/or declares that the product is in compliance with sanitary and phytosanitary measures.
    */
   '636': 'Health certificate',
   /**
-   * @description A document that shows that the product (food additive, detergent, disinfectant and sanitizer) is suitable to be used in the food industry.
+   * @description A document that shows that the product (food additive, detergent, disinfectant and sanitizer) is suitable to be used in the food
+   * industry.
    */
   '637': 'Food grade certificate',
   /**
@@ -2334,8 +2355,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '639': 'Certificate of refrigerated transport equipment inspection',
   /**
-   * @description Document/message issued by a party entitled to authorize the release of goods specified therein to a named consignee, to be retained by the
-   * custodian of the goods.
+   * @description Document/message issued by a party entitled to authorize the release of goods specified therein to a named consignee, to be retained
+   * by the custodian of the goods.
    */
   '640': 'Delivery order',
   /**
@@ -2363,13 +2384,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '646': 'Public price certificate',
   /**
-   * @description A document containing results from the study which determines the shelf life, namely the time period of storage at a specified condition within
-   * which a drug substance or drug product still meets its established specifications; its identity, strength, quality and purity.
+   * @description A document containing results from the study which determines the shelf life, namely the time period of storage at a specified
+   * condition within which a drug substance or drug product still meets its established specifications; its identity, strength, quality and purity.
    */
   '647': 'Drug shelf life study report',
   /**
-   * @description Organization for Animal Health (OIE) A certification that the products have been treated in a way consistent with the standards set by the World
-   * Organization for Animal Health (OIE).
+   * @description Organization for Animal Health (OIE) A certification that the products have been treated in a way consistent with the standards set
+   * by the World Organization for Animal Health (OIE).
    */
   '648': 'Certificate of compliance with standards of the World',
   /**
@@ -2377,8 +2398,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '649': 'Production facility license',
   /**
-   * @description Document/message issued by a cargo handling organization (port administration, terminal operator, etc.) for the removal or other handling of
-   * goods under their care.
+   * @description Document/message issued by a cargo handling organization (port administration, terminal operator, etc.) for the removal or other
+   * handling of goods under their care.
    */
   '650': 'Handling order',
   /**
@@ -2386,8 +2407,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '651': 'Manufacturing license',
   /**
-   * @description An official letter issued by an import authority granted to the importer of goods from a low risk country which allows the importer to place its
-   * products in the local market with certain favorable considerations.
+   * @description An official letter issued by an import authority granted to the importer of goods from a low risk country which allows the importer
+   * to place its products in the local market with certain favorable considerations.
    */
   '652': 'Low risk country formal letter',
   /**
@@ -2407,8 +2428,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '656': 'Resale information',
   /**
-   * @description A message/document consistent with the model for re- export phytosanitary certificates of the IPPC, attesting that a consignment meets
-   * phytosanitary import requirements.
+   * @description A message/document consistent with the model for re- export phytosanitary certificates of the IPPC, attesting that a consignment
+   * meets phytosanitary import requirements.
    */
   '657': 'Phytosanitary Re-export Certificate',
   /**
@@ -2424,33 +2445,35 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '700': 'Waybill',
   /**
-   * @description Document/message evidencing a contract of carriage covering the movement of goods by any mode of transport, or combination of modes, for national
-   * as well as international transport, under any applicable international convention or national law and under the conditions of carriage of any
-   * carrier or transport operator undertaking or arranging the transport referred to in the document.
+   * @description Document/message evidencing a contract of carriage covering the movement of goods by any mode of transport, or combination of modes,
+   * for national as well as international transport, under any applicable international convention or national law and under the conditions of
+   * carriage of any carrier or transport operator undertaking or arranging the transport referred to in the document.
    */
   '701': 'Universal (multipurpose) transport document',
   /**
-   * @description Document/message issued by a carrier or a carrier's agent, acknowledging receipt for carriage of goods specified therein on conditions stated or
-   * referred to in the document, enabling the carrier to issue a transport document.
+   * @description Document/message issued by a carrier or a carrier's agent, acknowledging receipt for carriage of goods specified therein on
+   * conditions stated or referred to in the document, enabling the carrier to issue a transport document.
    */
   '702': 'Goods receipt, carriage',
   /**
-   * @description The document made out by an agent/consolidator which evidences the contract between the shipper and the agent/consolidator for the arrangement of
-   * carriage of goods.
+   * @description The document made out by an agent/consolidator which evidences the contract between the shipper and the agent/consolidator for the
+   * arrangement of carriage of goods.
    */
   '703': 'House waybill',
   /**
-   * @description A bill of lading issued by the master of a vessel (in actuality the owner or charterer of the vessel). It could cover a number of house bills.
+   * @description A bill of lading issued by the master of a vessel (in actuality the owner or charterer of the vessel). It could cover a number of
+   * house bills.
    */
   '704': 'Master bill of lading',
   /**
-   * @description Negotiable document/message which evidences a contract of carriage by sea and the taking over or loading of goods by carrier, and by which
-   * carrier undertakes to deliver goods against surrender of the document. A provision in the document that goods are to be delivered to the order of
-   * a named person, or to order, or to bearer, constitutes such an undertaking.
+   * @description Negotiable document/message which evidences a contract of carriage by sea and the taking over or loading of goods by carrier, and by
+   * which carrier undertakes to deliver goods against surrender of the document. A provision in the document that goods are to be delivered to the
+   * order of a named person, or to order, or to bearer, constitutes such an undertaking.
    */
   '705': 'Bill of lading',
   /**
-   * @description The original of the bill of lading issued by a transport company. When issued by the maritime industry it could signify ownership of the cargo.
+   * @description The original of the bill of lading issued by a transport company. When issued by the maritime industry it could signify ownership of
+   * the cargo.
    */
   '706': 'Bill of lading original',
   /**
@@ -2466,24 +2489,24 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '709': 'Tanker bill of lading',
   /**
-   * @description Non-negotiable document which evidences a contract for the carriage of goods by sea and the taking over of the goods by the carrier, and by which
-   * the carrier undertakes to deliver the goods to the consignee named in the document.
+   * @description Non-negotiable document which evidences a contract for the carriage of goods by sea and the taking over of the goods by the carrier,
+   * and by which the carrier undertakes to deliver the goods to the consignee named in the document.
    */
   '710': 'Sea waybill',
   /**
-   * @description Negotiable transport document made out to a named person, to order or to bearer, signed by the carrier and handed to the sender after receipt of
-   * the goods.
+   * @description Negotiable transport document made out to a named person, to order or to bearer, signed by the carrier and handed to the sender
+   * after receipt of the goods.
    */
   '711': 'Inland waterway bill of lading',
   /**
-   * @description Non-negotiable document which evidences a contract for the carriage of goods by sea and the taking over or loading of the goods by the carrier,
-   * and by which the carrier undertakes to deliver the goods to the consignee named in the document. E.g. Sea waybill. Remark: Synonymous with
-   * "straight" or "non-negotiable Bill of lading" used in certain countries, e.g. Canada.
+   * @description Non-negotiable document which evidences a contract for the carriage of goods by sea and the taking over or loading of the goods by
+   * the carrier, and by which the carrier undertakes to deliver the goods to the consignee named in the document. E.g. Sea waybill. Remark:
+   * Synonymous with "straight" or "non-negotiable Bill of lading" used in certain countries, e.g. Canada.
    */
   '712': 'Non-negotiable maritime transport document (generic)',
   /**
-   * @description Document/message issued by a ship's officer to acknowledge that a specified consignment has been received on board a vessel, and the apparent
-   * condition of the goods; enabling the carrier to issue a Bill of lading.
+   * @description Document/message issued by a ship's officer to acknowledge that a specified consignment has been received on board a vessel, and the
+   * apparent condition of the goods; enabling the carrier to issue a Bill of lading.
    */
   '713': "Mate's receipt",
   /**
@@ -2491,13 +2514,14 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '714': 'House bill of lading',
   /**
-   * @description Document/message issued by a commercial party or a bank of an insurance company accepting responsibility to the beneficiary of the indemnity in
-   * accordance with the terms thereof.
+   * @description Document/message issued by a commercial party or a bank of an insurance company accepting responsibility to the beneficiary of the
+   * indemnity in accordance with the terms thereof.
    */
   '715': 'Letter of indemnity for non-surrender of bill of lading',
   /**
-   * @description Non-negotiable document issued by a freight forwarder evidencing a contract for the carriage of goods by sea and the taking over or loading of
-   * the goods by the freight forwarder, and by which the freight forwarder undertakes to deliver the goods to the consignee named in the document.
+   * @description Non-negotiable document issued by a freight forwarder evidencing a contract for the carriage of goods by sea and the taking over or
+   * loading of the goods by the freight forwarder, and by which the freight forwarder undertakes to deliver the goods to the consignee named in the
+   * document.
    */
   '716': "Forwarder's bill of lading",
   /**
@@ -2513,9 +2537,9 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '719': 'General message',
   /**
-   * @description Transport document constituting a contract for the carriage of goods between the sender and the carrier (the railway). For international rail
-   * traffic, this document must conform to the model prescribed by the international conventions concerning carriage of goods by rail, e.g. CIM
-   * Convention, SMGS Convention.
+   * @description Transport document constituting a contract for the carriage of goods between the sender and the carrier (the railway). For
+   * international rail traffic, this document must conform to the model prescribed by the international conventions concerning carriage of goods by
+   * rail, e.g. CIM Convention, SMGS Convention.
    */
   '720': 'Rail consignment note (generic term)',
   /**
@@ -2523,18 +2547,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '721': 'Product data response',
   /**
-   * @description Accounting document, one copy of which is drawn up for each consignment note; it accompanies the consignment over the whole route and is a rail
-   * transport document.
+   * @description Accounting document, one copy of which is drawn up for each consignment note; it accompanies the consignment over the whole route
+   * and is a rail transport document.
    */
   '722': 'Road list-SMGS',
   /**
-   * @description Document/message which gives right to the owner to exert all functions normally transferred to a guard in a train by which an escorted
-   * consignment is transported.
+   * @description Document/message which gives right to the owner to exert all functions normally transferred to a guard in a train by which an
+   * escorted consignment is transported.
    */
   '723': 'Escort official recognition',
   /**
-   * @description Fictitious transport document regarding a previous transport, enabling a carrier's agent to give to another carrier's agent (in a different
-   * country) the possibility to collect charges relating to the original transport (rail environment).
+   * @description Fictitious transport document regarding a previous transport, enabling a carrier's agent to give to another carrier's agent (in a
+   * different country) the possibility to collect charges relating to the original transport (rail environment).
    */
   '724': 'Recharging document',
   /**
@@ -2558,18 +2582,19 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '729': 'Returns advice',
   /**
-   * @description Transport document/message which evidences a contract between a carrier and a sender for the carriage of goods by road (generic term). Remark:
-   * For international road traffic, this document must contain at least the particulars prescribed by the convention on the contract for the
-   * international carriage of goods by road (CMR).
+   * @description Transport document/message which evidences a contract between a carrier and a sender for the carriage of goods by road (generic
+   * term). Remark: For international road traffic, this document must contain at least the particulars prescribed by the convention on the contract
+   * for the international carriage of goods by road (CMR).
    */
   '730': 'Road consignment note',
   /**
-   * @description A message enabling the transmission of commercial data concerning payments made and outstanding items on an account over a period of time.
+   * @description A message enabling the transmission of commercial data concerning payments made and outstanding items on an account over a period of
+   * time.
    */
   '731': 'Commercial account summary',
   /**
-   * @description A message by which a party announces to another party details of goods for return due to specified reasons (e.g. returns for repair, returns
-   * because of damage, etc).
+   * @description A message by which a party announces to another party details of goods for return due to specified reasons (e.g. returns for repair,
+   * returns because of damage, etc).
    */
   '732': 'Announcement for returns',
   /**
@@ -2577,18 +2602,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '733': 'Instruction for returns',
   /**
-   * @description A message enabling companies to exchange or report electronically, basic sales forecast data related to products or services, including the
-   * corresponding location, time period, product identification, pricing and quantity information. It enables the recip.
+   * @description A message enabling companies to exchange or report electronically, basic sales forecast data related to products or services,
+   * including the corresponding location, time period, product identification, pricing and quantity information. It enables the recip.
    */
   '734': 'Sales forecast report',
   /**
-   * @description A message enabling companies to exchange or report electronically, basic sales data related to products or services, including the corresponding
-   * location, time period, product identification, pricing and quantity information. It enables the recipient to p.
+   * @description A message enabling companies to exchange or report electronically, basic sales data related to products or services, including the
+   * corresponding location, time period, product identification, pricing and quantity information. It enables the recipient to p.
    */
   '735': 'Sales data report',
   /**
-   * @description A product inquiry which stands until it is cancelled. It requests not only the updates since last time, but always the complete product
-   * information of a data supplier. This means that within the standing request every time a complete download of the respe.
+   * @description A product inquiry which stands until it is cancelled. It requests not only the updates since last time, but always the complete
+   * product information of a data supplier. This means that within the standing request every time a complete download of the respe.
    */
   '736': 'Standing inquiry on complete product information',
   /**
@@ -2596,8 +2621,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '737': 'Proof of delivery',
   /**
-   * @description A message from a party to a warehouse, distribution centre, or logistics service provider identifying the handling services and where required
-   * the movement of specified goods, limited to warehouses within the jurisdiction of the distribution centre or log.
+   * @description A message from a party to a warehouse, distribution centre, or logistics service provider identifying the handling services and
+   * where required the movement of specified goods, limited to warehouses within the jurisdiction of the distribution centre or log.
    */
   '738': 'Cargo/goods handling and movement message',
   /**
@@ -2605,13 +2630,13 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '739': 'Metered services consumption report supporting an invoice',
   /**
-   * @description Document/message made out by or on behalf of the shipper which evidences the contract between the shipper and carrier(s) for carriage of goods
-   * over routes of the carrier(s) and which is identified by the airline prefix issuing the document plus a serial (IATA).
+   * @description Document/message made out by or on behalf of the shipper which evidences the contract between the shipper and carrier(s) for
+   * carriage of goods over routes of the carrier(s) and which is identified by the airline prefix issuing the document plus a serial (IATA).
    */
   '740': 'Air waybill',
   /**
-   * @description Document/message made out by or on behalf of the agent/consolidator which evidences the contract between the agent/consolidator and carrier(s)
-   * for carriage of goods over routes of the carrier(s) for a consignment consisting of goods originated by more than one shipper (IATA).
+   * @description Document/message made out by or on behalf of the agent/consolidator which evidences the contract between the agent/consolidator and
+   * carrier(s) for carriage of goods over routes of the carrier(s) for a consignment consisting of goods originated by more than one shipper (IATA).
    */
   '741': 'Master air waybill',
   /**
@@ -2631,19 +2656,19 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '745': 'Passenger list',
   /**
-   * @description Document/message created by the consignor or by the departure station, joined to the transport or sent to the consignee, giving the possibility
-   * to the consignee or the arrival station to attest the delivery of the goods. The document must be returned to the consignor or to the departure
-   * station.
+   * @description Document/message created by the consignor or by the departure station, joined to the transport or sent to the consignee, giving the
+   * possibility to the consignee or the arrival station to attest the delivery of the goods. The document must be returned to the consignor or to the
+   * departure station.
    */
   '746': 'Delivery notice (rail transport)',
   /**
-   * @description A message sent by a party (usually an employer or its representative) to a service providing organisation, to detail payroll deductions paid on
-   * behalf of its employees to the service providing organisation.
+   * @description A message sent by a party (usually an employer or its representative) to a service providing organisation, to detail payroll
+   * deductions paid on behalf of its employees to the service providing organisation.
    */
   '747': 'Payroll deductions advice',
   /**
-   * @description Document/message by means of which the supplier informs the buyer about the despatch of goods ordered on consignment (goods to be delivered into
-   * stock with agreement on payment when goods are sold out of this stock).
+   * @description Document/message by means of which the supplier informs the buyer about the despatch of goods ordered on consignment (goods to be
+   * delivered into stock with agreement on payment when goods are sold out of this stock).
    */
   '748': 'Consignment despatch advice',
   /**
@@ -2651,48 +2676,48 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '749': 'Transport equipment gross mass verification message',
   /**
-   * @description Document/message which, according to Article 106 of the "Agreement concerning Postal Parcels" under the UPU convention, is to accompany post
-   * parcels.
+   * @description Document/message which, according to Article 106 of the "Agreement concerning Postal Parcels" under the UPU convention, is to
+   * accompany post parcels.
    */
   '750': 'Despatch note (post parcels)',
   /**
-   * @description A document / message containing accounting related information such as monetary summations, seller id and VAT information. This may not be a
-   * complete invoice according to legal requirements. For instance the line item information might be excluded.
+   * @description A document / message containing accounting related information such as monetary summations, seller id and VAT information. This may
+   * not be a complete invoice according to legal requirements. For instance the line item information might be excluded.
    */
   '751': 'Invoice information for accounting purposes',
   /**
-   * @description A transport document used when more than one mode of transportation is involved in the movement of cargo. It is a contract of carriage and
-   * receipt of the cargo for a multimodal transport. It indicates the place where the responsible transport company in the move takes responsibility
-   * for the cargo, the place where the responsibility of this transport company in the move ends and the conveyances involved.
+   * @description A transport document used when more than one mode of transportation is involved in the movement of cargo. It is a contract of
+   * carriage and receipt of the cargo for a multimodal transport. It indicates the place where the responsible transport company in the move takes
+   * responsibility for the cargo, the place where the responsibility of this transport company in the move ends and the conveyances involved.
    */
   '760': 'Multimodal/combined transport document (generic)',
   /**
-   * @description Bill of lading which evidences a contract of carriage from one place to another in separate stages of which at least one stage is a sea transit,
-   * and by which the issuing carrier accepts responsibility for the carriage as set forth in the through bill of lading.
+   * @description Bill of lading which evidences a contract of carriage from one place to another in separate stages of which at least one stage is a
+   * sea transit, and by which the issuing carrier accepts responsibility for the carriage as set forth in the through bill of lading.
    */
   '761': 'Through bill of lading',
   /**
-   * @description Negotiable document/message issued by a forwarder to certify that he has taken charge of a specified consignment for despatch and delivery in
-   * accordance with the consignor's instructions, as indicated in the document, and that he accepts responsibility for delivery of the goods to the
-   * holder of the document through the intermediary of a delivery agent of his choice. E.g. FIATA-FCT.
+   * @description Negotiable document/message issued by a forwarder to certify that he has taken charge of a specified consignment for despatch and
+   * delivery in accordance with the consignor's instructions, as indicated in the document, and that he accepts responsibility for delivery of the
+   * goods to the holder of the document through the intermediary of a delivery agent of his choice. E.g. FIATA-FCT.
    */
   '763': "Forwarder's certificate of transport",
   /**
-   * @description Negotiable or non-negotiable document evidencing a contract for the performance and/or procurement of performance of combined transport of goods
-   * and bearing on its face either the heading "Negotiable combined transport document issued subject to Uniform Rules for a Combined Transport
-   * Document (ICC Brochure No. 298)" or the heading "Non-negotiable Combined Transport Document issued subject to Uniform Rules for a Combined
-   * Transport Document (ICC Brochure No. 298)".
+   * @description Negotiable or non-negotiable document evidencing a contract for the performance and/or procurement of performance of combined
+   * transport of goods and bearing on its face either the heading "Negotiable combined transport document issued subject to Uniform Rules for a
+   * Combined Transport Document (ICC Brochure No. 298)" or the heading "Non-negotiable Combined Transport Document issued subject to Uniform Rules
+   * for a Combined Transport Document (ICC Brochure No. 298)".
    */
   '764': 'Combined transport document (generic)',
   /**
-   * @description Document/message which evidences a multimodal transport contract, the taking in charge of the goods by the multimodal transport operator, and an
-   * undertaking by him to deliver the goods in accordance with the terms of the contract. (International Convention on Multimodal Transport of
-   * Goods).
+   * @description Document/message which evidences a multimodal transport contract, the taking in charge of the goods by the multimodal transport
+   * operator, and an undertaking by him to deliver the goods in accordance with the terms of the contract. (International Convention on Multimodal
+   * Transport of Goods).
    */
   '765': 'Multimodal transport document (generic)',
   /**
-   * @description Document which evidences a multimodal transport contract, the taking in charge of the goods by the multimodal transport operator, and an
-   * undertaking by him to deliver the goods in accordance with the terms of the contract.
+   * @description Document which evidences a multimodal transport contract, the taking in charge of the goods by the multimodal transport operator,
+   * and an undertaking by him to deliver the goods in accordance with the terms of the contract.
    */
   '766': 'Combined transport bill of lading/multimodal bill of lading',
   /**
@@ -2704,33 +2729,35 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '775': 'Calling forward notice',
   /**
-   * @description Document/message issued by a transport operation specifying freight costs and charges incurred for a transport operation and stating conditions
-   * of payment.
+   * @description Document/message issued by a transport operation specifying freight costs and charges incurred for a transport operation and stating
+   * conditions of payment.
    */
   '780': 'Freight invoice',
   /**
-   * @description Notification from the carrier to the consignee in writing, by telephone or by any other means (express letter, message, telegram, etc.) informing
-   * him that a consignment addressed to him is being or will shortly be held at his disposal at a specified point in the place of destination.
+   * @description Notification from the carrier to the consignee in writing, by telephone or by any other means (express letter, message, telegram,
+   * etc.) informing him that a consignment addressed to him is being or will shortly be held at his disposal at a specified point in the place of
+   * destination.
    */
   '781': 'Arrival notice (goods)',
   /**
-   * @description Request made by the carrier to the sender, or, as the case may be, the consignee, for instructions as to the disposal of the consignment when
-   * circumstances prevent delivery and the return of the goods has not been requested by the consignor in the transport document.
+   * @description Request made by the carrier to the sender, or, as the case may be, the consignee, for instructions as to the disposal of the
+   * consignment when circumstances prevent delivery and the return of the goods has not been requested by the consignor in the transport document.
    */
   '782': 'Notice of circumstances preventing delivery (goods)',
   /**
-   * @description Request made by the carrier to the sender, or, the consignee as the case may be, for instructions as to the disposal of the goods when
-   * circumstances prevent transport before departure or en route, after acceptance of the consignment concerned.
+   * @description Request made by the carrier to the sender, or, the consignee as the case may be, for instructions as to the disposal of the goods
+   * when circumstances prevent transport before departure or en route, after acceptance of the consignment concerned.
    */
   '783': 'Notice of circumstances preventing transport (goods)',
   /**
-   * @description Notification in writing, sent by the carrier to the sender, to inform him at his request of the actual date of delivery of the goods.
+   * @description Notification in writing, sent by the carrier to the sender, to inform him at his request of the actual date of delivery of the
+   * goods.
    */
   '784': 'Delivery notice (goods)',
   /**
-   * @description Listing of goods comprising the cargo carried in a means of transport or in a transport-unit. The cargo manifest gives the commercial particulars
-   * of the goods, such as transport document numbers, consignors, consignees, shipping marks, number and kind of packages and descriptions and
-   * quantities of the goods.
+   * @description Listing of goods comprising the cargo carried in a means of transport or in a transport-unit. The cargo manifest gives the
+   * commercial particulars of the goods, such as transport document numbers, consignors, consignees, shipping marks, number and kind of packages and
+   * descriptions and quantities of the goods.
    */
   '785': 'Cargo manifest',
   /**
@@ -2738,24 +2765,24 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '786': 'Freight manifest',
   /**
-   * @description Document/message used in road transport, listing the cargo carried on a road vehicle, often referring to appended copies of Road consignment
-   * note.
+   * @description Document/message used in road transport, listing the cargo carried on a road vehicle, often referring to appended copies of Road
+   * consignment note.
    */
   '787': 'Bordereau',
   /**
-   * @description Document/message specifying the contents of particular freight containers or other transport units, prepared by the party responsible for their
-   * loading into the container or unit.
+   * @description Document/message specifying the contents of particular freight containers or other transport units, prepared by the party
+   * responsible for their loading into the container or unit.
    */
   '788': 'Container manifest (unit packing list)',
   /**
-   * @description Document used by the rail organization to indicate freight charges or additional charges in each case where the departure station is not able to
-   * calculate the charges for the total voyage (e.g. tariff not yet updated, part of voyage not covered by the tariff). This document must be
-   * considered as joined to the transport.
+   * @description Document used by the rail organization to indicate freight charges or additional charges in each case where the departure station is
+   * not able to calculate the charges for the total voyage (e.g. tariff not yet updated, part of voyage not covered by the tariff). This document
+   * must be considered as joined to the transport.
    */
   '789': 'Charges note',
   /**
-   * @description (1030) Document that is joined to the transport or sent by separate means, giving to the departure rail organization the proof that the cash-on
-   * delivery amount has been encashed by the arrival rail organization before reimbursement of the consignor.
+   * @description (1030) Document that is joined to the transport or sent by separate means, giving to the departure rail organization the proof that
+   * the cash-on delivery amount has been encashed by the arrival rail organization before reimbursement of the consignor.
    */
   '790': 'Advice of collection',
   /**
@@ -2797,18 +2824,18 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '799': "Ship's stores declaration",
   /**
-   * @description Application for a permit issued by a government authority permitting exportation of a specified commodity subject to specified conditions as
-   * quantity, country of destination, etc.
+   * @description Application for a permit issued by a government authority permitting exportation of a specified commodity subject to specified
+   * conditions as quantity, country of destination, etc.
    */
   '810': 'Export licence, application for',
   /**
-   * @description Permit issued by a government authority permitting exportation of a specified commodity subject to specified conditions as quantity, country of
-   * destination, etc. Synonym: Embargo permit.
+   * @description Permit issued by a government authority permitting exportation of a specified commodity subject to specified conditions as quantity,
+   * country of destination, etc. Synonym: Embargo permit.
    */
   '811': 'Export licence',
   /**
-   * @description Document/message completed by an exporter/seller as a means whereby the competent body may control that the amount of foreign exchange accrued
-   * from a trade transaction is repatriated in accordance with the conditions of payment and exchange control regulations in force.
+   * @description Document/message completed by an exporter/seller as a means whereby the competent body may control that the amount of foreign
+   * exchange accrued from a trade transaction is repatriated in accordance with the conditions of payment and exchange control regulations in force.
    */
   '812': 'Exchange control declaration, export',
   /**
@@ -2824,8 +2851,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '822': 'Despatch note model T2',
   /**
-   * @description Control document (export declaration) used particularly in case of re-sending without use with only VAT collection, refusal, unconformity with
-   * contract etc.
+   * @description Control document (export declaration) used particularly in case of re-sending without use with only VAT collection, refusal,
+   * unconformity with contract etc.
    */
   '823': 'Control document T5',
   /**
@@ -2833,29 +2860,29 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '824': 'Re-sending consignment note',
   /**
-   * @description Ascertainment that the declared goods were originally produced in an European Union (EU) country. May only be used for goods that are loaded on
-   * one single means of transport in one single departure point for one single delivery point.
+   * @description Ascertainment that the declared goods were originally produced in an European Union (EU) country. May only be used for goods that
+   * are loaded on one single means of transport in one single departure point for one single delivery point.
    */
   '825': 'Despatch note model T2L',
   /**
-   * @description Document/message by which goods are declared for export Customs clearance, conforming to the layout key set out at Appendix I to Annex C.1
-   * concerning outright exportation to the Kyoto convention (CCC). Within a Customs union, "for despatch" may have the same meaning as "for
+   * @description Document/message by which goods are declared for export Customs clearance, conforming to the layout key set out at Appendix I to
+   * Annex C.1 concerning outright exportation to the Kyoto convention (CCC). Within a Customs union, "for despatch" may have the same meaning as "for
    * exportation".
    */
   '830': 'Goods declaration for exportation',
   /**
-   * @description Generic term, sometimes referred to as Freight declaration, applied to the documents providing the particulars required by the Customs concerning
-   * the cargo (freight) carried by commercial means of transport (CCC).
+   * @description Generic term, sometimes referred to as Freight declaration, applied to the documents providing the particulars required by the
+   * Customs concerning the cargo (freight) carried by commercial means of transport (CCC).
    */
   '833': 'Cargo declaration (departure)',
   /**
-   * @description Document/message submitted to a competent body by party requesting a Goods control certificate to be issued in accordance with national or
-   * international standards, or conforming to legislation in the importing country, or as specified in the contract.
+   * @description Document/message submitted to a competent body by party requesting a Goods control certificate to be issued in accordance with
+   * national or international standards, or conforming to legislation in the importing country, or as specified in the contract.
    */
   '840': 'Application for goods control certificate',
   /**
-   * @description Document/message issued by a competent body evidencing the quality of the goods described therein, in accordance with national or international
-   * standards, or conforming to legislation in the importing country, or as specified in the contract.
+   * @description Document/message issued by a competent body evidencing the quality of the goods described therein, in accordance with national or
+   * international standards, or conforming to legislation in the importing country, or as specified in the contract.
    */
   '841': 'Goods control certificate',
   /**
@@ -2863,48 +2890,51 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '850': 'Application for phytosanitary certificate',
   /**
-   * @description A message/doucment consistent with the model for certificates of the IPPC, attesting that a consignment meets phytosanitary import requirements.
+   * @description A message/doucment consistent with the model for certificates of the IPPC, attesting that a consignment meets phytosanitary import
+   * requirements.
    */
   '851': 'Phytosanitary certificate',
   /**
-   * @description Document/message issued by the competent authority in the exporting country evidencing that alimentary and animal products, including dead
-   * animals, are fit for human consumption, and giving details, when relevant, of controls undertaken.
+   * @description Document/message issued by the competent authority in the exporting country evidencing that alimentary and animal products,
+   * including dead animals, are fit for human consumption, and giving details, when relevant, of controls undertaken.
    */
   '852': 'Sanitary certificate',
   /**
-   * @description Document/message issued by the competent authority in the exporting country evidencing that live animals or birds are not infested or infected
-   * with disease, and giving details regarding their provenance, and of vaccinations and other treatment to which they have been subjected.
+   * @description Document/message issued by the competent authority in the exporting country evidencing that live animals or birds are not infested
+   * or infected with disease, and giving details regarding their provenance, and of vaccinations and other treatment to which they have been
+   * subjected.
    */
   '853': 'Veterinary certificate',
   /**
-   * @description Document/message submitted to a competent body by a party requesting an Inspection certificate to be issued in accordance with national or
-   * international standards, or conforming to legislation in the country in which it is required, or as specified in the contract.
+   * @description Document/message submitted to a competent body by a party requesting an Inspection certificate to be issued in accordance with
+   * national or international standards, or conforming to legislation in the country in which it is required, or as specified in the contract.
    */
   '855': 'Application for inspection certificate',
   /**
-   * @description Document/message issued by a competent body evidencing that the goods described therein have been inspected in accordance with national or
-   * international standards, in conformity with legislation in the country in which the inspection is required, or as specified in the contract.
+   * @description Document/message issued by a competent body evidencing that the goods described therein have been inspected in accordance with
+   * national or international standards, in conformity with legislation in the country in which the inspection is required, or as specified in the
+   * contract.
    */
   '856': 'Inspection certificate',
   /**
-   * @description Document/message submitted to a competent body by an interested party requesting a Certificate of origin to be issued in accordance with relevant
-   * criteria, and on the basis of evidence of the origin of the goods.
+   * @description Document/message submitted to a competent body by an interested party requesting a Certificate of origin to be issued in accordance
+   * with relevant criteria, and on the basis of evidence of the origin of the goods.
    */
   '860': 'Certificate of origin, application for',
   /**
-   * @description Document/message identifying goods, in which the authority or body authorized to issue it certifies expressly that the goods to which the
-   * certificate relates originate in a specific country. The word "country" may include a group of countries, a region or a part of a country. This
-   * certificate may also include a declaration by the manufacturer, producer, supplier, exporter or other competent person.
+   * @description Document/message identifying goods, in which the authority or body authorized to issue it certifies expressly that the goods to
+   * which the certificate relates originate in a specific country. The word "country" may include a group of countries, a region or a part of a
+   * country. This certificate may also include a declaration by the manufacturer, producer, supplier, exporter or other competent person.
    */
   '861': 'Certificate of origin',
   /**
-   * @description Appropriate statement as to the origin of the goods, made in connection with their exportation by the manufacturer, producer, supplier, exporter
-   * or other competent person on the Commercial invoice or any other document relating to the goods (CCC).
+   * @description Appropriate statement as to the origin of the goods, made in connection with their exportation by the manufacturer, producer,
+   * supplier, exporter or other competent person on the Commercial invoice or any other document relating to the goods (CCC).
    */
   '862': 'Declaration of origin',
   /**
-   * @description Certificate drawn up in accordance with the rules laid down by an authority or approved body, certifying that the goods described therein qualify
-   * for a designation specific to the given region (e.g. champagne, port wine, Parmesan cheese).
+   * @description Certificate drawn up in accordance with the rules laid down by an authority or approved body, certifying that the goods described
+   * therein qualify for a designation specific to the given region (e.g. champagne, port wine, Parmesan cheese).
    */
   '863': 'Regional appellation certificate',
   /**
@@ -2912,28 +2942,29 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '864': 'Preference certificate of origin',
   /**
-   * @description Specific form of certificate of origin for goods qualifying for preferential treatment under the generalized system of preferences (includes a
-   * combined declaration of origin and certificate, form A).
+   * @description Specific form of certificate of origin for goods qualifying for preferential treatment under the generalized system of preferences
+   * (includes a combined declaration of origin and certificate, form A).
    */
   '865': 'Certificate of origin form GSP',
   /**
-   * @description Document/message to be prepared by an exporter in his country and presented to a diplomatic representation of the importing country for
-   * endorsement and subsequently to be presented by the importer in connection with the import of the goods described therein.
+   * @description Document/message to be prepared by an exporter in his country and presented to a diplomatic representation of the importing country
+   * for endorsement and subsequently to be presented by the importer in connection with the import of the goods described therein.
    */
   '870': 'Consular invoice',
   /**
-   * @description (1115) Document/message issued by a consignor in accordance with applicable conventions or regulations, describing hazardous goods or materials
-   * for transport purposes, and stating that the latter have been packed and labelled in accordance with the provisions of the relevant conventions
-   * or regulations.
+   * @description (1115) Document/message issued by a consignor in accordance with applicable conventions or regulations, describing hazardous goods
+   * or materials for transport purposes, and stating that the latter have been packed and labelled in accordance with the provisions of the relevant
+   * conventions or regulations.
    */
   '890': 'Dangerous goods declaration',
   /**
-   * @description Document/message in which an exporter provides information about exported goods required by the body responsible for the collection of
-   * international trade statistics.
+   * @description Document/message in which an exporter provides information about exported goods required by the body responsible for the collection
+   * of international trade statistics.
    */
   '895': 'Statistical document, export',
   /**
-   * @description Document/message in which a declarant provides information about goods required by the body responsible for the collection of trade statistics.
+   * @description Document/message in which a declarant provides information about goods required by the body responsible for the collection of trade
+   * statistics.
    */
   '896': 'INTRASTAT declaration',
   /**
@@ -2941,15 +2972,15 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '901': 'Delivery verification certificate',
   /**
-   * @description Document/message in which an interested party applies to the competent body for authorization to import either a limited quantity of articles
-   * subject to import restrictions, or an unlimited quantity of such articles during a limited period, and specifies the kind of articles, their
-   * origin and value, etc.
+   * @description Document/message in which an interested party applies to the competent body for authorization to import either a limited quantity of
+   * articles subject to import restrictions, or an unlimited quantity of such articles during a limited period, and specifies the kind of articles,
+   * their origin and value, etc.
    */
   '910': 'Import licence, application for',
   /**
-   * @description Document/message issued by the competent body in accordance with import regulations in force, by which authorization is granted to a named party
-   * to import either a limited quantity of designated articles or an unlimited quantity of such articles during a limited period, under conditions
-   * specified in the document.
+   * @description Document/message issued by the competent body in accordance with import regulations in force, by which authorization is granted to a
+   * named party to import either a limited quantity of designated articles or an unlimited quantity of such articles during a limited period, under
+   * conditions specified in the document.
    */
   '911': 'Import licence',
   /**
@@ -2973,19 +3004,19 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '917': 'Receipt (Customs)',
   /**
-   * @description Document/message whereby an importer/buyer requests the competent body to allocate an amount of foreign exchange to be transferred to an
-   * exporter/seller in payment for goods.
+   * @description Document/message whereby an importer/buyer requests the competent body to allocate an amount of foreign exchange to be transferred
+   * to an exporter/seller in payment for goods.
    */
   '925': 'Application for exchange allocation',
   /**
-   * @description Document/message issued by the competent body authorizing an importer/buyer to transfer an amount of foreign exchange to an exporter/seller in
-   * payment for goods.
+   * @description Document/message issued by the competent body authorizing an importer/buyer to transfer an amount of foreign exchange to an
+   * exporter/seller in payment for goods.
    */
   '926': 'Foreign exchange permit',
   /**
-   * @description Document/message completed by an importer/buyer as a means for the competent body to control that a trade transaction for which foreign exchange
-   * has been allocated has been executed and that money has been transferred in accordance with the conditions of payment and the exchange control
-   * regulations in force.
+   * @description Document/message completed by an importer/buyer as a means for the competent body to control that a trade transaction for which
+   * foreign exchange has been allocated has been executed and that money has been transferred in accordance with the conditions of payment and the
+   * exchange control regulations in force.
    */
   '927': 'Exchange control declaration (import)',
   /**
@@ -2993,44 +3024,45 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '929': 'Goods declaration for importation',
   /**
-   * @description Document/message by which goods are declared for import Customs clearance according to Annex B.1 (concerning clearance for home use) to the Kyoto
-   * convention (CCC).
+   * @description Document/message by which goods are declared for import Customs clearance according to Annex B.1 (concerning clearance for home use)
+   * to the Kyoto convention (CCC).
    */
   '930': 'Goods declaration for home use',
   /**
-   * @description Document/message issued by an importer notifying Customs that goods have been removed from an importing means of transport to the importer's
-   * premises under a Customs- approved arrangement for immediate release, or requesting authorization to do so.
+   * @description Document/message issued by an importer notifying Customs that goods have been removed from an importing means of transport to the
+   * importer's premises under a Customs- approved arrangement for immediate release, or requesting authorization to do so.
    */
   '931': 'Customs immediate release declaration',
   /**
-   * @description Document/message whereby a Customs authority releases goods under its control to be placed at the disposal of the party concerned. Synonym:
-   * Customs release note.
+   * @description Document/message whereby a Customs authority releases goods under its control to be placed at the disposal of the party concerned.
+   * Synonym: Customs release note.
    */
   '932': 'Customs delivery note',
   /**
-   * @description Generic term, sometimes referred to as Freight declaration, applied to the documents providing the particulars required by the Customs concerning
-   * the cargo (freight) carried by commercial means of transport (CCC).
+   * @description Generic term, sometimes referred to as Freight declaration, applied to the documents providing the particulars required by the
+   * Customs concerning the cargo (freight) carried by commercial means of transport (CCC).
    */
   '933': 'Cargo declaration (arrival)',
   /**
-   * @description Document/message in which a declarant (importer) states the invoice or other price (e.g. selling price, price of identical goods), and specifies
-   * costs for freight, insurance and packing, etc., terms of delivery and payment, any relationship with the trading partner, etc., for the purpose
-   * of determining the Customs value of goods imported.
+   * @description Document/message in which a declarant (importer) states the invoice or other price (e.g. selling price, price of identical goods),
+   * and specifies costs for freight, insurance and packing, etc., terms of delivery and payment, any relationship with the trading partner, etc., for
+   * the purpose of determining the Customs value of goods imported.
    */
   '934': 'Value declaration',
   /**
-   * @description Document/message required by the Customs in an importing country in which an exporter states the invoice or other price (e.g. selling price,
-   * price of identical goods), and specifies costs for freight, insurance and packing, etc., terms of delivery and payment, for the purpose of
-   * determining the Customs value in the importing country of goods consigned to that country.
+   * @description Document/message required by the Customs in an importing country in which an exporter states the invoice or other price (e.g.
+   * selling price, price of identical goods), and specifies costs for freight, insurance and packing, etc., terms of delivery and payment, for the
+   * purpose of determining the Customs value in the importing country of goods consigned to that country.
    */
   '935': 'Customs invoice',
   /**
-   * @description Document/message which, according to Article 106 of the "Agreement concerning Postal Parcels" under the UPU Convention, must accompany post
-   * parcels and in which the contents of such parcels are specified.
+   * @description Document/message which, according to Article 106 of the "Agreement concerning Postal Parcels" under the UPU Convention, must
+   * accompany post parcels and in which the contents of such parcels are specified.
    */
   '936': 'Customs declaration (post parcels)',
   /**
-   * @description Document/message in which an importer states the pertinent information required by the competent body for assessment of value-added tax.
+   * @description Document/message in which an importer states the pertinent information required by the competent body for assessment of value-added
+   * tax.
    */
   '937': 'Tax declaration (value added tax)',
   /**
@@ -3046,19 +3078,19 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '941': 'Embargo permit',
   /**
-   * @description Document/message by which the sender declares goods for Customs transit according to Annex E.1 (concerning Customs transit) to the Kyoto
-   * convention (CCC).
+   * @description Document/message by which the sender declares goods for Customs transit according to Annex E.1 (concerning Customs transit) to the
+   * Kyoto convention (CCC).
    */
   '950': 'Goods declaration for Customs transit',
   /**
-   * @description International Customs transit document by which the sender declares goods for carriage by rail in accordance with the provisions of the 1952
-   * International Convention to facilitate the crossing of frontiers for goods carried by rail (TIF Convention of UIC).
+   * @description International Customs transit document by which the sender declares goods for carriage by rail in accordance with the provisions of
+   * the 1952 International Convention to facilitate the crossing of frontiers for goods carried by rail (TIF Convention of UIC).
    */
   '951': 'TIF form',
   /**
-   * @description International Customs document (International Transit by Road), issued by a guaranteeing association approved by the Customs authorities, under
-   * the cover of which goods are carried, in most cases under Customs seal, in road vehicles and/or containers in compliance with the requirements of
-   * the Customs TIR Convention of the International Transport of Goods under cover of TIR Carnets (UN/ECE).
+   * @description International Customs document (International Transit by Road), issued by a guaranteeing association approved by the Customs
+   * authorities, under the cover of which goods are carried, in most cases under Customs seal, in road vehicles and/or containers in compliance with
+   * the requirements of the Customs TIR Convention of the International Transport of Goods under cover of TIR Carnets (UN/ECE).
    */
   '952': 'TIR carnet',
   /**
@@ -3070,10 +3102,10 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '954': 'EUR 1 certificate of origin',
   /**
-   * @description International Customs document (Admission Temporaire / Temporary Admission) which, issued under the terms of the ATA Convention (1961),
-   * incorporates an internationally valid guarantee and may be used, in lieu of national Customs documents and as security for import duties and
-   * taxes, to cover the temporary admission of goods and, where appropriate, the transit of goods. If accepted for controlling the temporary export
-   * and reimport of goods, international guarantee does not apply (CCC).
+   * @description International Customs document (Admission Temporaire / Temporary Admission) which, issued under the terms of the ATA Convention
+   * (1961), incorporates an internationally valid guarantee and may be used, in lieu of national Customs documents and as security for import duties
+   * and taxes, to cover the temporary admission of goods and, where appropriate, the transit of goods. If accepted for controlling the temporary
+   * export and reimport of goods, international guarantee does not apply (CCC).
    */
   '955': 'ATA carnet',
   /**
@@ -3097,7 +3129,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '964': 'Package response (Customs)',
   /**
-   * @description Tax calculation/confirmation response message to permit the transfer of data from Customs to the transmitter of the previous message.
+   * @description Tax calculation/confirmation response message to permit the transfer of data from Customs to the transmitter of the previous
+   * message.
    */
   '965': 'Tax calculation/confirmation response (Customs)',
   /**
@@ -3109,8 +3142,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '970': 'Wagon report',
   /**
-   * @description Document for a course of transit used for a carrier who is neither the carrier at the beginning nor the arrival. The transit carrier can directly
-   * invoice the expenses for its part of the transport.
+   * @description Document for a course of transit used for a carrier who is neither the carrier at the beginning nor the arrival. The transit carrier
+   * can directly invoice the expenses for its part of the transport.
    */
   '971': 'Transit Conveyor Document',
   /**
@@ -3134,8 +3167,8 @@ export const documentTypeCodes: Record<DocumentTypeCodesKeys, string> = {
    */
   '977': 'NATO transit document',
   /**
-   * @description Document containing the authorization from the relevant authority for the international carriage of waste. Syn: Transfrontier waste shipment
-   * permit.
+   * @description Document containing the authorization from the relevant authority for the international carriage of waste. Syn: Transfrontier waste
+   * shipment permit.
    */
   '978': 'Transfrontier waste shipment authorization',
   /**

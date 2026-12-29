@@ -81,6 +81,9 @@ before the monorepo and keeps its own `README.md`, `LICENSE`, and
   SWIFT registry tasks live in the package's own `mise.toml`.
 - `packages/effect-vcard` — `@endevops/effect-vcard`, the vCard codec (2.1, 3.0, 4.0).
 - `packages/oxlint-config` — `@endevops/oxlint-config`, the shared Oxlint preset.
+- `packages/peppol-schema` — `@endevops/peppol-schema`, the PEPPOL BIS Billing
+  3.0 Schema models, imported from `Endevops/Peppol-Schema` with its history
+  rewritten under the package prefix (see its section below).
 - `packages/benchmarks` — private benchmark project, never published.
 
 Reach for the workspace root for anything shared: dependencies belong in the
@@ -430,6 +433,59 @@ Quality gates: `src/parser.ts` splits the record-ordering state machine into one
 handler per record type (`RECORD_HANDLERS`), and `src/structured.ts` keeps one
 entry per Annex III format code (`FORMAT_DECODERS`). Both stay under the default
 fallow health thresholds, so `.fallowrc.jsonc` carries no `thresholdOverrides`.
+
+## peppol-schema
+
+Effect Schema models for PEPPOL BIS Billing 3.0: Invoice, CreditNote,
+InvoiceResponse and MessageLevelResponse XML, with generated code lists,
+Schematron rules and identifier validations. Imported from
+`Endevops/Peppol-Schema` at `2d922ae` (never released from that repo): its
+history was rewritten under `packages/peppol-schema/` with git-filter-repo and
+merged as a second parent, so `git log --follow` and blame traverse the
+pre-import history. The npm ledger carried over at the last published version:
+`package.json` is `0.3.2` and the import commit is tagged
+`peppol-schema-v0.3.2` (baseline; nothing publishes on import because that
+version is already on npm). Licensed Apache-2.0. XML encode/decode goes
+through the workspace `@endevops/effect-codec-xml` (devDep `workspace:*`, peer
+`^0.2.1`).
+
+| Task                                 | Command                                                         |
+| ------------------------------------ | --------------------------------------------------------------- |
+| Regenerate code lists (requires bun) | `pnpm generate`                                                 |
+| Translations CLI                     | `pnpm exec vp pack` builds `dist/bin/generate-translations.mjs` |
+
+Architecture:
+
+| Path                          | Role                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `src/index.ts`                | Public surface: document schemas plus the PII helpers.                                  |
+| `src/schemas/`                | Effect Schema models; source of truth for document shapes.                              |
+| `src/decoders/`               | Effect Schema decoders mirroring `schemas/`.                                            |
+| `src/values/`                 | Generated code-list enums. Do not hand-edit; regenerate with `pnpm generate`.           |
+| `src/schematron/`             | Schematron rule checks over decoded documents.                                          |
+| `src/peppol-validations/`     | Identifier validations (VAT, IBAN, organisation numbers, ...).                          |
+| `src/constants/`              | Document type, process and profile identifiers per document kind.                       |
+| `src/invoice-response-codes/` | Invoice Response status/reason codes.                                                   |
+| `scripts/values/`             | Code-list generators (bun). `scripts/generate-translations.ts` is the packed bin entry. |
+| `test/`                       | `custom-matchers.ts` (Vitest `setupFiles`), fixture XML under `test/files/`, snapshots. |
+
+Domain gotchas:
+
+- Never import the barrels `#/index`, `#/schemas`, `#/values`, `#/peppol-validations`,
+  `#/constants`, `#/schematron` or `#/effect` from inside the package; import the
+  specific file (root lint `no-restricted-imports` override for this package).
+- Opaque structs use `opaque<Self>()(Schema.Struct({...}))` from
+  `#/schemas/utils/opaque.ts`, never `Schema.Opaque` (doubles `dist/*.d.ts` emit).
+- Generated value maps are annotated `Record<XxxKeys, ...>` so `dist/values.d.ts`
+  collapses to an index signature. Keep this pattern in any new generator.
+- `src/**/*.int.spec.ts` are the schematron integration suites (fixture corpora
+  under `test/files/schematron`); the java-comparison suite in
+  `run-all-rules.int.spec.ts` is `describe.todo` and needs no container unless revived.
+
+Tests: root Vitest project `@endevops/peppol-schema` (setupFiles
+`test/custom-matchers.ts`, 10s hook / 30s test timeouts). Adding a fixture:
+drop XML under `test/files/v3/<category>/`, register the path in the spec's
+`files` array, run `vp test run -u` to write the snapshot.
 
 ## Fallow task map
 

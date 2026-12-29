@@ -114,8 +114,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AAY: "Carrier's agent reference number",
   /**
-   * @description For maritime shipments, this code qualifies a Standard Alpha Carrier Code (SCAC) as issued by the United Stated National Motor Traffic
-   * Association Inc.
+   * @description For maritime shipments, this code qualifies a Standard Alpha Carrier Code (SCAC) as issued by the United Stated National Motor
+   * Traffic Association Inc.
    */
   AAZ: 'Standard Carrier Alpha Code (SCAC) number',
   /**
@@ -123,16 +123,18 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ABA: 'Customs valuation decision number',
   /**
-   * @description Reference issued by a Customs administration authorizing a preferential rate of duty if a product is used for a specified purpose, see: 1001 = 990.
+   * @description Reference issued by a Customs administration authorizing a preferential rate of duty if a product is used for a specified purpose,
+   * see: 1001 = 990.
    */
   ABB: 'End use authorization number',
   /**
-   * @description Reference issued by a Customs administration pertaining to a past or current investigation of goods "dumped" at a price lower than the exporter's
-   * domestic market price.
+   * @description Reference issued by a Customs administration pertaining to a past or current investigation of goods "dumped" at a price lower than
+   * the exporter's domestic market price.
    */
   ABC: 'Anti-dumping case number',
   /**
-   * @description (7357) Code number of the goods in accordance with the tariff nomenclature system of classification in use where the Customs declaration is made.
+   * @description (7357) Code number of the goods in accordance with the tariff nomenclature system of classification in use where the Customs
+   * declaration is made.
    */
   ABD: 'Customs tariff number',
   /**
@@ -180,8 +182,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ABO: "Originator's reference",
   /**
-   * @description Reference to the party whose posted bond or security is being declared in order to accept responsibility for a goods declaration and the
-   * applicable duties and taxes.
+   * @description Reference to the party whose posted bond or security is being declared in order to accept responsibility for a goods declaration and
+   * the applicable duties and taxes.
    */
   ABP: "Declarant's Customs identity number",
   /**
@@ -217,7 +219,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ABX: 'Text Element Identifier deletion reference',
   /**
-   * @description Reference assigned to guarantied capacity on one or more specific flights on specific date(s) to third parties as agents and other airlines.
+   * @description Reference assigned to guarantied capacity on one or more specific flights on specific date(s) to third parties as agents and other
+   * airlines.
    */
   ABY: 'Allotment identification (Air)',
   /**
@@ -309,8 +312,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ACV: 'Estimate order reference number',
   /**
-   * @description Reference number assigned to the message which was previously issued (e.g. in the case of a cancellation, the primary reference of the message to
-   * be cancelled will be quoted in this element).
+   * @description Reference number assigned to the message which was previously issued (e.g. in the case of a cancellation, the primary reference of
+   * the message to be cancelled will be quoted in this element).
    */
   ACW: 'Reference number to previous message',
   /**
@@ -370,7 +373,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ADL: 'Ordering customer consignment reference number',
   /**
-   * @description Reference number assigned by the shipowner as an authorization number to transport certain goods (such as hazardous goods, cool or reefer goods).
+   * @description Reference number assigned by the shipowner as an authorization number to transport certain goods (such as hazardous goods, cool or
+   * reefer goods).
    */
   ADM: "Shipowner's authorization number",
   /**
@@ -406,8 +410,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ADW: "Lloyd's claims office reference",
   /**
-   * @description A reference to a secure delivery terms and conditions agreement. A secured delivery agreement is an agreement containing terms and conditions to
-   * secure deliveries in case of failure in the production or logistics process of the supplier.
+   * @description A reference to a secure delivery terms and conditions agreement. A secured delivery agreement is an agreement containing terms and
+   * conditions to secure deliveries in case of failure in the production or logistics process of the supplier.
    */
   ADX: 'Secure delivery terms and conditions agreement reference',
   /**
@@ -415,7 +419,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ADY: 'Report number',
   /**
-   * @description Number assigned by a Customs authority which uniquely identifies a trader (i.e. importer, exporter or declarant) for Customs purposes.
+   * @description Number assigned by a Customs authority which uniquely identifies a trader (i.e. importer, exporter or declarant) for Customs
+   * purposes.
    */
   ADZ: 'Trader account number',
   /**
@@ -451,8 +456,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AEG: 'Customer specification number',
   /**
-   * @description Instructions or standards applicable for the whole message or a message line item. These instructions or standards may be published by a neutral
-   * organization or authority or another party concerned.
+   * @description Instructions or standards applicable for the whole message or a message line item. These instructions or standards may be published
+   * by a neutral organization or authority or another party concerned.
    */
   AEH: 'Applicable instructions or standards',
   /**
@@ -472,9 +477,9 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AEL: 'Delivery number (transport)',
   /**
-   * @description A predefined and identified sequence of points where goods are collected, agreed between partners, e.g. the party in charge of organizing the
-   * transport and the parties where goods will be collected. The same collecting points may be included in different transport routes, but in a
-   * different sequence.
+   * @description A predefined and identified sequence of points where goods are collected, agreed between partners, e.g. the party in charge of
+   * organizing the transport and the parties where goods will be collected. The same collecting points may be included in different transport routes,
+   * but in a different sequence.
    */
   AEM: 'Transport route',
   /**
@@ -562,7 +567,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AFG: 'Tariff number',
   /**
-   * @description Purchase order number specified by the buyer for the assignment to vendor's replenishment orders in a vendor managed inventory program.
+   * @description Purchase order number specified by the buyer for the assignment to vendor's replenishment orders in a vendor managed inventory
+   * program.
    */
   AFH: 'Replenishment purchase order number',
   /**
@@ -682,8 +688,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AGK: 'Application reference number',
   /**
-   * @description Formal identification of delivery verification certificate which is a formal document from Customs etc. confirming that physical goods have been
-   * delivered. It may be needed to support a tax reclaim based on an invoice.
+   * @description Formal identification of delivery verification certificate which is a formal document from Customs etc. confirming that physical
+   * goods have been delivered. It may be needed to support a tax reclaim based on an invoice.
    */
   AGL: 'Delivery verification certificate',
   /**
@@ -819,8 +825,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AHS: 'Meat processing establishment registration number',
   /**
-   * @description Coded quarantine/treatment status of a container and its cargo and packing materials, generated by a shipping company based upon declarations
-   * presented by a shipper.
+   * @description Coded quarantine/treatment status of a container and its cargo and packing materials, generated by a shipping company based upon
+   * declarations presented by a shipper.
    */
   AHT: 'Quarantine/treatment status reference number',
   /**
@@ -1176,13 +1182,13 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ALE: 'Reporting form number',
   /**
-   * @description Regulations Reference number allocated by an authority. This number contains an approval concerning exceptions on the existing dangerous goods
-   * regulations.
+   * @description Regulations Reference number allocated by an authority. This number contains an approval concerning exceptions on the existing
+   * dangerous goods regulations.
    */
   ALF: 'Authorization number for exception to dangerous goods',
   /**
-   * @description Reference number allocated by an authority in order to control the dangerous goods on board of a specific means of transport for dangerous goods
-   * security purposes.
+   * @description Reference number allocated by an authority in order to control the dangerous goods on board of a specific means of transport for
+   * dangerous goods security purposes.
    */
   ALG: 'Dangerous goods security number',
   /**
@@ -1334,8 +1340,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AMR: 'US, Food and Drug Administration establishment indicator',
   /**
-   * @description Condition number A number known as the United States Federal Communications Commission (FCC) import condition number applying to certain types of
-   * regulated communications equipment.
+   * @description Condition number A number known as the United States Federal Communications Commission (FCC) import condition number applying to
+   * certain types of regulated communications equipment.
    */
   AMS: 'US, Federal Communications Commission (FCC) import',
   /**
@@ -1343,7 +1349,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AMT: 'Goods and Services Tax identification number',
   /**
-   * @description Provides the identification of the reference which allows cross referencing of items between different areas of integrated logistics support.
+   * @description Provides the identification of the reference which allows cross referencing of items between different areas of integrated logistics
+   * support.
    */
   AMU: 'Integrated logistic support cross reference number',
   /**
@@ -1555,7 +1562,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AOX: 'Constraint notation',
   /**
-   * @description Identifies a reference to the ICC (International Chamber of Commerce) ETERMS(tm) repository of electronic commerce trading terms and conditions.
+   * @description Identifies a reference to the ICC (International Chamber of Commerce) ETERMS(tm) repository of electronic commerce trading terms and
+   * conditions.
    */
   AOY: 'ETERMS reference',
   /**
@@ -1571,7 +1579,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   APA: 'Incorporated legal reference',
   /**
-   * @description A reference number given to a payment instalment to identify a specific instance of payment of a debt which can be paid at specified intervals.
+   * @description A reference number given to a payment instalment to identify a specific instance of payment of a debt which can be paid at specified
+   * intervals.
    */
   APB: 'Payment instalment reference number',
   /**
@@ -1703,13 +1712,13 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AQH: 'International assessment log number',
   /**
-   * @description Maintenance Request (DMR) The reference log number assigned to a Data Maintenance Request (DMR) changed in international assessment that is a
-   * parent to the current DMR.
+   * @description Maintenance Request (DMR) The reference log number assigned to a Data Maintenance Request (DMR) changed in international assessment
+   * that is a parent to the current DMR.
    */
   AQI: 'International assessment log number, parent Data',
   /**
-   * @description Request (DMR) The reference log number assigned to a Data Maintenance Request (DMR) changed in international assessment that is a child to the
-   * current DMR.
+   * @description Request (DMR) The reference log number assigned to a Data Maintenance Request (DMR) changed in international assessment that is a
+   * child to the current DMR.
    */
   AQJ: 'International assessment log number, child Data Maintenance',
   /**
@@ -1733,8 +1742,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AQO: "Sender's clause number",
   /**
-   * @description Classification (SIC) code Dun and Bradstreet Canada's 8 digit Standard Industrial Classification (SIC) code identifying activities of the
-   * company.
+   * @description Classification (SIC) code Dun and Bradstreet Canada's 8 digit Standard Industrial Classification (SIC) code identifying activities
+   * of the company.
    */
   AQP: "Dun and Bradstreet Canada's 8 digit Standard Industrial",
   /**
@@ -1742,8 +1751,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AQQ: 'Activite Principale Exercee (APE) identifier',
   /**
-   * @description Classification (SIC) code Dun and Bradstreet United States' 8 digit Standard Industrial Classification (SIC) code identifying activities of the
-   * company.
+   * @description Classification (SIC) code Dun and Bradstreet United States' 8 digit Standard Industrial Classification (SIC) code identifying
+   * activities of the company.
    */
   AQR: 'Dun and Bradstreet US 8 digit Standard Industrial',
   /**
@@ -1799,8 +1808,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ARE: 'Numero de Identificacion Tributaria (NIT)',
   /**
-   * @description A number assigned by the government to a business in some Latin American countries. Note that "Patron" is a Spanish word, it is not a person who
-   * gives financial or other support.
+   * @description A number assigned by the government to a business in some Latin American countries. Note that "Patron" is a Spanish word, it is not
+   * a person who gives financial or other support.
    */
   ARF: 'Patron number',
   /**
@@ -1992,8 +2001,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ATA: 'Financial cancellation reference number',
   /**
-   * @description A number assigned by a Customs authority allowing the purchase of goods free of tax because they are to be exported immediately after the
-   * purchase.
+   * @description A number assigned by a Customs authority allowing the purchase of goods free of tax because they are to be exported immediately
+   * after the purchase.
    */
   ATB: 'Purchase for export Customs agreement number',
   /**
@@ -2081,11 +2090,13 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   ATW: 'Flat rack container bundle identification number',
   /**
-   * @description Reference number assigned to an order to accept transport equipment that is to be delivered by an inland carrier to a specified facility.
+   * @description Reference number assigned to an order to accept transport equipment that is to be delivered by an inland carrier to a specified
+   * facility.
    */
   ATX: 'Transport equipment acceptance order reference',
   /**
-   * @description Reference number assigned to an order to release transport equipment which is to be picked up by an inland carrier from a specified facility.
+   * @description Reference number assigned to an order to release transport equipment which is to be picked up by an inland carrier from a specified
+   * facility.
    */
   ATY: 'Transport equipment release order reference',
   /**
@@ -2205,8 +2216,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AV: 'Account payable number',
   /**
-   * @description Identifies the reference given to the individual transaction by the financial institution that is the transaction's point of entry into the
-   * interbank transaction chain.
+   * @description Identifies the reference given to the individual transaction by the financial institution that is the transaction's point of entry
+   * into the interbank transaction chain.
    */
   AVA: "First financial institution's transaction reference",
   /**
@@ -2274,8 +2285,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AVQ: 'Place of packing approval number',
   /**
-   * @description Reference to a specific related original mandate given by the relevant party for underlying business or action in case of reference or mandate
-   * change.
+   * @description Reference to a specific related original mandate given by the relevant party for underlying business or action in case of reference
+   * or mandate change.
    */
   AVR: 'Original Mandate Reference',
   /**
@@ -2291,9 +2302,9 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AVU: 'Unique goods shipment identifier',
   /**
-   * @description A reference to an agreement between one or more contracting authorities and one or more economic operators, the purpose of which is to establish
-   * the terms governing contracts to be awarded during a given period, in particular with regard to price and, where appropriate, the quantity
-   * envisaged.
+   * @description A reference to an agreement between one or more contracting authorities and one or more economic operators, the purpose of which is
+   * to establish the terms governing contracts to be awarded during a given period, in particular with regard to price and, where appropriate, the
+   * quantity envisaged.
    */
   AVV: 'Framework Agreement Number',
   /**
@@ -2445,8 +2456,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   AXG: 'Split delivery number',
   /**
-   * @description A reference number identifying the relationship between a service provider and a service client, e.g., treatment of a patient in a hospital,
-   * usage by a member of a library facility, etc.
+   * @description A reference number identifying the relationship between a service provider and a service client, e.g., treatment of a patient in a
+   * hospital, usage by a member of a library facility, etc.
    */
   AXH: 'Service relation number',
   /**
@@ -2518,8 +2529,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   BM: 'Bill of lading number',
   /**
-   * @description [1016] Reference number assigned by a carrier of its agent to identify a specific consignment such as a booking reference number when cargo space
-   * is reserved prior to loading.
+   * @description [1016] Reference number assigned by a carrier of its agent to identify a specific consignment such as a booking reference number
+   * when cargo space is reserved prior to loading.
    */
   BN: 'Consignment identifier, carrier assigned',
   /**
@@ -2763,8 +2774,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   EX: 'Export permit identifier',
   /**
-   * @description Tax payer's number. Number assigned to individual persons as well as to corporates by a public institution; this number is different from the VAT
-   * registration number.
+   * @description Tax payer's number. Number assigned to individual persons as well as to corporates by a public institution; this number is different
+   * from the VAT registration number.
    */
   FC: 'Fiscal number',
   /**
@@ -2776,8 +2787,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   FI: 'File line identifier',
   /**
-   * @description Number given to a usual sender which has regular expeditions of the same goods, to the same destination, defining all general conditions of the
-   * transport.
+   * @description Number given to a usual sender which has regular expeditions of the same goods, to the same destination, defining all general
+   * conditions of the transport.
    */
   FLW: 'Flow reference number',
   /**
@@ -2793,8 +2804,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   FS: 'Final sequence number',
   /**
-   * @description Identifier to specify the territory of a State where any goods introduced are generally regarded, insofar as import duties and taxes are
-   * concerned, as being outside the Customs territory and are not subject to usual Customs control (CCC).
+   * @description Identifier to specify the territory of a State where any goods introduced are generally regarded, insofar as import duties and taxes
+   * are concerned, as being outside the Customs territory and are not subject to usual Customs control (CCC).
    */
   FT: 'Free zone identifier',
   /**
@@ -2826,8 +2837,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   GN: 'Government reference number',
   /**
-   * @description Number specifying the goods classification under the Harmonised Commodity Description and Coding System of the Customs Co-operation Council
-   * (CCC).
+   * @description Number specifying the goods classification under the Harmonised Commodity Description and Coding System of the Customs Co-operation
+   * Council (CCC).
    */
   HS: 'Harmonised system number',
   /**
@@ -2903,8 +2914,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   LA: 'Shipping label serial number',
   /**
-   * @description [4092] Identifier assigned to the loading authorisation granted by the forwarding location e.g. railway or airport, when the consignment is
-   * subject to traffic limitations.
+   * @description [4092] Identifier assigned to the loading authorisation granted by the forwarding location e.g. railway or airport, when the
+   * consignment is subject to traffic limitations.
    */
   LAN: 'Loading authorisation identifier',
   /**
@@ -2960,7 +2971,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   MR: 'Message recipient',
   /**
-   * @description Identifies the party designated by the importer to receive certain customs correspondence in lieu of its being mailed directly to the importer.
+   * @description Identifies the party designated by the importer to receive certain customs correspondence in lieu of its being mailed directly to
+   * the importer.
    */
   MRN: 'Mailing reference number',
   /**
@@ -2980,8 +2992,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   NA: 'North American hazardous goods classification number',
   /**
-   * @description Nota Fiscal is a registration number for shipments / deliveries within Brazil, issued by the local tax authorities and mandated for each
-   * shipment.
+   * @description Nota Fiscal is a registration number for shipments / deliveries within Brazil, issued by the local tax authorities and mandated for
+   * each shipment.
    */
   NF: 'Nota Fiscal',
   /**
@@ -3001,7 +3013,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   OP: 'Original purchase order',
   /**
-   * @description Customs number assigned to imported merchandise that has been left unclaimed and subsequently moved to a Customs bonded warehouse for storage.
+   * @description Customs number assigned to imported merchandise that has been left unclaimed and subsequently moved to a Customs bonded warehouse
+   * for storage.
    */
   OR: 'General order number',
   /**
@@ -3009,7 +3022,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   PB: "Payer's financial institution account number",
   /**
-   * @description Number assigned by the manufacturer to a specified article or batch to identify the manufacturing date etc. for subsequent reference.
+   * @description Number assigned by the manufacturer to a specified article or batch to identify the manufacturing date etc. for subsequent
+   * reference.
    */
   PC: 'Production code',
   /**
@@ -3069,8 +3083,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   RA: 'Remittance advice number',
   /**
-   * @description International Western and Eastern European route code used in all rail organizations and specified in the international tariffs (rail tariffs)
-   * known by the customers.
+   * @description International Western and Eastern European route code used in all rail organizations and specified in the international tariffs
+   * (rail tariffs) known by the customers.
    */
   RC: 'Rail/road routing code',
   /**
@@ -3178,8 +3192,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   TE: 'Telex message number',
   /**
-   * @description An extra number assigned to goods or a container which functions as a reference number or as an authorization number to get the goods or
-   * container released from a certain party.
+   * @description An extra number assigned to goods or a container which functions as a reference number or as an authorization number to get the
+   * goods or container released from a certain party.
    */
   TF: 'Transfer number',
   /**
@@ -3191,13 +3205,13 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   TIN: 'Transport instruction number',
   /**
-   * @description Number assigned by the tax authorities to a party indicating its tax exemption authorization. This number could relate to a specified business
-   * type, a specified local area or a class of products.
+   * @description Number assigned by the tax authorities to a party indicating its tax exemption authorization. This number could relate to a
+   * specified business type, a specified local area or a class of products.
    */
   TL: 'Tax exemption licence number',
   /**
-   * @description Reference applied to a transaction between two or more parties over a defined life cycle; e.g. number applied by importer or broker to obtain
-   * release from Customs, may then used to control declaration through final accounting (synonyms: declaration, entry number).
+   * @description Reference applied to a transaction between two or more parties over a defined life cycle; e.g. number applied by importer or broker
+   * to obtain release from Customs, may then used to control declaration through final accounting (synonyms: declaration, entry number).
    */
   TN: 'Transaction reference number',
   /**
@@ -3217,8 +3231,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   UCN: 'Unique consignment reference number',
   /**
-   * @description [7124] United Nations Dangerous Goods Identifier (UNDG) is the unique serial number assigned within the United Nations to substances and articles
-   * contained in a list of the dangerous goods most commonly carried.
+   * @description [7124] United Nations Dangerous Goods Identifier (UNDG) is the unique serial number assigned within the United Nations to substances
+   * and articles contained in a list of the dangerous goods most commonly carried.
    */
   UN: 'United Nations Dangerous Goods identifier',
   /**
@@ -3254,8 +3268,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   VON: 'Voyage number',
   /**
-   * @description Reference number identifying the order for obtaining a Verified Gross Mass (weight) of a packed transport equipment as per SOLAS Chapter VI,
-   * Regulation 2, paragraphs 4-6.
+   * @description Reference number identifying the order for obtaining a Verified Gross Mass (weight) of a packed transport equipment as per SOLAS
+   * Chapter VI, Regulation 2, paragraphs 4-6.
    */
   VOR: 'Transport equipment gross mass verification order reference',
   /**
@@ -3307,12 +3321,13 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    */
   XA: 'Company/place registration number',
   /**
-   * @description Reference used to identify and control a carrier and consignment from initial entry into a country until release of the cargo by Customs.
+   * @description Reference used to identify and control a carrier and consignment from initial entry into a country until release of the cargo by
+   * Customs.
    */
   XC: 'Cargo control number',
   /**
-   * @description Where a consignment is deconsolidated and/or transferred to the control of another carrier or freight forwarder (e.g. housebill, abstract) this
-   * references the previous (e.g. master) cargo control number.
+   * @description Where a consignment is deconsolidated and/or transferred to the control of another carrier or freight forwarder (e.g. housebill,
+   * abstract) this references the previous (e.g. master) cargo control number.
    */
   XP: 'Previous cargo control number',
   /**

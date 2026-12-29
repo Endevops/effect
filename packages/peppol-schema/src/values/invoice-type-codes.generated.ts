@@ -22,8 +22,8 @@ export const invoiceTypeCodes: Record<InvoiceTypeCodesKeys, string> = {
    */
   '80': 'Debit note related to goods or services',
   /**
-   * @description Document/message claiming payment for the supply of metered services (e.g., gas, electricity, etc.) supplied to a fixed meter whose consumption
-   * is measured over a period of time.
+   * @description Document/message claiming payment for the supply of metered services (e.g., gas, electricity, etc.) supplied to a fixed meter whose
+   * consumption is measured over a period of time.
    */
   '82': 'Metered services invoice',
   /**
@@ -55,8 +55,8 @@ export const invoiceTypeCodes: Record<InvoiceTypeCodesKeys, string> = {
    */
   '380': 'Commercial invoice',
   /**
-   * @description Document/message in which a seller specifies the amount of commission, the percentage of the invoice amount, or some other basis for the
-   * calculation of the commission to which a sales agent is entitled.
+   * @description Document/message in which a seller specifies the amount of commission, the percentage of the invoice amount, or some other basis for
+   * the calculation of the commission to which a sales agent is entitled.
    */
   '382': 'Commission note',
   /**
@@ -100,8 +100,8 @@ export const invoiceTypeCodes: Record<InvoiceTypeCodesKeys, string> = {
    */
   '623': "Forwarder's invoice",
   /**
-   * @description Document/message issued by a transport operation specifying freight costs and charges incurred for a transport operation and stating conditions
-   * of payment.
+   * @description Document/message issued by a transport operation specifying freight costs and charges incurred for a transport operation and stating
+   * conditions of payment.
    */
   '780': 'Freight invoice',
   /**
@@ -109,8 +109,8 @@ export const invoiceTypeCodes: Record<InvoiceTypeCodesKeys, string> = {
    */
   '817': 'Claim notification',
   /**
-   * @description Document/message to be prepared by an exporter in his country and presented to a diplomatic representation of the importing country for
-   * endorsement and subsequently to be presented by the importer in connection with the import of the goods described therein.
+   * @description Document/message to be prepared by an exporter in his country and presented to a diplomatic representation of the importing country
+   * for endorsement and subsequently to be presented by the importer in connection with the import of the goods described therein.
    */
   '870': 'Consular invoice',
   /**
@@ -118,12 +118,13 @@ export const invoiceTypeCodes: Record<InvoiceTypeCodesKeys, string> = {
    */
   '875': 'Partial construction invoice',
   /**
-   * @description Invoice concluding all previous partial construction invoices of a completed partial rendered service in the context of a specific construction
-   * project.
+   * @description Invoice concluding all previous partial construction invoices of a completed partial rendered service in the context of a specific
+   * construction project.
    */
   '876': 'Partial final construction invoice',
   /**
-   * @description Invoice concluding all previous partial invoices and partial final construction invoices in the context of a specific construction project.
+   * @description Invoice concluding all previous partial invoices and partial final construction invoices in the context of a specific construction
+   * project.
    */
   '877': 'Final construction invoice',
 };

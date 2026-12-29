@@ -42,19 +42,19 @@ export const dutyTaxFeeCategories: Record<DutyTaxFeeCategoriesKeys, string> = {
    */
   K: 'VAT exempt for EEA intra-community supply of goods and services',
   /**
-   * @description Impuesto General Indirecto Canario (IGIC) is an indirect tax levied on goods and services supplied in the Canary Islands (Spain) by traders and
-   * professionals, as well as on import of goods.
+   * @description Impuesto General Indirecto Canario (IGIC) is an indirect tax levied on goods and services supplied in the Canary Islands (Spain) by
+   * traders and professionals, as well as on import of goods.
    */
   L: 'Canary Islands general indirect tax',
   /**
-   * @description Impuesto sobre la Producción, los Servicios y la Importación (IPSI) is an indirect municipal tax, levied on the production, processing and import
-   * of all kinds of movable tangible property, the supply of services and the transfer of immovable property located in the cities of Ceuta and
-   * Melilla.
+   * @description Impuesto sobre la Producción, los Servicios y la Importación (IPSI) is an indirect municipal tax, levied on the production,
+   * processing and import of all kinds of movable tangible property, the supply of services and the transfer of immovable property located in the
+   * cities of Ceuta and Melilla.
    */
   M: 'Tax for production, services and importation in Ceuta and Melilla',
   /**
-   * @description VAT not to be paid to the issuer of the invoice but directly to relevant tax authority. This code is allowed in the EN 16931 for Italy only based
-   * on the Italian A-deviation.
+   * @description VAT not to be paid to the issuer of the invoice but directly to relevant tax authority. This code is allowed in the EN 16931 for
+   * Italy only based on the Italian A-deviation.
    */
   B: 'Transferred (VAT), In Italy',
 };

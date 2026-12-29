@@ -26,6 +26,23 @@ const FIXED_DATE = DateTime.makeUnsafe('2024-01-15');
  */
 const sanitize = (value: unknown): unknown => {
   if (DateTime.isDateTime(value)) return FIXED_DATE;
+  // Arbitrary strings can hold lone surrogates and control characters, which
+  // are not XML 1.0 characters; the codec refuses to encode them.
+  if (typeof value === 'string') {
+    let cleaned = '';
+    for (const char of value) {
+      const codePoint = Option.getOrElse(String.codePointAt(char, 0), () => 0);
+      const valid =
+        codePoint === 0x09 ||
+        codePoint === 0x0a ||
+        codePoint === 0x0d ||
+        (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+        (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+        (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+      cleaned += valid ? char : 'x';
+    }
+    return cleaned;
+  }
   if (Array.isArray(value)) return Array.map(value, sanitize);
   if (value !== null && typeof value === 'object' && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
     const entries = Array.map(Record.toEntries(value as Record<string, unknown>), ([key, item]) => [key, sanitize(item)] as const);

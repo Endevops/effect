@@ -1,4 +1,4 @@
-// fallow-ignore-file security-sink
+// fallow-ignore-file security-sinks
 import { CompactBuilderFactory } from '@nodable/compact-builder';
 import { XMLParser } from '@nodable/flexible-xml-parser';
 import { Array, Effect, Order, Record as EffectRecord, Schema, String } from 'effect';
@@ -48,7 +48,7 @@ export const ${variableName}: Record<${String.capitalize(`${variableName}Keys`)}
 ${content}
 };
 
-${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName: variableName })}
+${generateKeyDeclarations({ keys, keysName: `${variableName}Keys`, variableName })}
 `;
 }
 
@@ -109,7 +109,7 @@ export async function generateFromPeppol(valuePath: string) {
       [`${peppolTempDirPoAcc.path}/structure/codelist/OPStatusReason.xml`, 'op-status-reason.generated.ts', 'opStatusReason'],
     ] as const;
 
-    let translationsKeys: Record<string, Record<string, { text: string; description: string }>> = {};
+    const translationsKeys: Record<string, Record<string, { text: string; description: string }>> = {};
     for (const [peppolFileName, outputFileName, variableName, groupName] of generationList) {
       console.log('Processing', pc.yellow(pc.italic(peppolFileName)), '->', pc.yellow(pc.italic(outputFileName)));
       const peppolFileContent: {
@@ -131,7 +131,7 @@ export async function generateFromPeppol(valuePath: string) {
       translationsKeys[groupName ?? variableName] = {
         ...translationsKeys[groupName ?? variableName],
         ...Array.reduce(keys, {} as Record<string | number, { text: string; description: string }>, (prev, key) => {
-          const keyLower = String.snakeCase(String.toLowerCase(`${key}`));
+          const keyLower = String.snakeCase(String.toLowerCase(key));
           const group = String.snakeCase(groupName ?? variableName);
           prev[key] = { text: `peppol_${group}_${keyLower}_text`, description: `peppol_${group}_${keyLower}_description` };
           return prev;

@@ -290,11 +290,13 @@ export const chargeReasonCodes: Record<ChargeReasonCodesKeys, string> = {
    */
   AEX: 'National cheque processing service outside account area',
   /**
-   * @description Service of processing a national payment to a beneficiary holding an account outside the trading area of the ordering customer's bank.
+   * @description Service of processing a national payment to a beneficiary holding an account outside the trading area of the ordering customer's
+   * bank.
    */
   AEY: 'National payment service outside account area',
   /**
-   * @description Service of processing a national payment to a beneficiary holding an account within the trading area of the ordering customer's bank.
+   * @description Service of processing a national payment to a beneficiary holding an account within the trading area of the ordering customer's
+   * bank.
    */
   AEZ: 'National payment service within account area',
   /**
@@ -722,8 +724,8 @@ export const chargeReasonCodes: Record<ChargeReasonCodesKeys, string> = {
    */
   YY: 'Split pick-up',
   /**
-   * @description A code assigned within a code list to be used on an interim basis and as defined among trading partners until a precise code can be assigned to
-   * the code list.
+   * @description A code assigned within a code list to be used on an interim basis and as defined among trading partners until a precise code can be
+   * assigned to the code list.
    */
   ZZZ: 'Mutually defined',
 };

@@ -10,9 +10,9 @@ import { PeppolInvoice } from '#/schemas/peppol-invoice-schema.ts';
 import { PeppolMessageLevelResponse } from '#/schemas/peppol-message-level-response-schema.ts';
 
 /**
- * @description Union of every supported PEPPOL business document. Members discriminate cleanly: invoice vs credit note via `invoiceLines`/`creditNoteLines`,
- * message-level vs invoice response via the `profileId` literal. Decodes and encodes XML strings by dispatching on the root element;
- * `ApplicationResponse` is split on `cbc:ProfileID`.
+ * @description Union of every supported PEPPOL business document. Members discriminate cleanly: invoice vs credit note via
+ * `invoiceLines`/`creditNoteLines`, message-level vs invoice response via the `profileId` literal. Decodes and encodes XML strings by dispatching on
+ * the root element; `ApplicationResponse` is split on `cbc:ProfileID`.
  *
  * @example
  *   ```ts

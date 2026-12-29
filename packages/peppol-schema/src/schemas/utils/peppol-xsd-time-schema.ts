@@ -39,8 +39,8 @@ export const parseZoneOffsetFromString = (tz: `+${number}:${number}` | `-${numbe
 };
 
 /**
- * @description XSD `time` lexical value (`HH:MM:SS` with optional fractional seconds and timezone). Effect port of `xsdTime` (`z.string().check(z.regex(...))`):
- * keeps the value as a plain string and only validates the shape.
+ * @description XSD `time` lexical value (`HH:MM:SS` with optional fractional seconds and timezone). Effect port of `xsdTime`
+ * (`z.string().check(z.regex(...))`): keeps the value as a plain string and only validates the shape.
  *
  * @example
  *   ```ts

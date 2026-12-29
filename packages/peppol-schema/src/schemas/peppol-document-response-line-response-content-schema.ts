@@ -17,7 +17,8 @@ import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-
 export class PeppolStatus extends opaque<PeppolStatus>()(
   Schema.Struct({
     /**
-     * @description A codified version of the issue description that describes the nature of the issue. e.g. Syntax violation, business rule violation, ...
+     * @description A codified version of the issue description that describes the nature of the issue. e.g. Syntax violation, business rule
+     * violation, ...
      *
      * @summary Issue type coded
      *
@@ -42,8 +43,8 @@ export class PeppolStatus extends opaque<PeppolStatus>()(
 export class PeppolDocumentResponseLineResponseContent extends opaque<PeppolDocumentResponseLineResponseContent>()(
   Schema.Struct({
     /**
-     * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A negative
-     * response states that the document was not processed because of identified issues.
+     * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A
+     * negative response states that the document was not processed because of identified issues.
      *
      * @example
      *   `RE`;

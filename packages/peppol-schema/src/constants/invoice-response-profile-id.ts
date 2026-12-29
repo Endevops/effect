@@ -1,6 +1,6 @@
 /**
- * @description PEPPOL profile id for the invoice response, version 3. It is the `cbc:ProfileID` value fixed by {@link PeppolInvoiceResponse} and is matched when
- * dispatching `ApplicationResponse` documents to that schema.
+ * @description PEPPOL profile id for the invoice response, version 3. It is the `cbc:ProfileID` value fixed by {@link PeppolInvoiceResponse} and is
+ * matched when dispatching `ApplicationResponse` documents to that schema.
  *
  * @example
  *   ```ts

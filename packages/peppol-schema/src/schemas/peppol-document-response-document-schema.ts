@@ -18,8 +18,8 @@ import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-
 export class PeppolDocumentResponseDocument extends opaque<PeppolDocumentResponseDocument>()(
   Schema.Struct({
     /**
-     * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A negative
-     * response states that the document was not processed because of identified issues.
+     * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A
+     * negative response states that the document was not processed because of identified issues.
      *
      * @example
      *   `RE`;
@@ -30,7 +30,8 @@ export class PeppolDocumentResponseDocument extends opaque<PeppolDocumentRespons
      */
     responseCode: PeppolApplicationResponseTypeCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ResponseCode' })),
     /**
-     * @description Used to meake any comments or instructions relevant to the response. The use of this element requires manual assessment by the receiver.
+     * @description Used to meake any comments or instructions relevant to the response. The use of this element requires manual assessment by the
+     * receiver.
      *
      * @summary Response textual notes
      */

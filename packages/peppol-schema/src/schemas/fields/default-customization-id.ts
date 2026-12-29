@@ -1,6 +1,6 @@
 /**
- * @description The default PEPPOL BIS Billing 3.0 customization identifier, which identifies the EN 16931 compliant billing rule set. Used as the decoding default
- * for the `customizationId` field of {@link PeppolBillingBase}.
+ * @description The default PEPPOL BIS Billing 3.0 customization identifier, which identifies the EN 16931 compliant billing rule set. Used as the
+ * decoding default for the `customizationId` field of {@link PeppolBillingBase}.
  *
  * @example
  *   ```ts

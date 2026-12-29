@@ -1,6 +1,6 @@
 /**
- * @description Invoice response status codes that do not require a clarification. The codes are Message acknowledgement (AB), Accepted (AP), In process (IP), and
- * Paid (PD). Consumed by {@link withoutStatusCodes}, where `status` is optional.
+ * @description Invoice response status codes that do not require a clarification. The codes are Message acknowledgement (AB), Accepted (AP), In
+ * process (IP), and Paid (PD). Consumed by {@link withoutStatusCodes}, where `status` is optional.
  *
  * @example
  *   ```ts

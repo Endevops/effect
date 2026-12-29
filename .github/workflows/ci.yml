@@ -169,7 +169,7 @@ jobs:
           projects=()
           for tag in $(git tag --points-at HEAD --list '*-v*'); do
             project="${tag%-v*}"
-            case ",effect-coda,effect-flowin,effect-iban,effect-vcard,effect-codec-xml,oxlint-config," in
+            case ",effect-coda,effect-flowin,effect-iban,effect-vcard,effect-codec-xml,oxlint-config,peppol-schema," in
               *",$project,"*) projects+=("$project") ;;
             esac
           done
@@ -202,6 +202,7 @@ jobs:
               effect-vcard) dir=packages/effect-vcard ;;
               effect-codec-xml) dir=packages/effect-xml-codec ;;
               oxlint-config) dir=packages/oxlint-config ;;
+              peppol-schema) dir=packages/peppol-schema ;;
               *) continue ;;
             esac
             if gh release view "$tag" >/dev/null 2>&1; then

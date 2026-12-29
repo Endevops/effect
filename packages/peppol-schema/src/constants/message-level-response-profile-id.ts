@@ -1,6 +1,6 @@
 /**
- * @description PEPPOL profile id for the message level response, version 3. It is the `cbc:ProfileID` value fixed by {@link PeppolMessageLevelResponse} and is
- * matched when dispatching `ApplicationResponse` documents to that schema.
+ * @description PEPPOL profile id for the message level response, version 3. It is the `cbc:ProfileID` value fixed by
+ * {@link PeppolMessageLevelResponse} and is matched when dispatching `ApplicationResponse` documents to that schema.
  *
  * @example
  *   ```ts

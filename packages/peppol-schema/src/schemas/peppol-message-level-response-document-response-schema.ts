@@ -27,8 +27,8 @@ export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMes
      */
     response: PeppolDocumentResponseDocument.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Response' })),
     /**
-     * @description The document reference is used to provide a reference to the envelope of the business document on which the message level response is based.
-     * The message level response message may only cover exactly one business document. The element
+     * @description The document reference is used to provide a reference to the envelope of the business document on which the message level response
+     * is based. The message level response message may only cover exactly one business document. The element
      * `cac:DocumentResponse/cac:DocumentReference/cbc:ID` **MUST** contain the instance identifier of the envelope of the original business
      * document.
      *
@@ -38,8 +38,8 @@ export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMes
       Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference' })
     ),
     /**
-     * @description A response to a particular line in the document. If the document response is negative (code='RE'), the line response element is used to specify
-     * the errors in the business document.
+     * @description A response to a particular line in the document. If the document response is negative (code='RE'), the line response element is
+     * used to specify the errors in the business document.
      *
      * @summary Line response information
      */

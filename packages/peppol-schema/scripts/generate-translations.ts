@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// fallow-ignore-file security-sink
+// fallow-ignore-file security-sinks
 // Offline CLI script: destination path is provided by the developer invoking it,
 // so filesystem targets are operator-controlled, not untrusted input.
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
@@ -37,7 +37,7 @@ const Translations = Schema.Record(Schema.String, Schema.Record(Schema.String, T
 /**
  * @description One generated file, ready to be written to disk.
  */
-const TranslationFile = Schema.Struct({ content: Schema.String, destination: Schema.String });
+type TranslationFile = { readonly content: string; readonly destination: string };
 
 /**
  * @description Raised when the translations asset does not match the expected shape.
@@ -90,12 +90,12 @@ const renderFiles = Effect.fnUntraced(function* (destination: string) {
       return {
         content: renderTranslationFile(file, value),
         destination: path.join(destination, `${filename}.translations.ts`),
-      } satisfies typeof TranslationFile.Type;
+      } satisfies TranslationFile;
     }
   );
 });
 
-const writeFile = Effect.fn('generateTranslations.writeFile')(function* (file: typeof TranslationFile.Type) {
+const writeFile = Effect.fn('generateTranslations.writeFile')(function* (file: TranslationFile) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const relative = path.relative(process.cwd(), file.destination);

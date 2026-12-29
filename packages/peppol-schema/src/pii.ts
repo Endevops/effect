@@ -128,5 +128,6 @@ export const redactPii = <S extends Schema.Constraint>(
 export const redactPiiXml = (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
   Effect.gen(function* () {
     const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
-    return yield* Schema.encodeEffect(PeppolDocumentSchema)(yield* redactPii(PeppolDocumentSchema, document, salt));
+    const redacted = yield* redactPii(PeppolDocumentSchema, document, salt);
+    return yield* Schema.encodeEffect(PeppolDocumentSchema)(redacted);
   });

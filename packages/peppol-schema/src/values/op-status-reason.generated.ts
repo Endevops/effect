@@ -14,12 +14,13 @@
  */
 export const opStatusReason: Record<OpStatusReasonKeys, string> = {
   /**
-   * @description Indicates that receiver of the documents sends the message just to update the status and there are no problems with document processing.
+   * @description Indicates that receiver of the documents sends the message just to update the status and there are no problems with document
+   * processing.
    */
   NON: 'No Issue',
   /**
-   * @description Indicates that the received document did not contain references as required by the receiver for correctly routing the document for approval or
-   * processing.
+   * @description Indicates that the received document did not contain references as required by the receiver for correctly routing the document for
+   * approval or processing.
    */
   REF: 'References incorrect',
   /**

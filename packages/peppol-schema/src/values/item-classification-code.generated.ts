@@ -94,8 +94,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   AT: 'Price look up number',
   /**
-   * @description Number assigned under the NATO (North Atlantic Treaty Organization) codification system to provide the identification of an approved item of
-   * supply.
+   * @description Number assigned under the NATO (North Atlantic Treaty Organization) codification system to provide the identification of an approved
+   * item of supply.
    */
   AU: 'NSN (North Atlantic Treaty Organization Stock Number)',
   /**
@@ -275,8 +275,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   GB: "Buyer's internal product group code",
   /**
-   * @description The GMN is the GS1-identification key used to identify a product model or product family based on attributes common to the model or family as
-   * defined by industry or regulation.
+   * @description The GMN is the GS1-identification key used to identify a product model or product family based on attributes common to the model or
+   * family as defined by industry or regulation.
    */
   GMN: 'Global model number',
   /**
@@ -288,8 +288,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   GS: 'General specification number',
   /**
-   * @description The item number is part of, or is generated in the context of the Harmonised Commodity Description and Coding System (Harmonised System), as
-   * developed and maintained by the World Customs Organization (WCO).
+   * @description The item number is part of, or is generated in the context of the Harmonised Commodity Description and Coding System (Harmonised
+   * System), as developed and maintained by the World Customs Organization (WCO).
    */
   HS: 'Harmonised system',
   /**
@@ -365,7 +365,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   RN: 'Release number',
   /**
-   * @description The item number identifies the production or manufacturing run or sequence in which the item was manufactured, processed or assembled.
+   * @description The item number identifies the production or manufacturing run or sequence in which the item was manufactured, processed or
+   * assembled.
    */
   RU: 'Run number',
   /**
@@ -377,7 +378,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SA: "Supplier's article number",
   /**
-   * @description The item number relates to a standard group of other items (mixed) which are grouped together as a single item for identification purposes.
+   * @description The item number relates to a standard group of other items (mixed) which are grouped together as a single item for identification
+   * purposes.
    */
   SG: 'Standard group of products (mixed assortment)',
   /**
@@ -425,11 +427,13 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SS: "Supplier's supplier article number",
   /**
-   * @description A US Department of Transportation (DOT) code to identify hazardous (dangerous) goods, managed by the Customs and Border Protection (CBP) agency.
+   * @description A US Department of Transportation (DOT) code to identify hazardous (dangerous) goods, managed by the Customs and Border Protection
+   * (CBP) agency.
    */
   SSA: '46 Level DOT Code',
   /**
-   * @description A US code agreed to by the airline industry to identify hazardous (dangerous) goods, managed by the Customs and Border Protection (CBP) agency.
+   * @description A US code agreed to by the airline industry to identify hazardous (dangerous) goods, managed by the Customs and Border Protection
+   * (CBP) agency.
    */
   SSB: 'Airline Tariff 6D',
   /**
@@ -437,8 +441,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SSC: 'Title 49 Code of Federal Regulations',
   /**
-   * @description A US Department of Transportation/Federal Aviation Administration code used to identify hazardous (dangerous) goods, managed by the Customs and
-   * Border Protection (CBP) agency.
+   * @description A US Department of Transportation/Federal Aviation Administration code used to identify hazardous (dangerous) goods, managed by the
+   * Customs and Border Protection (CBP) agency.
    */
   SSD: 'International Civil Aviation Administration code',
   /**
@@ -486,7 +490,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SSO: 'United Nations Dangerous Goods List',
   /**
-   * @description A code established by the International Code of Botanical Nomenclature (ICBN) used to classify and identify botanical articles and commodities.
+   * @description A code established by the International Code of Botanical Nomenclature (ICBN) used to classify and identify botanical articles and
+   * commodities.
    */
   SSP: 'International Code of Botanical Nomenclature (ICBN)',
   /**
@@ -642,8 +647,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SUA: 'NHS (National Health Services) eClass',
   /**
-   * @description US FDA Product Code Classification Database contains medical device names and associated information developed by the Center for Devices and
-   * Radiological Health (CDRH).
+   * @description US FDA Product Code Classification Database contains medical device names and associated information developed by the Center for
+   * Devices and Radiological Health (CDRH).
    */
   SUB: 'US FDA (Food and Drug Administration) Product Code Classification Database',
   /**
@@ -651,17 +656,18 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   SUC: 'SNOMED CT (Systematized Nomenclature of Medicine-Clinical Terms)',
   /**
-   * @description A standard international nomenclature and computer coding system for medical devices maintained by the Emergency Care Research Institute (ECRI).
+   * @description A standard international nomenclature and computer coding system for medical devices maintained by the Emergency Care Research
+   * Institute (ECRI).
    */
   SUD: 'UMDNS (Universal Medical Device Nomenclature System)',
   /**
-   * @description A unique, 13-digit number assigned according to the numbering structure of the GS1 system and used to identify a type of Reusable Transport Item
-   * (RTI).
+   * @description A unique, 13-digit number assigned according to the numbering structure of the GS1 system and used to identify a type of Reusable
+   * Transport Item (RTI).
    */
   SUE: 'GS1 Global Returnable Asset Identifier, non-serialised',
   /**
-   * @description The International Mobile Station Equipment Identity (IMEI) is a unique number to identify mobile phones. It includes the origin, model and serial
-   * number of the device. The structure is specified in 3GPP TS 23.003.
+   * @description The International Mobile Station Equipment Identity (IMEI) is a unique number to identify mobile phones. It includes the origin,
+   * model and serial number of the device. The structure is specified in 3GPP TS 23.003.
    */
   SUF: 'IMEI',
   /**
@@ -697,9 +703,9 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   TG: 'Transport group number',
   /**
-   * @description A unique number assigned to a taxonomic entity, commonly to a species of plants or animals, providing information on their hierarchical
-   * classification, scientific name, taxonomic rank, associated synonyms and vernacular names where appropriate, data source information and data
-   * quality indicators.
+   * @description A unique number assigned to a taxonomic entity, commonly to a species of plants or animals, providing information on their
+   * hierarchical classification, scientific name, taxonomic rank, associated synonyms and vernacular names where appropriate, data source information
+   * and data quality indicators.
    */
   TSN: 'Taxonomic Serial Number',
   /**
@@ -707,8 +713,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    */
   TSO: 'IMDG main hazard class',
   /**
-   * @description The number is part of, or is generated in the context of the Combined Nomenclature classification, as developed and maintained by the European
-   * Union (EU).
+   * @description The number is part of, or is generated in the context of the Combined Nomenclature classification, as developed and maintained by
+   * the European Union (EU).
    */
   TSP: 'EU Combined Nomenclature',
   /**

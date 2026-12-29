@@ -15,8 +15,8 @@ Requires `effect`, `fast-xml-parser` and `fast-xml-builder` as peer dependencies
 Decode any PEPPOL document from an XML string (dispatches on the root element; `ApplicationResponse` is split by `cbc:ProfileID`):
 
 ```ts
-import { Schema } from 'effect';
 import { PeppolCreditNote, PeppolDocumentSchema, PeppolInvoice, PeppolInvoiceResponse, PeppolMessageLevelResponse } from '@endevops/peppol-schema';
+import { Schema } from 'effect';
 
 const doc = Schema.decodeUnknownSync(PeppolDocumentSchema)(xmlString);
 if (Schema.is(PeppolInvoice)(doc)) {
@@ -36,8 +36,8 @@ const xml = Schema.encodeUnknownSync(PeppolDocumentSchema)(doc);
 Run the Schematron rule set or a single rule:
 
 ```ts
-import { Effect } from 'effect';
 import { Schematron, validateCenEn16931Br01 } from '@endevops/peppol-schema/schematron';
+import { Effect } from 'effect';
 
 const program = Effect.gen(function* () {
   yield* (yield* Schematron).run(doc); // fails with SchematronValidationError listing every failed rule
@@ -102,14 +102,12 @@ code lists; see [NOTICE](NOTICE) for attributions.
 
 ## Versioning
 
-Versioning is fully automated via **semantic-release** and Conventional Commits:
-
-- `master` → stable releases (`v1.2.3`)
-- `develop` → beta prereleases
-- `feature/*` → alpha prereleases
-- `hotfix/*` → release-candidate prereleases
-
-See [docs/versioning.md](docs/versioning.md) for the full strategy.
+This package now lives in the [`Endevops/effect`](https://github.com/Endevops/effect)
+monorepo. Versioning is driven by **Nx Release** and Conventional Commits: a
+`feat:`/`fix:`/`perf:` commit touching this package on `master` cuts the next
+`<project>-v<version>` tag (here `peppol-schema-v<version>`) and publishes it.
+See the monorepo's [`docs/versioning.md`](https://github.com/Endevops/effect/blob/master/docs/versioning.md)
+for the full strategy.
 
 ## Tech Stack
 

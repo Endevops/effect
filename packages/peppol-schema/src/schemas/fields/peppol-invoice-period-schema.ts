@@ -6,8 +6,8 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolVatDateCode } from '#/schemas/values/vat-date-code-schema.ts';
 
 /**
- * @description A group of business terms providing information on the invoice period. Also called delivery period. If the group is used, the invoiceing period
- * start date and/or end date must be used.
+ * @description A group of business terms providing information on the invoice period. Also called delivery period. If the group is used, the
+ * invoiceing period start date and/or end date must be used.
  *
  * @summary DELIVERY OR INVOICE PERIOD
  *

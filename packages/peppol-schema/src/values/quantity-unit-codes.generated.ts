@@ -18,7 +18,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   '10': 'group',
   /**
-   * @description A unit of count defining the number of outfits (outfit: a complete set of equipment / materials / objects used for a specific purpose).
+   * @description A unit of count defining the number of outfits (outfit: a complete set of equipment / materials / objects used for a specific
+   * purpose).
    */
   '11': 'outfit',
   /**
@@ -30,7 +31,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   '14': 'shot',
   /**
-   * @description A unit of count defining the number of military sticks (military stick: bombs or paratroops released in rapid succession from an aircraft).
+   * @description A unit of count defining the number of military sticks (military stick: bombs or paratroops released in rapid succession from an
+   * aircraft).
    */
   '15': 'stick, military',
   /**
@@ -202,8 +204,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   '5A': 'barrel (US) per minute',
   /**
-   * @description A unit of count defining the number of batches (batch: quantity of material produced in one operation or number of animals or persons coming at
-   * once).
+   * @description A unit of count defining the number of batches (batch: quantity of material produced in one operation or number of animals or
+   * persons coming at once).
    */
   '5B': 'batch',
   /**
@@ -285,8 +287,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   A42: 'curie per kilogram',
   /**
-   * @description A unit of mass defining the difference between the weight of a ship when completely empty and its weight when completely loaded, expressed as the
-   * number of tons.
+   * @description A unit of mass defining the difference between the weight of a ship when completely empty and its weight when completely loaded,
+   * expressed as the number of tons.
    */
   A43: 'deadweight tonnage',
 
@@ -336,8 +338,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   A74: 'foot pound-force per second',
   /**
-   * @description A unit of information typically used for billing purposes, defined as either the number of metric tons or the number of cubic metres, whichever
-   * is the larger.
+   * @description A unit of information typically used for billing purposes, defined as either the number of metric tons or the number of cubic
+   * metres, whichever is the larger.
    */
   A75: 'freight ton',
 
@@ -447,7 +449,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   ATM: 'standard atmosphere',
   /**
-   * @description A unit of distance used for measuring the diameter of small tubes or wires such as the outer diameter of hypotermic or suture needles.
+   * @description A unit of distance used for measuring the diameter of small tubes or wires such as the outer diameter of hypotermic or suture
+   * needles.
    */
   AWG: 'american wire gauge',
   /**
@@ -659,7 +662,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   BAR: 'bar [unit of pressure]',
   /**
-   * @description A unit of area of 112 sheets of tin mil products (tin plate, tin free steel or black plate) 14 by 20 inches, or 31,360 square inches.
+   * @description A unit of area of 112 sheets of tin mil products (tin plate, tin free steel or black plate) 14 by 20 inches, or 31,360 square
+   * inches.
    */
   BB: 'base box',
   /**
@@ -825,8 +829,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   C68: 'petajoule',
   /**
-   * @description A unit of subjective sound loudness. A sound has loudness p phons if it seems to the listener to be equal in loudness to the sound of a pure tone
-   * of frequency 1 kilohertz and strength p decibels.
+   * @description A unit of subjective sound loudness. A sound has loudness p phons if it seems to the listener to be equal in loudness to the sound
+   * of a pure tone of frequency 1 kilohertz and strength p decibels.
    */
   C69: 'phon',
 
@@ -878,8 +882,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   C89: 'reciprocal henry',
   /**
-   * @description A unit of count defining the number of coil groups (coil group: groups of items arranged by lengths of those items placed in a joined sequence of
-   * concentric circles).
+   * @description A unit of count defining the number of coil groups (coil group: groups of items arranged by lengths of those items placed in a
+   * joined sequence of concentric circles).
    */
   C9: 'coil group',
 
@@ -1165,8 +1169,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   DMK: 'square decimetre',
   /**
-   * @description A unit of volume defining the number of kilolitres of a product at a temperature of 15 degrees Celsius, especially in relation to hydrocarbon
-   * oils.
+   * @description A unit of volume defining the number of kilolitres of a product at a temperature of 15 degrees Celsius, especially in relation to
+   * hydrocarbon oils.
    */
   DMO: 'standard kilolitre',
 
@@ -1270,7 +1274,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   E20: 'megabit per second',
   /**
-   * @description A unit of count defining the number of shares (share: a total or portion of the parts into which a business entity’s capital is divided).
+   * @description A unit of count defining the number of shares (share: a total or portion of the parts into which a business entity’s capital is
+   * divided).
    */
   E21: 'shares',
   /**
@@ -1278,8 +1283,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   E22: 'TEU',
   /**
-   * @description A unit of count defining the number of tyres (a solid or air-filled covering placed around a wheel rim to form a soft contact with the road,
-   * absorb shock and provide traction).
+   * @description A unit of count defining the number of tyres (a solid or air-filled covering placed around a wheel rim to form a soft contact with
+   * the road, absorb shock and provide traction).
    */
   E23: 'tyre',
   /**
@@ -1295,8 +1300,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   E28: 'air dry ton',
   /**
-   * @description A unit of count defining the number of strands (strand: long, thin, flexible, single thread, strip of fibre, constituent filament or multiples of
-   * the same, twisted together).
+   * @description A unit of count defining the number of strands (strand: long, thin, flexible, single thread, strip of fibre, constituent filament or
+   * multiples of the same, twisted together).
    */
   E30: 'strand',
   /**
@@ -1732,8 +1737,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   F79: 'inch of mercury',
   /**
-   * @description A unit of power defining the amount of power required to move a given volume of water against acceleration of gravity to a specified elevation
-   * (pressure head).
+   * @description A unit of power defining the amount of power required to move a given volume of water against acceleration of gravity to a specified
+   * elevation (pressure head).
    */
   F80: 'water horse power',
 
@@ -1795,8 +1800,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   FH: 'micromole',
   /**
-   * @description A unit of count defining the number of failures that can be expected over a specified time interval. Failure rates of semiconductor components
-   * are often specified as FIT (failures in time unit) where 1 FIT = 10⁻⁹ /h.
+   * @description A unit of count defining the number of failures that can be expected over a specified time interval. Failure rates of semiconductor
+   * components are often specified as FIT (failures in time unit) where 1 FIT = 10⁻⁹ /h.
    */
   FIT: 'failures in time',
   /**
@@ -2024,8 +2029,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   GF: 'gram per metre (gram per 100 centimetres)',
   /**
-   * @description A unit of mass defining the number of grams of a fissile isotope (fissile isotope: an isotope whose nucleus is able to be split when irradiated
-   * with low energy neutrons).
+   * @description A unit of mass defining the number of grams of a fissile isotope (fissile isotope: an isotope whose nucleus is able to be split when
+   * irradiated with low energy neutrons).
    */
   GFI: 'gram of fissile isotope',
   /**
@@ -2239,20 +2244,20 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   H77: 'module width',
   /**
-   * @description A unit of distance used for measuring the diameter of small tubes such as urological instruments and catheters. Synonym: French, Charrière,
-   * Charrière gauge.
+   * @description A unit of distance used for measuring the diameter of small tubes such as urological instruments and catheters. Synonym: French,
+   * Charrière, Charrière gauge.
    */
   H79: 'French gauge',
   /**
-   * @description A unit of measure used to describe the height in rack units of equipment intended for mounting in a 19-inch rack or a 23-inch rack. One rack unit
-   * is 1.75 inches (44.45 mm) high.
+   * @description A unit of measure used to describe the height in rack units of equipment intended for mounting in a 19-inch rack or a 23-inch rack.
+   * One rack unit is 1.75 inches (44.45 mm) high.
    */
   H80: 'rack unit',
 
   H81: 'millimetre per minute',
   /**
-   * @description A unit of length defining the number of big points (big point: Adobe software(US) defines the big point to be exactly 1/72 inch (0.013 888 9 inch
-   * or 0.352 777 8 millimeters))
+   * @description A unit of length defining the number of big points (big point: Adobe software(US) defines the big point to be exactly 1/72 inch
+   * (0.013 888 9 inch or 0.352 777 8 millimeters))
    */
   H82: 'big point',
 
@@ -2400,7 +2405,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   J12: 'per mille per psi',
   /**
-   * @description A unit of relative density as a measure of how heavy or light a petroleum liquid is compared to water (API: American Petroleum Institute).
+   * @description A unit of relative density as a measure of how heavy or light a petroleum liquid is compared to water (API: American Petroleum
+   * Institute).
    */
   J13: 'degree API',
   /**
@@ -2442,7 +2448,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   J26: 'reciprocal degree Fahrenheit',
   /**
-   * @description A unit of density as a measure of sugar content of must, the unfermented liqueur from which wine is made. Named after Ferdinand Oechsle.
+   * @description A unit of density as a measure of sugar content of must, the unfermented liqueur from which wine is made. Named after Ferdinand
+   * Oechsle.
    */
   J27: 'degree Oechsle',
 
@@ -2876,8 +2883,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   KNT: 'knot',
   /**
-   * @description A unit of count defining the number of milligrams of potassium hydroxide per gram of product as a measure of the concentration of potassium
-   * hydroxide in the product.
+   * @description A unit of count defining the number of milligrams of potassium hydroxide per gram of product as a measure of the concentration of
+   * potassium hydroxide in the product.
    */
   KO: 'milliequivalence caustic potash per gram of product',
 
@@ -3207,8 +3214,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   M18: 'gigahertz metre',
   /**
-   * @description An empirical measure for describing wind speed based mainly on observed sea conditions. The Beaufort scale indicates the wind speed by numbers
-   * that typically range from 0 for calm, to 12 for hurricane.
+   * @description An empirical measure for describing wind speed based mainly on observed sea conditions. The Beaufort scale indicates the wind speed
+   * by numbers that typically range from 0 for calm, to 12 for hurricane.
    */
   M19: 'Beaufort',
 
@@ -3264,7 +3271,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M4: 'monetary value',
   /**
-   * @description Unit of the length according to the Anglo-American and Imperial system of units divided by the power of the SI base unit second by exponent 2.
+   * @description Unit of the length according to the Anglo-American and Imperial system of units divided by the power of the SI base unit second by
+   * exponent 2.
    */
   M40: 'yard per second squared',
   /**
@@ -3306,7 +3314,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   M5: 'microcurie',
   /**
-   * @description Unit commonly used in Great Britain at rural distances: 1 furlong = 40 rods = 10 chains (UK) = 1/8 mile = 1/10 furlong = 220 yards = 660 foot.
+   * @description Unit commonly used in Great Britain at rural distances: 1 furlong = 40 rods = 10 chains (UK) = 1/8 mile = 1/10 furlong = 220 yards =
+   * 660 foot.
    */
   M50: 'furlong',
   /**
@@ -3408,7 +3417,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M75: 'kilopound-force',
   /**
-   * @description Non SI-conforming unit of the power, which corresponds to a mass of a pound multiplied with the acceleration of a foot per square second.
+   * @description Non SI-conforming unit of the power, which corresponds to a mass of a pound multiplied with the acceleration of a foot per square
+   * second.
    */
   M76: 'poundal',
   /**
@@ -3416,8 +3426,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M77: 'kilogram metre per second squared',
   /**
-   * @description 0,001-fold of the unit of the weight, defined as a mass of 1 kg which finds out about a weight strength from 1 kp by the gravitational force at
-   * sea level which corresponds to a strength of 9,806 65 newton.
+   * @description 0,001-fold of the unit of the weight, defined as a mass of 1 kg which finds out about a weight strength from 1 kp by the
+   * gravitational force at sea level which corresponds to a strength of 9,806 65 newton.
    */
   M78: 'pond',
   /**
@@ -3445,8 +3455,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M84: 'pound per yard',
   /**
-   * @description Non SI-conforming unit of the mass used in the mineralogy to determine the concentration of precious metals in ore according to the mass of the
-   * precious metal in milligrams in a sample of the mass of an assay sound (number of troy ounces in a short ton (1 000 lb)).
+   * @description Non SI-conforming unit of the mass used in the mineralogy to determine the concentration of precious metals in ore according to the
+   * mass of the precious metal in milligrams in a sample of the mass of an assay sound (number of troy ounces in a short ton (1 000 lb)).
    */
   M85: 'ton, assay',
   /**
@@ -3472,13 +3482,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M90: 'kilopound per hour',
   /**
-   * @description Proportion of the mass consisting of the avoirdupois pound according to the avoirdupois unit system divided by the avoirdupois pound according to
-   * the avoirdupois unit system.
+   * @description Proportion of the mass consisting of the avoirdupois pound according to the avoirdupois unit system divided by the avoirdupois pound
+   * according to the avoirdupois unit system.
    */
   M91: 'pound per pound',
   /**
-   * @description Product of the unit pound-force according to the Anglo-American system of units and the unit foot according to the Anglo-American and the
-   * Imperial system of units.
+   * @description Product of the unit pound-force according to the Anglo-American system of units and the unit foot according to the Anglo-American
+   * and the Imperial system of units.
    */
   M92: 'pound-force foot',
   /**
@@ -3490,11 +3500,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M94: 'kilogram metre',
   /**
-   * @description Product of the non SI-conforming unit of the force poundal and the unit foot according to the Anglo-American and Imperial system of units .
+   * @description Product of the non SI-conforming unit of the force poundal and the unit foot according to the Anglo-American and Imperial system of
+   * units .
    */
   M95: 'poundal foot',
   /**
-   * @description Product of the non SI-conforming unit of the force poundal and the unit inch according to the Anglo-American and Imperial system of units .
+   * @description Product of the non SI-conforming unit of the force poundal and the unit inch according to the Anglo-American and Imperial system of
+   * units .
    */
   M96: 'poundal inch',
   /**
@@ -3506,7 +3518,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M98: 'kilogram centimetre per second',
   /**
-   * @description Product of the 0,001-fold of the SI base unit kilogram and the 0,01-fold of the SI base unit metre divided by the SI base unit second.
+   * @description Product of the 0,001-fold of the SI base unit kilogram and the 0,01-fold of the SI base unit metre divided by the SI base unit
+   * second.
    */
   M99: 'gram centimetre per second',
   /**
@@ -3518,13 +3531,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   MAM: 'megametre',
   /**
-   * @description A unit of electrical reactive power represented by a current of one thousand amperes flowing due a potential difference of one thousand volts
-   * where the sine of the phase angle between them is 1.
+   * @description A unit of electrical reactive power represented by a current of one thousand amperes flowing due a potential difference of one
+   * thousand volts where the sine of the phase angle between them is 1.
    */
   MAR: 'megavar',
   /**
-   * @description A unit of power defining the rate of energy transferred or consumed when a current of 1000 amperes flows due to a potential of 1000 volts at
-   * unity power factor.
+   * @description A unit of power defining the rate of energy transferred or consumed when a current of 1000 amperes flows due to a potential of 1000
+   * volts at unity power factor.
    */
   MAW: 'megawatt',
   /**
@@ -3632,13 +3645,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N1: 'pen calorie',
   /**
-   * @description Product of the avoirdupois pound according to the avoirdupois unit system and the unit foot according to the Anglo-American and Imperial system
-   * of units divided by the SI base unit second.
+   * @description Product of the avoirdupois pound according to the avoirdupois unit system and the unit foot according to the Anglo-American and
+   * Imperial system of units divided by the SI base unit second.
    */
   N10: 'pound foot per second',
   /**
-   * @description Product of the avoirdupois pound according to the avoirdupois unit system and the unit inch according to the Anglo-American and Imperial system
-   * of units divided by the SI base unit second.
+   * @description Product of the avoirdupois pound according to the avoirdupois unit system and the unit inch according to the Anglo-American and
+   * Imperial system of units divided by the SI base unit second.
    */
   N11: 'pound inch per second',
   /**
@@ -3646,43 +3659,43 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N12: 'Pferdestaerke',
   /**
-   * @description Non SI-conforming unit of pressure, at which a value of 1 cmHg meets the static pressure, which is generated by a mercury at a temperature of 0
-   * °C with a height of 1 centimetre .
+   * @description Non SI-conforming unit of pressure, at which a value of 1 cmHg meets the static pressure, which is generated by a mercury at a
+   * temperature of 0 °C with a height of 1 centimetre .
    */
   N13: 'centimetre of mercury (0 ºC)',
   /**
-   * @description Non SI-conforming unit of pressure, at which a value of 1 cmH2O meets the static pressure, which is generated by a head of water at a temperature
-   * of 4 °C with a height of 1 centimetre .
+   * @description Non SI-conforming unit of pressure, at which a value of 1 cmH2O meets the static pressure, which is generated by a head of water at
+   * a temperature of 4 °C with a height of 1 centimetre .
    */
   N14: 'centimetre of water (4 ºC)',
   /**
-   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 ftH2O is equivalent to
-   * the static pressure, which is generated by a head of water at a temperature 39,2°F with a height of 1 foot .
+   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 ftH2O is
+   * equivalent to the static pressure, which is generated by a head of water at a temperature 39,2°F with a height of 1 foot .
    */
   N15: 'foot of water (39.2 ºF)',
   /**
-   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inHg meets the static
-   * pressure, which is generated by a mercury at a temperature of 32°F with a height of 1 inch.
+   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inHg meets
+   * the static pressure, which is generated by a mercury at a temperature of 32°F with a height of 1 inch.
    */
   N16: 'inch of mercury (32 ºF)',
   /**
-   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inHg meets the static
-   * pressure, which is generated by a mercury at a temperature of 60°F with a height of 1 inch.
+   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inHg meets
+   * the static pressure, which is generated by a mercury at a temperature of 60°F with a height of 1 inch.
    */
   N17: 'inch of mercury (60 ºF)',
   /**
-   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inH2O meets the static
-   * pressure, which is generated by a head of water at a temperature of 39,2°F with a height of 1 inch .
+   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inH2O meets
+   * the static pressure, which is generated by a head of water at a temperature of 39,2°F with a height of 1 inch .
    */
   N18: 'inch of water (39.2 ºF)',
   /**
-   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inH2O meets the static
-   * pressure, which is generated by a head of water at a temperature of 60°F with a height of 1 inch .
+   * @description Non SI-conforming unit of pressure according to the Anglo-American and Imperial system for units, whereas the value of 1 inH2O meets
+   * the static pressure, which is generated by a head of water at a temperature of 60°F with a height of 1 inch .
    */
   N19: 'inch of water (60 ºF)',
   /**
-   * @description Non SI-conforming unit of the pressure according to the Anglo-American system of units as the 1000-fold of the unit of the force pound-force
-   * divided by the power of the unit inch by exponent 2.
+   * @description Non SI-conforming unit of the pressure according to the Anglo-American system of units as the 1000-fold of the unit of the force
+   * pound-force divided by the power of the unit inch by exponent 2.
    */
   N20: 'kip per square inch',
   /**
@@ -3690,13 +3703,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N21: 'poundal per square foot',
   /**
-   * @description Unit of the surface specific mass (avoirdupois ounce according to the avoirdupois system of units according to the surface square inch according
-   * to the Anglo-American and Imperial system of units).
+   * @description Unit of the surface specific mass (avoirdupois ounce according to the avoirdupois system of units according to the surface square
+   * inch according to the Anglo-American and Imperial system of units).
    */
   N22: 'ounce (avoirdupois) per square inch',
   /**
-   * @description Not SI-conforming unit of pressure, whereas a value of 1 mH2O is equivalent to the static pressure, which is produced by one metre high water
-   * column .
+   * @description Not SI-conforming unit of pressure, whereas a value of 1 mH2O is equivalent to the static pressure, which is produced by one metre
+   * high water column .
    */
   N23: 'conventional metre of water',
   /**
@@ -3704,8 +3717,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N24: 'gram per square millimetre',
   /**
-   * @description Unit for areal-related mass as a unit pound according to the avoirdupois unit system divided by the power of the unit yard according to the
-   * Anglo-American and Imperial system of units with exponent 2.
+   * @description Unit for areal-related mass as a unit pound according to the avoirdupois unit system divided by the power of the unit yard according
+   * to the Anglo-American and Imperial system of units with exponent 2.
    */
   N25: 'pound per square yard',
   /**
@@ -3713,7 +3726,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N26: 'poundal per square inch',
   /**
-   * @description Power of the unit foot according to the Anglo-American and Imperial system of units by exponent 4 according to NIST: 1 ft4 = 8,630 975 m4.
+   * @description Power of the unit foot according to the Anglo-American and Imperial system of units by exponent 4 according to NIST: 1 ft4 = 8,630
+   * 975 m4.
    */
   N27: 'foot to the fourth power',
   /**
@@ -3721,15 +3735,15 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N28: 'cubic decimetre per kilogram',
   /**
-   * @description Power of the unit foot according to the Anglo-American and Imperial system of units by exponent 3 divided by the unit avoirdupois pound according
-   * to the avoirdupois unit system.
+   * @description Power of the unit foot according to the Anglo-American and Imperial system of units by exponent 3 divided by the unit avoirdupois
+   * pound according to the avoirdupois unit system.
    */
   N29: 'cubic foot per pound',
 
   N3: 'print point',
   /**
-   * @description Power of the unit inch according to the Anglo-American and Imperial system of units by exponent 3 divided by the avoirdupois pound according to
-   * the avoirdupois unit system .
+   * @description Power of the unit inch according to the Anglo-American and Imperial system of units by exponent 3 divided by the avoirdupois pound
+   * according to the avoirdupois unit system .
    */
   N30: 'cubic inch per pound',
   /**
@@ -3773,13 +3787,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N40: 'kilogram per metre hour',
   /**
-   * @description Unit of the dynamic viscosity as a quotient of the 0,001-fold of the SI base unit kilogram divided by the 0,01-fold of the SI base unit metre and
-   * SI base unit second.
+   * @description Unit of the dynamic viscosity as a quotient of the 0,001-fold of the SI base unit kilogram divided by the 0,01-fold of the SI base
+   * unit metre and SI base unit second.
    */
   N41: 'gram per centimetre second',
   /**
-   * @description Non SI-conforming unit of dynamic viscosity according to the Imperial system of units as product unit of the pressure (poundal by square inch)
-   * multiplied by the SI base unit second.
+   * @description Non SI-conforming unit of dynamic viscosity according to the Imperial system of units as product unit of the pressure (poundal by
+   * square inch) multiplied by the SI base unit second.
    */
   N42: 'poundal second per square inch',
   /**
@@ -3867,13 +3881,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N63: 'British thermal unit (thermochemical) per degree Rankine',
   /**
-   * @description Unit of the heat capacity (British thermal unit according to the international table according to the Rankine degree) according to the Imperial
-   * system of units divided by the unit avoirdupois pound according to the avoirdupois system of units.
+   * @description Unit of the heat capacity (British thermal unit according to the international table according to the Rankine degree) according to
+   * the Imperial system of units divided by the unit avoirdupois pound according to the avoirdupois system of units.
    */
   N64: 'British thermal unit (thermochemical) per pound degree Rankine',
   /**
-   * @description Unit of the mass-related heat capacity as quotient 1000-fold of the calorie (international table) divided by the product of the 0,001-fold of the
-   * SI base units kilogram and kelvin.
+   * @description Unit of the mass-related heat capacity as quotient 1000-fold of the calorie (international table) divided by the product of the
+   * 0,001-fold of the SI base units kilogram and kelvin.
    */
   N65: 'kilocalorie (international table) per gram kelvin',
   /**
@@ -3889,8 +3903,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N68: 'British thermal unit (60 ºF)',
   /**
-   * @description Unit for quantity of heat, which is to be required for 1 g air free water at a constant pressure from 101,325 kPa, to warm up the pressure of
-   * standard atmosphere at sea level, from 19,5 °C on 20,5 °C.
+   * @description Unit for quantity of heat, which is to be required for 1 g air free water at a constant pressure from 101,325 kPa, to warm up the
+   * pressure of standard atmosphere at sea level, from 19,5 °C on 20,5 °C.
    */
   N69: 'calorie (20 ºC)',
   /**
@@ -3906,8 +3920,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N72: 'therm (U.S.)',
   /**
-   * @description Unit of the heat energy according to the Imperial system of units divided the unit avoirdupois pound according to the avoirdupois system of
-   * units.
+   * @description Unit of the heat energy according to the Imperial system of units divided the unit avoirdupois pound according to the avoirdupois
+   * system of units.
    */
   N73: 'British thermal unit (thermochemical) per pound',
   /**
@@ -3927,7 +3941,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N77: 'British thermal unit (thermochemical) per second square foot degree Fahrenheit',
   /**
-   * @description 1000-fold of the derived SI unit watt divided by the product of the power of the SI base unit metre by exponent 2 and the SI base unit kelvin.
+   * @description 1000-fold of the derived SI unit watt divided by the product of the power of the SI base unit metre by exponent 2 and the SI base
+   * unit kelvin.
    */
   N78: 'kilowatt per square metre kelvin',
   /**
@@ -3991,8 +4006,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N93: 'ampere per pascal',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit of the electrical charge, where the charge amounts to exactly 1 Fr where the force of 1 dyn on an equal
-   * load is performed at a distance of 1 cm.
+   * @description CGS (Centimetre-Gram-Second system) unit of the electrical charge, where the charge amounts to exactly 1 Fr where the force of 1 dyn
+   * on an equal load is performed at a distance of 1 cm.
    */
   N94: 'franklin',
   /**
@@ -4000,13 +4015,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   N95: 'ampere minute',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit of the electric power which is defined by a force of 2 dyn per cm between two parallel conductors of
-   * infinite length with negligible cross-section in the distance of 1 cm.
+   * @description CGS (Centimetre-Gram-Second system) unit of the electric power which is defined by a force of 2 dyn per cm between two parallel
+   * conductors of infinite length with negligible cross-section in the distance of 1 cm.
    */
   N96: 'biot',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit of the magnetomotive force, which is defined by the work to increase the magnetic potential of a
-   * positive common pol with 1 erg.
+   * @description CGS (Centimetre-Gram-Second system) unit of the magnetomotive force, which is defined by the work to increase the magnetic potential
+   * of a positive common pol with 1 erg.
    */
   N97: 'gilbert',
   /**
@@ -4076,8 +4091,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   OA: 'panel',
   /**
-   * @description A unit of mass defining the ozone depletion potential in kilograms of a product relative to the calculated depletion for the reference substance,
-   * Trichlorofluoromethane (CFC-11).
+   * @description A unit of mass defining the ozone depletion potential in kilograms of a product relative to the calculated depletion for the
+   * reference substance, Trichlorofluoromethane (CFC-11).
    */
   ODE: 'ozone depletion equivalent',
 
@@ -4179,8 +4194,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P26: 'phot',
   /**
-   * @description Non SI conform traditional unit, defined as density of light which impinges on a surface which has a distance of one foot from a light source,
-   * which shines with an intensity of an international candle.
+   * @description Non SI conform traditional unit, defined as density of light which impinges on a surface which has a distance of one foot from a
+   * light source, which shines with an intensity of an international candle.
    */
   P27: 'footcandle',
   /**
@@ -4192,7 +4207,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P29: 'footlambert',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit of luminance, defined as the emitted or reflected luminance by one lumen per square centimetre.
+   * @description CGS (Centimetre-Gram-Second system) unit of luminance, defined as the emitted or reflected luminance by one lumen per square
+   * centimetre.
    */
   P30: 'lambert',
   /**
@@ -4232,8 +4248,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P39: 'calorie (thermochemical) per square centimetre',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit of the areal-related energy transmission (as a measure of the incident quantity of heat of solar
-   * radiation on the earth's surface).
+   * @description CGS (Centimetre-Gram-Second system) unit of the areal-related energy transmission (as a measure of the incident quantity of heat of
+   * solar radiation on the earth's surface).
    */
   P40: 'langley',
   /**
@@ -4249,18 +4265,18 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P43: 'bel per metre',
   /**
-   * @description Non SI-conforming unit of quantity of a substance relating that one pound mole of a chemical composition corresponds to the same number of pounds
-   * as the molecular weight of one molecule of this composition in atomic mass units.
+   * @description Non SI-conforming unit of quantity of a substance relating that one pound mole of a chemical composition corresponds to the same
+   * number of pounds as the molecular weight of one molecule of this composition in atomic mass units.
    */
   P44: 'pound mole',
   /**
-   * @description Non SI-conforming unit of the power of the amount of substance non-SI compliant unit of the molar flux relating that a pound mole of a chemical
-   * composition the same number of pound corresponds like the molecular weight of a molecule of this composition in atomic mass units.
+   * @description Non SI-conforming unit of the power of the amount of substance non-SI compliant unit of the molar flux relating that a pound mole of
+   * a chemical composition the same number of pound corresponds like the molecular weight of a molecule of this composition in atomic mass units.
    */
   P45: 'pound mole per second',
   /**
-   * @description Non SI-conforming unit of the power of the amount of substance non-SI compliant unit of the molar flux relating that a pound mole of a chemical
-   * composition the same number of pound corresponds like the molecular weight of a molecule of this composition in atomic mass units.
+   * @description Non SI-conforming unit of the power of the amount of substance non-SI compliant unit of the molar flux relating that a pound mole of
+   * a chemical composition the same number of pound corresponds like the molecular weight of a molecule of this composition in atomic mass units.
    */
   P46: 'pound mole per minute',
   /**
@@ -4268,7 +4284,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P47: 'kilomole per kilogram',
   /**
-   * @description Non SI-conforming unit of the material molar flux divided by the avoirdupois pound for mass according to the avoirdupois unit system.
+   * @description Non SI-conforming unit of the material molar flux divided by the avoirdupois pound for mass according to the avoirdupois unit
+   * system.
    */
   P48: 'pound mole per pound',
   /**
@@ -4292,8 +4309,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P52: 'mol per cubic metre pascal',
   /**
-   * @description CGS (Centimetre-Gram-Second system) unit for magnetic flux of a magnetic pole (according to the interaction of identical poles of 1 dyn at a
-   * distance of a cm).
+   * @description CGS (Centimetre-Gram-Second system) unit for magnetic flux of a magnetic pole (according to the interaction of identical poles of 1
+   * dyn at a distance of a cm).
    */
   P53: 'unit pole',
   /**
@@ -4397,8 +4414,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P78: 'reciprocal square inch',
   /**
-   * @description Unit of the burst index as derived unit for pressure pascal related to the substance, represented as a quotient from the SI base unit kilogram
-   * divided by the power of the SI base unit metre by exponent 2.
+   * @description Unit of the burst index as derived unit for pressure pascal related to the substance, represented as a quotient from the SI base
+   * unit kilogram divided by the power of the SI base unit metre by exponent 2.
    */
   P79: 'pascal square metre per kilogram',
   /**
@@ -4426,9 +4443,9 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P85: 'torr per metre',
   /**
-   * @description Compound unit for pressure (pound-force according to the Anglo-American unit system divided by the power of the unit inch according to the
-   * Anglo-American and Imperial system of units with the exponent 2) divided by the unit inch according to the Anglo-American and Imperial system of
-   * units .
+   * @description Compound unit for pressure (pound-force according to the Anglo-American unit system divided by the power of the unit inch according
+   * to the Anglo-American and Imperial system of units with the exponent 2) divided by the unit inch according to the Anglo-American and Imperial
+   * system of units .
    */
   P86: 'psi per inch',
   /**
@@ -4448,13 +4465,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   P90: 'pound-force inch per inch',
   /**
-   * @description Traditional unit for the ability of a material to allow the transition of the steam, defined at a temperature of 0 °C as steam transmittance,
-   * where the mass of one grain steam penetrates an area of one foot squared at a pressure from one inch mercury per hour.
+   * @description Traditional unit for the ability of a material to allow the transition of the steam, defined at a temperature of 0 °C as steam
+   * transmittance, where the mass of one grain steam penetrates an area of one foot squared at a pressure from one inch mercury per hour.
    */
   P91: 'perm (0 ºC)',
   /**
-   * @description Traditional unit for the ability of a material to allow the transition of the steam, defined at a temperature of 23 °C as steam transmittance at
-   * which the mass of one grain of steam penetrates an area of one square foot at a pressure of one inch mercury per hour.
+   * @description Traditional unit for the ability of a material to allow the transition of the steam, defined at a temperature of 23 °C as steam
+   * transmittance at which the mass of one grain of steam penetrates an area of one square foot at a pressure of one inch mercury per hour.
    */
   P92: 'perm (23 ºC)',
   /**
@@ -4492,13 +4509,13 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   PD: 'pad',
   /**
-   * @description A unit of volume equal to one litre of proof spirits, or the alcohol equivalent thereof. Used for measuring the strength of distilled alcoholic
-   * liquors, expressed as a percentage of the alcohol content of a standard mixture at a specific temperature.
+   * @description A unit of volume equal to one litre of proof spirits, or the alcohol equivalent thereof. Used for measuring the strength of
+   * distilled alcoholic liquors, expressed as a percentage of the alcohol content of a standard mixture at a specific temperature.
    */
   PFL: 'proof litre',
   /**
-   * @description A unit of volume equal to one gallon of proof spirits, or the alcohol equivalent thereof. Used for measuring the strength of distilled alcoholic
-   * liquors, expressed as a percentage of the alcohol content of a standard mixture at a specific temperature.
+   * @description A unit of volume equal to one gallon of proof spirits, or the alcohol equivalent thereof. Used for measuring the strength of
+   * distilled alcoholic liquors, expressed as a percentage of the alcohol content of a standard mixture at a specific temperature.
    */
   PGL: 'proof gallon',
   /**
@@ -4548,53 +4565,53 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   Q13: 'octet per second',
   /**
-   * @description Logarithmic unit for information equal to the content of decision of a sentence of two mutually exclusive events, expressed as a logarithm to
-   * base 2.
+   * @description Logarithmic unit for information equal to the content of decision of a sentence of two mutually exclusive events, expressed as a
+   * logarithm to base 2.
    */
   Q14: 'shannon',
   /**
-   * @description Logarithmic unit for information equal to the content of decision of a sentence of ten mutually exclusive events, expressed as a logarithm to
-   * base 10.
+   * @description Logarithmic unit for information equal to the content of decision of a sentence of ten mutually exclusive events, expressed as a
+   * logarithm to base 10.
    */
   Q15: 'hartley',
   /**
-   * @description Logarithmic unit for information equal to the content of decision of a sentence of ,718 281 828 459 mutually exclusive events, expressed as a
-   * logarithm to base Euler value e.
+   * @description Logarithmic unit for information equal to the content of decision of a sentence of ,718 281 828 459 mutually exclusive events,
+   * expressed as a logarithm to base Euler value e.
    */
   Q16: 'natural unit of information',
   /**
-   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of two mutually exclusive events, expressed as a
-   * logarithm to base 2.
+   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of two mutually exclusive events,
+   * expressed as a logarithm to base 2.
    */
   Q17: 'shannon per second',
   /**
-   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of ten mutually exclusive events, expressed as a
-   * logarithm to base 10.
+   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of ten mutually exclusive events,
+   * expressed as a logarithm to base 10.
    */
   Q18: 'hartley per second',
   /**
-   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of 2,718 281 828 459 mutually exclusive events,
-   * expressed as a logarithm to base of the Euler value e.
+   * @description Time related logarithmic unit for information equal to the content of decision of a sentence of 2,718 281 828 459 mutually exclusive
+   * events, expressed as a logarithm to base of the Euler value e.
    */
   Q19: 'natural unit of information per second',
   /**
-   * @description Unit of the Einstein transition probability for spontaneous or inducing emissions and absorption according to ISO 80000-7:2008, expressed as SI
-   * base unit second divided by the SI base unit kilogram.
+   * @description Unit of the Einstein transition probability for spontaneous or inducing emissions and absorption according to ISO 80000-7:2008,
+   * expressed as SI base unit second divided by the SI base unit kilogram.
    */
   Q20: 'second per kilogramm',
   /**
-   * @description Unit of the first radiation constants c1 = 2·p·h·c0², the value of which is 3,741 771 18·10?¹6-fold that of the comparative value of the product
-   * of the derived SI unit watt multiplied with the power of the SI base unit metre with the exponent 2.
+   * @description Unit of the first radiation constants c1 = 2·p·h·c0², the value of which is 3,741 771 18·10?¹6-fold that of the comparative value of
+   * the product of the derived SI unit watt multiplied with the power of the SI base unit metre with the exponent 2.
    */
   Q21: 'watt square metre',
   /**
-   * @description Unit of the density of states as an expression of angular frequency as complement of the product of hertz and radiant and the power of SI base
-   * unit metre by exponent 3 .
+   * @description Unit of the density of states as an expression of angular frequency as complement of the product of hertz and radiant and the power
+   * of SI base unit metre by exponent 3 .
    */
   Q22: 'second per radian cubic metre',
   /**
-   * @description Complement of the derived SI unit weber as unit of the Josephson constant, which value is equal to the 384 597,891-fold of the reference value
-   * gigahertz divided by volt.
+   * @description Complement of the derived SI unit weber as unit of the Josephson constant, which value is equal to the 384 597,891-fold of the
+   * reference value gigahertz divided by volt.
    */
   Q23: 'weber to the power minus one',
   /**
@@ -4602,16 +4619,18 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   Q24: 'reciprocal inch',
   /**
-   * @description Unit used at the statement of relative refractive indexes of optical systems as complement of the focal length with correspondence to: 1 dpt =
-   * 1/m.
+   * @description Unit used at the statement of relative refractive indexes of optical systems as complement of the focal length with correspondence
+   * to: 1 dpt = 1/m.
    */
   Q25: 'dioptre',
   /**
-   * @description Value of the quotient from two physical units of the same kind as a numerator and denominator whereas the units are shortened mutually.
+   * @description Value of the quotient from two physical units of the same kind as a numerator and denominator whereas the units are shortened
+   * mutually.
    */
   Q26: 'one per one',
   /**
-   * @description Unit for length-related rotational moment as product of the derived SI unit newton and the SI base unit metre divided by the SI base unit metre.
+   * @description Unit for length-related rotational moment as product of the derived SI unit newton and the SI base unit metre divided by the SI base
+   * unit metre.
    */
   Q27: 'newton metre per metre',
   /**
@@ -4675,8 +4694,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   QAN: 'quarter (of a year)',
   /**
-   * @description A unit of count defining the number of hardcopy pages (hardcopy page: a page rendered as printed or written output on paper, film, or other
-   * permanent medium).
+   * @description A unit of count defining the number of hardcopy pages (hardcopy page: a page rendered as printed or written output on paper, film,
+   * or other permanent medium).
    */
   QB: 'page - hardcopy',
   /**
@@ -4726,8 +4745,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   RPS: 'revolutions per second',
   /**
-   * @description A unit of information typically used for billing purposes, expressed as the number of revenue tons (revenue ton: either a metric ton or a cubic
-   * metres, whichever is the larger), moved over a distance of one mile.
+   * @description A unit of information typically used for billing purposes, expressed as the number of revenue tons (revenue ton: either a metric ton
+   * or a cubic metres, whichever is the larger), moved over a distance of one mile.
    */
   RT: 'revenue ton mile',
   /**
@@ -4789,7 +4808,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   STK: 'stick, cigarette',
   /**
-   * @description A unit of volume defining the number of litres of a product at a temperature of 15 degrees Celsius, especially in relation to hydrocarbon oils.
+   * @description A unit of volume defining the number of litres of a product at a temperature of 15 degrees Celsius, especially in relation to
+   * hydrocarbon oils.
    */
   STL: 'standard litre',
   /**
@@ -4809,8 +4829,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   SX: 'shipment',
   /**
-   * @description A unit of count defining the number of syringes (syringe: a small device for pumping, spraying and/or injecting liquids through a small
-   * aperture).
+   * @description A unit of count defining the number of syringes (syringe: a small device for pumping, spraying and/or injecting liquids through a
+   * small aperture).
    */
   SYR: 'syringe',
   /**
@@ -4824,8 +4844,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   TAH: 'kiloampere hour (thousand ampere hour)',
   /**
-   * @description A unit of chemistry defining the amount of potassium hydroxide (KOH) in milligrams that is needed to neutralize the acids in one gram of oil. It
-   * is an important quality measurement of crude oil.
+   * @description A unit of chemistry defining the amount of potassium hydroxide (KOH) in milligrams that is needed to neutralize the acids in one
+   * gram of oil. It is an important quality measurement of crude oil.
    */
   TAN: 'total acid number',
 
@@ -4839,8 +4859,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   TIP: 'metric ton, including inner packaging',
   /**
-   * @description A unit of information typically used for billing purposes, expressed as the number of tonnes (metric tons) moved over a distance of one
-   * kilometre.
+   * @description A unit of information typically used for billing purposes, expressed as the number of tonnes (metric tons) moved over a distance of
+   * one kilometre.
    */
   TKM: 'tonne kilometre',
   /**
@@ -5024,7 +5044,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   X7B: 'Case, wooden',
   /**
-   * @description A platform or open-ended box, made of wood, on which goods are retained for ease of mechanical handling during transport and storage.
+   * @description A platform or open-ended box, made of wood, on which goods are retained for ease of mechanical handling during transport and
+   * storage.
    */
   X8A: 'Pallet, wooden',
   /**
@@ -5262,7 +5283,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XEN: 'Envelope',
   /**
-   * @description A flexible containment bag made of plastic, typically for the transportation bulk non-hazardous cargoes using standard size shipping containers.
+   * @description A flexible containment bag made of plastic, typically for the transportation bulk non-hazardous cargoes using standard size shipping
+   * containers.
    */
   XFB: 'Flexibag',
 
@@ -5270,7 +5292,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XFD: 'Crate, framed',
   /**
-   * @description A flexible containment tank made of plastic, typically for the transportation bulk non-hazardous cargoes using standard size shipping containers.
+   * @description A flexible containment tank made of plastic, typically for the transportation bulk non-hazardous cargoes using standard size
+   * shipping containers.
    */
   XFE: 'Flexitank',
 
@@ -5360,8 +5383,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XIZ: 'Ingots, in bundle/bunch/truss',
   /**
-   * @description A flexible containment bag, widely used for storage, transportation and handling of powder, flake or granular materials. Typically constructed
-   * from woven polypropylene (PP) fabric in the form of cubic bags.
+   * @description A flexible containment bag, widely used for storage, transportation and handling of powder, flake or granular materials. Typically
+   * constructed from woven polypropylene (PP) fabric in the form of cubic bags.
    */
   XJB: 'Bag, jumbo',
 
@@ -5589,7 +5612,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XPV: 'Pipes, in bundle/bunch/truss',
   /**
-   * @description Platform or open-ended box, usually made of wood, on which goods are retained for ease of mechanical handling during transport and storage.
+   * @description Platform or open-ended box, usually made of wood, on which goods are retained for ease of mechanical handling during transport and
+   * storage.
    */
   XPX: 'Pallet',
 
@@ -5667,8 +5691,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XSK: 'Case, skeleton',
   /**
-   * @description Hard plastic sheeting primarily used as the base on which to stack goods to optimise the space within a container. May be used as an alternative
-   * to a palletized packaging.
+   * @description Hard plastic sheeting primarily used as the base on which to stack goods to optimise the space within a container. May be used as an
+   * alternative to a palletized packaging.
    */
   XSL: 'Slipsheet',
 
@@ -5784,8 +5808,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   XVY: 'Bulk, solid, fine particles (“powders”)',
   /**
-   * @description A reusable container made of metal, plastic, textile, wood or composite materials used to facilitate transportation of bulk solids and liquids in
-   * manageable volumes.
+   * @description A reusable container made of metal, plastic, textile, wood or composite materials used to facilitate transportation of bulk solids
+   * and liquids in manageable volumes.
    */
   XWA: 'Intermediate bulk container',
 

@@ -12,6 +12,7 @@ CI pipeline.
 | [`packages/effect-iban`](packages/effect-iban)           | `@endevops/effect-iban`      | IBAN, BBAN and BIC validation, extraction, composition and formatting.    |
 | [`packages/effect-vcard`](packages/effect-vcard)         | `@endevops/effect-vcard`     | vCard codec: decodes 2.1, 3.0 and 4.0 content into a typed contact.       |
 | [`packages/oxlint-config`](packages/oxlint-config)       | `@endevops/oxlint-config`    | Shared Oxlint preset and Effect-native rules.                             |
+| [`packages/peppol-schema`](packages/peppol-schema)       | `@endevops/peppol-schema`    | PEPPOL BIS Billing 3.0 Schema models for Invoice and Credit Note XML.     |
 | [`packages/benchmarks`](packages/benchmarks)             | `@endevops/benchmarks`       | Private. Vitest benchmarks against `@endevops/effect-codec-xml` only.     |
 
 Current versions are not listed here: each package's `<project>-v<version>` git
