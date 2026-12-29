@@ -8,12 +8,12 @@
 
 import type * as HttpClientResponse from 'effect/http/HttpClientResponse';
 
-import * as EffectConfig from '@distilled.cloud/core/config';
 import * as DistilledErrors from '@distilled.cloud/core/errors';
 import * as NodeHttpClient from '@effect/platform-node/NodeHttpClient';
 import * as Arr from 'effect/Array';
 import * as Cause from 'effect/Cause';
 import * as Clock from 'effect/Clock';
+import * as EffectConfig from 'effect/Config';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Duration from 'effect/Duration';
@@ -203,7 +203,7 @@ export class FlowinHttpClient
 /**
  * @description The HTTPS client each Flowin request goes through, presenting the client certificate. The token request uses it too.
  */
-export const httpClient = (certificate: ClientCertificateConfig): Layer.Layer<FlowinHttpClient> =>
+export const httpClient = /*@__PURE__*/ (certificate: ClientCertificateConfig): Layer.Layer<FlowinHttpClient> =>
   Layer.effect(FlowinHttpClient, HttpClient.HttpClient).pipe(
     Layer.provide(
       NodeHttpClient.layerNodeHttpOptions({
@@ -247,8 +247,8 @@ export interface ClientCredentialsConfig {
 }
 
 const removeTrailingSlash = /*@__PURE__*/ Str.replace(/\/+$/, '');
-const decodeTokenResponse = Schema.decodeUnknownEffect(TokenResponse, { errors: 'all' });
-const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeTokenResponse = /*@__PURE__*/ Schema.decodeUnknownEffect(TokenResponse, { errors: 'all' });
+const decodeJsonText = /*@__PURE__*/ Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * @description Form-encodes one Basic credential per RFC 6749 Appendix B, so a secret containing `:`, `+`, `/`, whitespace or non-ASCII reaches the
@@ -257,7 +257,7 @@ const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown)
  * `application/x-www-form-urlencoded` serializer (`UrlParams`) is deliberately not used here: it escapes `~` to `%7E`, which Flowin's token endpoint
  * rejects (verified live 2026-12-24: `%7E` returned 400 where a literal `~` minted a token).
  */
-const formEncode = (value: string | Redacted.Redacted): string =>
+const formEncode = /*@__PURE__*/ (value: string | Redacted.Redacted): string =>
   Str.replaceAll('%20', '+')(encodeURIComponent(Redacted.isRedacted(value) ? Redacted.value(value) : value));
 
 type CappedBody =
@@ -267,14 +267,15 @@ type CappedBody =
 const isTextBody = /*@__PURE__*/ Predicate.isTagged('Text');
 const isUnreadableBody = /*@__PURE__*/ Predicate.isTagged('Unreadable');
 
-const decoderBytes = (bytes: Uint8Array, fatal: boolean): string => new TextDecoder('utf-8', { fatal }).decode(bytes);
+const decoderBytes = /*@__PURE__*/ (bytes: Uint8Array, fatal: boolean): string => new TextDecoder('utf-8', { fatal }).decode(bytes);
 
 /**
  * @description Reads a response body up to `maxBytes`, stopping the stream past it instead of buffering the whole body. `Text` reports whether the
  * body was cut short; a read or decode failure is `Unreadable`, and an interruption arriving from outside is propagated as one.
  */
-const readCappedBody = (response: HttpClientResponse.HttpClientResponse, maxBytes: number, fatal: boolean): Effect.Effect<CappedBody> =>
-  Effect.gen(function* () {
+const readCappedBody =
+  /*@__PURE__*/
+  Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse, maxBytes: number, fatal: boolean): Effect.fn.Return<CappedBody> {
     const chunks = yield* Ref.make<ReadonlyArray<Uint8Array>>([]);
     const total = yield* Ref.make(0);
     const truncated = yield* Ref.make(false);
@@ -332,57 +333,57 @@ type ParsedTokenResponse = { readonly access_token: string; readonly expires_in?
  * @description The bounded excerpt of a failed token response for its typed error, marked when cut short. A failed read yields an empty excerpt
  * rather than masking the status failure.
  */
-const tokenErrorBody = (response: HttpClientResponse.HttpClientResponse): Effect.Effect<string> =>
-  Effect.gen(function* () {
-    const excerpt = yield* readCappedBody(response, MAX_TOKEN_ERROR_BODY_BYTES, false);
-    return isTextBody(excerpt) ? (excerpt.truncated ? `${excerpt.text}${TOKEN_ERROR_TRUNCATED_MARKER}` : excerpt.text) : '';
-  });
+const tokenErrorBody = /*@__PURE__*/ Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse): Effect.fn.Return<string> {
+  const excerpt = yield* readCappedBody(response, MAX_TOKEN_ERROR_BODY_BYTES, false);
+  return isTextBody(excerpt) ? (excerpt.truncated ? `${excerpt.text}${TOKEN_ERROR_TRUNCATED_MARKER}` : excerpt.text) : '';
+});
 
 /**
  * @description Reads and validates a 2xx token response body under the size cap, failing with the typed unreadable/invalid token errors.
  */
-const parseTokenResponse = (response: HttpClientResponse.HttpClientResponse): Effect.Effect<ParsedTokenResponse, CredentialsError> =>
-  Effect.gen(function* () {
-    const capped = yield* readCappedBody(response, MAX_TOKEN_RESPONSE_BYTES, true);
-    if (isUnreadableBody(capped)) {
-      return yield* new FlowinTokenResponseUnreadable({
-        message: 'Unable to read the Flowin token response',
-        status: response.status,
-        cause: capped.cause,
-      });
-    }
-    if (capped.truncated) {
-      return yield* new FlowinTokenResponseInvalid({
-        message: `The Flowin token response exceeds the maximum size of ${MAX_TOKEN_RESPONSE_BYTES} bytes`,
-        status: response.status,
-        cause: 'token response too large',
-      });
-    }
-    return yield* decodeJsonText(capped.text).pipe(
-      Effect.mapError(
-        cause => new FlowinTokenResponseUnreadable({ message: 'Unable to read the Flowin token response', status: response.status, cause })
-      ),
-      Effect.flatMap(json =>
-        decodeTokenResponse(json).pipe(
-          Effect.mapError(
-            cause =>
-              new FlowinTokenResponseInvalid({
-                message: 'The Flowin token response does not match the documented schema',
-                status: response.status,
-                cause,
-              })
-          )
+const parseTokenResponse = /*@__PURE__*/ Effect.fnUntraced(function* (
+  response: HttpClientResponse.HttpClientResponse
+): Effect.fn.Return<ParsedTokenResponse, CredentialsError> {
+  const capped = yield* readCappedBody(response, MAX_TOKEN_RESPONSE_BYTES, true);
+  if (isUnreadableBody(capped)) {
+    return yield* new FlowinTokenResponseUnreadable({
+      message: 'Unable to read the Flowin token response',
+      status: response.status,
+      cause: capped.cause,
+    });
+  }
+  if (capped.truncated) {
+    return yield* new FlowinTokenResponseInvalid({
+      message: `The Flowin token response exceeds the maximum size of ${MAX_TOKEN_RESPONSE_BYTES} bytes`,
+      status: response.status,
+      cause: 'token response too large',
+    });
+  }
+  return yield* decodeJsonText(capped.text).pipe(
+    Effect.mapError(
+      cause => new FlowinTokenResponseUnreadable({ message: 'Unable to read the Flowin token response', status: response.status, cause })
+    ),
+    Effect.flatMap(json =>
+      decodeTokenResponse(json).pipe(
+        Effect.mapError(
+          cause =>
+            new FlowinTokenResponseInvalid({
+              message: 'The Flowin token response does not match the documented schema',
+              status: response.status,
+              cause,
+            })
         )
       )
-    );
-  });
+    )
+  );
+});
 
 /**
  * @description Builds the token cache. The returned service posts the client-credentials grant through the captured {@link FlowinHttpClient}, reuses
  * the token until `refreshWindowMillis` before `expires_in`, and drops it when `invalidate` runs. Endpoint URLs and the request timeout are checked
  * here, so a plain-http non-localhost configuration fails the layer build with a `ConfigError` instead of leaking the secret later.
  */
-export const makeClientCredentials = (
+export const makeClientCredentials = /*@__PURE__*/ (
   config: ClientCredentialsConfig
 ): Effect.Effect<CredentialsService, DistilledErrors.ConfigError, FlowinHttpClient> =>
   FlowinHttpClient.pipe(
@@ -507,7 +508,7 @@ export const makeClientCredentials = (
  * @description Layer that mints Flowin tokens from a client id, secret and client certificate, and provides the mutual-TLS {@link FlowinHttpClient}.
  * Tokens are cached per layer value: provide the same layer to every run to reuse its token.
  */
-export const credentials = (
+export const credentials = /*@__PURE__*/ (
   config: ClientCredentialsConfig & ClientCertificateConfig
 ): Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> => {
   const client = httpClient(config);
@@ -551,7 +552,7 @@ export interface CredentialsOverrides {
  * over its environment variable, and an empty or whitespace-only value counts as missing on both sides. Fails with
  * {@link DistilledErrors.ConfigError} naming what is still missing or invalid.
  */
-const pick = <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => {
+const pick = /*@__PURE__*/ <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => {
   const present = (value: A): boolean => {
     const text: unknown = Redacted.isRedacted(value) ? Redacted.value(value) : value;
     return typeof text === 'string' ? !Str.isEmpty(Str.trim(text)) : true;
@@ -562,7 +563,7 @@ const pick = <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.
   );
 };
 
-const missingCertificateLabels = (
+const missingCertificateLabels = /*@__PURE__*/ (
   cert: Option.Option<Redacted.Redacted>,
   key: Option.Option<Redacted.Redacted>,
   ca: Option.Option<Redacted.Redacted>
@@ -581,87 +582,85 @@ const missingCertificateLabels = (
 /**
  * @description Checks the merged endpoint URLs and request timeout, resolving the timeout an override or the environment supplied.
  */
-const validateResolvedEndpoints = (args: {
+const validateResolvedEndpoints = /*@__PURE__*/ Effect.fnUntraced(function* (args: {
   readonly apiBaseUrl: string;
   readonly tokenUrl: string | undefined;
   readonly overrideTimeoutMillis: number | undefined;
   readonly envTimeoutRaw: Option.Option<string>;
-}): Effect.Effect<Option.Option<number>, DistilledErrors.ConfigError> =>
-  Effect.gen(function* () {
-    const endpointError = endpointUrlError('FLOWIN_BASE_URL', args.apiBaseUrl).pipe(
-      Option.orElse(() => (args.tokenUrl === undefined ? Option.none() : endpointUrlError('FLOWIN_TOKEN_URL', args.tokenUrl)))
-    );
-    if (Option.isSome(endpointError)) {
-      return yield* new DistilledErrors.ConfigError({ message: endpointError.value });
-    }
-    const envTimeoutText = Option.getOrUndefined(args.envTimeoutRaw);
-    const envTimeout = envTimeoutText === undefined || Str.isEmpty(Str.trim(envTimeoutText)) ? undefined : Number(Str.trim(envTimeoutText));
-    const timeoutError =
-      args.overrideTimeoutMillis !== undefined
-        ? requestTimeoutError('requestTimeoutMillis', args.overrideTimeoutMillis)
-        : envTimeout === undefined
-          ? Option.none()
-          : requestTimeoutError('FLOWIN_REQUEST_TIMEOUT_MS', envTimeout);
-    if (Option.isSome(timeoutError)) {
-      return yield* new DistilledErrors.ConfigError({ message: timeoutError.value });
-    }
-    return Option.fromUndefinedOr(args.overrideTimeoutMillis ?? envTimeout);
-  });
+}): Effect.fn.Return<Option.Option<number>, DistilledErrors.ConfigError> {
+  const endpointError = endpointUrlError('FLOWIN_BASE_URL', args.apiBaseUrl).pipe(
+    Option.orElse(() => (args.tokenUrl === undefined ? Option.none() : endpointUrlError('FLOWIN_TOKEN_URL', args.tokenUrl)))
+  );
+  if (Option.isSome(endpointError)) {
+    return yield* new DistilledErrors.ConfigError({ message: endpointError.value });
+  }
+  const envTimeoutText = Option.getOrUndefined(args.envTimeoutRaw);
+  const envTimeout = envTimeoutText === undefined || Str.isEmpty(Str.trim(envTimeoutText)) ? undefined : Number(Str.trim(envTimeoutText));
+  const timeoutError =
+    args.overrideTimeoutMillis !== undefined
+      ? requestTimeoutError('requestTimeoutMillis', args.overrideTimeoutMillis)
+      : envTimeout === undefined
+        ? Option.none()
+        : requestTimeoutError('FLOWIN_REQUEST_TIMEOUT_MS', envTimeout);
+  if (Option.isSome(timeoutError)) {
+    return yield* new DistilledErrors.ConfigError({ message: timeoutError.value });
+  }
+  return Option.fromUndefinedOr(args.overrideTimeoutMillis ?? envTimeout);
+});
 
-export const resolveCredentialsConfig = (
+export const resolveCredentialsConfig = /*@__PURE__*/ Effect.fnUntraced(function* (
   overrides: CredentialsOverrides
-): Effect.Effect<ClientCredentialsConfig & ClientCertificateConfig, DistilledErrors.ConfigError> =>
-  Effect.gen(function* () {
-    const env = yield* EnvConfig.pipe(
-      Effect.mapError(cause => new DistilledErrors.ConfigError({ message: `Failed to read the Flowin configuration: ${cause.message}` }))
-    );
-    const clientId = pick(Option.fromUndefinedOr(overrides.clientId), env.clientId);
-    const clientSecret = pick(Option.fromUndefinedOr(overrides.clientSecret), env.clientSecret);
-    if (Option.isNone(clientId) || Option.isNone(clientSecret)) {
-      return yield* new DistilledErrors.ConfigError({ message: 'FLOWIN_CLIENT_ID and FLOWIN_CLIENT_SECRET are both required' });
-    }
-    const ca = pick(Option.fromUndefinedOr(overrides.ca), env.ca);
-    const cert = pick(Option.fromUndefinedOr(overrides.cert), env.cert);
-    const key = pick(Option.fromUndefinedOr(overrides.key), env.certKey);
-    const certificate = Option.all({ ca, cert, key });
-    if (Option.isNone(certificate)) {
-      const missing = missingCertificateLabels(cert, key, ca);
-      return yield* new DistilledErrors.ConfigError({
-        message: `Failed to read the Flowin configuration: Expected ${Arr.join(', ')(missing)} to be set`,
-      });
-    }
-    const mergedBaseUrl = pick(Option.fromUndefinedOr(overrides.apiBaseUrl), env.apiBaseUrl);
-    const apiBaseUrl = mergedBaseUrl.pipe(
-      Option.getOrElse(() => DEFAULT_API_BASE_URL),
-      Str.trim
-    );
-    const pickedTokenUrl = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.tokenUrl), env.tokenUrl));
-    const tokenUrl = pickedTokenUrl === undefined ? undefined : Str.trim(pickedTokenUrl);
-    const resolvedTimeout = yield* validateResolvedEndpoints({
-      apiBaseUrl,
-      envTimeoutRaw: env.requestTimeoutMillis,
-      overrideTimeoutMillis: overrides.requestTimeoutMillis,
-      tokenUrl,
+): Effect.fn.Return<ClientCredentialsConfig & ClientCertificateConfig, DistilledErrors.ConfigError> {
+  const env = yield* EnvConfig.pipe(
+    Effect.mapError(cause => new DistilledErrors.ConfigError({ message: `Failed to read the Flowin configuration: ${cause.message}` }))
+  );
+  const clientId = pick(Option.fromUndefinedOr(overrides.clientId), env.clientId);
+  const clientSecret = pick(Option.fromUndefinedOr(overrides.clientSecret), env.clientSecret);
+  if (Option.isNone(clientId) || Option.isNone(clientSecret)) {
+    return yield* new DistilledErrors.ConfigError({ message: 'FLOWIN_CLIENT_ID and FLOWIN_CLIENT_SECRET are both required' });
+  }
+  const ca = pick(Option.fromUndefinedOr(overrides.ca), env.ca);
+  const cert = pick(Option.fromUndefinedOr(overrides.cert), env.cert);
+  const key = pick(Option.fromUndefinedOr(overrides.key), env.certKey);
+  const certificate = Option.all({ ca, cert, key });
+  if (Option.isNone(certificate)) {
+    const missing = missingCertificateLabels(cert, key, ca);
+    return yield* new DistilledErrors.ConfigError({
+      message: `Failed to read the Flowin configuration: Expected ${Arr.join(', ')(missing)} to be set`,
     });
-    const passphrase = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.passphrase), env.certPassphrase));
-    return {
-      clientId: clientId.value,
-      clientSecret: clientSecret.value,
-      apiBaseUrl,
-      ...(tokenUrl === undefined ? {} : { tokenUrl }),
-      ...(Option.isSome(resolvedTimeout) ? { requestTimeoutMillis: resolvedTimeout.value } : {}),
-      ca: certificate.value.ca,
-      cert: certificate.value.cert,
-      key: certificate.value.key,
-      ...(passphrase === undefined ? {} : { passphrase }),
-    };
+  }
+  const mergedBaseUrl = pick(Option.fromUndefinedOr(overrides.apiBaseUrl), env.apiBaseUrl);
+  const apiBaseUrl = mergedBaseUrl.pipe(
+    Option.getOrElse(() => DEFAULT_API_BASE_URL),
+    Str.trim
+  );
+  const pickedTokenUrl = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.tokenUrl), env.tokenUrl));
+  const tokenUrl = pickedTokenUrl === undefined ? undefined : Str.trim(pickedTokenUrl);
+  const resolvedTimeout = yield* validateResolvedEndpoints({
+    apiBaseUrl,
+    envTimeoutRaw: env.requestTimeoutMillis,
+    overrideTimeoutMillis: overrides.requestTimeoutMillis,
+    tokenUrl,
   });
+  const passphrase = Option.getOrUndefined(pick(Option.fromUndefinedOr(overrides.passphrase), env.certPassphrase));
+  return {
+    clientId: clientId.value,
+    clientSecret: clientSecret.value,
+    apiBaseUrl,
+    ...(tokenUrl === undefined ? {} : { tokenUrl }),
+    ...(Option.isSome(resolvedTimeout) ? { requestTimeoutMillis: resolvedTimeout.value } : {}),
+    ca: certificate.value.ca,
+    cert: certificate.value.cert,
+    key: certificate.value.key,
+    ...(passphrase === undefined ? {} : { passphrase }),
+  };
+});
 
 /**
  * @description Like {@link CredentialsFromEnv}, but each value in `overrides` wins over its `FLOWIN_*` environment variable. The CLI builds its layer
  * from this, with the overrides read from its flags.
  */
-export const credentialsWithOverrides = (
+export const credentialsWithOverrides = /*@__PURE__*/ (
   overrides: CredentialsOverrides
 ): Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> =>
   Layer.unwrap(resolveCredentialsConfig(overrides).pipe(Effect.map(a => credentials(a))));
