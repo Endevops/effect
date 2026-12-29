@@ -21,6 +21,7 @@ jobs:
   check:
     name: Check and test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Full history so the PR test step can diff against the verified base
       # SHA (`github.event.pull_request.base.sha`) for `--changed`.
@@ -32,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 26.15.0
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
@@ -93,6 +94,7 @@ jobs:
           fi
 
   publish:
+    timeout-minutes: 10
     name: Release and publish
     needs: check
     # Only master releases and publishes. On every push to master this job
