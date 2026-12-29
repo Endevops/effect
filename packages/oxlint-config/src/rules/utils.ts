@@ -82,7 +82,7 @@ export const effectAliases = (program: ESTree.Program): Set<string> => {
 
 // Complete names that can carry personal data when handed to a logger. Kept broad on purpose:
 // these rules are warnings, and a reviewer should see a finding rather than miss a renamed value.
-const PII_NAMES = new Set([
+const PII_NAMES = /*@__PURE__*/ new Set([
   'address',
   'bankAccount',
   'birthDate',
@@ -210,7 +210,7 @@ export const isInsideDevGuard = (node: ESTree.Node, sourceCode: SourceCode): boo
 
 const PLATFORM_NODE_SUBMODULE = /^@effect\/platform-node\/(\w+)$/;
 
-const NAMED_IMPORT_SOURCES = new Set(['effect', 'effect/cli', '@effect/platform-node']);
+const NAMED_IMPORT_SOURCES = /*@__PURE__*/ new Set(['effect', 'effect/cli', '@effect/platform-node']);
 
 // The canonical Effect module an identifier is imported from, so `import { Array as Arr }` resolves
 // to `Array` and a local shadowing the name does not. Reaching into the binding rather than the

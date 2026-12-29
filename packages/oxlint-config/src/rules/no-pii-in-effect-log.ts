@@ -2,9 +2,9 @@ import { defineRule } from '@oxlint/plugins';
 
 import { effectAliases, getPropertyName, hasUnmaskedPii, isInsideDevGuard } from './utils.ts';
 
-const METHODS = new Set(['log', 'logDebug', 'logError', 'logFatal', 'logInfo', 'logTrace', 'logWarning']);
+const METHODS = /*@__PURE__*/ new Set(['log', 'logDebug', 'logError', 'logFatal', 'logInfo', 'logTrace', 'logWarning']);
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'suggestion', docs: { description: 'Warn when Effect.log* writes potential PII to the logs.' } },
   create(context) {
     let aliases = new Set<string>();

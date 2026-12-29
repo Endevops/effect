@@ -23,7 +23,7 @@ import requireSuppressionReason from './rules/require-suppression-reason.ts';
  *
  * Only the rules that apply to an Effect library live here. Invoicify's React, Paraglide and analytics rules stay in that project.
  */
-export default definePlugin({
+export default /*@__PURE__*/ definePlugin({
   meta: { name: 'endevops' },
   rules: {
     'effect-namespace-import': effectNamespaceImport,

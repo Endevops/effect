@@ -2,9 +2,9 @@ import { defineRule } from '@oxlint/plugins';
 
 import { effectAliases, getPropertyName, hasUnmaskedPii, isInsideDevGuard } from './utils.ts';
 
-const METHODS = new Set(['annotateCurrentSpan', 'annotateLogs', 'annotateLogsScoped', 'annotateSpans']);
+const METHODS = /*@__PURE__*/ new Set(['annotateCurrentSpan', 'annotateLogs', 'annotateLogsScoped', 'annotateSpans']);
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'suggestion', docs: { description: 'Warn when Effect.annotate* attaches potential PII to logs or spans.' } },
   create(context) {
     let aliases = new Set<string>();

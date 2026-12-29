@@ -50,7 +50,7 @@ const fixes = (source: string, comment: ESTree.Comment, shebang: string, eol: st
   return result;
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'suggestion',
     fixable: 'code',

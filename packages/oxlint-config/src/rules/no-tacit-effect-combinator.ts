@@ -7,7 +7,7 @@ import { defineRule } from '@oxlint/plugins';
 // Filter, or an iterable in that position are left out (`tap`, `andThen`,
 // `forEach`, `filterMap`, ...): a bare identifier there is not necessarily a
 // function, so reporting it would be a guess.
-const COMBINATORS = new Set([
+const COMBINATORS = /*@__PURE__*/ new Set([
   'catchCause',
   'catchCauseIf',
   'catchDefect',
@@ -50,7 +50,7 @@ const isFunctionReference = (node: ESTree.Node): boolean => {
 
 const isEffectModule = (source: string) => source === 'effect' || source === 'effect/Effect';
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'problem', fixable: 'code', docs: { description: 'Disallow tacit usage of Effect combinators such as Effect.map(fn).' } },
   create(context) {
     // Local names bound to the `Effect` export, so an unrelated `Effect` is not reported.

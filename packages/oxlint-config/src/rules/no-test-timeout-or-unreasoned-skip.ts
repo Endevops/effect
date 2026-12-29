@@ -8,12 +8,12 @@ const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 // Opt-in suites that drive real provider agents through whole turns; minutes are the
 // expected cost there, not a hidden wait.
 const LIVE_TEST_FILE_PATTERN = /\.live\.(?:test|spec)\.[cm]?[jt]sx?$/u;
-const TEST_FUNCTIONS = new Set(['describe', 'it', 'suite', 'test']);
-const HOOK_FUNCTIONS = new Set(['afterAll', 'afterEach', 'beforeAll', 'beforeEach']);
-const FOCUS_OR_SKIP_MODIFIERS = new Set(['only', 'skip', 'todo']);
-const FOCUS_OR_SKIP_FUNCTIONS = new Set(['fdescribe', 'fit', 'xdescribe', 'xit', 'xtest']);
-const TIMEOUT_OPTIONS = new Set(['retry', 'timeout']);
-const SET_CONFIG_OPTIONS = new Set(['hookTimeout', 'retry', 'testTimeout']);
+const TEST_FUNCTIONS = /*@__PURE__*/ new Set(['describe', 'it', 'suite', 'test']);
+const HOOK_FUNCTIONS = /*@__PURE__*/ new Set(['afterAll', 'afterEach', 'beforeAll', 'beforeEach']);
+const FOCUS_OR_SKIP_MODIFIERS = /*@__PURE__*/ new Set(['only', 'skip', 'todo']);
+const FOCUS_OR_SKIP_FUNCTIONS = /*@__PURE__*/ new Set(['fdescribe', 'fit', 'xdescribe', 'xit', 'xtest']);
+const TIMEOUT_OPTIONS = /*@__PURE__*/ new Set(['retry', 'timeout']);
+const SET_CONFIG_OPTIONS = /*@__PURE__*/ new Set(['hookTimeout', 'retry', 'testTimeout']);
 const QUARANTINE_PATTERN = /quarantine:\s*#\d+|https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/\d+/u;
 
 const TIMEOUT_MESSAGE =
@@ -75,7 +75,7 @@ const enclosingStatement = (node: ESTree.Node): ESTree.Node => {
   return current;
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'problem',
     docs: { description: 'Disallow per-test timeouts and retries, and require a tracking issue for skipped or focused tests.' },

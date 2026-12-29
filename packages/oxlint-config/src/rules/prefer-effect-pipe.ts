@@ -151,7 +151,7 @@ const pipeTail = (sourceCode: SourceCode, node: ESTree.Node): PipeTail => {
   return { joins, target: joins && trailing !== undefined ? trailing : node, texts: joins ? argumentsText : [] };
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'problem', fixable: 'code', docs: { description: 'Disallow nesting Effect module calls that read clearer as a .pipe() chain.' } },
   create(context) {
     const { sourceCode } = context;

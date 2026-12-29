@@ -6,7 +6,7 @@
 //
 // shortcut: the tables are pinned to the installed effect version, so an upgrade needs a manual pass over
 // the changed declarations; revisit when effect's next major lands or a module here stops resolving.
-export const PIPEABLE_MODULES = new Set([
+export const PIPEABLE_MODULES = /*@__PURE__*/ new Set([
   'Arbitrary',
   'Argument',
   'BigDecimal',
@@ -80,7 +80,7 @@ export const PIPEABLE_MODULES = new Set([
   'TxSubscriptionRef',
 ]);
 
-export const PIPEABLE_FUNCTIONS = new Set([
+export const PIPEABLE_FUNCTIONS = /*@__PURE__*/ new Set([
   'Arbitrary.filter',
   'Arbitrary.filterMap',
   'Arbitrary.flatMap',
@@ -1913,7 +1913,7 @@ export const PIPEABLE_FUNCTIONS = new Set([
   'UndefinedOr.match',
 ]);
 
-export const DUAL_FUNCTIONS = new Set([
+export const DUAL_FUNCTIONS = /*@__PURE__*/ new Set([
   'Arbitrary.filter',
   'Arbitrary.filterMap',
   'Arbitrary.flatMap',

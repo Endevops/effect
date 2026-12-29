@@ -7,7 +7,7 @@ const EM_DASH = '\u2014';
 const MESSAGE = 'No em dashes in product copy. Use a period, comma, colon, or parentheses instead.';
 
 // Comments are not product copy, so only string and JSX text nodes are checked.
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'suggestion', docs: { description: 'Disallow em dashes in strings and JSX text that users or agents read.' } },
   create(context) {
     const check = (node: ESTree.Node, text: string | null | undefined) => {

@@ -3,11 +3,11 @@ import type { ESTree } from '@oxlint/plugins';
 import { defineRule } from '@oxlint/plugins';
 
 // Tooling packages from the Effect scope do not expose module barrels; their entry points are functions or values.
-const NON_MODULE_PACKAGES = new Set(['@effect/tsgo', '@effect/vitest']);
+const NON_MODULE_PACKAGES = /*@__PURE__*/ new Set(['@effect/tsgo', '@effect/vitest']);
 
 // The root `effect` barrel re-exports these functions from `effect/Function` rather than as modules.
 const FUNCTION_MODULE = 'Function';
-const ROOT_FUNCTION_EXPORTS = new Set(['absurd', 'cast', 'flow', 'hole', 'identity', 'pipe']);
+const ROOT_FUNCTION_EXPORTS = /*@__PURE__*/ new Set(['absurd', 'cast', 'flow', 'hole', 'identity', 'pipe']);
 
 const packageName = (source: string): string => source.split('/').slice(0, 2).join('/');
 
@@ -42,7 +42,7 @@ const moduleInfo = (source: string, imported: string | undefined) => {
 const namespaceImport = (typeOnly: boolean, name: string, modulePath: string, quote: string, semicolon: string): string =>
   `import ${typeOnly ? 'type ' : ''}* as ${name} from ${quote}${modulePath}${quote}${semicolon}`;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'suggestion',
     fixable: 'code',

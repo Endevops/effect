@@ -127,7 +127,7 @@ const removableStatement = (statement: Node): Node | undefined => {
   return statement;
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'suggestion',
     docs: { description: 'Disallow single-use helpers that only alias a property access or forward their arguments.' },

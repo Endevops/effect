@@ -4,7 +4,7 @@ import { getPropertyName, isIdentifier, isTagAccess, tagLiteralValue, unwrapExpr
 
 // Only the tag equality matchers are reported: `toBeInstanceOf`, `toBeDefined` and the rest
 // assert something the tag alone cannot express as a `Predicate.isTagged` guard.
-const MATCHERS = new Set(['toBe', 'toEqual', 'toStrictEqual']);
+const MATCHERS = /*@__PURE__*/ new Set(['toBe', 'toEqual', 'toStrictEqual']);
 
 const message = (tag: string) =>
   `\`_tag\` asserted through a matcher. Hoist \`const isTagged = Predicate.isTagged('${tag}')\` and call \`assert(isTagged(value))\` instead.`;
@@ -18,7 +18,7 @@ const assertsTag = (node: unknown): boolean => {
   return expression.type === 'LogicalExpression' && (isTagAccess(expression.left) || isTagAccess(expression.right));
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'problem',
     docs: { description: 'Disallow asserting `_tag` through an `expect` matcher; use a hoisted `Predicate.isTagged` with `assert`.' },

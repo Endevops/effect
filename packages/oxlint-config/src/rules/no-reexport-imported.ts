@@ -10,7 +10,7 @@ const message = (name: string, importSource: string) =>
 const localName = (specifier: ESTree.ExportSpecifier): string | undefined =>
   specifier.local.type === 'Identifier' ? specifier.local.name : undefined;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'suggestion', docs: { description: 'Disallow re-exporting a name the same file imports.' } },
   create(context) {
     return {
