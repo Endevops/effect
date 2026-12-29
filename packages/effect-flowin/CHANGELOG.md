@@ -1,3 +1,13 @@
+## 0.1.3 (2026-12-29)
+
+### 🩹 Fixes
+
+- **effect-flowin:** read FLOWIN_CERT from its co-located env node ([6ffee30](https://github.com/Endevops/effect/commit/6ffee30))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.1.2 (2026-12-25)
 
 ### 🩹 Fixes
