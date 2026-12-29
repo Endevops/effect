@@ -236,7 +236,7 @@ Shared package rules:
   introduce CommonJS.
 - Quality gates: the pre-commit hook runs `vp staged`, which includes
   `effect-tsgo vp check --fix` (or `vp check --fix` in `effect-coda`) and a
-  `fallow --changed-since HEAD --type-aware --fail-on-issues` pass. If a change
+  `fallow --changed-since HEAD --type-aware --fail-on-findings` pass. If a change
   trips fallow, fix the issue rather than raising thresholds or adding an
   override. Fallow commands: whole-project scan `pnpm fallow`, changed-code gate
   `pnpm fallow:audit --base master`.
@@ -459,12 +459,12 @@ before pull request handoff.
 | delete an "unused" dependency                                        | `fallow dead-code --trace-dependency <name>`                                                                                                                    |
 | migrate a dependency                                                 | `fallow trace --dependency <name> --sites` (Counts each imported name, follows one hop through project wrappers, and counts each use that it cannot resolve.)   |
 | commit or open a PR                                                  | `fallow audit --base <ref>`                                                                                                                                     |
-| read a diff before approving it                                      | `fallow review --base <ref> --brief` (orientation, never gates: deterministic and always exit 0, unlike the audit row)                                          |
+| read a diff before approving it                                      | `fallow audit --base <ref> --brief` (orientation, never gates: deterministic and always exit 0, unlike the audit row)                                           |
 | prioritize refactoring                                               | `fallow health --hotspots --targets`                                                                                                                            |
 | ask who owns code                                                    | `fallow health --ownership`                                                                                                                                     |
 | check untested-but-reachable code                                    | `fallow health --coverage-gaps`                                                                                                                                 |
 | improve or check the tests of a change                               | `fallow mutation --plan --base <ref>` (The plan runs no code. Without `--plan`, the command runs the project tests against each mutant, so ask the user first.) |
-| consolidate duplication                                              | `fallow dupes --trace dup:<fingerprint>`                                                                                                                        |
+| consolidate duplication                                              | `fallow duplication --trace dup:<fingerprint>`                                                                                                                  |
 | find feature flags                                                   | `fallow flags`                                                                                                                                                  |
 | check which architecture rules apply to a file before changing it    | `fallow guard <files>`                                                                                                                                          |
 | check import cycles, boundaries and policy rules after changing code | `fallow architecture`                                                                                                                                           |

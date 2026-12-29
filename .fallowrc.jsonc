@@ -22,7 +22,7 @@
   // Exempt an export referenced only inside its own file — a class returned by
   // an exported function, or a type a sibling public type names.
   "ignoreExportsUsedInFile": true,
-  "duplicates": {
+  "duplication": {
     // Hide pair-only clones; focus on widespread copy-paste worth refactoring.
     "minOccurrences": 2,
     "minTokens": 100,
@@ -33,17 +33,19 @@
   // so a bare `reset` on some future class is not exempted by accident.
   "usedClassMembers": ["setExternalEntities", "addExternalEntity", "addInputEntities", "reset"],
   "rules": {
-    "circular-dependencies": "error",
-    "unused-dependencies": "error",
-    "unused-dev-dependencies": "error",
-    "unused-optional-dependencies": "error",
-    "unused-namespace-members": "error",
-    "private-type-leaks": "error",
+    "circular-dependency": "error",
+    "unused-dependency": "error",
+    "unused-dev-dependency": "error",
+    "unused-optional-dependency": "error",
+    "unused-namespace-member": "error",
+    "private-type-leak": "error",
     // There is no cross-package layering to enforce yet, and no declarative
     // rule pack, so both detectors are off explicitly rather than reporting
     // that they measured nothing.
     "boundary-violation": "off",
     "policy-violation": "off",
+    "boundary-coverage": "off",
+    "boundary-call-violation": "off",
   },
   // Test suites, generated output and codegen tools are not published; keep
   // them out of the unit-size health score.
