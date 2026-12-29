@@ -70,10 +70,8 @@
     "test:oracles": "vitest run --config vitest.oracle.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "@distilled.cloud/core": "1.0.0-rc.24"
-  },
   "devDependencies": {
+    "@distilled.cloud/core": "^1.0.0-rc.25",
     "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
@@ -89,6 +87,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
+    "@distilled.cloud/core": "^1.0.0-rc.25",
     "@effect/platform-node": "catalog:",
     "effect": "catalog:"
   },
