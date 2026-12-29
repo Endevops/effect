@@ -1,0 +1,25 @@
+import { Array, Option, String } from 'effect';
+
+import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
+import type { SchematronRule } from '#/schematron/helpers.ts';
+
+import { schematronRule } from '#/schematron/helpers.ts';
+
+const rule = {
+  id: 'PEPPOL-EN16931-P0106',
+  level: 'fatal',
+  message: 'Tax Category K MUST be used when exemption reason code is VATEX-EU-IC',
+} as const satisfies SchematronRule;
+
+function evaluatePeppolEn16931P0106(document: PeppolDocument): boolean {
+  const taxCategories = Array.flatMap(document.taxTotals, total => Array.map(total.taxSubtotals ?? [], subtotal => subtotal.taxCategory));
+  const passed = Array.every(
+    taxCategories,
+    category =>
+      Option.getOrUndefined(Option.map(Option.fromNullishOr(category.taxExemptionReasonCode), String.toUpperCase)) !== 'VATEX-EU-IC' ||
+      category.id === 'K'
+  );
+  return passed;
+}
+
+export const validatePeppolEn16931P0106 = schematronRule(rule, evaluatePeppolEn16931P0106);

@@ -1,0 +1,47 @@
+/**
+ * @description Unit tests for CEN-EN16931-BR-IC-09.
+ */
+import { assert, describe, it } from '@effect/vitest';
+import { Effect, Result } from 'effect';
+
+import { decodeBaseExample } from '#/test/test-utils.ts';
+
+import { validateCenEn16931BrIc09 } from './cen-en16931-br-ic-09.ts';
+
+describe('CEN-EN16931-BR-IC-09', () => {
+  it.effect(
+    'passes on the base example',
+    Effect.fn(function* () {
+      const document = yield* Effect.promise(async () => decodeBaseExample());
+      yield* validateCenEn16931BrIc09(document);
+    })
+  );
+
+  it.effect(
+    'fails when the rule is violated',
+    Effect.fn(function* () {
+      const document = yield* Effect.promise(async () => (await decodeBaseExample()) as any);
+      document.taxTotals = [
+        {
+          taxAmount: { currencyId: 'EUR', value: 1 },
+          taxSubtotals: [
+            {
+              taxAmount: { currencyId: 'EUR', value: 1 },
+              taxableAmount: { currencyId: 'EUR', value: 100 },
+              taxCategory: { id: 'K', percent: 0, taxExemptionReason: undefined, taxExemptionReasonCode: undefined, taxSchemeId: { id: 'VAT' } },
+            },
+          ],
+        },
+      ];
+      const result = yield* validateCenEn16931BrIc09(document).pipe(Effect.result);
+      assert(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        const fields = result.failure.fields ?? [];
+        assert(fields.length > 0);
+        assert(fields[0]?.path === 'taxTotals[0].taxSubtotals[0].taxAmount.value');
+        assert(fields[0]?.expected === 0);
+        assert(fields[0]?.actual === 1);
+      }
+    })
+  );
+});

@@ -1,0 +1,132 @@
+import { Array, Effect, Option, Schema, SchemaAST, String as EffectString } from 'effect';
+import { Digest } from 'effect/crypto';
+
+import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
+
+const PII = 'pii';
+
+const encoder = new TextEncoder();
+
+const digest = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.gen(function* () {
+    const service = yield* Digest.Digest;
+    const hex = yield* service.digestHex(Digest.sha256, encoder.encode(salt + value));
+    return EffectString.slice(0, 12)(hex);
+  });
+
+/**
+ * @description Salted, deterministic pseudonym for a redacted value: with the same salt the same input always maps to the same token, so references
+ * stay consistent across documents without being guessable from a dictionary of names, emails or identifiers.
+ *
+ * @example
+ *   ```ts
+ *   const token = await Effect.runPromise(piiToken('lj@buyer.se', 'my-secret-salt').pipe(Effect.provide(Digest.layerWebCrypto))); // 'pii_4f2c1a9d2b6e'
+ *   ```;
+ */
+export const piiToken = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.map(digest(value, salt), hex => `pii_${hex}`);
+
+const isLeaf = (ast: SchemaAST.AST) => !SchemaAST.isObjects(ast) && !SchemaAST.isArrays(ast) && !SchemaAST.isUnion(ast) && !SchemaAST.isSuspend(ast);
+
+/**
+ * @description Allowed values of a literal/code-list leaf, if it is one.
+ */
+const literalsOf = (ast: SchemaAST.AST): ReadonlyArray<string> | undefined => {
+  if (SchemaAST.isLiteral(ast)) return typeof ast.literal === 'string' ? [ast.literal] : undefined;
+  if (SchemaAST.isUnion(ast)) {
+    const members = Array.map(ast.types, literalsOf);
+    return Array.every(members, (member): member is ReadonlyArray<string> => member !== undefined) ? members.flat() : undefined;
+  }
+  return undefined;
+};
+
+const redactLeaf = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
+  if (typeof value === 'string') {
+    const literals = literalsOf(ast);
+    // A code list only accepts its own values: pick a valid one from the hash instead of an arbitrary token.
+    return literals === undefined ? piiToken(value, salt) : Effect.map(digest(value, salt), hex => literals[parseInt(hex, 16) % literals.length]);
+  }
+  return Effect.succeed(typeof value === 'number' ? 0 : value);
+};
+
+const redactObject = (
+  ast: SchemaAST.Objects,
+  value: Record<string, unknown>,
+  salt: string
+): Effect.Effect<Record<string, unknown>, never, Digest.Digest> =>
+  Effect.gen(function* () {
+    const redacted: Record<string, unknown> = { ...value };
+    for (const property of ast.propertySignatures) {
+      const name = property.name.toString();
+      if (name in value) redacted[name] = yield* redact(property.type, value[name], salt);
+    }
+    return redacted;
+  });
+
+const redactArray = (
+  ast: SchemaAST.Arrays,
+  value: ReadonlyArray<unknown>,
+  salt: string
+): Effect.Effect<ReadonlyArray<unknown>, never, Digest.Digest> =>
+  Effect.forEach(value, (item, index) => redact(ast.elements[index] ?? ast.rest[0]!, item, salt));
+
+const unionBranch = (ast: SchemaAST.Union, value: unknown): SchemaAST.AST | undefined =>
+  Option.getOrUndefined(
+    Array.findFirst(ast.types, type =>
+      Array.isArray(value) ? SchemaAST.isArrays(type) : typeof value === 'object' ? SchemaAST.isObjects(type) : isLeaf(type)
+    )
+  );
+
+const redactScalar = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
+  if (SchemaAST.isUnion(ast)) {
+    const branch = unionBranch(ast, value);
+    return branch === undefined ? Effect.succeed(value) : redact(branch, value, salt);
+  }
+  if (SchemaAST.isSuspend(ast)) return redact(ast.thunk(), value, salt);
+  return Effect.succeed(value);
+};
+
+const redactStructured = (ast: SchemaAST.AST, value: object, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
+  if (SchemaAST.isArrays(ast) && Array.isArray(value)) return redactArray(ast, value, salt);
+  if (SchemaAST.isObjects(ast)) return redactObject(ast, value as Record<string, unknown>, salt);
+  return redactScalar(ast, value, salt);
+};
+
+const redact = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
+  if (value === undefined || value === null) return Effect.succeed(value);
+  if (typeof value === 'object') return redactStructured(ast, value, salt);
+  return SchemaAST.resolve(ast)?.[PII] === undefined ? redactScalar(ast, value, salt) : redactLeaf(ast, value, salt);
+};
+
+/**
+ * @description Replaces every value field annotated with `pii` by a salted, deterministic pseudonym (strings) or `0` (numbers). Object and array
+ * structure is preserved, so the result still decodes as the same document and the same person, address or reference always redacts to the same token
+ * under the same salt.
+ *
+ * @example
+ *   ```ts
+ *   const safe = await Effect.runPromise(
+ *     redactPii(PeppolInvoice, invoice, process.env.PII_SALT!).pipe(Effect.provide(Digest.layerWebCrypto))
+ *   ); // contact email, names, amounts… replaced
+ *   ```;
+ */
+export const redactPii = <S extends Schema.Constraint>(
+  schema: S,
+  value: Schema.Schema.Type<S>,
+  salt: string
+): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
+  Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>);
+
+/**
+ * @description Decodes a PEPPOL XML document, applies {@link redactPii} and encodes it back to XML.
+ *
+ * @example
+ *   ```ts
+ *   const safeXml = await Effect.runPromise(redactPiiXml(xml, process.env.PII_SALT!).pipe(Effect.provide(Digest.layerWebCrypto)));
+ *   ```;
+ */
+export const redactPiiXml = (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
+  Effect.gen(function* () {
+    const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
+    return yield* Schema.encodeEffect(PeppolDocumentSchema)(yield* redactPii(PeppolDocumentSchema, document, salt));
+  });
