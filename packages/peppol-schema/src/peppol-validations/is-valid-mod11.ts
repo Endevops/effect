@@ -1,4 +1,5 @@
-import { Option, String } from 'effect';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 import { normalizeSpace } from './normalize-space.ts';
 
@@ -21,7 +22,7 @@ export function isValidMod11(val: string): boolean {
   let weightedSum = 0;
   // weights 2..7 repeated
   for (let i = 0; i < length; i += 1) {
-    const digit = Option.getOrElse(String.charCodeAt(s, length - 1 - i), () => NaN) - 48; // reverse to match XSLT reverse
+    const digit = Option.getOrElse(String.charCodeAt(s, length - 1 - i), () => Number.NaN) - 48; // reverse to match XSLT reverse
     const weight = (i % 6) + 2;
     weightedSum += digit * weight;
   }

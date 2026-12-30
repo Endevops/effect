@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import * as String from 'effect/String';
 
 import { normalizeSpace } from './normalize-space.ts';
 
@@ -17,8 +17,8 @@ import { normalizeSpace } from './normalize-space.ts';
  */
 export function isValidMod97_0208(val: string): { success: true } | { success: false; expected: number; actual: number } {
   const s = normalizeSpace(val);
-  const checkdigits = Number(String.substring(8, 10)(s));
-  const main = Number(String.substring(0, 8)(s));
+  const checkdigits = Number(String.slice(8, 10)(s));
+  const main = Number(String.slice(0, 8)(s));
   const calculated = 97 - (main % 97);
   const success = checkdigits === calculated;
   if (success) {

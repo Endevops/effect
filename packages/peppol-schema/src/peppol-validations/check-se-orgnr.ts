@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import * as String from 'effect/String';
 
 import { normalizeSpace } from './normalize-space.ts';
 
@@ -17,7 +17,7 @@ import { normalizeSpace } from './normalize-space.ts';
 export function checkSEOrgnr(number: string): boolean {
   const s = normalizeSpace(number);
   if (!/^\d+$/.test(s) || s.length !== 10) return false;
-  const main = String.substring(0, 9)(s);
+  const main = String.slice(0, 9)(s);
   const checkDigit = Number(s[9]);
   let sum = 0;
   for (let pos = 1; pos <= main.length; pos += 1) {

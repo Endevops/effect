@@ -1,5 +1,8 @@
 import { XMLParser } from '@nodable/flexible-xml-parser';
-import { Array, Predicate, Record, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as String from 'effect/String';
 import { expect } from 'vite-plus/test';
 
 const parseXML = function (content: string | Buffer) {
@@ -18,6 +21,8 @@ declare module 'vite-plus/test' {
   }
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 function removeUncesessaryAttributes(obj: Record<string, unknown>) {
   for (const key of Array.filter(Record.keys(obj), key => String.startsWith('@')(key))) {
     delete obj[key];
@@ -26,9 +31,9 @@ function removeUncesessaryAttributes(obj: Record<string, unknown>) {
 
 const ROOT_ELEMENTS = ['Invoice', 'CreditNote', 'ApplicationResponse'] as const;
 
-function stripRootAttributes(expectedXML: Record<string, unknown>, root: (typeof ROOT_ELEMENTS)[number]) {
-  if (Predicate.hasProperty(expectedXML, root)) {
-    removeUncesessaryAttributes(expectedXML[root] as Record<string, unknown>);
+function stripRootAttributes(expectedXML: unknown, root: (typeof ROOT_ELEMENTS)[number]) {
+  if (Predicate.hasProperty(root)(expectedXML) && isRecord(expectedXML[root])) {
+    removeUncesessaryAttributes(expectedXML[root]);
   }
 }
 
@@ -39,7 +44,7 @@ expect.extend({
     const expectedXML = parseXML(expected);
 
     for (const root of ROOT_ELEMENTS) {
-      stripRootAttributes(expectedXML as Record<string, unknown>, root);
+      stripRootAttributes(expectedXML, root);
     }
 
     let pass: boolean;

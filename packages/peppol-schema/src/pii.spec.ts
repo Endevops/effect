@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@effect/vitest';
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { Effect, Schema } from 'effect';
-import { Digest } from 'effect/crypto';
+import * as Digest from 'effect/crypto/Digest';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 import { readFileSync } from 'node:fs';
 
 import { piiToken, redactPii, redactPiiXml } from '#/pii.ts';
@@ -11,6 +12,7 @@ import { PeppolInvoice } from '#/schemas/peppol-invoice-schema.ts';
 const xml = readFileSync(new URL('../test/files/v3/invoice/Allowance-example.xml', import.meta.url), 'utf8');
 const salt = 'test-salt';
 const decodeInvoice = Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()));
+const decodeDocument = Schema.decodeEffect(PeppolDocumentSchema);
 
 describe('redactPii', () => {
   it.effect('replaces PII leaves and keeps the document decodable', () =>
@@ -50,7 +52,7 @@ describe('redactPii', () => {
       expect(safeXml).not.toContain('Lisa Johnson');
       expect(safeXml).not.toContain('lj@buyer.se');
       expect(safeXml).toContain('pii_');
-      yield* Schema.decodeEffect(PeppolDocumentSchema)(safeXml);
+      yield* decodeDocument(safeXml);
     }).pipe(Effect.provide(Digest.layerWebCrypto))
   );
 });

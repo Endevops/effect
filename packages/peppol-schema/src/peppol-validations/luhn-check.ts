@@ -1,4 +1,5 @@
-import { Option, String } from 'effect';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 import { normalizeSpace } from './normalize-space.ts';
 
@@ -20,7 +21,7 @@ export function luhnCheck(number: string): boolean {
   let sum = 0;
   let dbl = false;
   for (let i = s.length - 1; i >= 0; i -= 1) {
-    let n = Option.getOrElse(String.charCodeAt(s, i), () => NaN) - 48;
+    let n = Option.getOrElse(String.charCodeAt(s, i), () => Number.NaN) - 48;
     if (dbl) {
       n *= 2;
       if (n > 9) n -= 9;
