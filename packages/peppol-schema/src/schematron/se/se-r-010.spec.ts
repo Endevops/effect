@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for SE-R-010 (Plusgiro account length).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateSeR010 } from './se-r-010.ts';
 
-async function asSwedish(document: PeppolDocument): Promise<PeppolDocument> {
+function asSwedish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('SE-R-010 (Plusgiro account length)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateSeR010(document);
     })
   );
@@ -42,7 +44,7 @@ describe('SE-R-010 (Plusgiro account length)', () => {
   it.effect(
     'fails when a Swedish Plusgiro account is too long',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [
@@ -57,7 +59,7 @@ describe('SE-R-010 (Plusgiro account length)', () => {
   it.effect(
     'passes when a Swedish Plusgiro account has a valid length',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [

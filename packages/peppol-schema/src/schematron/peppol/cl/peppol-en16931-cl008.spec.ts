@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-CL008 (electronic address scheme).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +16,7 @@ describe('PEPPOL-EN16931-CL008 (electronic address scheme)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931CL008(document);
     })
   );
@@ -22,7 +24,7 @@ describe('PEPPOL-EN16931-CL008 (electronic address scheme)', () => {
   it.effect(
     'fails for an unsupported scheme ID',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         accountingSupplierParty: { party: { ...document.accountingSupplierParty.party, endpointId: { id: '123', schemeId: '9999' } } },

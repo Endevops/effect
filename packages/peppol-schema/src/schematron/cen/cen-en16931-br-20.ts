@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import * as String from 'effect/String';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';

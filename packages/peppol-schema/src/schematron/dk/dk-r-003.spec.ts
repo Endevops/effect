@@ -1,16 +1,19 @@
 /**
  * @description Unit tests for DK-R-003 (UNSPSC version).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
+import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDkR003 } from './dk-r-003.ts';
 
-async function asDanish(document: PeppolDocument): Promise<PeppolDocument> {
+function asDanish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +37,7 @@ describe('DK-R-003 (UNSPSC version)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR003(document);
     })
   );
@@ -42,8 +45,8 @@ describe('DK-R-003 (UNSPSC version)', () => {
   it.effect(
     'fails when a Danish line uses listID TST with an unsupported version',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
-      const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
+      const lines = (document as unknown as MutablePeppolDocument).invoiceLines!;
       const line = lines[0];
       if (line === undefined) {
         throw new Error('base example has no invoice line');
@@ -63,8 +66,8 @@ describe('DK-R-003 (UNSPSC version)', () => {
   it.effect(
     'passes when a Danish line uses listID TST with a supported version',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
-      const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
+      const lines = (document as unknown as MutablePeppolDocument).invoiceLines!;
       const line = lines[0];
       if (line === undefined) {
         throw new Error('base example has no invoice line');

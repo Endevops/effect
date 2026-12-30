@@ -1,8 +1,9 @@
 /**
  * @description Unit tests for SE-R-013 (Swedish org number Luhn).
  */
+
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import * as Effect from 'effect/Effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +11,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateSeR013 } from './se-r-013.ts';
 
-async function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): Promise<PeppolDocument> {
+function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): PeppolDocument {
   const vat = vatPrefix ?? `${country}VAT123456789`;
   return {
     ...document,
@@ -28,7 +29,7 @@ describe('SE-R-013 (Swedish org number Luhn)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateSeR013(document);
     })
   );
@@ -36,7 +37,7 @@ describe('SE-R-013 (Swedish org number Luhn)', () => {
   it.effect(
     'passes for a valid Swedish org number',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withSupplierCountry(await decodeBaseExample(), 'SE'));
+      const document = withSupplierCountry(yield* Effect.promise(() => decodeBaseExample()), 'SE');
       const altered = {
         ...document,
         accountingSupplierParty: {

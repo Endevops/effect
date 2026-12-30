@@ -1,4 +1,6 @@
-import { DateTime, Option, String } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';

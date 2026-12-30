@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-023-2 (credit transfer forbids card and mandate).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR023_2 } from './de-r-023-2.ts';
 
-async function asGerman(document: PeppolDocument): Promise<PeppolDocument> {
+function asGerman(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -32,7 +34,7 @@ describe('DE-R-023-2 (credit transfer forbids card and mandate)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR023_2(document);
     })
   );
@@ -40,7 +42,7 @@ describe('DE-R-023-2 (credit transfer forbids card and mandate)', () => {
   it.effect(
     'fails when a German document uses code 58 with a card account',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '58' }, cardAccount: { networkId: 'VISA', primaryAccountNumberId: '1234' } }],

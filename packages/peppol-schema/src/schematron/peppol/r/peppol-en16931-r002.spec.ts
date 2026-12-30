@@ -1,8 +1,9 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R002 (no more than one note).
  */
+
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import * as Effect from 'effect/Effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +15,7 @@ describe('PEPPOL-EN16931-R002 (no more than one note)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R002(document);
     })
   );
@@ -22,7 +23,7 @@ describe('PEPPOL-EN16931-R002 (no more than one note)', () => {
   it.effect(
     'passes when there is no note',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R002(document);
     })
   );
@@ -30,7 +31,7 @@ describe('PEPPOL-EN16931-R002 (no more than one note)', () => {
   it.effect(
     'passes when there is a single note',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => ({ ...(await decodeBaseExample()), note: 'a note' }) as unknown as PeppolDocument);
+      const document = { ...(yield* Effect.promise(() => decodeBaseExample())), note: 'a note' } as unknown as PeppolDocument;
       yield* validatePeppolEn16931R002(document);
     })
   );

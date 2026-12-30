@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for IS-R-002 (Icelandic seller legal id).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,13 +12,13 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateIsR002 } from './is-r-002.ts';
 
-async function withCountry(
+function withCountry(
   document: PeppolDocument,
   supplierCountry: string,
   customerCountry: string,
   supplierVatPrefix = `${supplierCountry}VAT123456789`,
   customerVatPrefix = `${customerCountry}VAT123456789`
-): Promise<PeppolDocument> {
+): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -40,7 +42,7 @@ describe('IS-R-002 (Icelandic seller legal id)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateIsR002(document);
     })
   );
@@ -48,7 +50,7 @@ describe('IS-R-002 (Icelandic seller legal id)', () => {
   it.effect(
     'fails when an Icelandic supplier has no legal id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'IS', 'BE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'IS', 'BE');
       const altered = {
         ...document,
         accountingSupplierParty: {
@@ -66,7 +68,7 @@ describe('IS-R-002 (Icelandic seller legal id)', () => {
   it.effect(
     'passes when an Icelandic supplier has a legal id with scheme 0196',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'IS', 'BE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'IS', 'BE');
       const altered = {
         ...document,
         accountingSupplierParty: {

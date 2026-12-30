@@ -1,11 +1,13 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-CL001 (mime code).
  */
+
 /**
  * @effect-diagnostics nodeBuiltinImport:off
  */
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -25,7 +27,7 @@ describe('PEPPOL-EN16931-CL001 (mime code)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931CL001(document);
     })
   );
@@ -33,7 +35,7 @@ describe('PEPPOL-EN16931-CL001 (mime code)', () => {
   it.effect(
     'passes for a supported mime code',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         additionalDocumentReferences: [
@@ -50,7 +52,7 @@ describe('PEPPOL-EN16931-CL001 (mime code)', () => {
   it.effect(
     'fails for an unsupported mime code',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         additionalDocumentReferences: [
@@ -68,7 +70,7 @@ describe('PEPPOL-EN16931-CL001 (mime code)', () => {
   it.effect(
     'CL001 should pass when there are no attachments',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeFixture(fixtures.vatCategoryO));
+      const document = yield* Effect.promise(() => decodeFixture(fixtures.vatCategoryO));
       yield* validatePeppolEn16931CL001(document);
     })
   );

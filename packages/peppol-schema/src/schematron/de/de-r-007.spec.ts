@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-007 (seller contact email).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR007 } from './de-r-007.ts';
 
-async function asGerman(document: PeppolDocument): Promise<PeppolDocument> {
+function asGerman(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -32,7 +34,7 @@ describe('DE-R-007 (seller contact email)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR007(document);
     })
   );
@@ -40,7 +42,7 @@ describe('DE-R-007 (seller contact email)', () => {
   it.effect(
     'fails when a German document has no seller contact email',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {

@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R055 (same operational sign for VAT amounts).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +16,7 @@ describe('PEPPOL-EN16931-R055 (same operational sign for VAT amounts)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R055(document);
     })
   );
@@ -22,7 +24,7 @@ describe('PEPPOL-EN16931-R055 (same operational sign for VAT amounts)', () => {
   it.effect(
     'fails when the document currency and tax currency amounts have different signs',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         taxCurrencyCode: 'USD',

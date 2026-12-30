@@ -1,4 +1,6 @@
-import { Array, Option, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Option from 'effect/Option';
+import * as String from 'effect/String';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -13,7 +15,7 @@ const rule = {
     "When the Supplier is Greek, the Invoice Id first segment must be a valid TIN Number and match either the Supplier's or the Tax Representative's Tin Number",
 } as const satisfies SchematronRule;
 
-function supplierVatTin(document: PeppolDocument): string | undefined {
+function supplierVatTin(document: PeppolDocument): Option.Option<string> {
   return Option.fromNullishOr(
     Option.getOrUndefined(
       Array.findFirst(
@@ -21,7 +23,7 @@ function supplierVatTin(document: PeppolDocument): string | undefined {
         scheme => String.toUpperCase(String.trim(scheme.taxSchemeId.id)) === 'VAT'
       )
     )?.companyId
-  ).pipe(Option.map(String.slice(2)), Option.getOrUndefined);
+  ).pipe(Option.map(String.slice(2)));
 }
 
 function evaluateGrR001_2(document: PeppolDocument): boolean {
@@ -33,7 +35,7 @@ function evaluateGrR001_2(document: PeppolDocument): boolean {
   if (firstSegment.length === 0 || String.trim(firstSegment).length !== 9) {
     return false;
   }
-  const supplierTin = supplierVatTin(document);
+  const supplierTin = Option.getOrUndefined(supplierVatTin(document));
   const taxRepTin = Option.fromNullishOr(document.taxRepresentativeParty?.partyTaxScheme.companyId).pipe(
     Option.map(String.slice(2)),
     Option.getOrUndefined

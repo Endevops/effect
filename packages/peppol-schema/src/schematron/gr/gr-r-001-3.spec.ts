@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for GR-R-001-3 (second segment matches issue date).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateGrR001_3 } from './gr-r-001-3.ts';
 
-async function asGreek(document: PeppolDocument): Promise<PeppolDocument> {
+function asGreek(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -36,7 +38,7 @@ describe('GR-R-001-3 (second segment matches issue date)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateGrR001_3(document);
     })
   );
@@ -44,7 +46,7 @@ describe('GR-R-001-3 (second segment matches issue date)', () => {
   it.effect(
     'fails when the second segment does not match the issue date',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGreek(await decodeBaseExample()));
+      const document = asGreek(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, id: '094259216|01/01/2000|1|1.1|0|1' } as unknown as PeppolDocument;
       const result = yield* validateGrR001_3(altered).pipe(Effect.result);
       assert(Result.isFailure(result));
@@ -54,7 +56,7 @@ describe('GR-R-001-3 (second segment matches issue date)', () => {
   it.effect(
     'passes when the second segment matches the issue date',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGreek(await decodeBaseExample()));
+      const document = asGreek(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, id: VALID_GREEK_ID } as unknown as PeppolDocument;
       yield* validateGrR001_3(altered);
     })

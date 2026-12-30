@@ -1,4 +1,10 @@
-import { Array, Effect, Function, Number as EffectNumber, Option, Predicate, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as EffectNumber from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as String from 'effect/String';
 
 import type { PeppolInvoicePeriod } from '#/schemas/fields/peppol-invoice-period-schema.ts';
 import type { PeppolDocument, PeppolDocumentLine } from '#/schemas/peppol-document-schema.ts';
@@ -7,6 +13,9 @@ import type { SchematronFieldIssue, SchematronRuleLevel } from '#/schematron/typ
 import { SchematronRuleError } from '#/schematron/errors.ts';
 import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated.ts';
 import { countryCodesKeys } from '#/values/country-code.generated.ts';
+
+const chargeReasonCodesKeySet: ReadonlySet<string> = /*@__PURE__*/ new Set(chargeReasonCodesKeys);
+const countryCodesKeySet: ReadonlySet<string> = /*@__PURE__*/ new Set(countryCodesKeys);
 
 /**
  * @description Rule metadata shared by all schematron rules.
@@ -259,6 +268,8 @@ export function isGermanSupplierAndCustomer(document: PeppolDocument): boolean {
   return isSupplierGermany(document) && isCustomerGermany(document);
 }
 
+const isLinesArray = (value: unknown): value is ReadonlyArray<PeppolDocumentLine> => Array.isArray(value);
+
 /**
  * @description Returns the invoice lines or credit note lines of a document.
  *
@@ -272,11 +283,11 @@ export function isGermanSupplierAndCustomer(document: PeppolDocument): boolean {
  * @returns The `invoiceLines` or `creditNoteLines` array, or an empty array when the document carries neither.
  */
 export function getLines(document: PeppolDocument): Array<PeppolDocumentLine> {
-  if ('invoiceLines' in document && Array.isArray(document.invoiceLines)) {
-    return document.invoiceLines as Array<PeppolDocumentLine>;
+  if ('invoiceLines' in document && isLinesArray(document.invoiceLines)) {
+    return Array.fromIterable(document.invoiceLines);
   }
-  if ('creditNoteLines' in document && Array.isArray(document.creditNoteLines)) {
-    return document.creditNoteLines as Array<PeppolDocumentLine>;
+  if ('creditNoteLines' in document && isLinesArray(document.creditNoteLines)) {
+    return Array.fromIterable(document.creditNoteLines);
   }
   return [];
 }
@@ -728,7 +739,7 @@ export function hasBuyerLegalCompanyId(document: PeppolDocument): boolean {
  *
  * @example
  *   ```ts
- *   everyLineCategoryPercent(document, 'S', percent => percent !== undefined && percent > 0); // true
+ *   everyLineCategoryPercent(document, 'S', percent => Option.isSome(percent) && percent.value > 0); // true
  *   ```;
  *
  * @param document - The document whose invoice lines are read.
@@ -738,10 +749,13 @@ export function hasBuyerLegalCompanyId(document: PeppolDocument): boolean {
  * @returns `true` when every matching line satisfies `predicate`, otherwise `false`.
  */
 export const everyLineCategoryPercent: {
-  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
-  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
-  Array.every(getLines(document), line => line.item.classifiedTaxCategory.id !== code || predicate(line.item.classifiedTaxCategory.percent))
+  (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean;
+  (code: string, predicate: (percent: Option.Option<number>) => boolean): (document: PeppolDocument) => boolean;
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean =>
+  Array.every(
+    getLines(document),
+    line => line.item.classifiedTaxCategory.id !== code || predicate(Option.fromNullishOr(line.item.classifiedTaxCategory.percent))
+  )
 );
 
 /**
@@ -750,7 +764,7 @@ export const everyLineCategoryPercent: {
  *
  * @example
  *   ```ts
- *   everyDocumentAllowanceCategoryPercent(document, 'S', percent => percent === 0); // false
+ *   everyDocumentAllowanceCategoryPercent(document, 'S', percent => Option.isSome(percent) && percent.value === 0); // false
  *   ```;
  *
  * @param document - The document whose document level allowances are read.
@@ -760,10 +774,13 @@ export const everyLineCategoryPercent: {
  * @returns `true` when every matching allowance satisfies `predicate`, otherwise `false`.
  */
 export const everyDocumentAllowanceCategoryPercent: {
-  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
-  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
-  Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
+  (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean;
+  (code: string, predicate: (percent: Option.Option<number>) => boolean): (document: PeppolDocument) => boolean;
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean =>
+  Array.every(
+    document.allowanceCharges ?? [],
+    ac => ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(Option.fromNullishOr(ac.taxCategory.percent))
+  )
 );
 
 /**
@@ -772,7 +789,7 @@ export const everyDocumentAllowanceCategoryPercent: {
  *
  * @example
  *   ```ts
- *   everyDocumentChargeCategoryPercent(document, 'S', percent => percent === 0); // false
+ *   everyDocumentChargeCategoryPercent(document, 'S', percent => Option.isSome(percent) && percent.value === 0); // false
  *   ```;
  *
  * @param document - The document whose document level charges are read.
@@ -782,10 +799,13 @@ export const everyDocumentAllowanceCategoryPercent: {
  * @returns `true` when every matching charge satisfies `predicate`, otherwise `false`.
  */
 export const everyDocumentChargeCategoryPercent: {
-  (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
-  (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
-  Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
+  (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean;
+  (code: string, predicate: (percent: Option.Option<number>) => boolean): (document: PeppolDocument) => boolean;
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: Option.Option<number>) => boolean): boolean =>
+  Array.every(
+    document.allowanceCharges ?? [],
+    ac => ac.chargeIndicator !== true || ac.taxCategory?.id !== code || predicate(Option.fromNullishOr(ac.taxCategory.percent))
+  )
 );
 
 /**
@@ -909,15 +929,15 @@ export const everyCountryCodeIs: { (document: PeppolDocument, code: string): boo
  */
 export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boolean {
   const companyIds: Array<string> = [];
-  const pushVatIds = (schemes: ReadonlyArray<{ companyId: string; taxSchemeId: { id: string } }> | undefined) => {
-    for (const scheme of schemes ?? []) {
+  const pushVatIds = (schemes: Option.Option<ReadonlyArray<{ companyId: string; taxSchemeId: { id: string } }>>) => {
+    for (const scheme of Option.getOrUndefined(schemes) ?? []) {
       if (String.toUpperCase(scheme.taxSchemeId.id) === 'VAT' && String.trim(scheme.companyId) !== '') {
         companyIds.push(String.trim(scheme.companyId));
       }
     }
   };
-  pushVatIds(document.accountingSupplierParty.party.partyTaxSchemes);
-  pushVatIds(document.accountingCustomerParty.party.partyTaxSchemes);
+  pushVatIds(Option.fromNullishOr(document.accountingSupplierParty.party.partyTaxSchemes));
+  pushVatIds(Option.fromNullishOr(document.accountingCustomerParty.party.partyTaxSchemes));
   const taxRepresentative = document.taxRepresentativeParty;
   if (
     taxRepresentative !== undefined &&
@@ -926,7 +946,7 @@ export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boole
   ) {
     companyIds.push(String.trim(taxRepresentative.partyTaxScheme.companyId));
   }
-  return Array.every(companyIds, id => (countryCodesKeys as ReadonlyArray<string>).includes(String.slice(0, 2)(id)));
+  return Array.every(companyIds, id => countryCodesKeySet.has(String.slice(0, 2)(id)));
 }
 
 /**
@@ -942,14 +962,15 @@ export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boole
  * @returns `true` when every period with both dates has an end date on or after its start date, otherwise `false`.
  */
 export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
-  const ok = (period: PeppolInvoicePeriod | undefined): boolean => {
-    if (period === undefined || period.startDate === undefined || period.endDate === undefined) {
+  const ok = (period: Option.Option<PeppolInvoicePeriod>): boolean => {
+    const value = Option.getOrUndefined(period);
+    if (value === undefined || value.startDate === undefined || value.endDate === undefined) {
       return true;
     }
-    return period.endDate >= period.startDate;
+    return value.endDate >= value.startDate;
   };
-  const lineOk = Array.every(getLines(document), line => ok(line.invoicePeriod));
-  return ok(document.invoicePeriod) && lineOk;
+  const lineOk = Array.every(getLines(document), line => ok(Option.fromNullishOr(line.invoicePeriod)));
+  return ok(Option.fromNullishOr(document.invoicePeriod)) && lineOk;
 }
 
 /**
@@ -965,14 +986,15 @@ export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
  * @returns `true` when every period has a start date, an end date or a description code, otherwise `false`.
  */
 export function everyPeriodHasDateOrDescriptionCode(document: PeppolDocument): boolean {
-  const ok = (period: PeppolInvoicePeriod | undefined): boolean => {
-    if (period === undefined) {
+  const ok = (period: Option.Option<PeppolInvoicePeriod>): boolean => {
+    const value = Option.getOrUndefined(period);
+    if (value === undefined) {
       return true;
     }
-    return typeof period.startDate === 'string' || typeof period.endDate === 'string' || typeof period.descriptionCode === 'string';
+    return typeof value.startDate === 'string' || typeof value.endDate === 'string' || typeof value.descriptionCode === 'string';
   };
-  const lineOk = Array.every(getLines(document), line => ok(line.invoicePeriod));
-  return ok(document.invoicePeriod) && lineOk;
+  const lineOk = Array.every(getLines(document), line => ok(Option.fromNullishOr(line.invoicePeriod)));
+  return ok(Option.fromNullishOr(document.invoicePeriod)) && lineOk;
 }
 
 /**
@@ -996,7 +1018,7 @@ export function noteSubjectCodeIsUncl4451(document: PeppolDocument): boolean {
   if (subject.length !== 3) {
     return true;
   }
-  return (chargeReasonCodesKeys as ReadonlyArray<string>).includes(subject);
+  return chargeReasonCodesKeySet.has(subject);
 }
 
 /**
@@ -1097,14 +1119,14 @@ type TaxableSumComponent = { path: string; actual: number | undefined; contribut
  */
 function collectTaxableAmountComponents(
   document: PeppolDocument,
-  matches: (categoryId: string | undefined, percent: number | undefined) => boolean
+  matches: (categoryId: Option.Option<string>, percent: Option.Option<number>) => boolean
 ): Array<TaxableSumComponent> {
   const linesName = getLinesArrayName(document);
   const components: Array<TaxableSumComponent> = [];
 
   Array.forEach(getLines(document), (line, lineIndex) => {
     const category = line.item.classifiedTaxCategory;
-    if (matches(category.id, category.percent)) {
+    if (matches(Option.fromNullishOr(category.id), Option.fromNullishOr(category.percent))) {
       components.push({
         path: `${linesName}[${lineIndex}].lineExtensionAmount.value`,
         actual: line.lineExtensionAmount.value,
@@ -1114,7 +1136,10 @@ function collectTaxableAmountComponents(
   });
   const allowanceCharges = document.allowanceCharges ?? [];
   Array.forEach(allowanceCharges, (allowanceCharge, allowanceChargeIndex) => {
-    if (allowanceCharge.chargeIndicator === true && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
+    if (
+      allowanceCharge.chargeIndicator === true &&
+      matches(Option.fromNullishOr(allowanceCharge.taxCategory?.id), Option.fromNullishOr(allowanceCharge.taxCategory?.percent))
+    ) {
       components.push({
         path: `allowanceCharges[${allowanceChargeIndex}].amount.value`,
         actual: allowanceCharge.amount?.value,
@@ -1123,7 +1148,10 @@ function collectTaxableAmountComponents(
     }
   });
   Array.forEach(allowanceCharges, (allowanceCharge, allowanceChargeIndex) => {
-    if (allowanceCharge.chargeIndicator !== true && matches(allowanceCharge.taxCategory?.id, allowanceCharge.taxCategory?.percent)) {
+    if (
+      allowanceCharge.chargeIndicator !== true &&
+      matches(Option.fromNullishOr(allowanceCharge.taxCategory?.id), Option.fromNullishOr(allowanceCharge.taxCategory?.percent))
+    ) {
       components.push({
         path: `allowanceCharges[${allowanceChargeIndex}].amount.value`,
         actual: allowanceCharge.amount?.value,
@@ -1161,7 +1189,7 @@ export const categoryTaxableSumFieldIssues: {
       }
       return sumFieldIssues({
         aggregate: { path: `taxTotals[${totalIndex}].taxSubtotals[${subtotalIndex}].taxableAmount.value`, actual: subtotal.taxableAmount.value },
-        components: collectTaxableAmountComponents(document, categoryId => categoryId === code),
+        components: collectTaxableAmountComponents(document, categoryId => Option.getOrUndefined(categoryId) === code),
         isEqual: amountsEqual,
       });
     })
@@ -1196,7 +1224,10 @@ export function standardRatedTaxableSumFieldIssues(document: PeppolDocument): Re
       if (rate === undefined) {
         return [fieldIssue(taxablePath, null, subtotal.taxableAmount.value), fieldIssue(percentPath, null, null)];
       }
-      const components = collectTaxableAmountComponents(document, (categoryId, percent) => categoryId === code && percent === rate);
+      const components = collectTaxableAmountComponents(
+        document,
+        (categoryId, percent) => Option.getOrUndefined(categoryId) === code && Option.getOrUndefined(percent) === rate
+      );
       components.push({ path: percentPath, actual: rate, contribution: 0 });
       return sumFieldIssues({ aggregate: { path: taxablePath, actual: subtotal.taxableAmount.value }, components, isEqual: withinSlackOne });
     })

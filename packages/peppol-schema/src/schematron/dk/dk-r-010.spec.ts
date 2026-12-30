@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DK-R-010 (FIK payment id and account).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDkR010 } from './dk-r-010.ts';
 
-async function asDanish(document: PeppolDocument): Promise<PeppolDocument> {
+function asDanish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('DK-R-010 (FIK payment id and account)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR010(document);
     })
   );
@@ -42,7 +44,7 @@ describe('DK-R-010 (FIK payment id and account)', () => {
   it.effect(
     'fails when a Danish document uses code 93 with a wrong account length',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '93' }, paymentId: '71#123', payeeFinancialAccount: { id: '12345' } }],

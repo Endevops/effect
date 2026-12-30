@@ -1,8 +1,12 @@
 /**
  * @description Unit tests for CEN-EN16931-BR-AE-04.
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+
+import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { decodeBaseExample } from '#/test/test-utils.ts';
 
@@ -12,7 +16,7 @@ describe('CEN-EN16931-BR-AE-04', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateCenEn16931BrAe04(document);
     })
   );
@@ -20,8 +24,9 @@ describe('CEN-EN16931-BR-AE-04', () => {
   it.effect(
     'fails when the rule is violated',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => (await decodeBaseExample()) as any);
-      document.allowanceCharges = [
+      const document = yield* Effect.promise(() => decodeBaseExample());
+      const mutable = document as unknown as MutablePeppolDocument;
+      mutable.allowanceCharges = [
         {
           allowanceChargeReason: undefined,
           allowanceChargeReasonCode: undefined,
@@ -31,10 +36,10 @@ describe('CEN-EN16931-BR-AE-04', () => {
           taxCategory: { id: 'AE', percent: 0, taxSchemeId: { id: 'VAT' } },
         },
       ];
-      document.accountingSupplierParty.party.partyTaxSchemes = undefined;
-      document.taxRepresentativeParty = undefined;
-      document.accountingCustomerParty.party.partyTaxSchemes = undefined;
-      document.accountingCustomerParty.party.partyLegalEntity.companyId = undefined;
+      mutable.accountingSupplierParty!.party!.partyTaxSchemes = undefined;
+      mutable.taxRepresentativeParty = undefined;
+      mutable.accountingCustomerParty!.party!.partyTaxSchemes = undefined;
+      mutable.accountingCustomerParty!.party!.partyLegalEntity!.companyId = undefined;
       const result = yield* validateCenEn16931BrAe04(document).pipe(Effect.result);
       assert(Result.isFailure(result));
     })

@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-006 (Dutch tax representative address).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR006 } from './nl-r-006.ts';
 
-async function asDutch(document: PeppolDocument): Promise<PeppolDocument> {
+function asDutch(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('NL-R-006 (Dutch tax representative address)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR006(document);
     })
   );
@@ -42,7 +44,7 @@ describe('NL-R-006 (Dutch tax representative address)', () => {
   it.effect(
     'fails when a Dutch document has a Dutch tax representative without a post code',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         taxRepresentativeParty: {

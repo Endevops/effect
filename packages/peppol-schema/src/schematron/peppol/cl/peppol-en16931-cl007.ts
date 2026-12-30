@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import * as Array from 'effect/Array';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -6,13 +6,15 @@ import type { SchematronRule } from '#/schematron/helpers.ts';
 import { getLines, schematronRule } from '#/schematron/helpers.ts';
 import { currencyCodesKeys } from '#/values/currency-code.generated.ts';
 
+const currencyCodesKeysSet: ReadonlySet<string> = /*@__PURE__*/ new Set(currencyCodesKeys);
+
 const rule = {
   id: 'PEPPOL-EN16931-CL007',
   level: 'fatal',
   message: 'Currency code must be according to ISO 4217:2005',
 } as const satisfies SchematronRule;
 
-const isValidCurrency = (code: string): boolean => (currencyCodesKeys as ReadonlyArray<string>).includes(code);
+const isValidCurrency = (code: string): boolean => currencyCodesKeysSet.has(code);
 
 const collectCurrencies = (document: PeppolDocument): Array<string> => {
   const total = document.legalMonetaryTotal;

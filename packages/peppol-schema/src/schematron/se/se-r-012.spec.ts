@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for SE-R-012 (no code 31 for domestic transactions).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateSeR012 } from './se-r-012.ts';
 
-async function asSwedish(document: PeppolDocument): Promise<PeppolDocument> {
+function asSwedish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('SE-R-012 (no code 31 for domestic transactions)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateSeR012(document);
     })
   );
@@ -42,7 +44,7 @@ describe('SE-R-012 (no code 31 for domestic transactions)', () => {
   it.effect(
     'fails when a Swedish document uses payment means code 31 domestically',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, paymentMeans: [{ paymentMeansCode: { code: '31' } }] } as unknown as PeppolDocument;
       const result = yield* validateSeR012(altered).pipe(Effect.result);
       assert(Result.isFailure(result));
@@ -52,7 +54,7 @@ describe('SE-R-012 (no code 31 for domestic transactions)', () => {
   it.effect(
     'passes when a Swedish document uses code 30 domestically',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, paymentMeans: [{ paymentMeansCode: { code: '30' } }] } as unknown as PeppolDocument;
       yield* validateSeR012(altered);
     })

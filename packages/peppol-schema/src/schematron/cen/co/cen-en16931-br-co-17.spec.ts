@@ -1,8 +1,12 @@
 /**
  * @description Unit tests for CEN-EN16931-BR-CO-17.
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+
+import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { decodeBaseExample } from '#/test/test-utils.ts';
 
@@ -12,7 +16,7 @@ describe('CEN-EN16931-BR-CO-17', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateCenEn16931BrCo17(document);
     })
   );
@@ -20,8 +24,9 @@ describe('CEN-EN16931-BR-CO-17', () => {
   it.effect(
     'fails when the rule is violated',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => (await decodeBaseExample()) as any);
-      document.taxTotals[0].taxSubtotals[0].taxAmount = { ...document.taxTotals[0].taxSubtotals[0].taxAmount, value: 1 };
+      const document = yield* Effect.promise(() => decodeBaseExample());
+      const mutable = document as unknown as MutablePeppolDocument;
+      mutable.taxTotals![0]!.taxSubtotals![0]!.taxAmount = { ...mutable.taxTotals![0]!.taxSubtotals![0]!.taxAmount, value: 1 };
       const result = yield* validateCenEn16931BrCo17(document).pipe(Effect.result);
       assert(Result.isFailure(result));
       assert(result.failure.fields.length > 0);
@@ -36,8 +41,9 @@ describe('CEN-EN16931-BR-CO-17', () => {
   it.effect(
     'reports both failing subtotals in a single rule error',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => (await decodeBaseExample()) as any);
-      document.taxTotals = [
+      const document = yield* Effect.promise(() => decodeBaseExample());
+      const mutable = document as unknown as MutablePeppolDocument;
+      mutable.taxTotals = [
         {
           taxAmount: { currencyId: 'EUR', value: 3 },
           taxSubtotals: [

@@ -1,6 +1,8 @@
-import type { Result } from 'effect';
+import type * as Result from 'effect/Result';
 
-import { Context, Effect, Layer } from 'effect';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 

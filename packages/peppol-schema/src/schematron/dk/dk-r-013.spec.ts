@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DK-R-013 (schemeID for party identification).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDkR013 } from './dk-r-013.ts';
 
-async function asDanish(document: PeppolDocument): Promise<PeppolDocument> {
+function asDanish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('DK-R-013 (schemeID for party identification)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR013(document);
     })
   );
@@ -42,7 +44,7 @@ describe('DK-R-013 (schemeID for party identification)', () => {
   it.effect(
     'fails when a Danish document has a party identification without a scheme id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {
@@ -57,7 +59,7 @@ describe('DK-R-013 (schemeID for party identification)', () => {
   it.effect(
     'passes when a Danish document has a party identification with a scheme id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {

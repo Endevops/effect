@@ -1,11 +1,13 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R061 (mandate reference for direct debit).
  */
+
 /**
  * @effect-diagnostics nodeBuiltinImport:off
  */
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -17,7 +19,7 @@ describe('PEPPOL-EN16931-R061 (mandate reference for direct debit)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R061(document);
     })
   );
@@ -25,7 +27,7 @@ describe('PEPPOL-EN16931-R061 (mandate reference for direct debit)', () => {
   it.effect(
     'fails when a direct debit payment has no mandate reference',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '49' }, paymentMandate: { id: undefined } }],
@@ -38,7 +40,7 @@ describe('PEPPOL-EN16931-R061 (mandate reference for direct debit)', () => {
   it.effect(
     'passes when a direct debit payment has a mandate reference',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '59' }, paymentMandate: { id: 'MANDATE-1' } }],
@@ -50,7 +52,7 @@ describe('PEPPOL-EN16931-R061 (mandate reference for direct debit)', () => {
   it.effect(
     'R061 should pass on a credit note',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeFixture('#/test/files/v3/credit-note/base-creditnote-correction.xml'));
+      const document = yield* Effect.promise(() => decodeFixture('#/test/files/v3/credit-note/base-creditnote-correction.xml'));
       yield* validatePeppolEn16931R061(document);
     })
   );

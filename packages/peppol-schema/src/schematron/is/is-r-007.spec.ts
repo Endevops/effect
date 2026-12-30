@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for IS-R-007 (payment means code 42 requires 12-digit account).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateIsR007 } from './is-r-007.ts';
 
-async function asIcelandic(document: PeppolDocument): Promise<PeppolDocument> {
+function asIcelandic(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('IS-R-007 (payment means code 42 requires 12-digit account)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateIsR007(document);
     })
   );
@@ -42,7 +44,7 @@ describe('IS-R-007 (payment means code 42 requires 12-digit account)', () => {
   it.effect(
     'fails when an Icelandic document uses code 42 with a short account id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asIcelandic(await decodeBaseExample()));
+      const document = asIcelandic(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '42' }, payeeFinancialAccount: { id: '123' } }],
@@ -55,7 +57,7 @@ describe('IS-R-007 (payment means code 42 requires 12-digit account)', () => {
   it.effect(
     'passes when an Icelandic document uses code 42 with a 12-digit account id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asIcelandic(await decodeBaseExample()));
+      const document = asIcelandic(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '42' }, payeeFinancialAccount: { id: '123456789012' } }],

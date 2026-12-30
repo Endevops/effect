@@ -1,8 +1,9 @@
 /**
  * @description Unit tests for NO-R-002 (Foretaksregisteret).
  */
+
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import * as Effect from 'effect/Effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +11,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNoR002 } from './no-r-002.ts';
 
-async function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): Promise<PeppolDocument> {
+function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): PeppolDocument {
   const vat = vatPrefix ?? `${country}VAT123456789`;
   return {
     ...document,
@@ -28,7 +29,7 @@ describe('NO-R-002 (Foretaksregisteret)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNoR002(document);
     })
   );
@@ -36,7 +37,7 @@ describe('NO-R-002 (Foretaksregisteret)', () => {
   it.effect(
     'fails when a Norwegian supplier does not state Foretaksregisteret',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withSupplierCountry(await decodeBaseExample(), 'NO'));
+      const document = withSupplierCountry(yield* Effect.promise(() => decodeBaseExample()), 'NO');
       const altered = {
         ...document,
         accountingSupplierParty: {

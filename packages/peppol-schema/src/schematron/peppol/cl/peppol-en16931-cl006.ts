@@ -4,6 +4,8 @@ import type { SchematronRule } from '#/schematron/helpers.ts';
 import { schematronRule } from '#/schematron/helpers.ts';
 import { vatDateCodesKeys } from '#/values/vat-dates.generated.ts';
 
+const vatDateCodesKeysSet: ReadonlySet<string> = /*@__PURE__*/ new Set(vatDateCodesKeys);
+
 const rule = {
   id: 'PEPPOL-EN16931-CL006',
   level: 'fatal',
@@ -15,7 +17,7 @@ function evaluatePeppolEn16931CL006(document: PeppolDocument): boolean {
   if (descriptionCode === undefined) {
     return true;
   }
-  return (vatDateCodesKeys as ReadonlyArray<string>).includes(descriptionCode);
+  return vatDateCodesKeysSet.has(descriptionCode);
 }
 
 export const validatePeppolEn16931CL006 = schematronRule(rule, evaluatePeppolEn16931CL006);
