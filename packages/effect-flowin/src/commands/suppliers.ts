@@ -11,19 +11,19 @@ import * as Flowin from '#/index.ts';
 
 import { call } from './run.ts';
 
-const list = Command.make(
+const list = /*@__PURE__*/ Command.make(
   'list',
   {
-    enterpriseIdentification: Flag.String('enterprise-identification').pipe(
-      Flag.withDescription('Only suppliers with this enterprise identification'),
+    enterpriseIdentification: /*@__PURE__*/ Flag.String('enterprise-identification').pipe(
+      /*@__PURE__*/ Flag.withDescription('Only suppliers with this enterprise identification'),
       Flag.optional
     ),
-    onboardingStatus: Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
-      Flag.withDescription('Only suppliers with this onboarding status'),
+    onboardingStatus: /*@__PURE__*/ Flag.Literals('onboarding-status', ['CREATED', 'APPROVED', 'REJECTED', 'ONBOARDED', 'OFFBOARDED']).pipe(
+      /*@__PURE__*/ Flag.withDescription('Only suppliers with this onboarding status'),
       Flag.optional
     ),
-    pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
-    pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
+    pageNumber: /*@__PURE__*/ Flag.Int('page-number').pipe(/*@__PURE__*/ Flag.withDescription('Page number (page[number])'), Flag.optional),
+    pageSize: /*@__PURE__*/ Flag.Int('page-size').pipe(/*@__PURE__*/ Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
   },
   ({ enterpriseIdentification, onboardingStatus, pageNumber, pageSize }) =>
     call(
@@ -34,20 +34,20 @@ const list = Command.make(
         page_size_: Option.getOrUndefined(pageSize),
       })
     )
-).pipe(Command.withDescription('List suppliers (GET /suppliers)'));
+).pipe(/*@__PURE__*/ Command.withDescription('List suppliers (GET /suppliers)'));
 
-const get = Command.make('get', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
+const get = /*@__PURE__*/ Command.make('get', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
   call(Flowin.getSupplier({ id }))
-).pipe(Command.withDescription('Get one supplier by id (GET /suppliers/{id})'));
+).pipe(/*@__PURE__*/ Command.withDescription('Get one supplier by id (GET /suppliers/{id})'));
 
 const enrollment = Command.make('enrollment', { id: Argument.String('id').pipe(Argument.withDescription('UUID of the supplier')) }, ({ id }) =>
   call(Flowin.getSupplierEnrollment({ id }))
-).pipe(Command.withDescription('Get a supplier enrollment (GET /suppliers/{id}/enrollment)'));
+).pipe(/*@__PURE__*/ Command.withDescription('Get a supplier enrollment (GET /suppliers/{id}/enrollment)'));
 
 /**
  * @description The `suppliers` command group.
  */
-export const suppliersCommand = Command.make('suppliers').pipe(
-  Command.withDescription('Suppliers: list, get one, and enrollment'),
-  Command.withSubcommands([list, get, enrollment])
+export const suppliersCommand = /*@__PURE__*/ Command.make('suppliers').pipe(
+  /*@__PURE__*/ Command.withDescription('Suppliers: list, get one, and enrollment'),
+  /*@__PURE__*/ Command.withSubcommands([list, get, enrollment])
 );

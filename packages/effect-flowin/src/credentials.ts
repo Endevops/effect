@@ -116,7 +116,7 @@ const requestTimeoutError = (label: string, timeoutMs: number): Option.Option<st
 /**
  * @description The OAuth2 token response the client reads. Only the access token and its lifetime are used.
  */
-const TokenResponse = Schema.Struct({ access_token: Schema.NonEmptyString, expires_in: Schema.optional(Schema.Finite) });
+const TokenResponse = /*@__PURE__*/ Schema.Struct({ access_token: Schema.NonEmptyString, expires_in: /*@__PURE__*/ Schema.optional(Schema.Finite) });
 
 /**
  * @description What a call sends and resolves its token with.
@@ -248,7 +248,7 @@ export interface ClientCredentialsConfig {
 
 const removeTrailingSlash = /*@__PURE__*/ Str.replace(/\/+$/, '');
 const decodeTokenResponse = /*@__PURE__*/ Schema.decodeUnknownEffect(TokenResponse, { errors: 'all' });
-const decodeJsonText = /*@__PURE__*/ Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeJsonText = /*@__PURE__*/ Schema.decodeEffect(/*@__PURE__*/ Schema.fromJsonString(Schema.Unknown));
 
 /**
  * @description Form-encodes one Basic credential per RFC 6749 Appendix B, so a secret containing `:`, `+`, `/`, whitespace or non-ASCII reaches the

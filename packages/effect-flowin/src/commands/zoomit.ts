@@ -11,28 +11,28 @@ import * as Flowin from '#/index.ts';
 import { statusChangedFlags, supplierIdArgument } from './flags.ts';
 import { call } from './run.ts';
 
-const invoice = Command.make('invoices').pipe(
-  Command.withDescription('Outbound Zoomit invoices sent through Flowin'),
-  Command.withSubcommands([
-    Command.make(
+const invoice = /*@__PURE__*/ Command.make('invoices').pipe(
+  /*@__PURE__*/ Command.withDescription('Outbound Zoomit invoices sent through Flowin'),
+  /*@__PURE__*/ Command.withSubcommands([
+    /*@__PURE__*/ Command.make(
       'get',
       { supplierId: supplierIdArgument, invoiceId: Argument.String('invoiceId').pipe(Argument.withDescription('UUID of the Zoomit invoice')) },
       ({ supplierId, invoiceId }) => call(Flowin.getZoomitInvoice({ invoiceId, supplierId }))
-    ).pipe(Command.withDescription('Get one Zoomit invoice (GET /zoomit/suppliers/{supplierId}/invoices/{invoiceId})')),
+    ).pipe(/*@__PURE__*/ Command.withDescription('Get one Zoomit invoice (GET /zoomit/suppliers/{supplierId}/invoices/{invoiceId})')),
   ])
 );
 
-const creditNote = Command.make('credit-notes').pipe(
-  Command.withDescription('Outbound Zoomit credit notes sent through Flowin'),
-  Command.withSubcommands([
-    Command.make(
+const creditNote = /*@__PURE__*/ Command.make('credit-notes').pipe(
+  /*@__PURE__*/ Command.withDescription('Outbound Zoomit credit notes sent through Flowin'),
+  /*@__PURE__*/ Command.withSubcommands([
+    /*@__PURE__*/ Command.make(
       'get',
       {
         supplierId: supplierIdArgument,
-        creditNoteId: Argument.String('creditNoteId').pipe(Argument.withDescription('UUID of the Zoomit credit note')),
+        creditNoteId: /*@__PURE__*/ Argument.String('creditNoteId').pipe(/*@__PURE__*/ Argument.withDescription('UUID of the Zoomit credit note')),
       },
       ({ supplierId, creditNoteId }) => call(Flowin.getZoomitCreditNote({ creditNoteId, supplierId }))
-    ).pipe(Command.withDescription('Get one Zoomit credit note (GET /zoomit/suppliers/{supplierId}/credit-notes/{creditNoteId})')),
+    ).pipe(/*@__PURE__*/ Command.withDescription('Get one Zoomit credit note (GET /zoomit/suppliers/{supplierId}/credit-notes/{creditNoteId})')),
   ])
 );
 
@@ -46,17 +46,17 @@ const documentsList = Command.make('list', statusChangedFlags, ({ fromStatusChan
       toStatusChanged: Option.getOrUndefined(toStatusChanged),
     })
   )
-).pipe(Command.withDescription('List Zoomit documents whose status changed in a window (GET /zoomit/documents)'));
+).pipe(/*@__PURE__*/ Command.withDescription('List Zoomit documents whose status changed in a window (GET /zoomit/documents)'));
 
-const documents = Command.make('documents').pipe(
-  Command.withDescription('Zoomit documents, listed by status change'),
-  Command.withSubcommands([documentsList])
+const documents = /*@__PURE__*/ Command.make('documents').pipe(
+  /*@__PURE__*/ Command.withDescription('Zoomit documents, listed by status change'),
+  /*@__PURE__*/ Command.withSubcommands([documentsList])
 );
 
 /**
  * @description The `zoomit` command group.
  */
-export const zoomitCommand = Command.make('zoomit').pipe(
-  Command.withDescription('Zoomit: invoices, credit notes, and documents'),
-  Command.withSubcommands([invoice, creditNote, documents])
+export const zoomitCommand = /*@__PURE__*/ Command.make('zoomit').pipe(
+  /*@__PURE__*/ Command.withDescription('Zoomit: invoices, credit notes, and documents'),
+  /*@__PURE__*/ Command.withSubcommands([invoice, creditNote, documents])
 );

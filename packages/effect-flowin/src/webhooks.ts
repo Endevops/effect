@@ -179,7 +179,7 @@ const verifyError = (
  * @description Fails unless the delivery carries a valid RS512 JWT, signed by Flowin's current key, for Flowin, with a `digest` claim that matches
  * the raw payload. Replay protection is left to the caller through the JWT `jti` claim, which this module does not require.
  */
-export const verifySignature = Effect.fn('FlowinWebhooks.verifySignature')(function* (
+export const verifySignature = /*@__PURE__*/ Effect.fn('FlowinWebhooks.verifySignature')(function* (
   options: VerifySignatureOptions
 ): Effect.fn.Return<void, FlowinWebhookSignatureError, Jwks.Jwks | WebhookCrypto> {
   const { signature, issuer = DEFAULT_WEBHOOK_ISSUER, keysUrl = DEFAULT_WEBHOOK_KEYS_URL } = options;
@@ -220,13 +220,13 @@ export const verifySignature = Effect.fn('FlowinWebhooks.verifySignature')(funct
   }
 });
 
-const decodeWebhookEvent = Schema.decodeEffect(Schema.fromJsonString(WebhookEventSchema));
+const decodeWebhookEvent = /*@__PURE__*/ Schema.decodeEffect(/*@__PURE__*/ Schema.fromJsonString(WebhookEventSchema));
 
 /**
  * @description Verifies the delivery, then decodes its body against {@link WebhookEventSchema}, the union of every event Flowin delivers, so an
  * unknown or malformed payload fails here instead of reaching the handler as a cast.
  */
-export const constructEvent = Effect.fn('FlowinWebhooks.constructEvent')(function* (
+export const constructEvent = /*@__PURE__*/ Effect.fn('FlowinWebhooks.constructEvent')(function* (
   options: ConstructEventOptions
 ): Effect.fn.Return<WebhookEvent, FlowinWebhookSignatureError | FlowinWebhookPayloadParseError, Jwks.Jwks | WebhookCrypto> {
   yield* verifySignature(options);

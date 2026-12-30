@@ -43,7 +43,7 @@ import {
   tokenUrlSetting,
 } from './flags.ts';
 
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+const encodeJson = /*@__PURE__*/ Schema.encodeUnknownEffect(/*@__PURE__*/ Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
 // Secret files are written with `echo`, so drop the trailing newline(s) they carry; an interior or leading character is the secret itself.
 const trimTrailingNewlines = (value: string) => Str.replace(/[\r\n]+$/, '')(value);
@@ -58,7 +58,7 @@ const secretFromFile = (file: Option.Option<string>, argv: Option.Option<Redacte
     Option.orElse(() => argv)
   );
 
-const readOverrides = Effect.gen(function* () {
+const readOverrides = /*@__PURE__*/ Effect.gen(function* () {
   const clientId = yield* clientIdSetting;
   const clientSecret = yield* clientSecretSetting;
   const clientSecretFile = yield* clientSecretFileSetting;
@@ -103,7 +103,7 @@ interface ScalarResult {
   readonly value?: unknown;
 }
 
-const primitiveTypes = new Set(['string', 'boolean', 'number']);
+const primitiveTypes = /*@__PURE__*/ new Set(['string', 'boolean', 'number']);
 const isPrimitive = (value: unknown): value is string | boolean | number => primitiveTypes.has(typeof value);
 const primitiveValue = (value: string | boolean | number): unknown => (typeof value === 'number' && !Number.isFinite(value) ? String(value) : value);
 const symbolValue = (value: symbol): string => value.description ?? 'Symbol()';

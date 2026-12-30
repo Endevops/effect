@@ -10,7 +10,7 @@ import * as GlobalFlag from 'effect/cli/GlobalFlag';
  * @description Global setting flag for the OAuth2 client id. Overrides `FLOWIN_CLIENT_ID`.
  */
 export const clientIdSetting = GlobalFlag.Setting('clientId')({
-  flag: Flag.String('client-id').pipe(Flag.withDescription('OAuth2 client id (overrides FLOWIN_CLIENT_ID)'), Flag.optional),
+  flag: /*@__PURE__*/ Flag.String('client-id').pipe(Flag.withDescription('OAuth2 client id (overrides FLOWIN_CLIENT_ID)'), Flag.optional),
 });
 
 /**
@@ -18,8 +18,8 @@ export const clientIdSetting = GlobalFlag.Setting('clientId')({
  * listings and shell history; prefer {@link clientSecretFileSetting}.
  */
 export const clientSecretSetting = GlobalFlag.Setting('clientSecret')({
-  flag: Flag.Redacted('client-secret').pipe(
-    Flag.withDescription(
+  flag: /*@__PURE__*/ Flag.Redacted('client-secret').pipe(
+    /*@__PURE__*/ Flag.withDescription(
       'OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET; deprecated, visible in process listings: prefer --client-secret-file)'
     ),
     Flag.optional
@@ -31,8 +31,8 @@ export const clientSecretSetting = GlobalFlag.Setting('clientSecret')({
  * newline in the file is trimmed.
  */
 export const clientSecretFileSetting = GlobalFlag.Setting('clientSecretFile')({
-  flag: Flag.FileText('client-secret-file').pipe(
-    Flag.withDescription('Path to the file holding the OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET and --client-secret)'),
+  flag: /*@__PURE__*/ Flag.FileText('client-secret-file').pipe(
+    /*@__PURE__*/ Flag.withDescription('Path to the file holding the OAuth2 client secret (overrides FLOWIN_CLIENT_SECRET and --client-secret)'),
     Flag.optional
   ),
 });
@@ -41,22 +41,22 @@ export const clientSecretFileSetting = GlobalFlag.Setting('clientSecretFile')({
  * @description Global setting flag for the API root. Overrides `FLOWIN_BASE_URL`.
  */
 export const baseUrlSetting = GlobalFlag.Setting('apiBaseUrl')({
-  flag: Flag.String('base-url').pipe(Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional),
+  flag: /*@__PURE__*/ Flag.String('base-url').pipe(/*@__PURE__*/ Flag.withDescription('API root (overrides FLOWIN_BASE_URL)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the token endpoint. Overrides `FLOWIN_TOKEN_URL`; defaults to `<base-url>/oauth2/token`.
  */
 export const tokenUrlSetting = GlobalFlag.Setting('tokenUrl')({
-  flag: Flag.String('token-url').pipe(Flag.withDescription('OAuth2 token endpoint (overrides FLOWIN_TOKEN_URL)'), Flag.optional),
+  flag: /*@__PURE__*/ Flag.String('token-url').pipe(Flag.withDescription('OAuth2 token endpoint (overrides FLOWIN_TOKEN_URL)'), Flag.optional),
 });
 
 /**
  * @description Global setting flag for the per-request timeout. Overrides `FLOWIN_REQUEST_TIMEOUT_MS`.
  */
 export const requestTimeoutSetting = GlobalFlag.Setting('requestTimeoutMillis')({
-  flag: Flag.Int('request-timeout-ms').pipe(
-    Flag.withDescription('Per-request timeout in milliseconds (overrides FLOWIN_REQUEST_TIMEOUT_MS)'),
+  flag: /*@__PURE__*/ Flag.Int('request-timeout-ms').pipe(
+    /*@__PURE__*/ Flag.withDescription('Per-request timeout in milliseconds (overrides FLOWIN_REQUEST_TIMEOUT_MS)'),
     Flag.optional
   ),
 });
@@ -65,8 +65,8 @@ export const requestTimeoutSetting = GlobalFlag.Setting('requestTimeoutMillis')(
  * @description Global setting flag for the client certificate file, PEM encoded. Overrides `FLOWIN_CERT`.
  */
 export const certSetting = GlobalFlag.Setting('cert')({
-  flag: Flag.FileText('cert-file').pipe(
-    Flag.withDescription('Path to the client certificate file, PEM encoded (overrides FLOWIN_CERT)'),
+  flag: /*@__PURE__*/ Flag.FileText('cert-file').pipe(
+    /*@__PURE__*/ Flag.withDescription('Path to the client certificate file, PEM encoded (overrides FLOWIN_CERT)'),
     Flag.optional
   ),
 });
@@ -75,8 +75,8 @@ export const certSetting = GlobalFlag.Setting('cert')({
  * @description Global setting flag for the client certificate private key file, PEM encoded. Overrides `FLOWIN_CERT_KEY`.
  */
 export const certKeySetting = GlobalFlag.Setting('certKey')({
-  flag: Flag.FileText('cert-key-file').pipe(
-    Flag.withDescription('Path to the private key file for --cert-file, PEM encoded (overrides FLOWIN_CERT_KEY)'),
+  flag: /*@__PURE__*/ Flag.FileText('cert-key-file').pipe(
+    /*@__PURE__*/ Flag.withDescription('Path to the private key file for --cert-file, PEM encoded (overrides FLOWIN_CERT_KEY)'),
     Flag.optional
   ),
 });
@@ -85,8 +85,8 @@ export const certKeySetting = GlobalFlag.Setting('certKey')({
  * @description Global setting flag for the certificate authority file, PEM encoded. Overrides `FLOWIN_CERT_CA`.
  */
 export const caSetting = GlobalFlag.Setting('ca')({
-  flag: Flag.FileText('ca-file').pipe(
-    Flag.withDescription('Path to the certificate authority file, PEM encoded (overrides FLOWIN_CERT_CA)'),
+  flag: /*@__PURE__*/ Flag.FileText('ca-file').pipe(
+    /*@__PURE__*/ Flag.withDescription('Path to the certificate authority file, PEM encoded (overrides FLOWIN_CERT_CA)'),
     Flag.optional
   ),
 });
@@ -96,8 +96,8 @@ export const caSetting = GlobalFlag.Setting('ca')({
  * visible in process listings and shell history; prefer {@link certPassphraseFileSetting}.
  */
 export const certPassphraseSetting = GlobalFlag.Setting('certPassphrase')({
-  flag: Flag.Redacted('cert-passphrase').pipe(
-    Flag.withDescription(
+  flag: /*@__PURE__*/ Flag.Redacted('cert-passphrase').pipe(
+    /*@__PURE__*/ Flag.withDescription(
       'Passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE; deprecated, visible in process listings: prefer --cert-passphrase-file)'
     ),
     Flag.optional
@@ -109,8 +109,8 @@ export const certPassphraseSetting = GlobalFlag.Setting('certPassphrase')({
  * `--cert-passphrase`; a trailing newline in the file is trimmed.
  */
 export const certPassphraseFileSetting = GlobalFlag.Setting('certPassphraseFile')({
-  flag: Flag.FileText('cert-passphrase-file').pipe(
-    Flag.withDescription(
+  flag: /*@__PURE__*/ Flag.FileText('cert-passphrase-file').pipe(
+    /*@__PURE__*/ Flag.withDescription(
       'Path to the file holding the passphrase of an encrypted private key (overrides FLOWIN_CERT_PASSPHRASE and --cert-passphrase)'
     ),
     Flag.optional
@@ -140,21 +140,21 @@ export type CredentialSettingIds = GlobalFlag.Setting.Identifier<(typeof credent
  * @description The flags both document-list commands take: the required status-change window, an optional supplier filter, and paging.
  */
 export const statusChangedFlags = {
-  fromStatusChanged: Flag.String('from-status-changed').pipe(
-    Flag.withDescription('Start of the status-change window, ISO 8601 with offset (required, within 7 days of the end)')
+  fromStatusChanged: /*@__PURE__*/ Flag.String('from-status-changed').pipe(
+    /*@__PURE__*/ Flag.withDescription('Start of the status-change window, ISO 8601 with offset (required, within 7 days of the end)')
   ),
-  pageNumber: Flag.Int('page-number').pipe(Flag.withDescription('Page number (page[number])'), Flag.optional),
-  pageSize: Flag.Int('page-size').pipe(Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
-  supplierId: Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'), Flag.optional),
-  toStatusChanged: Flag.String('to-status-changed').pipe(Flag.withDescription('End of the status-change window'), Flag.optional),
+  pageNumber: /*@__PURE__*/ Flag.Int('page-number').pipe(/*@__PURE__*/ Flag.withDescription('Page number (page[number])'), Flag.optional),
+  pageSize: /*@__PURE__*/ Flag.Int('page-size').pipe(/*@__PURE__*/ Flag.withDescription('Page size, 1-2000 (page[size])'), Flag.optional),
+  supplierId: /*@__PURE__*/ Flag.String('supplier-id').pipe(Flag.withDescription('Only documents of this supplier (UUID)'), Flag.optional),
+  toStatusChanged: /*@__PURE__*/ Flag.String('to-status-changed').pipe(Flag.withDescription('End of the status-change window'), Flag.optional),
 };
 
 /**
  * @description Positional argument for the supplier (end user) UUID most commands take.
  */
-export const supplierIdArgument = Argument.String('supplierId').pipe(Argument.withDescription('UUID of the supplier (end user)'));
+export const supplierIdArgument = /*@__PURE__*/ Argument.String('supplierId').pipe(Argument.withDescription('UUID of the supplier (end user)'));
 
 /**
  * @description Positional argument for an inbound Peppol document UUID.
  */
-export const documentIdArgument = Argument.String('documentId').pipe(Argument.withDescription('UUID of the inbound Peppol document'));
+export const documentIdArgument = /*@__PURE__*/ Argument.String('documentId').pipe(Argument.withDescription('UUID of the inbound Peppol document'));

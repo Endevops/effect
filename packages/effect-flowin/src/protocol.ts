@@ -59,7 +59,7 @@ const flowinErrorEnvelope = (body: unknown): Option.Option<RestErrorEnvelope> =>
 
 const isEmptyBody = /*@__PURE__*/ Predicate.isTagged('Empty');
 
-const resolveCredentials = Effect.flatMap(Credentials, svc => svc.resolve);
+const resolveCredentials = /*@__PURE__*/ Effect.flatMap(Credentials, svc => svc.resolve);
 
 const base = /*@__PURE__*/ restProtocol({
   credentials: resolveCredentials,
