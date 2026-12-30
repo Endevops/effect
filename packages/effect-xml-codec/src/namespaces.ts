@@ -51,9 +51,9 @@ import type { XmlRecord, XmlValue } from './xml-value.ts';
 import { ATTRIBUTE_PREFIX, isAttributeKey, TEXT_KEY, XML_NAMESPACE_URI } from './conventions.ts';
 import { isXmlArray, isXmlRecord } from './xml-value.ts';
 
-const isUnion = Predicate.isTagged('Union');
-const isSuspend = Predicate.isTagged('Suspend');
-const isArrays = Predicate.isTagged('Arrays');
+const isUnion = /*@__PURE__*/ Predicate.isTagged('Union');
+const isSuspend = /*@__PURE__*/ Predicate.isTagged('Suspend');
+const isArrays = /*@__PURE__*/ Predicate.isTagged('Arrays');
 
 declare module 'effect/Schema' {
   namespace Annotations {
@@ -866,7 +866,7 @@ export const encodeNames: {
     scope: Record<string, string | undefined>,
     elementPath: string
   ): (value: XmlValue) => XmlValue;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // The data-first form takes five arguments, the curried form four, so the arity is the discriminator.
   5,
   (
@@ -1107,7 +1107,7 @@ const decodeText = (value: string, plan: NamespacePlan, elementPath: string): Xm
 /**
  * @description The written-names map for a value tree nobody parsed, which answers every lookup with no spelling.
  */
-const noWrittenNames: WeakMap<object, string> = new WeakMap();
+const noWrittenNames: WeakMap<object, string> = /*@__PURE__*/ new WeakMap();
 
 /**
  * @description The strict-mode failure for one member of a repeated element whose own declarations resolve its name to a namespace other than the one
@@ -1266,7 +1266,7 @@ const collapseText = (out: Record<string, XmlValue>): XmlValue => {
 export const decodeNames: {
   (value: XmlValue, plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): XmlValue;
   (plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): (value: XmlValue) => XmlValue;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // The data-first form takes four arguments, the curried form three, so the arity is the discriminator.
   4,
   (value: XmlValue, plan: NamespacePlan, scope: Record<string, string | undefined>, elementPath: string): XmlValue => {
@@ -1307,7 +1307,7 @@ export const decodeNamesChecked: {
     strict: boolean,
     writtenNames: WeakMap<object, string>
   ): (value: XmlValue) => Result.Result<XmlValue, DecodeFailure>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // The data-first form takes six arguments, the curried form five, so the arity is the discriminator.
   6,
   (
@@ -1405,7 +1405,7 @@ const rootUriIssue = (
 export const checkRootName: {
   (plan: NamespacePlan, expectedRootName: string, actualRootName: string, actualValue: XmlValue): Option.Option<DecodeFailure>;
   (expectedRootName: string, actualRootName: string, actualValue: XmlValue): (plan: NamespacePlan) => Option.Option<DecodeFailure>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // The data-first form takes four arguments, the curried form three, so the arity is the discriminator.
   4,
   (plan: NamespacePlan, expectedRootName: string, actualRootName: string, actualValue: XmlValue): Option.Option<DecodeFailure> => {

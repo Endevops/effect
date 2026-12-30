@@ -42,7 +42,7 @@ import { attributeName, DEFAULT_ITEM_NAME, DEFAULT_ROOT_NAME, isAttributeKey, is
 import { XmlRenderError } from './errors.ts';
 import { isXmlArray, isXmlRecord } from './xml-value.ts';
 
-const isXmlRenderError = Schema.is(XmlRenderError);
+const isXmlRenderError = /*@__PURE__*/ Schema.is(XmlRenderError);
 
 /**
  * @description The five characters XML predefines an entity for, and the names to write for them. Written out rather than referenced from the entity
@@ -71,8 +71,8 @@ const buildTable = (extra: globalThis.Record<number, string>, length = 128): Arr
   return table;
 };
 
-const TEXT_TABLE = buildTable({ 13: '&#13;' });
-const ATTRIBUTE_TABLE = buildTable(ATTRIBUTE_WHITESPACE);
+const TEXT_TABLE = /*@__PURE__*/ buildTable({ 13: '&#13;' });
+const ATTRIBUTE_TABLE = /*@__PURE__*/ buildTable(ATTRIBUTE_WHITESPACE);
 
 const buildTable11 = (extra: globalThis.Record<number, string>): ReadonlyArray<string | undefined> => {
   const table = buildTable(extra, 0x20_29);
@@ -89,8 +89,8 @@ const buildTable11 = (extra: globalThis.Record<number, string>): ReadonlyArray<s
   return table;
 };
 
-const TEXT_TABLE_11 = buildTable11({ 13: '&#13;' });
-const ATTRIBUTE_TABLE_11 = buildTable11(ATTRIBUTE_WHITESPACE);
+const TEXT_TABLE_11 = /*@__PURE__*/ buildTable11({ 13: '&#13;' });
+const ATTRIBUTE_TABLE_11 = /*@__PURE__*/ buildTable11(ATTRIBUTE_WHITESPACE);
 
 /**
  * @description The characters each table escapes, as one pattern rather than as a set of replacement passes, with the forbidden ranges folded in. A

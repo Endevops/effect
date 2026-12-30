@@ -15,7 +15,7 @@ import { ATTRIBUTE_PREFIX, firstForbiddenCharacter, isPermittedXmlCodePoint, res
 import { capParseErrorInput, XmlParseError } from './errors.ts';
 import { isXmlArray } from './xml-value.ts';
 
-const isXmlParseError = Schema.is(XmlParseError);
+const isXmlParseError = /*@__PURE__*/ Schema.is(XmlParseError);
 
 /**
  * @description The five entities XML predefines. These are the only named references the strict decoder expands: an HTML name such as `&eacute;` is
@@ -23,7 +23,7 @@ const isXmlParseError = Schema.is(XmlParseError);
  * through as literal text. A `Map`, so a name spelled `toString` or `__proto__` misses like any other unknown name instead of reading through
  * `Object.prototype`.
  */
-const PREDEFINED_ENTITIES: ReadonlyMap<string, string> = new Map([
+const PREDEFINED_ENTITIES: ReadonlyMap<string, string> = /*@__PURE__*/ new Map([
   ['amp', '&'],
   ['apos', "'"],
   ['gt', '>'],
@@ -41,7 +41,7 @@ const HEX_DIGITS = /^[0-9A-Fa-f]+$/;
 /**
  * @description The two quotes a DOCTYPE literal may use. A set, so the declaration scan asks one membership question rather than comparing twice.
  */
-const DOCTYPE_QUOTES: ReadonlySet<string> = new Set(['"', "'"]);
+const DOCTYPE_QUOTES: ReadonlySet<string> = /*@__PURE__*/ new Set(['"', "'"]);
 
 /**
  * @description A parsed document: the root element's name, and its content as an {@link XmlValue}.
@@ -144,7 +144,7 @@ export interface XmlParseOptions {
 export const parseXml: {
   (text: string, options?: XmlParseOptions): Effect.Effect<XmlValue, XmlParseError>;
   (options?: XmlParseOptions): (text: string) => Effect.Effect<XmlValue, XmlParseError>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A string in the first position is the document, never an options object.
   args => typeof args[0] === 'string',
   (text: string, options: XmlParseOptions = {}): Effect.Effect<XmlValue, XmlParseError> =>
@@ -164,7 +164,7 @@ export const parseXml: {
 export const parseXmlDocumentEffect: {
   (text: string, options?: XmlParseOptions): Effect.Effect<ParsedXmlDocument, XmlParseError>;
   (options?: XmlParseOptions): (text: string) => Effect.Effect<ParsedXmlDocument, XmlParseError>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A string in the first position is the document, never an options object.
   args => typeof args[0] === 'string',
   (text: string, options: XmlParseOptions = {}): Effect.Effect<ParsedXmlDocument, XmlParseError> =>
@@ -198,7 +198,7 @@ export interface ParsedXmlDocument extends XmlDocument {
 export const parseXmlDocument: {
   (text: string, options?: XmlParseOptions): XmlDocument;
   (options?: XmlParseOptions): (text: string) => XmlDocument;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A string in the first position is the document, never an options object.
   args => typeof args[0] === 'string',
   (text: string, options: XmlParseOptions = {}): XmlDocument => {

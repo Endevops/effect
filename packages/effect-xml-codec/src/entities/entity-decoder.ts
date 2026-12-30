@@ -70,7 +70,7 @@ const NO_MINIMUM_LEVEL = -1;
  * storing a name no document could ever reference. The set is the upstream string verbatim, including its duplicated backslash. A `Set` discards the
  * duplicate, so the effective set is the eighteen characters below.
  */
-const SPECIAL_CHARS: ReadonlySet<string> = new Set('!?\\/[]$%{}^&*()<>|+');
+const SPECIAL_CHARS: ReadonlySet<string> = /*@__PURE__*/ new Set('!?\\/[]$%{}^&*()<>|+');
 
 // ---------------------------------------------------------------------------
 // Limit tiers
@@ -102,7 +102,7 @@ type LimitTier = typeof LIMIT_TIER_ALL | typeof LIMIT_TIER_BASE | typeof LIMIT_T
  * @description The NCR action levels, in severity order. A higher number is a stricter action, and the resolver takes the maximum of the configured
  * level and the minimum a codepoint range imposes. A range can therefore only make an entity stricter than the caller asked for, never more lenient.
  */
-const NCR_LEVEL = Object.freeze({ allow: 0, leave: 1, remove: 2, throw: 3 });
+const NCR_LEVEL = /*@__PURE__*/ Object.freeze({ allow: 0, leave: 1, remove: 2, throw: 3 });
 
 /**
  * @description The action names {@link EntityDecoderNCROptions.onNCR} accepts, matching the keys of {@link NCR_LEVEL}.
@@ -119,7 +119,7 @@ type XmlVersion = 1 | 1.1;
 /**
  * @description The C0 control codes XML 1.0 §2.2 permits as literal characters. Every other code in U+0001 to U+001F is prohibited.
  */
-const XML10_ALLOWED_C0: ReadonlySet<number> = new Set([0x09, 0x0a, 0x0d]);
+const XML10_ALLOWED_C0: ReadonlySet<number> = /*@__PURE__*/ new Set([0x09, 0x0a, 0x0d]);
 
 // ---------------------------------------------------------------------------
 // Hook actions
@@ -161,7 +161,7 @@ export type EntityRegistrationHook = (name: string, value: string) => EntityHook
  *   });
  *   ```;
  */
-export const ENTITY_ACTION: Readonly<{ ALLOW: 'allow'; BLOCK: 'block'; THROW: 'throw' }> = Object.freeze({
+export const ENTITY_ACTION: Readonly<{ ALLOW: 'allow'; BLOCK: 'block'; THROW: 'throw' }> = /*@__PURE__*/ Object.freeze({
   ALLOW: 'allow',
   BLOCK: 'block',
   THROW: 'throw',

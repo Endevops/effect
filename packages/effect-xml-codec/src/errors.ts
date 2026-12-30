@@ -20,25 +20,26 @@ import * as String from 'effect/String';
  *   const error = new XmlParseError({ message: 'Unclosed element', position: 12, input: '<a><b>' });
  *   ```;
  */
-export class XmlParseError extends Schema.TaggedError<XmlParseError, { readonly brand: unique symbol }>()('XmlParseError', {
-  /**
-   * @description What was wrong with the document.
-   */
-  message: Schema.String,
+export class XmlParseError
+  extends /*@__PURE__*/ Schema.TaggedError<XmlParseError, { readonly brand: unique symbol }>()('XmlParseError', {
+    /**
+     * @description What was wrong with the document.
+     */
+    message: Schema.String,
 
-  /**
-   * @description Character offset into the source text where the problem was found. `-1` when the failure is not tied to a position, such as trailing
-   * content after the root element.
-   */
-  position: Schema.Finite,
+    /**
+     * @description Character offset into the source text where the problem was found. `-1` when the failure is not tied to a position, such as
+     * trailing content after the root element.
+     */
+    position: Schema.Finite,
 
-  /**
-   * @description The source text that failed to parse, so a caller can point at the problem without re-reading it. Capped at
-   * {@link MAX_PARSE_ERROR_INPUT} characters: a longer document is carried truncated, with a `…[truncated]` marker, so a log line built from this
-   * field cannot emit a whole large document.
-   */
-  input: Schema.String,
-}) {}
+    /**
+     * @description The source text that failed to parse, so a caller can point at the problem without re-reading it. Capped at
+     * {@link MAX_PARSE_ERROR_INPUT} characters: a longer document is carried truncated, with a `…[truncated]` marker, so a log line built from this
+     * field cannot emit a whole large document.
+     */
+    input: Schema.String,
+  }) {}
 
 /**
  * @description The most source text an {@link XmlParseError} carries. A document longer than this is truncated and marked, so the field stays useful
@@ -74,9 +75,10 @@ export const capParseErrorInput = (input: string): string => {
  *   const error = new XmlRenderError({ message: 'Invalid XML name "not a name"' });
  *   ```;
  */
-export class XmlRenderError extends Schema.TaggedError<XmlRenderError, { readonly brand: unique symbol }>()('XmlRenderError', {
-  /**
-   * @description What was wrong with the value.
-   */
-  message: Schema.String,
-}) {}
+export class XmlRenderError
+  extends /*@__PURE__*/ Schema.TaggedError<XmlRenderError, { readonly brand: unique symbol }>()('XmlRenderError', {
+    /**
+     * @description What was wrong with the value.
+     */
+    message: Schema.String,
+  }) {}

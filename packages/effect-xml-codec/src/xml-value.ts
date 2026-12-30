@@ -126,7 +126,7 @@ const everyFieldIs = (input: object, depth: number): boolean => {
  *   Schema.decodeUnknownSync(XmlValue)({ book: { title: 42 } }); // => throws XmlValue
  *   ```;
  */
-export const XmlValue: Schema.Codec<XmlValue> = Schema.declare<XmlValue>(isXmlValue, {
+export const XmlValue: Schema.Codec<XmlValue> = /*@__PURE__*/ Schema.declare<XmlValue>(isXmlValue, {
   identifier: 'XmlValue',
   expected: 'an XML value: character data, an array of them, or a record of them',
 });
