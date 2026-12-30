@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.generated';
+import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.generated.ts';
 
 import { isValidCreditNoteTypeCode } from './is-valid-credit-note-type-code.ts';
 

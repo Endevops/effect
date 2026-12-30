@@ -5,6 +5,9 @@ monorepo_root = true
 [monorepo]
 config_roots = ["packages/*"]
 
+[settings]
+experimental = true
+
 [tools]
 node = "latest"
 pnpm = "latest"
@@ -14,6 +17,10 @@ auto = true
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks."typecheck"]
+description = "Typecheck all the packages"
+run = [{ task = "//packages/...:tsrs" }]
 
 [tasks."release:next"]
 description = "Preview the next release (versions, changelogs, tags) without changing anything"

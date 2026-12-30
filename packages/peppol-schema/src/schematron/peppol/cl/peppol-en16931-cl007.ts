@@ -4,7 +4,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
 import { getLines, schematronRule } from '#/schematron/helpers.ts';
-import { currencyCodesKeys } from '#/values/currency-code.generated';
+import { currencyCodesKeys } from '#/values/currency-code.generated.ts';
 
 const rule = {
   id: 'PEPPOL-EN16931-CL007',

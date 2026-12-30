@@ -3,7 +3,7 @@ import { Array, Schema } from 'effect';
 import type { PeppolDocumentType } from '#/schemas/values/peppol-document-type-schema.ts';
 
 import { PeppolProcess } from '#/schemas/values/peppol-process-schema.ts';
-import { documentTypesProcessIds } from '#/values/document-type.generated';
+import { documentTypesProcessIds } from '#/values/document-type.generated.ts';
 
 /**
  * @description Validates a business process identifier (`<scheme>::<value>`) against the processes allowed for a given document type.

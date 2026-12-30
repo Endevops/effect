@@ -4,7 +4,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
 import { schematronRule } from '#/schematron/helpers.ts';
-import { electronicAddressCodesKeys } from '#/values/eas-codes.generated';
+import { electronicAddressCodesKeys } from '#/values/eas-codes.generated.ts';
 
 const rule = {
   id: 'PEPPOL-EN16931-CL008',

@@ -8,7 +8,7 @@
 
 import { Schema } from 'effect';
 
-import { paymentMeansCodesKeys } from '#/values/payment-means-codes.generated';
+import { paymentMeansCodesKeys } from '#/values/payment-means-codes.generated.ts';
 
 /**
  * @description A payment means code from the PEPPOL subset of UNCL 4461.

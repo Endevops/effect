@@ -48,6 +48,7 @@
   "types": "./dist/index.d.ts",
   "imports": {
     "#/*": "./src/*",
+    "#/package.json": "./package.json",
     "#/test/*": "./test/*",
     "#/assets/*": "./assets/*"
   },

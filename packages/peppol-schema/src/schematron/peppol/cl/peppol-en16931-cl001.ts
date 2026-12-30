@@ -4,7 +4,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
 import { schematronRule } from '#/schematron/helpers.ts';
-import { mimeCodesKeys } from '#/values/mime-codes.generated';
+import { mimeCodesKeys } from '#/values/mime-codes.generated.ts';
 
 const rule = {
   id: 'PEPPOL-EN16931-CL001',

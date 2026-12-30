@@ -1,8 +1,8 @@
 import { Array, Schema, String } from 'effect';
 
-import type { ProcessesKeys } from '#/values/processes.generated';
+import type { ProcessesKeys } from '#/values/processes.generated.ts';
 
-import { processes, processesKeys } from '#/values/processes.generated';
+import { processes, processesKeys } from '#/values/processes.generated.ts';
 
 /**
  * @description A full PEPPOL business process identifier in `<scheme>::<value>` form from the known processes table.

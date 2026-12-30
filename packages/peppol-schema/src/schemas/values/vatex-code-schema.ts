@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { vatexCodesKeys } from '#/values/vatex-codes.generated';
+import { vatexCodesKeys } from '#/values/vatex-codes.generated.ts';
 
 /**
  * @description A VAT exemption reason code from the CEF VATEX codelist.

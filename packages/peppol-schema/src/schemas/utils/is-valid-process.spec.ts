@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { processesList } from '#/values/processes.generated';
+import { processesList } from '#/values/processes.generated.ts';
 
 import { isValidProcess } from './is-valid-process.ts';
 

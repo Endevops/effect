@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { quantityUnitCodesKeys } from '#/values/quantity-unit-codes.generated';
+import { quantityUnitCodesKeys } from '#/values/quantity-unit-codes.generated.ts';
 
 /**
  * @description A unit of measure code from the PEPPOL subset of UN/ECE Recommendation 20.

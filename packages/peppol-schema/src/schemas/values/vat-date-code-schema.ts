@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { vatDateCodesKeys } from '#/values/vat-dates.generated';
+import { vatDateCodesKeys } from '#/values/vat-dates.generated.ts';
 
 /**
  * @description A VAT date code from the PEPPOL subset of UNCL 2005 (invoice period description code).

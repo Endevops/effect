@@ -6,8 +6,4 @@
 // `paths` is declared here and not in tsconfig.shared.json: paths are resolved
 // relative to the config that declares them, so the `#/*` subpath imports have
 // to anchor to this package's own directories.
-{
-  "extends": "../../tsconfig.shared.json",
-  "include": ["src/**/*.ts"],
-  "compilerOptions": { "paths": { "#/*": ["./src/*"], "#/test/*": ["./test/*"] } }
-}
+{ "extends": "../../tsconfig.shared.json", "include": ["src/**/*.ts"] }

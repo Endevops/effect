@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { invoiceStatusCodesKeys } from '#/values/invoice-status-codes.generated';
+import { invoiceStatusCodesKeys } from '#/values/invoice-status-codes.generated.ts';
 
 /**
  * @description An invoice status code from the PEPPOL subset of UNCL 4343 (T111).

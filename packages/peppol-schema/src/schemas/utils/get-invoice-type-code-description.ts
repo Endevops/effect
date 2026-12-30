@@ -1,6 +1,6 @@
 import type { PeppolInvoiceTypeCode } from '#/schemas/values/invoice-type-code-schema.ts';
 
-import { invoiceTypeCodes } from '#/values/invoice-type-codes.generated';
+import { invoiceTypeCodes } from '#/values/invoice-type-codes.generated.ts';
 
 /**
  * @description Returns the human-readable description of a PEPPOL invoice type code (UNCL1001 subset).

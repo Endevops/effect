@@ -1,6 +1,6 @@
 import type { PeppolCreditNoteTypeCode } from '#/schemas/values/credit-note-type-code-schema.ts';
 
-import { creditNoteTypeCodes } from '#/values/credit-notes-type-codes.generated';
+import { creditNoteTypeCodes } from '#/values/credit-notes-type-codes.generated.ts';
 
 /**
  * @description Returns the human-readable description of a PEPPOL credit note type code (UNCL1001 subset).

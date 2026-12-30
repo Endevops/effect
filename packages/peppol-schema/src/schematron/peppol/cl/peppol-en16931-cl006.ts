@@ -2,7 +2,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
 import { schematronRule } from '#/schematron/helpers.ts';
-import { vatDateCodesKeys } from '#/values/vat-dates.generated';
+import { vatDateCodesKeys } from '#/values/vat-dates.generated.ts';
 
 const rule = {
   id: 'PEPPOL-EN16931-CL006',

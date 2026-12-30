@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { allowanceChargeReasonCodesKeys } from '#/values/allowance-charge-reason-codes.generated';
+import { allowanceChargeReasonCodesKeys } from '#/values/allowance-charge-reason-codes.generated.ts';
 
 /**
  * @description An allowance or charge reason code from the PEPPOL subset of UNCL 5189 (D.16B).

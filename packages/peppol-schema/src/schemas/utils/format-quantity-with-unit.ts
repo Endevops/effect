@@ -1,7 +1,7 @@
 import { Function } from 'effect';
 
 import { quantityToIntlUnitMap } from '#/schemas/utils/quantity-unit-code-to-intl-unit.ts';
-import { quantityUnitCodes } from '#/values/quantity-unit-codes.generated';
+import { quantityUnitCodes } from '#/values/quantity-unit-codes.generated.ts';
 
 /**
  * @description Formats a quantity and its unit code for a locale. Uses `Intl.NumberFormat` for mapped codes, otherwise the code list name.

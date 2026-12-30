@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { additionalDocumentReferenceCodesKeys } from '#/values/additional-document-reference-codes.generated';
+import { additionalDocumentReferenceCodesKeys } from '#/values/additional-document-reference-codes.generated.ts';
 
 /**
  * @description An additional document reference code from the PEPPOL subset of UNCL 1153 (invoiced object identifier scheme).

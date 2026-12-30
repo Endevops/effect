@@ -5,8 +5,8 @@ import type { PeppolDocument, PeppolDocumentLine } from '#/schemas/peppol-docume
 import type { SchematronFieldIssue, SchematronRuleLevel } from '#/schematron/types.ts';
 
 import { SchematronRuleError } from '#/schematron/errors.ts';
-import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated';
-import { countryCodesKeys } from '#/values/country-code.generated';
+import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated.ts';
+import { countryCodesKeys } from '#/values/country-code.generated.ts';
 
 /**
  * @description Rule metadata shared by all schematron rules.

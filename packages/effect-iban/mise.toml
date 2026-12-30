@@ -1,10 +1,12 @@
-# Package-specific registry tasks. Node and pnpm are pinned once at the
-# workspace root; run these from this directory with `mise run registry:build`.
-#
-# There is no fetch task: the bundled `registry/registry.txt` is the source of
-# truth, and its SHA-256 is recorded in the generated table header. To move to
-# a newer SWIFT release, replace the text file by hand, then run
-# `registry:build` and review the diff.
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks."tsrs"]
+description = "Run the typecheck for the cli"
+dir = "{{config_root}}"
+lock = true
+raw = true
+run = "tsrs --fast"
 
 [tasks."registry:build"]
 description = "Regenerate src/data/countrySpecs.ts from the bundled SWIFT IBAN registry text"

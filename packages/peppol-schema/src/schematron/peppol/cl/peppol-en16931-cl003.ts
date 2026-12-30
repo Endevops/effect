@@ -4,7 +4,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
 import { getAllAllowanceCharges, schematronRule } from '#/schematron/helpers.ts';
-import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated';
+import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated.ts';
 
 const rule = {
   id: 'PEPPOL-EN16931-CL003',

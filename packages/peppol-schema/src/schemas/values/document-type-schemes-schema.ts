@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { documentTypesScheme } from '#/values/document-type.generated';
+import { documentTypesScheme } from '#/values/document-type.generated.ts';
 
 /**
  * @description A PEPPOL document type scheme, for example `busdox-docid-qns` or `peppol-doctype-wildcard`.

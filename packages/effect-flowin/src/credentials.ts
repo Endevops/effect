@@ -203,7 +203,7 @@ export class FlowinHttpClient
 /**
  * @description The HTTPS client each Flowin request goes through, presenting the client certificate. The token request uses it too.
  */
-export const httpClient = /*@__PURE__*/ (certificate: ClientCertificateConfig): Layer.Layer<FlowinHttpClient> =>
+export const httpClient = (certificate: ClientCertificateConfig): Layer.Layer<FlowinHttpClient> =>
   Layer.effect(FlowinHttpClient, HttpClient.HttpClient).pipe(
     Layer.provide(
       NodeHttpClient.layerNodeHttpOptions({
@@ -257,7 +257,7 @@ const decodeJsonText = /*@__PURE__*/ Schema.decodeEffect(/*@__PURE__*/ Schema.fr
  * `application/x-www-form-urlencoded` serializer (`UrlParams`) is deliberately not used here: it escapes `~` to `%7E`, which Flowin's token endpoint
  * rejects (verified live 2026-12-24: `%7E` returned 400 where a literal `~` minted a token).
  */
-const formEncode = /*@__PURE__*/ (value: string | Redacted.Redacted): string =>
+const formEncode = (value: string | Redacted.Redacted): string =>
   Str.replaceAll('%20', '+')(encodeURIComponent(Redacted.isRedacted(value) ? Redacted.value(value) : value));
 
 type CappedBody =
@@ -267,7 +267,7 @@ type CappedBody =
 const isTextBody = /*@__PURE__*/ Predicate.isTagged('Text');
 const isUnreadableBody = /*@__PURE__*/ Predicate.isTagged('Unreadable');
 
-const decoderBytes = /*@__PURE__*/ (bytes: Uint8Array, fatal: boolean): string => new TextDecoder('utf-8', { fatal }).decode(bytes);
+const decoderBytes = (bytes: Uint8Array, fatal: boolean): string => new TextDecoder('utf-8', { fatal }).decode(bytes);
 
 /**
  * @description Reads a response body up to `maxBytes`, stopping the stream past it instead of buffering the whole body. `Text` reports whether the
@@ -383,7 +383,7 @@ const parseTokenResponse = /*@__PURE__*/ Effect.fnUntraced(function* (
  * the token until `refreshWindowMillis` before `expires_in`, and drops it when `invalidate` runs. Endpoint URLs and the request timeout are checked
  * here, so a plain-http non-localhost configuration fails the layer build with a `ConfigError` instead of leaking the secret later.
  */
-export const makeClientCredentials = /*@__PURE__*/ (
+export const makeClientCredentials = (
   config: ClientCredentialsConfig
 ): Effect.Effect<CredentialsService, DistilledErrors.ConfigError, FlowinHttpClient> =>
   FlowinHttpClient.pipe(
@@ -508,7 +508,8 @@ export const makeClientCredentials = /*@__PURE__*/ (
  * @description Layer that mints Flowin tokens from a client id, secret and client certificate, and provides the mutual-TLS {@link FlowinHttpClient}.
  * Tokens are cached per layer value: provide the same layer to every run to reuse its token.
  */
-export const credentials = /*@__PURE__*/ (
+
+export const credentials = /* @__NO_SIDE_EFFECTS__ */ (
   config: ClientCredentialsConfig & ClientCertificateConfig
 ): Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> => {
   const client = httpClient(config);
@@ -552,18 +553,20 @@ export interface CredentialsOverrides {
  * over its environment variable, and an empty or whitespace-only value counts as missing on both sides. Fails with
  * {@link DistilledErrors.ConfigError} naming what is still missing or invalid.
  */
-const pick = /*@__PURE__*/ <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => {
+
+const pick = /* @__NO_SIDE_EFFECTS__ */ <A>(override: Option.Option<A>, fromEnv: Option.Option<A>): Option.Option<A> => {
   const present = (value: A): boolean => {
     const text: unknown = Redacted.isRedacted(value) ? Redacted.value(value) : value;
     return typeof text === 'string' ? !Str.isEmpty(Str.trim(text)) : true;
   };
+
   return override.pipe(
     Option.filter(present),
     Option.orElse(() => Option.filter(fromEnv, present))
   );
 };
 
-const missingCertificateLabels = /*@__PURE__*/ (
+const missingCertificateLabels = /* @__NO_SIDE_EFFECTS__ */ (
   cert: Option.Option<Redacted.Redacted>,
   key: Option.Option<Redacted.Redacted>,
   ca: Option.Option<Redacted.Redacted>
@@ -660,7 +663,7 @@ export const resolveCredentialsConfig = /*@__PURE__*/ Effect.fnUntraced(function
  * @description Like {@link CredentialsFromEnv}, but each value in `overrides` wins over its `FLOWIN_*` environment variable. The CLI builds its layer
  * from this, with the overrides read from its flags.
  */
-export const credentialsWithOverrides = /*@__PURE__*/ (
+export const credentialsWithOverrides = /* @__NO_SIDE_EFFECTS__ */ (
   overrides: CredentialsOverrides
 ): Layer.Layer<Credentials | FlowinHttpClient | HttpClient.HttpClient, DistilledErrors.ConfigError> =>
   Layer.unwrap(resolveCredentialsConfig(overrides).pipe(Effect.map(a => credentials(a))));

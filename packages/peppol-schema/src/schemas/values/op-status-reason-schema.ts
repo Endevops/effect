@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { opStatusReasonKeys } from '#/values/op-status-reason.generated';
+import { opStatusReasonKeys } from '#/values/op-status-reason.generated.ts';
 
 /**
  * @description An OpenPeppol operation status reason code from the OPStatusReason codelist.

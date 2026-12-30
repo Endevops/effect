@@ -1,6 +1,6 @@
 import { Record, Schema } from 'effect';
 
-import { documentTypesTable } from '#/values/document-type.generated';
+import { documentTypesTable } from '#/values/document-type.generated.ts';
 
 const values = /*@__PURE__*/ Record.values(documentTypesTable).flat();
 

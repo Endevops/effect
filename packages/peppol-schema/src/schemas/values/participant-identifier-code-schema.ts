@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { participantIdentifierSchemesKeys } from '#/values/participant-identifier-schemes.generated';
+import { participantIdentifierSchemesKeys } from '#/values/participant-identifier-schemes.generated.ts';
 
 /**
  * @description A PEPPOL participant identifier scheme from the participant identifier schemes codelist.

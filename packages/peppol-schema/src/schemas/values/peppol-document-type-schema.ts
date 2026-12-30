@@ -1,8 +1,8 @@
 import { Array, Predicate, Schema, String } from 'effect';
 
-import type { DocumentTypesTableKeys } from '#/values/document-type.generated';
+import type { DocumentTypesTableKeys } from '#/values/document-type.generated.ts';
 
-import { documentTypesTable, documentTypesTableKeys } from '#/values/document-type.generated';
+import { documentTypesTable, documentTypesTableKeys } from '#/values/document-type.generated.ts';
 
 /**
  * @description A full PEPPOL document type identifier in `<scheme>::<value>` form. The scheme prefix and value must both be known.

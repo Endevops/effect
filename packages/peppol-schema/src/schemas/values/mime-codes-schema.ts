@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { mimeCodesKeys } from '#/values/mime-codes.generated';
+import { mimeCodesKeys } from '#/values/mime-codes.generated.ts';
 
 /**
  * @description A MIME media type from the PEPPOL MIME code list.

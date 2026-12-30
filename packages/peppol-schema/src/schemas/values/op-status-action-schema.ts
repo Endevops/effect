@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { opStatusActionKeys } from '#/values/op-status-action.generated';
+import { opStatusActionKeys } from '#/values/op-status-action.generated.ts';
 
 /**
  * @description An OpenPeppol operation status action code from the OPStatusAction codelist.

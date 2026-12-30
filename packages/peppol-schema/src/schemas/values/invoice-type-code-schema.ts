@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { invoiceTypeCodesKeys } from '#/values/invoice-type-codes.generated';
+import { invoiceTypeCodesKeys } from '#/values/invoice-type-codes.generated.ts';
 
 /**
  * @description An invoice type code from the PEPPOL subset of UNCL 1001.

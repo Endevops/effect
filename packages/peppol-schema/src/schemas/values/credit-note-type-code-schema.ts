@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.generated';
+import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.generated.ts';
 
 /**
  * @description A credit note type code from the PEPPOL subset of UNCL 1001 (credit note).

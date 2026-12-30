@@ -7,7 +7,7 @@
 
 import { Schema } from 'effect';
 
-import { currencyCodesKeys } from '#/values/currency-code.generated';
+import { currencyCodesKeys } from '#/values/currency-code.generated.ts';
 
 /**
  * @description An ISO 4217 currency code from the PEPPOL codelist.

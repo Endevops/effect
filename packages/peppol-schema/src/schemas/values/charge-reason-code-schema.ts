@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated';
+import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated.ts';
 
 /**
  * @description A charge reason code from the PEPPOL subset of UNCL 7161 (D.16B).

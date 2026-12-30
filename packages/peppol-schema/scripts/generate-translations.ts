@@ -9,10 +9,8 @@ import pc from 'picocolors';
 
 const typescript = String.String.raw;
 
-// oxlint-disable-next-line import/no-relative-parent-imports
-const translations = (await import('../assets/translations.json', { with: { type: 'json' } })).default;
-// oxlint-disable-next-line import/no-relative-parent-imports
-const pkg = (await import('../package.json', { with: { type: 'json' } })).default;
+const translations = (await import('#/assets/translations.json', { with: { type: 'json' } })).default;
+const pkg = (await import('#/package.json', { with: { type: 'json' } })).default;
 
 const ignored: Array<string> = [
   'countryCodes',

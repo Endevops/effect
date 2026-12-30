@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { dutyTaxFeeCategoriesKeys } from '#/values/duty-tax-fee-categories.generated';
+import { dutyTaxFeeCategoriesKeys } from '#/values/duty-tax-fee-categories.generated.ts';
 
 /**
  * @description A duty, tax or fee category code from the PEPPOL subset of UNCL 5305 (VAT category code).

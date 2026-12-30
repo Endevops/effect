@@ -7,7 +7,7 @@
  */
 import { Schema } from 'effect';
 
-import { electronicAddressCodesKeys } from '#/values/eas-codes.generated';
+import { electronicAddressCodesKeys } from '#/values/eas-codes.generated.ts';
 
 /**
  * @description An electronic address scheme (EAS) code from the PEPPOL Electronic Address Identifier Scheme codelist.

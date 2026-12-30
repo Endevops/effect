@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { documentTypeCodesKeys } from '#/values/document-type-codes.generated';
+import { documentTypeCodesKeys } from '#/values/document-type-codes.generated.ts';
 
 /**
  * @description A document type code from the PEPPOL subset of UNCL 1001.

@@ -1,6 +1,6 @@
 import type { PeppolProcesses } from '#/schemas/values/peppol-process-schema.ts';
 
-import { processesList } from '#/values/processes.generated';
+import { processesList } from '#/values/processes.generated.ts';
 
 /**
  * @description Type guard for PEPPOL business process identifiers of the form `<scheme>::<value>`.

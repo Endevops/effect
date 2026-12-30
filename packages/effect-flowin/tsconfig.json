@@ -1,15 +1,5 @@
 {
-  // Single TypeScript project for the library, its tests, and the Vite+ config.
-  // Tests use the same strict guards as the library.
-  //
-  // Extends the workspace-wide compiler options; only what is this package's
-  // own business (the `#/*` path mapping and what to type-check) lives here.
   "extends": "../../tsconfig.shared.json",
-  "compilerOptions": {
-    "types": ["node", "vite-plus/client"],
-
-    // `#/*` package imports resolve to this package's `src` directory.
-    "paths": { "#/*": ["./src/*"] }
-  },
+  "compilerOptions": { "types": ["node", "vite-plus/client"] },
   "include": ["src/**/*.ts", "vite.config.ts"]
 }

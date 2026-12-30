@@ -9,7 +9,7 @@
 
 import { Schema } from 'effect';
 
-import { countryCodesKeys } from '#/values/country-code.generated';
+import { countryCodesKeys } from '#/values/country-code.generated.ts';
 
 /**
  * @description A two character ISO 3166-1 alpha-2 country code from the PEPPOL codelist. The literal union enforces the length.

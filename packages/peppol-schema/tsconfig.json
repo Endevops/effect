@@ -1,8 +1,5 @@
 {
   "extends": "../../tsconfig.shared.json",
   "include": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
-  "compilerOptions": {
-    "types": ["node", "bun", "vitest/importMeta", "vite-plus/client"],
-    "paths": { "#/*": ["./src/*"], "#/test/*": ["./test/*"], "#/assets/*": ["./assets/*"] }
-  }
+  "compilerOptions": { "types": ["node", "bun", "vitest/importMeta", "vite-plus/client"] }
 }

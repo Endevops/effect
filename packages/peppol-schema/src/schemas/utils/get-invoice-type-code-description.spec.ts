@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { invoiceTypeCodesKeys } from '#/values/invoice-type-codes.generated';
+import { invoiceTypeCodesKeys } from '#/values/invoice-type-codes.generated.ts';
 
 import { getInvoiceTypeCodeDescription } from './get-invoice-type-code-description.ts';
 

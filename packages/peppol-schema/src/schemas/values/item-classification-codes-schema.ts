@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { itemClassificationCodesKeys } from '#/values/item-classification-code.generated';
+import { itemClassificationCodesKeys } from '#/values/item-classification-code.generated.ts';
 
 /**
  * @description An item classification code from the PEPPOL subset of UNCL 7143.

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { icdCodesKeys } from '#/values/icd-codes.generated';
+import { icdCodesKeys } from '#/values/icd-codes.generated.ts';
 
 /**
  * @description An ISO 6523 ICD code from the PEPPOL codelist.

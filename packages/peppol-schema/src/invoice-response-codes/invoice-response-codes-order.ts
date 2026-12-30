@@ -1,4 +1,4 @@
-import type { InvoiceStatusCodesKeys } from '#/values/invoice-status-codes.generated';
+import type { InvoiceStatusCodesKeys } from '#/values/invoice-status-codes.generated.ts';
 
 /**
  * @description Map of allowed status transitions for an invoice response, keyed by the current status code. Each value lists the status codes that

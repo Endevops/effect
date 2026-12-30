@@ -1,6 +1,6 @@
 import type { PeppolCreditNoteTypeCode } from '#/schemas/values/credit-note-type-code-schema.ts';
 
-import { creditNoteTypeCodes } from '#/values/credit-notes-type-codes.generated';
+import { creditNoteTypeCodes } from '#/values/credit-notes-type-codes.generated.ts';
 
 /**
  * @description Type guard for PEPPOL credit note type codes (UNCL1001 subset).

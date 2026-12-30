@@ -1,0 +1,9 @@
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks."tsrs"]
+description = "Run the typecheck"
+dir = "{{config_root}}"
+lock = true
+raw = true
+run = "tsrs --fast"

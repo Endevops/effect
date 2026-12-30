@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { applicationResponseTypeCodesKeys } from '#/values/application-response-type-codes.generated';
+import { applicationResponseTypeCodesKeys } from '#/values/application-response-type-codes.generated.ts';
 
 /**
  * @description An application response type code from the PEPPOL subset of UNCL 4343.
