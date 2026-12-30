@@ -56,9 +56,9 @@ const TRAILER_RECORD_TYPE = '9';
 // Record types that exist, and whether they count toward trailer record 9 record count.
 const RECORD_TYPE_KEYS = ['0', '1', '2', '3', '4', '8', '9'] as const;
 
-const RecordType = Schema.Literals(RECORD_TYPE_KEYS);
+const RecordType = /*@__PURE__*/ Schema.Literals(RECORD_TYPE_KEYS);
 type RecordType = typeof RecordType.Type;
-const decodeRecordType = Schema.decodeUnknownResult(RecordType);
+const decodeRecordType = /*@__PURE__*/ Schema.decodeUnknownResult(RecordType);
 
 const RECORD_TYPES: Readonly<Record<RecordType, { readonly counted: boolean }>> = {
   '0': { counted: false },
@@ -70,7 +70,7 @@ const RECORD_TYPES: Readonly<Record<RecordType, { readonly counted: boolean }>> 
   '9': { counted: false },
 };
 
-const RECORD_TYPE_LIST = Array.join(RECORD_TYPE_KEYS, ', ');
+const RECORD_TYPE_LIST = /*@__PURE__*/ Array.join(RECORD_TYPE_KEYS, ', ');
 
 interface ParseState {
   errors: Array<SchemaIssue.Issue>;
