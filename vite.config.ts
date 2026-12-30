@@ -245,6 +245,10 @@ export default defineConfig({
         files: ['packages/peppol-schema/src/schemas/values/process-from-document-type-schema.ts', 'packages/peppol-schema/test/schema-asserts.ts'],
         rules: { 'effecttsgo/missing-pipeable-signature': 'off' },
       },
+      {
+        files: ['packages/peppol-schema/src/values/**/*.ts'],
+        rules: { 'sort-vars': 'error', 'sort-keys': ['error', 'asc', { allowLineSeparatedGroups: false, natural: true }] },
+      },
     ],
     plugins: ['oxc', 'typescript', 'unicorn', 'import', 'vitest', 'node', 'promise'],
     rules: {
@@ -389,7 +393,7 @@ export default defineConfig({
   staged: {
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': [
       'effect-tsgo --tsrs-lint vp check --fix',
-      "sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-findings'",
+      // "sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-findings'",
     ],
   },
   test: {

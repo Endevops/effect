@@ -293,6 +293,34 @@ export const documentTypesTable: Record<DocumentTypesTableKeys, Array<string>> =
     'urn:peppol:schema:om-taxdata:1.0::TaxData##urn:peppol:taxdata:om-1::1.0',
     'urn:peppol:schema:sk-taxdata:1.0::TaxData##urn:peppol:taxdata:sk-1::1.0',
     'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0#conformant#urn:fdc:energie-efactuur.nl:invoice:v3.0::2.1',
+    'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:fdc:stadlar.is:kort:1.0::2.1',
+    'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:fdc:stadlar.is:kort:1.0::2.1',
+    'urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t001:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t002:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t021:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t022:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:TenderStatusRequest-2::TenderStatusRequest##urn:fdc:peppol.eu:prac:trns:t003:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t004:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Tender-2::Tender##urn:fdc:peppol.eu:prac:trns:t005:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t006:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t007:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t008:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t009:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t010:1.2::2.2',
+    'urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryRequest##urn:fdc:peppol.eu:prac:trns:t011:1.3::4.0',
+    'urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryResponse##urn:fdc:peppol.eu:prac:trns:t012:1.3::4.0',
+    'urn:oasis:names:specification:ubl:schema:xsd:TenderWithdrawal-2::TenderWithdrawal##urn:fdc:peppol.eu:prac:trns:t013:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t014:1.2::2.2',
+    'urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0::SubmitObjectsRequest##urn:fdc:peppol.eu:prac:trns:t015:1.3::4.0',
+    'urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t016:1.3::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:AwardedNotification-2::AwardedNotification##urn:fdc:peppol.eu:prac:trns:t017:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t018:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Qualification-2::Qualification##urn:fdc:peppol.eu:prac:trns:t019:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t020:1.2::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:TendererQualificationResponse-2::TendererQualificationResponse##urn:fdc:peppol.eu:prac:trns:t023:1.0::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t024:1.0::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t035:1.0::2.2',
+    'urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t036:1.0::2.2',
   ],
   'peppol-doctype-wildcard': [
     'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1::2.1',
@@ -326,6 +354,8 @@ export const documentTypesTable: Record<DocumentTypesTableKeys, Array<string>> =
     'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1@om-1::2.1',
     'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:selfbilling-1@om-1::2.1',
     'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:selfbilling-1@om-1::2.1',
+    'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@tw-1::2.1',
+    'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1@tw-1::2.1',
   ],
 };
 
@@ -470,12 +500,14 @@ export const documentTypesProcessIds: Record<string, Array<{ scheme: string; val
     { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:ordering:3' },
     { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:order_only:3' },
     { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:advanced_ordering:3' },
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:buyer_managed_ordering:3' },
   ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:poacc:trns:invoice_response:3::2.1':
     [
       { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:invoice_response:3' },
       { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:france:billing:regulated' },
       { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:france:billing:non-regulated' },
+      { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:bis:billing_with_response' },
     ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:poacc:trns:punch_out:3::2.1': [
     { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:punch_out:3' },
@@ -831,9 +863,13 @@ export const documentTypesProcessIds: Record<string, Array<{ scheme: string; val
   ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:OrderChange-2::OrderChange##urn:fdc:peppol.eu:poacc:trns:order_change:3::2.3': [
     { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:advanced_ordering:3' },
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:buyer_managed_ordering:3' },
   ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:OrderCancellation-2::OrderCancellation##urn:fdc:peppol.eu:poacc:trns:order_cancellation:3::2.3':
-    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:advanced_ordering:3' }],
+    [
+      { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:advanced_ordering:3' },
+      { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:buyer_managed_ordering:3' },
+    ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:OrderResponse-2::OrderResponse##urn:fdc:peppol.eu:poacc:trns:order_response_advanced:3::2.3':
     [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:poacc:bis:advanced_ordering:3' }],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3::2.1':
@@ -1164,6 +1200,84 @@ export const documentTypesProcessIds: Record<string, Array<{ scheme: string; val
   ],
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0#conformant#urn:fdc:energie-efactuur.nl:invoice:v3.0::2.1':
     [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:fdc:stadlar.is:kort:1.0::2.1': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:stadlar.is:ts240:1.0' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:fdc:stadlar.is:kort:1.0::2.1': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:stadlar.is:ts240:1.0' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t001:1.3::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p001:1.3' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t002:1.3::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p001:1.3' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t021:1.3::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p001:1.3' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t022:1.3::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p001:1.3' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderStatusRequest-2::TenderStatusRequest##urn:fdc:peppol.eu:prac:trns:t003:1.3::2.2':
+    [
+      { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p002:1.3' },
+      { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p013:1.3' },
+    ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t004:1.3::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p002:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Tender-2::Tender##urn:fdc:peppol.eu:prac:trns:t005:1.3::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p003:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t006:1.3::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p003:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t007:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p004:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t008:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p004:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t009:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p005:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t010:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p005:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryRequest##urn:fdc:peppol.eu:prac:trns:t011:1.3::4.0': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p006:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryResponse##urn:fdc:peppol.eu:prac:trns:t012:1.3::4.0': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p006:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderWithdrawal-2::TenderWithdrawal##urn:fdc:peppol.eu:prac:trns:t013:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p007:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t014:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p007:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0::SubmitObjectsRequest##urn:fdc:peppol.eu:prac:trns:t015:1.3::4.0': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p008:1.3' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t016:1.3::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p008:1.3' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:AwardedNotification-2::AwardedNotification##urn:fdc:peppol.eu:prac:trns:t017:1.2::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p009:1.2' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t018:1.2::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p010:1.2' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Qualification-2::Qualification##urn:fdc:peppol.eu:prac:trns:t019:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p011:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t020:1.2::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p011:1.2' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TendererQualificationResponse-2::TendererQualificationResponse##urn:fdc:peppol.eu:prac:trns:t023:1.0::2.2':
+    [{ scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p012:1.0' }],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t024:1.0::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p013:1.0' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t035:1.0::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p035:1.0' },
+  ],
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t036:1.0::2.2': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:fdc:peppol.eu:prac:bis:p035:1.0' },
+  ],
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1::2.1': [
     { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:bis:billing' },
   ],
@@ -1256,6 +1370,12 @@ export const documentTypesProcessIds: Record<string, Array<{ scheme: string; val
   ],
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:selfbilling-1@om-1::2.1': [
     { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:bis:selfbilling' },
+  ],
+  'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@tw-1::2.1': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:bis:billing' },
+  ],
+  'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1@tw-1::2.1': [
+    { scheme: 'cenbii-procid-ubl', value: 'urn:peppol:bis:billing' },
   ],
 };
 
@@ -1550,6 +1670,34 @@ export const documentTypesList = [
   'busdox-docid-qns::urn:peppol:schema:om-taxdata:1.0::TaxData##urn:peppol:taxdata:om-1::1.0',
   'busdox-docid-qns::urn:peppol:schema:sk-taxdata:1.0::TaxData##urn:peppol:taxdata:sk-1::1.0',
   'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0#conformant#urn:fdc:energie-efactuur.nl:invoice:v3.0::2.1',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:fdc:stadlar.is:kort:1.0::2.1',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:fdc:stadlar.is:kort:1.0::2.1',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t001:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t002:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestRequest-2::ExpressionOfInterestRequest##urn:fdc:peppol.eu:prac:trns:t021:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ExpressionOfInterestResponse-2::ExpressionOfInterestResponse##urn:fdc:peppol.eu:prac:trns:t022:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderStatusRequest-2::TenderStatusRequest##urn:fdc:peppol.eu:prac:trns:t003:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t004:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Tender-2::Tender##urn:fdc:peppol.eu:prac:trns:t005:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t006:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t007:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t008:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Enquiry-2::Enquiry##urn:fdc:peppol.eu:prac:trns:t009:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:EnquiryResponse-2::EnquiryResponse##urn:fdc:peppol.eu:prac:trns:t010:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryRequest##urn:fdc:peppol.eu:prac:trns:t011:1.3::4.0',
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0::QueryResponse##urn:fdc:peppol.eu:prac:trns:t012:1.3::4.0',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderWithdrawal-2::TenderWithdrawal##urn:fdc:peppol.eu:prac:trns:t013:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t014:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0::SubmitObjectsRequest##urn:fdc:peppol.eu:prac:trns:t015:1.3::4.0',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t016:1.3::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:AwardedNotification-2::AwardedNotification##urn:fdc:peppol.eu:prac:trns:t017:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:prac:trns:t018:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Qualification-2::Qualification##urn:fdc:peppol.eu:prac:trns:t019:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TenderReceipt-2::TenderReceipt##urn:fdc:peppol.eu:prac:trns:t020:1.2::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:TendererQualificationResponse-2::TendererQualificationResponse##urn:fdc:peppol.eu:prac:trns:t023:1.0::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CallForTenders-2::CallForTenders##urn:fdc:peppol.eu:prac:trns:t024:1.0::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t035:1.0::2.2',
+  'busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Catalogue-2::Catalogue##urn:fdc:peppol.eu:prac:trns:t036:1.0::2.2',
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1::2.1',
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1::2.1',
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@jp-1::2.1',
@@ -1581,6 +1729,8 @@ export const documentTypesList = [
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1@om-1::2.1',
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:selfbilling-1@om-1::2.1',
   'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:selfbilling-1@om-1::2.1',
+  'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@tw-1::2.1',
+  'peppol-doctype-wildcard::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:peppol:pint:billing-1@tw-1::2.1',
 ];
 
 /**

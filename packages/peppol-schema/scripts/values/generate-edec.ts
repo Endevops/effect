@@ -18,7 +18,7 @@ const encodeJson = (value: unknown): string => Effect.runSync(Schema.encodeEffec
  * Since they release process is kinda scary, I keep it raw here and update manually.\
  * (They don't bother create any github release)
  */
-const version = 'v9.7';
+const version = 'v9.8';
 
 /**
  * @description The `${variableName}List` and deprecated-elements exports shared by the generated document-type and process files.

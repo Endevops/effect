@@ -2504,6 +2504,8 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    * @description The party identification number used in the European Union's Trade Control and Expert System (TRACES).
    */
   AXS: 'TRACES party identification',
+
+  AXU: 'Block Stowage Reference',
   /**
    * @description Meter reading at the beginning of an invoicing period.
    */
@@ -3334,8 +3336,6 @@ export const additionalDocumentReferenceCodes: Record<AdditionalDocumentReferenc
    * @description Number based on party agreement.
    */
   ZZZ: 'Mutually defined reference number',
-
-  AXU: 'Block Stowage Reference',
 };
 
 /**
@@ -3956,6 +3956,7 @@ export type AdditionalDocumentReferenceCodesKeys =
   | 'AXQ'
   | 'AXR'
   | 'AXS'
+  | 'AXU'
   | 'BA'
   | 'BC'
   | 'BD'
@@ -4158,8 +4159,7 @@ export type AdditionalDocumentReferenceCodesKeys =
   | 'XA'
   | 'XC'
   | 'XP'
-  | 'ZZZ'
-  | 'AXU';
+  | 'ZZZ';
 
 /**
  * @description Keys of {@link additionalDocumentReferenceCodes}.
@@ -4779,6 +4779,7 @@ export const additionalDocumentReferenceCodesKeys = [
   'AXQ',
   'AXR',
   'AXS',
+  'AXU',
   'BA',
   'BC',
   'BD',
@@ -4982,5 +4983,4 @@ export const additionalDocumentReferenceCodesKeys = [
   'XC',
   'XP',
   'ZZZ',
-  'AXU',
 ] as [string, ...string[]];

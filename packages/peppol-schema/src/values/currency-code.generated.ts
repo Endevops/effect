@@ -21,8 +21,6 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
 
   AMD: 'Armenian Dram',
 
-  ANG: 'Netherlands Antillean Guilder',
-
   AOA: 'Kwanza',
 
   ARS: 'Argentine Peso',
@@ -38,8 +36,6 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
   BBD: 'Barbados Dollar',
 
   BDT: 'Taka',
-
-  BGN: 'Bulgarian Lev',
 
   BHD: 'Bahraini Dinar',
 
@@ -78,6 +74,8 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
   CLF: 'Unidad de Fomento',
 
   CLP: 'Chilean Peso',
+
+  CNH: 'Renminbi (offshore)',
 
   CNY: 'Yuan Renminbi',
 
@@ -343,6 +341,8 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
 
   XCD: 'East Caribbean Dollar',
 
+  XCG: 'Caribbean guilder',
+
   XDR: 'SDR (Special Drawing Right)',
 
   XOF: 'CFA Franc BCEAO',
@@ -359,6 +359,8 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
 
   XUA: 'ADB Unit of Account',
 
+  XXX: 'The codes assigned for transactions where no currency is involved',
+
   YER: 'Yemeni Rial',
 
   ZAR: 'Rand',
@@ -366,10 +368,6 @@ export const currencyCodes: Record<CurrencyCodesKeys, string> = {
   ZMW: 'Zambian Kwacha',
 
   ZWG: 'Zimbabwe Gold',
-
-  XXX: 'The codes assigned for transactions where no currency is involved',
-
-  CNH: 'Renminbi (offshore)',
 };
 
 /**
@@ -380,7 +378,6 @@ export type CurrencyCodesKeys =
   | 'AFN'
   | 'ALL'
   | 'AMD'
-  | 'ANG'
   | 'AOA'
   | 'ARS'
   | 'AUD'
@@ -389,7 +386,6 @@ export type CurrencyCodesKeys =
   | 'BAM'
   | 'BBD'
   | 'BDT'
-  | 'BGN'
   | 'BHD'
   | 'BIF'
   | 'BMD'
@@ -409,6 +405,7 @@ export type CurrencyCodesKeys =
   | 'CHW'
   | 'CLF'
   | 'CLP'
+  | 'CNH'
   | 'CNY'
   | 'COP'
   | 'COU'
@@ -541,6 +538,7 @@ export type CurrencyCodesKeys =
   | 'XBC'
   | 'XBD'
   | 'XCD'
+  | 'XCG'
   | 'XDR'
   | 'XOF'
   | 'XPD'
@@ -549,12 +547,11 @@ export type CurrencyCodesKeys =
   | 'XSU'
   | 'XTS'
   | 'XUA'
+  | 'XXX'
   | 'YER'
   | 'ZAR'
   | 'ZMW'
-  | 'ZWG'
-  | 'XXX'
-  | 'CNH';
+  | 'ZWG';
 
 /**
  * @description Keys of {@link currencyCodes}.
@@ -564,7 +561,6 @@ export const currencyCodesKeys = [
   'AFN',
   'ALL',
   'AMD',
-  'ANG',
   'AOA',
   'ARS',
   'AUD',
@@ -573,7 +569,6 @@ export const currencyCodesKeys = [
   'BAM',
   'BBD',
   'BDT',
-  'BGN',
   'BHD',
   'BIF',
   'BMD',
@@ -593,6 +588,7 @@ export const currencyCodesKeys = [
   'CHW',
   'CLF',
   'CLP',
+  'CNH',
   'CNY',
   'COP',
   'COU',
@@ -725,6 +721,7 @@ export const currencyCodesKeys = [
   'XBC',
   'XBD',
   'XCD',
+  'XCG',
   'XDR',
   'XOF',
   'XPD',
@@ -733,10 +730,9 @@ export const currencyCodesKeys = [
   'XSU',
   'XTS',
   'XUA',
+  'XXX',
   'YER',
   'ZAR',
   'ZMW',
   'ZWG',
-  'XXX',
-  'CNH',
 ] as [string, ...string[]];

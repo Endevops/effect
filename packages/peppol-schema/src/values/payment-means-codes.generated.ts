@@ -301,6 +301,8 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    * @description Payment will be made or has been made by an online payment service.
    */
   '68': 'Online payment service',
+
+  '69': 'Transfer Advice',
   /**
    * @description Bill drawn by the creditor on the debtor.
    */
@@ -366,8 +368,6 @@ export const paymentMeansCodes: Record<PaymentMeansCodesKeys, string> = {
    * assigned to the code list.
    */
   ZZZ: 'Mutually defined',
-
-  '69': 'Transfer Advice',
 };
 
 /**
@@ -442,6 +442,7 @@ export type PaymentMeansCodesKeys =
   | '66'
   | '67'
   | '68'
+  | '69'
   | '70'
   | '74'
   | '75'
@@ -456,8 +457,7 @@ export type PaymentMeansCodesKeys =
   | '96'
   | '97'
   | '98'
-  | 'ZZZ'
-  | '69';
+  | 'ZZZ';
 
 /**
  * @description Keys of {@link paymentMeansCodes}.
@@ -531,6 +531,7 @@ export const paymentMeansCodesKeys = [
   '66',
   '67',
   '68',
+  '69',
   '70',
   '74',
   '75',
@@ -546,5 +547,4 @@ export const paymentMeansCodesKeys = [
   '97',
   '98',
   'ZZZ',
-  '69',
 ] as [string, ...string[]];

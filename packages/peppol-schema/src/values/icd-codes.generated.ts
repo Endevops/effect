@@ -478,7 +478,7 @@ export const icdCodes: Record<IcdCodesKeys, string> = {
   /**
    * @description Issuing agency: Danish Chamber of Commerce, Denmark.
    */
-  '0096': 'DANISH CHAMBER OF COMMERCE Scheme (EDIRA compliant)',
+  '0096': 'The Danish Business Authority - P-number (DK:P)',
   /**
    * @description Issuing agency: FTI - Ediforum Italia, ITALY.
    */
@@ -768,7 +768,7 @@ export const icdCodes: Record<IcdCodesKeys, string> = {
    * identification number ICO is used in Slovakia in almost all administrative acts (tax system, banking system, statistics, etc.) Issuing agency:
    * Slovak Statistical Office, Slovak Republic.
    */
-  '0158': 'Identification number of economic subject (ICO) Act on State Statistics of 29 November 2001, § 27',
+  '0158': "Identification number of economic subject (ICO) Act on State Statistics of 29 November 2'001, § 27",
   /**
    * @description The code is primarily intended for the registration of Object Identifiers (OIDs) according to ISO 8824/8825: Level 1: iso (1), Level
    * 2: identified-organization (3), Level 3: ACTALIS SpA (0159), Level 4 and higher: (defined by ACTALIS) See "Intended purpose/application area"
@@ -1069,9 +1069,9 @@ export const icdCodes: Record<IcdCodesKeys, string> = {
    */
   '0207': 'PiLog Ontology Codification Identifier (POCI)',
   /**
-   * @description Intended Purpose/App. Area: Identification number attributed by the BCE/KBO/ZDU (the Belgian register) to identify entities and
-   * establishment units operating in Belgium. Issuing agency: Banque-Carrefour des Entreprises (BCE) / Kruispuntbank van Ondernemingen (KBO) /
-   * Zentrale Datenbank der Unternehmen (ZOU) Service public fédéral Economie, P.M.E.in Belgium.Classes moyennes et Energie.
+   * @description Intended Purpose/App. Area: Identification number attributed by the BCE/KBO/ZDU (the Belgian register) to identify entities
+   * operating in Belgium. Issuing agency: Banque-Carrefour des Entreprises (BCE) / Kruispuntbank van Ondernemingen (KBO) / Zentrale Datenbank der
+   * Unternehmen (ZOU) Service public fédéral Economie, P.M.E.in Belgium.Classes moyennes et Energie.
    */
   '0208': "Numero d'entreprise / ondernemingsnummer / Unternehmensnummer",
   /**
@@ -1229,15 +1229,27 @@ export const icdCodes: Record<IcdCodesKeys, string> = {
 
   '0240': 'Register of legal persons (in French : Répertoire des personnes morales)',
 
-  '0241': 'Name unknown',
+  '0241': 'Hitachi Rail',
 
   '0242': 'OpenPeppol Service Provider Identification Scheme (SPIS)',
 
-  '0243': 'Name unknown',
+  '0243': 'Business Partner Number (Catena-X)',
 
   '0244': 'Tax Identification (Tax ID), Nigeria',
 
   '0245': 'Tax identification number (DIČ), Slovakia',
+
+  '0246': 'German Electronic Business Address',
+
+  '0247': 'Name unknown',
+
+  '0248': 'Oman Value Added Tax Identification Number (VATIN)',
+
+  '0249': 'The Chamber of Commerce & Industry St. Eustatius & Saba establishment number',
+
+  '0250': 'SECD - Siemens Energy Classification Dictionary',
+
+  '0251': 'The Bonaire Chamber of Commerce and Industry establishment number.',
 };
 
 /**
@@ -1483,7 +1495,13 @@ export type IcdCodesKeys =
   | '0242'
   | '0243'
   | '0244'
-  | '0245';
+  | '0245'
+  | '0246'
+  | '0247'
+  | '0248'
+  | '0249'
+  | '0250'
+  | '0251';
 
 /**
  * @description Keys of {@link icdCodes}.
@@ -1729,4 +1747,10 @@ export const icdCodesKeys = [
   '0243',
   '0244',
   '0245',
+  '0246',
+  '0247',
+  '0248',
+  '0249',
+  '0250',
+  '0251',
 ] as [string, ...string[]];

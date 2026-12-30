@@ -17,13 +17,11 @@ export const electronicAddressCodes: Record<ElectronicAddressCodesKeys, string> 
 
   '0009': 'SIRET-CODE',
 
-  '0037': 'LY-tunnus',
-
   '0060': 'Data Universal Numbering System (D-U-N-S Number)',
 
-  '0088': 'EAN Location Code',
+  '0088': 'Global Location Number',
 
-  '0096': 'DANISH CHAMBER OF COMMERCE Scheme (EDIRA compliant)',
+  '0096': 'The Danish Business Authority - P-number (DK:P)',
 
   '0097': 'FTI - Ediforum Italia, (EDIRA compliant)',
 
@@ -38,27 +36,25 @@ export const electronicAddressCodes: Record<ElectronicAddressCodesKeys, string> 
 
   '0151': 'Australian Business Number (ABN) Scheme',
 
-  '0177': 'Odette International Limited',
+  '0158': 'Identification number of economic subject (ICO) Act on State Statistics of 29 November 2001, § 27',
 
   '0183': "Numéro d'identification suisse des enterprises (IDE), Swiss Unique Business Identification Number (UIDB)",
 
-  '0184': 'DIGSTORG',
+  '0184': 'The Danish Business Authority - CVR-number (DK:CVR)',
 
   '0188': 'Corporate Number of The Social Security and Tax Number System',
 
-  '0190': "Dutch Originator's Identification Number",
+  '0190': 'Organisatie-identificatienummer (OIN)',
 
-  '0191': 'Centre of Registers and Information Systems of the Ministry of Justice',
+  '0191': 'Company code',
 
-  '0192': 'Enhetsregisteret ved Bronnoysundregisterne',
+  '0192': 'Organisasjonsnummer',
 
-  '0193': 'UBL.BE party identifier',
+  '0195': 'Singapore Nationwide E-Invoice Framework',
 
-  '0195': 'Singapore UEN identifier',
+  '0196': 'Icelandic identifier',
 
-  '0196': 'Kennitala - Iceland legal id for individuals and legal entities',
-
-  '0198': 'ERSTORG',
+  '0198': 'The Danish Business Authority - SE-number (DK:SE)',
 
   '0199': 'Legal Entity Identifier (LEI)',
 
@@ -66,9 +62,7 @@ export const electronicAddressCodes: Record<ElectronicAddressCodesKeys, string> 
 
   '0201': 'Codice Univoco Unità Organizzativa iPA',
 
-  '0202': 'Indirizzo di Posta Elettronica Certificata',
-
-  '0204': 'Leitweg-ID',
+  '0204': 'Peppol-Leitweg-ID',
 
   '0208': "Numero d'entreprise / ondernemingsnummer / Unternehmensnummer",
 
@@ -78,21 +72,29 @@ export const electronicAddressCodes: Record<ElectronicAddressCodesKeys, string> 
 
   '0211': 'PARTITA IVA',
 
-  '0212': 'Finnish Organization Identifier',
-
-  '0213': 'Finnish Organization Value Add Tax Identifier',
-
-  '0215': 'Net service ID',
-
   '0216': 'OVTcode',
 
   '0218': 'Unified registration number (Latvia)',
 
   '0221': 'The registered number of the qualified invoice issuer (Japan)',
 
+  '0225': 'FRCTC ELECTRONIC ADDRESS',
+
   '0230': 'National e-Invoicing Framework (Malaysia)',
 
   '0235': 'UAE Tax Identification Number (TIN)',
+
+  '0240': 'Register of legal persons (in French : Répertoire des personnes morales)',
+
+  '0242': 'OpenPeppol Service Provider Identification Scheme (SPIS)',
+
+  '0244': 'Tax Identification (Tax ID), Nigeria',
+
+  '0245': 'Tax identification number (DIČ), Slovakia',
+
+  '0246': 'German Electronic Business Address',
+
+  '0248': 'Oman Value Added Tax Identification Number (VATIN)',
 
   '9910': 'Hungary VAT number',
 
@@ -174,31 +176,7 @@ export const electronicAddressCodes: Record<ElectronicAddressCodesKeys, string> 
 
   '9957': 'French VAT number',
 
-  '9959': 'Employer Identification Number (EIN, USA)',
-
-  '0147': 'Standard Company Code',
-
-  '0154': 'Identification number of economic subjects: (ICO)',
-
-  '0158': 'Identification number of economic subject (ICO) Act on State Statistics of 29 November 2001, § 27',
-
-  '0170': 'Teikoku Company Code',
-
-  '0194': 'KOIOS Open Technical Dictionary',
-
-  '0203': 'eDelivery Network Participant identifier',
-
-  '0205': 'CODDEST',
-
-  '0217': 'The Netherlands Chamber of Commerce and Industry establishment number',
-
-  '0225': 'FRCTC ELECTRONIC ADDRESS',
-
-  '0240': 'Register of legal persons (in French : Répertoire des personnes morales)',
-
-  '0244': 'Tax Identification (Tax ID), Nigeria',
-
-  '0245': 'Tax identification number (DIČ), Slovakia',
+  '9959': 'US Employer ID Number',
 };
 
 /**
@@ -208,7 +186,6 @@ export type ElectronicAddressCodesKeys =
   | '0002'
   | '0007'
   | '0009'
-  | '0037'
   | '0060'
   | '0088'
   | '0096'
@@ -218,34 +195,36 @@ export type ElectronicAddressCodesKeys =
   | '0135'
   | '0142'
   | '0151'
-  | '0177'
+  | '0158'
   | '0183'
   | '0184'
   | '0188'
   | '0190'
   | '0191'
   | '0192'
-  | '0193'
   | '0195'
   | '0196'
   | '0198'
   | '0199'
   | '0200'
   | '0201'
-  | '0202'
   | '0204'
   | '0208'
   | '0209'
   | '0210'
   | '0211'
-  | '0212'
-  | '0213'
-  | '0215'
   | '0216'
   | '0218'
   | '0221'
+  | '0225'
   | '0230'
   | '0235'
+  | '0240'
+  | '0242'
+  | '0244'
+  | '0245'
+  | '0246'
+  | '0248'
   | '9910'
   | '9913'
   | '9914'
@@ -286,19 +265,7 @@ export type ElectronicAddressCodesKeys =
   | '9952'
   | '9953'
   | '9957'
-  | '9959'
-  | '0147'
-  | '0154'
-  | '0158'
-  | '0170'
-  | '0194'
-  | '0203'
-  | '0205'
-  | '0217'
-  | '0225'
-  | '0240'
-  | '0244'
-  | '0245';
+  | '9959';
 
 /**
  * @description Keys of {@link electronicAddressCodes}.
@@ -307,7 +274,6 @@ export const electronicAddressCodesKeys = [
   '0002',
   '0007',
   '0009',
-  '0037',
   '0060',
   '0088',
   '0096',
@@ -317,34 +283,36 @@ export const electronicAddressCodesKeys = [
   '0135',
   '0142',
   '0151',
-  '0177',
+  '0158',
   '0183',
   '0184',
   '0188',
   '0190',
   '0191',
   '0192',
-  '0193',
   '0195',
   '0196',
   '0198',
   '0199',
   '0200',
   '0201',
-  '0202',
   '0204',
   '0208',
   '0209',
   '0210',
   '0211',
-  '0212',
-  '0213',
-  '0215',
   '0216',
   '0218',
   '0221',
+  '0225',
   '0230',
   '0235',
+  '0240',
+  '0242',
+  '0244',
+  '0245',
+  '0246',
+  '0248',
   '9910',
   '9913',
   '9914',
@@ -386,16 +354,4 @@ export const electronicAddressCodesKeys = [
   '9953',
   '9957',
   '9959',
-  '0147',
-  '0154',
-  '0158',
-  '0170',
-  '0194',
-  '0203',
-  '0205',
-  '0217',
-  '0225',
-  '0240',
-  '0244',
-  '0245',
 ] as [string, ...string[]];

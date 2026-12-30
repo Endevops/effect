@@ -14,106 +14,6 @@
  */
 export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   /**
-   * @description A unit of count defining the number of groups (group: set of items classified together).
-   */
-  '10': 'group',
-  /**
-   * @description A unit of count defining the number of outfits (outfit: a complete set of equipment / materials / objects used for a specific
-   * purpose).
-   */
-  '11': 'outfit',
-  /**
-   * @description A unit of count defining the number of rations (ration: a single portion of provisions).
-   */
-  '13': 'ration',
-  /**
-   * @description A unit of liquid measure, especially related to spirits.
-   */
-  '14': 'shot',
-  /**
-   * @description A unit of count defining the number of military sticks (military stick: bombs or paratroops released in rapid succession from an
-   * aircraft).
-   */
-  '15': 'stick, military',
-  /**
-   * @description A unit of count defining the number of shipping containers that measure 20 foot in length.
-   */
-  '20': 'twenty foot container',
-  /**
-   * @description A unit of count defining the number of shipping containers that measure 40 foot in length.
-   */
-  '21': 'forty foot container',
-
-  '22': 'decilitre per gram',
-
-  '23': 'gram per cubic centimetre',
-  /**
-   * @description A unit of mass defining the expected mass of material expressed as the number of pounds.
-   */
-  '24': 'theoretical pound',
-
-  '25': 'gram per square centimetre',
-  /**
-   * @description A unit of mass defining the expected mass of material, expressed as the number of tons.
-   */
-  '27': 'theoretical ton',
-
-  '28': 'kilogram per square metre',
-
-  '33': 'kilopascal square metre per gram',
-
-  '34': 'kilopascal per millimetre',
-
-  '35': 'millilitre per square centimetre second',
-
-  '37': 'ounce per square foot',
-
-  '38': 'ounce per square foot per 0,01inch',
-
-  '40': 'millilitre per second',
-
-  '41': 'millilitre per minute',
-  /**
-   * @description A unit of area for tin plate equal to a surface area of 100 square metres.
-   */
-  '56': 'sitas',
-  /**
-   * @description A unit of count defining the number of strands per inch as a measure of the fineness of a woven product.
-   */
-  '57': 'mesh',
-  /**
-   * @description A unit of mass defining the total number of kilograms after deductions.
-   */
-  '58': 'net kilogram',
-  /**
-   * @description A unit of proportion equal to 10⁻⁶.
-   */
-  '59': 'part per million',
-  /**
-   * @description A unit of proportion equal to 10⁻².
-   */
-  '60': 'percent weight',
-  /**
-   * @description A unit of proportion equal to 10⁻⁹.
-   */
-  '61': 'part per billion (US)',
-
-  '74': 'millipascal',
-
-  '77': 'milli-inch',
-
-  '80': 'pound per square inch absolute',
-
-  '81': 'henry',
-
-  '85': 'foot pound-force',
-
-  '87': 'pound per cubic foot',
-
-  '89': 'poise',
-
-  '91': 'stokes',
-  /**
    * @description A unit of quantity expressed as a predetermined or set rate for usage of a facility or service.
    */
   '1I': 'fixed rate',
@@ -216,6 +116,124 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A unit of power defining the hydraulic horse power delivered by a fluid pump depending on the viscosity of the fluid.
    */
   '5J': 'hydraulic horse power',
+  /**
+   * @description A unit of count defining the number of groups (group: set of items classified together).
+   */
+  '10': 'group',
+  /**
+   * @description A unit of count defining the number of outfits (outfit: a complete set of equipment / materials / objects used for a specific
+   * purpose).
+   */
+  '11': 'outfit',
+  /**
+   * @description A unit of count defining the number of rations (ration: a single portion of provisions).
+   */
+  '13': 'ration',
+  /**
+   * @description A unit of liquid measure, especially related to spirits.
+   */
+  '14': 'shot',
+  /**
+   * @description A unit of count defining the number of military sticks (military stick: bombs or paratroops released in rapid succession from an
+   * aircraft).
+   */
+  '15': 'stick, military',
+  /**
+   * @description A unit of count defining the number of shipping containers that measure 20 foot in length.
+   */
+  '20': 'twenty foot container',
+  /**
+   * @description A unit of count defining the number of shipping containers that measure 40 foot in length.
+   */
+  '21': 'forty foot container',
+
+  '22': 'decilitre per gram',
+
+  '23': 'gram per cubic centimetre',
+  /**
+   * @description A unit of mass defining the expected mass of material expressed as the number of pounds.
+   */
+  '24': 'theoretical pound',
+
+  '25': 'gram per square centimetre',
+  /**
+   * @description A unit of mass defining the expected mass of material, expressed as the number of tons.
+   */
+  '27': 'theoretical ton',
+
+  '28': 'kilogram per square metre',
+
+  '33': 'kilopascal square metre per gram',
+
+  '34': 'kilopascal per millimetre',
+
+  '35': 'millilitre per square centimetre second',
+
+  '37': 'ounce per square foot',
+
+  '38': 'ounce per square foot per 0,01inch',
+
+  '40': 'millilitre per second',
+
+  '41': 'millilitre per minute',
+  /**
+   * @description A unit of area for tin plate equal to a surface area of 100 square metres.
+   */
+  '56': 'sitas',
+  /**
+   * @description A unit of count defining the number of strands per inch as a measure of the fineness of a woven product.
+   */
+  '57': 'mesh',
+  /**
+   * @description A unit of mass defining the total number of kilograms after deductions.
+   */
+  '58': 'net kilogram',
+  /**
+   * @description A unit of proportion equal to 10⁻⁶.
+   */
+  '59': 'part per million',
+  /**
+   * @description A unit of proportion equal to 10⁻².
+   */
+  '60': 'percent weight',
+  /**
+   * @description A unit of proportion equal to 10⁻⁹.
+   */
+  '61': 'part per billion (US)',
+
+  '74': 'millipascal',
+
+  '77': 'milli-inch',
+
+  '80': 'pound per square inch absolute',
+
+  '81': 'henry',
+
+  '85': 'foot pound-force',
+
+  '87': 'pound per cubic foot',
+
+  '89': 'poise',
+
+  '91': 'stokes',
+
+  A2: 'ampere per centimetre',
+
+  A3: 'ampere per millimetre',
+
+  A4: 'ampere per square centimetre',
+
+  A5: 'ampere square metre',
+
+  A6: 'ampere per square metre kelvin squared',
+
+  A7: 'ampere per square millimetre',
+
+  A8: 'ampere second',
+  /**
+   * @description A unit of quantity expressed as a rate for usage of a facility or service.
+   */
+  A9: 'rate',
 
   A10: 'ampere square metre per joule second',
 
@@ -237,8 +255,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   A19: 'becquerel per cubic metre',
 
-  A2: 'ampere per centimetre',
-
   A20: 'British thermal unit (international table) per second square foot degree Rankine',
 
   A21: 'British thermal unit (international table) per pound degree Rankine',
@@ -256,8 +272,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   A28: 'coulomb per cubic centimetre',
 
   A29: 'coulomb per cubic metre',
-
-  A3: 'ampere per millimetre',
 
   A30: 'coulomb per cubic millimetre',
 
@@ -278,8 +292,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   A38: 'cubic metre per coulomb',
 
   A39: 'cubic metre per kilogram',
-
-  A4: 'ampere per square centimetre',
 
   A40: 'cubic metre per mole',
 
@@ -308,8 +320,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   A49: 'denier',
 
-  A5: 'ampere square metre',
-
   A53: 'electronvolt',
 
   A54: 'electronvolt per metre',
@@ -322,13 +332,9 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   A59: '8-part cloud cover',
 
-  A6: 'ampere per square metre kelvin squared',
-
   A68: 'exajoule',
 
   A69: 'farad per metre',
-
-  A7: 'ampere per square millimetre',
 
   A70: 'femtojoule',
 
@@ -345,8 +351,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   A76: 'gal',
 
-  A8: 'ampere second',
-
   A84: 'gigacoulomb per cubic metre',
 
   A85: 'gigaelectronvolt',
@@ -358,10 +362,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   A88: 'gigaohm metre',
 
   A89: 'gigapascal',
-  /**
-   * @description A unit of quantity expressed as a rate for usage of a facility or service.
-   */
-  A9: 'rate',
 
   A90: 'gigawatt',
   /**
@@ -462,6 +462,20 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   B1: 'barrel (US) per day',
   /**
+   * @description A unit of mass defining the number of pounds of wadded fibre.
+   */
+  B3: 'batting pound',
+  /**
+   * @description A unit of volume used to measure beer. One beer barrel equals 36 imperial gallons.
+   */
+  B4: 'barrel, imperial',
+  /**
+   * @description A unit of count defining the number of cycles (cycle: a recurrent period of definite duration).
+   */
+  B7: 'cycle',
+
+  B8: 'joule per cubic metre',
+  /**
    * @description A unit of information equal to one binary digit per second.
    */
   B10: 'bit per second',
@@ -510,10 +524,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   B29: 'kiloelectronvolt',
   /**
-   * @description A unit of mass defining the number of pounds of wadded fibre.
-   */
-  B3: 'batting pound',
-  /**
    * @description A unit of information equal to 2³⁰ bits (binary digits).
    */
   B30: 'gibibit',
@@ -527,10 +537,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   B34: 'kilogram per cubic decimetre',
 
   B35: 'kilogram per litre',
-  /**
-   * @description A unit of volume used to measure beer. One beer barrel equals 36 imperial gallons.
-   */
-  B4: 'barrel, imperial',
 
   B41: 'kilojoule per kelvin',
 
@@ -589,10 +595,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   B68: 'gigabit',
 
   B69: 'megacoulomb per cubic metre',
-  /**
-   * @description A unit of count defining the number of cycles (cycle: a recurrent period of definite duration).
-   */
-  B7: 'cycle',
 
   B70: 'megacoulomb per square metre',
 
@@ -613,8 +615,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   B78: 'megavolt',
 
   B79: 'megavolt per metre',
-
-  B8: 'joule per cubic metre',
   /**
    * @description A unit of information equal to 10⁹ bits (binary digits) per second.
    */
@@ -701,6 +701,17 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   C0: 'call',
 
+  C3: 'microvolt per metre',
+
+  C7: 'centipoise',
+
+  C8: 'millicoulomb per kilogram',
+  /**
+   * @description A unit of count defining the number of coil groups (coil group: groups of items arranged by lengths of those items placed in a
+   * joined sequence of concentric circles).
+   */
+  C9: 'coil group',
+
   C10: 'millifarad',
 
   C11: 'milligal',
@@ -742,8 +753,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   C28: 'millisievert',
 
   C29: 'millitesla',
-
-  C3: 'microvolt per metre',
 
   C30: 'millivolt per metre',
 
@@ -834,8 +843,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   C69: 'phon',
 
-  C7: 'centipoise',
-
   C70: 'picoampere',
 
   C71: 'picocoulomb',
@@ -858,8 +865,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   C79: 'kilovolt ampere hour',
 
-  C8: 'millicoulomb per kilogram',
-
   C80: 'rad',
 
   C81: 'radian',
@@ -881,11 +886,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   C88: 'reciprocal electron volt per cubic metre',
 
   C89: 'reciprocal henry',
-  /**
-   * @description A unit of count defining the number of coil groups (coil group: groups of items arranged by lengths of those items placed in a
-   * joined sequence of concentric circles).
-   */
-  C9: 'coil group',
 
   C90: 'reciprocal joule per cubic metre',
 
@@ -966,6 +966,10 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   CWA: 'hundred pound (cwt) / hundred weight (US)',
 
   CWI: 'hundred weight (UK)',
+
+  D1: 'reciprocal second per steradian',
+
+  D2: 'reciprocal second per steradian metre squared',
   /**
    * @description A unit of accumulated energy of a thousand watts over a period of one hour.
    */
@@ -975,7 +979,9 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   D04: 'lot [unit of weight]',
 
-  D1: 'reciprocal second per steradian',
+  D5: 'kilogram per square centimetre',
+
+  D6: 'roentgen per second',
 
   D10: 'siemens per metre',
   /**
@@ -998,8 +1004,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   D18: 'metre kelvin',
 
   D19: 'square metre kelvin per watt',
-
-  D2: 'reciprocal second per steradian metre squared',
 
   D20: 'square metre per joule',
 
@@ -1057,8 +1061,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   D49: 'millivolt per kelvin',
 
-  D5: 'kilogram per square centimetre',
-
   D50: 'volt per metre',
 
   D51: 'volt per millimetre',
@@ -1078,8 +1080,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   D58: 'watt per steradian square metre',
 
   D59: 'weber per metre',
-
-  D6: 'roentgen per second',
 
   D60: 'weber per millimetre',
 
@@ -1226,6 +1226,10 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   E01: 'newton per square centimetre',
   /**
+   * @description A unit of mass defining the total number of kilograms before deductions.
+   */
+  E4: 'gross kilogram',
+  /**
    * @description A unit of accumulated energy of a million watts over a period of one hour.
    */
   E07: 'megawatt hour per hour',
@@ -1340,10 +1344,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A unit of information defining the number of dots per linear inch as a measure of the resolution or sharpness of a graphic image.
    */
   E39: 'dots per inch',
-  /**
-   * @description A unit of mass defining the total number of kilograms before deductions.
-   */
-  E4: 'gross kilogram',
   /**
    * @description A unit of proportion equal to 10⁻⁵.
    */
@@ -1825,6 +1825,10 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   G01: 'pascal cubic metre per second',
 
+  G2: 'US gallon per minute',
+
+  G3: 'Imperial gallon per minute',
+
   G04: 'centimetre per bar',
 
   G05: 'metre per bar',
@@ -1855,8 +1859,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   G19: 'newton metre per kilogram',
 
-  G2: 'US gallon per minute',
-
   G20: 'pound-force foot per pound',
 
   G21: 'cup [unit of volume]',
@@ -1874,8 +1876,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   G28: 'litre per kelvin',
 
   G29: 'cubic metre per kelvin',
-
-  G3: 'Imperial gallon per minute',
 
   G30: 'millilitre per kelvin',
 
@@ -2396,6 +2396,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   IUG: 'international unit per gram',
 
   IV: 'inch per second squared',
+
+  J2: 'joule per kilogram',
   /**
    * @description A unit of proportion, equal to 0.01, in relation to a millimetre.
    */
@@ -2431,8 +2433,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   J18: 'degree Brix',
 
   J19: 'degree Fahrenheit hour square foot per British thermal unit (thermochemical)',
-
-  J2: 'joule per kilogram',
 
   J20: 'degree Fahrenheit per kelvin',
 
@@ -2612,6 +2612,16 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A unit of measure defining the power load measured at predetermined intervals.
    */
   K1: 'kilowatt demand',
+  /**
+   * @description A unit of measure defining the reactive power demand equal to one kilovolt ampere of reactive power.
+   */
+  K2: 'kilovolt ampere reactive demand',
+  /**
+   * @description A unit of measure defining the accumulated reactive energy equal to one kilovolt ampere of reactive power per hour.
+   */
+  K3: 'kilovolt ampere reactive hour',
+
+  K6: 'kilolitre',
 
   K10: 'ounce (US fluid) per hour',
 
@@ -2632,10 +2642,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   K18: 'foot per second degree Fahrenheit',
 
   K19: 'foot per second psi',
-  /**
-   * @description A unit of measure defining the reactive power demand equal to one kilovolt ampere of reactive power.
-   */
-  K2: 'kilovolt ampere reactive demand',
 
   K20: 'reciprocal cubic foot',
 
@@ -2650,10 +2656,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   K27: 'gallon (UK) per hour',
 
   K28: 'gallon (UK) per second',
-  /**
-   * @description A unit of measure defining the accumulated reactive energy equal to one kilovolt ampere of reactive power per hour.
-   */
-  K3: 'kilovolt ampere reactive hour',
 
   K30: 'gallon (US liquid) per second',
 
@@ -2710,8 +2712,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   K58: 'kilomole per hour',
 
   K59: 'kilomole per cubic metre kelvin',
-
-  K6: 'kilolitre',
 
   K60: 'kilomole per cubic metre bar',
 
@@ -2946,6 +2946,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
 
   KX: 'millilitre per kilogram',
 
+  L2: 'litre per minute',
+
   L10: 'quart (US liquid) per minute',
 
   L11: 'quart (US liquid) per second',
@@ -2965,8 +2967,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   L18: 'milligram per cubic metre bar',
 
   L19: 'millilitre per litre',
-
-  L2: 'litre per minute',
 
   L20: 'reciprocal cubic millimetre',
 
@@ -3195,6 +3195,16 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   LY: 'linear yard',
 
   M1: 'milligram per litre',
+  /**
+   * @description A unit of measure expressed as a monetary amount.
+   */
+  M4: 'monetary value',
+
+  M5: 'microcurie',
+
+  M7: 'micro-inch',
+
+  M9: 'million Btu per 1000 cubic foot',
 
   M10: 'reciprocal cubic yard',
 
@@ -3267,10 +3277,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   M39: 'centimetre per second squared',
   /**
-   * @description A unit of measure expressed as a monetary amount.
-   */
-  M4: 'monetary value',
-  /**
    * @description Unit of the length according to the Anglo-American and Imperial system of units divided by the power of the SI base unit second by
    * exponent 2.
    */
@@ -3311,8 +3317,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Unit of the length according the Anglo-American system of units.
    */
   M49: 'chain (based on U.S. survey foot)',
-
-  M5: 'microcurie',
   /**
    * @description Unit commonly used in Great Britain at rural distances: 1 furlong = 40 rods = 10 chains (UK) = 1/8 mile = 1/10 furlong = 220 yards =
    * 660 foot.
@@ -3390,8 +3394,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Unit of volume according to the Imperial system of units.
    */
   M69: 'cubic mile (UK statute)',
-
-  M7: 'micro-inch',
   /**
    * @description Traditional unit of the cargo capacity.
    */
@@ -3475,8 +3477,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Unit tonne divided by the unit year with 365 days.
    */
   M89: 'tonne per year',
-
-  M9: 'million Btu per 1000 cubic foot',
   /**
    * @description 1000-fold of the unit of the mass avoirdupois pound according to the avoirdupois unit system divided by the unit hour.
    */
@@ -3644,6 +3644,8 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A unit of count defining the number of calories prescribed daily for parenteral/enteral therapy.
    */
   N1: 'pen calorie',
+
+  N3: 'print point',
   /**
    * @description Product of the avoirdupois pound according to the avoirdupois unit system and the unit foot according to the Anglo-American and
    * Imperial system of units divided by the SI base unit second.
@@ -3739,8 +3741,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * pound according to the avoirdupois unit system.
    */
   N29: 'cubic foot per pound',
-
-  N3: 'print point',
   /**
    * @description Power of the unit inch according to the Anglo-American and Imperial system of units by exponent 3 divided by the avoirdupois pound
    * according to the avoirdupois unit system .
@@ -4123,6 +4123,12 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A unit of proportion equal to 0.01.
    */
   P1: 'percent',
+
+  P2: 'pound per foot',
+  /**
+   * @description A unit of count defining the number of five-packs (five-pack: set of five items packaged together).
+   */
+  P5: 'five pack',
   /**
    * @description Derived SI unit coulomb divided by the SI base unit metre.
    */
@@ -4163,8 +4169,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Quotient from the 1000-fold of the derived SI unit joule divided by the unit minute.
    */
   P19: 'kilojoule per minute',
-
-  P2: 'pound per foot',
   /**
    * @description Quotient from the 1000-fold of the derived SI unit joule divided by the unit hour.
    */
@@ -4292,10 +4296,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Product of the derived SI unit newton and the power of SI base unit metre with exponent 2 divided by the SI base unit ampere.
    */
   P49: 'newton square metre per ampere',
-  /**
-   * @description A unit of count defining the number of five-packs (five-pack: set of five items packaged together).
-   */
-  P5: 'five pack',
   /**
    * @description Product of the derived SI unit weber and SI base unit metre.
    */
@@ -4549,6 +4549,10 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   PTN: 'portion',
   /**
+   * @description A unit of count defining the number of meals (meal: an amount of food to be eaten on a single occasion).
+   */
+  Q3: 'meal',
+  /**
    * @description Unit of the magnetic dipole moment of the molecule as derived SI unit joule divided by the derived SI unit tesla.
    */
   Q10: 'joule per tesla',
@@ -4681,10 +4685,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   Q41: 'Joule per normalised cubic metre',
 
   Q42: 'Joule per standard cubic metre',
-  /**
-   * @description A unit of count defining the number of meals (meal: an amount of food to be eaten on a single occasion).
-   */
-  Q3: 'meal',
   /**
    * @description A unit of count defining the number of facsimile pages.
    */
@@ -4964,26 +4964,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    */
   X1: "Gunter's chain",
 
-  YDK: 'square yard',
-
-  YDQ: 'cubic yard',
-
-  YRD: 'yard',
-  /**
-   * @description A unit of count defining the number of hanging containers.
-   */
-  Z11: 'hanging container',
-
-  Z9: 'nanomole',
-  /**
-   * @description A unit of count defining the number of pages.
-   */
-  ZP: 'page',
-  /**
-   * @description A unit of measure as agreed in common between two or more parties.
-   */
-  ZZ: 'mutually defined',
-
   X1A: 'Drum, steel',
 
   X1B: 'Drum, aluminium',
@@ -5003,14 +4983,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   X3A: 'Jerrican, steel',
 
   X3H: 'Jerrican, plastic',
-  /**
-   * @description A cloth plastic or paper based bag having the dimensions of the pallet on which it is constructed.
-   */
-  X43: 'Bag, super bulk',
-  /**
-   * @description A type of plastic bag, typically used to wrap promotional pieces, publications, product samples, and/or catalogues.
-   */
-  X44: 'Bag, polybag',
 
   X4A: 'Box, steel',
 
@@ -5056,6 +5028,14 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description Loose or unpacked pieces of wood tied or wrapped together.
    */
   X8C: 'Bundle, wooden',
+  /**
+   * @description A cloth plastic or paper based bag having the dimensions of the pallet on which it is constructed.
+   */
+  X43: 'Bag, super bulk',
+  /**
+   * @description A type of plastic bag, typically used to wrap promotional pieces, publications, product samples, and/or catalogues.
+   */
+  X44: 'Bag, polybag',
 
   XAA: 'Intermediate bulk container, rigid plastic',
   /**
@@ -5511,12 +5491,12 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   XOH: 'Pallet ISO 1 - 1/1 EURO Pallet',
 
   XOI: 'Pallet ISO 2 – 2/1 EURO Pallet',
+
+  XOJ: '1/4 EURO Pallet',
   /**
    * @description A solid piece of a hard substance, such as granite, having one or more flat sides.
    */
   XOK: 'Block',
-
-  XOJ: '1/4 EURO Pallet',
 
   XOL: '1/8 EURO Pallet',
 
@@ -5531,10 +5511,6 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   XOR: 'Pallet 60 X 100 cm',
 
   XOS: 'Oneway pallet',
-
-  XOV: 'Returnable pallet',
-
-  XOW: 'Large bag, pallet sized',
   /**
    * @description A standard cardboard container of large dimensions for storing for example vegetables, granules of plastics or other dry products.
    */
@@ -5543,6 +5519,10 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
    * @description A type of containment box that serves as the outer shipping container, not otherwise specified as transport equipment.
    */
   XOU: 'Container, outer',
+
+  XOV: 'Returnable pallet',
+
+  XOW: 'Large bag, pallet sized',
 
   XOX: 'A wheeled pallet with raised rim (81 x 67 x 135)',
 
@@ -5789,16 +5769,16 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   XVK: 'Vanpack',
 
   XVL: 'Bulk, liquid',
+  /**
+   * @description A self-propelled means of conveyance.
+   */
+  XVN: 'Vehicle',
 
   XVO: 'Bulk, solid, large particles (“nodules”)',
 
   XVP: 'Vacuum-packed',
 
   XVQ: 'Bulk, liquefied gas (at abnormal temperature/pressure)',
-  /**
-   * @description A self-propelled means of conveyance.
-   */
-  XVN: 'Vehicle',
 
   XVR: 'Bulk, solid, granular particles (“grains”)',
   /**
@@ -5964,46 +5944,32 @@ export const quantityUnitCodes: Record<QuantityUnitCodesKeys, string> = {
   XZY: 'Intermediate bulk container, reconstituted wood',
 
   XZZ: 'Mutually defined',
+
+  YDK: 'square yard',
+
+  YDQ: 'cubic yard',
+
+  YRD: 'yard',
+
+  Z9: 'nanomole',
+  /**
+   * @description A unit of count defining the number of hanging containers.
+   */
+  Z11: 'hanging container',
+  /**
+   * @description A unit of count defining the number of pages.
+   */
+  ZP: 'page',
+  /**
+   * @description A unit of measure as agreed in common between two or more parties.
+   */
+  ZZ: 'mutually defined',
 };
 
 /**
  * @description Keys of {@link quantityUnitCodes}.
  */
 export type QuantityUnitCodesKeys =
-  | '10'
-  | '11'
-  | '13'
-  | '14'
-  | '15'
-  | '20'
-  | '21'
-  | '22'
-  | '23'
-  | '24'
-  | '25'
-  | '27'
-  | '28'
-  | '33'
-  | '34'
-  | '35'
-  | '37'
-  | '38'
-  | '40'
-  | '41'
-  | '56'
-  | '57'
-  | '58'
-  | '59'
-  | '60'
-  | '61'
-  | '74'
-  | '77'
-  | '80'
-  | '81'
-  | '85'
-  | '87'
-  | '89'
-  | '91'
   | '1I'
   | '2A'
   | '2B'
@@ -6044,6 +6010,48 @@ export type QuantityUnitCodesKeys =
   | '5B'
   | '5E'
   | '5J'
+  | '10'
+  | '11'
+  | '13'
+  | '14'
+  | '15'
+  | '20'
+  | '21'
+  | '22'
+  | '23'
+  | '24'
+  | '25'
+  | '27'
+  | '28'
+  | '33'
+  | '34'
+  | '35'
+  | '37'
+  | '38'
+  | '40'
+  | '41'
+  | '56'
+  | '57'
+  | '58'
+  | '59'
+  | '60'
+  | '61'
+  | '74'
+  | '77'
+  | '80'
+  | '81'
+  | '85'
+  | '87'
+  | '89'
+  | '91'
+  | 'A2'
+  | 'A3'
+  | 'A4'
+  | 'A5'
+  | 'A6'
+  | 'A7'
+  | 'A8'
+  | 'A9'
   | 'A10'
   | 'A11'
   | 'A12'
@@ -6054,7 +6062,6 @@ export type QuantityUnitCodesKeys =
   | 'A17'
   | 'A18'
   | 'A19'
-  | 'A2'
   | 'A20'
   | 'A21'
   | 'A22'
@@ -6064,7 +6071,6 @@ export type QuantityUnitCodesKeys =
   | 'A27'
   | 'A28'
   | 'A29'
-  | 'A3'
   | 'A30'
   | 'A31'
   | 'A32'
@@ -6075,7 +6081,6 @@ export type QuantityUnitCodesKeys =
   | 'A37'
   | 'A38'
   | 'A39'
-  | 'A4'
   | 'A40'
   | 'A41'
   | 'A42'
@@ -6085,30 +6090,25 @@ export type QuantityUnitCodesKeys =
   | 'A47'
   | 'A48'
   | 'A49'
-  | 'A5'
   | 'A53'
   | 'A54'
   | 'A55'
   | 'A56'
   | 'A59'
-  | 'A6'
   | 'A68'
   | 'A69'
-  | 'A7'
   | 'A70'
   | 'A71'
   | 'A73'
   | 'A74'
   | 'A75'
   | 'A76'
-  | 'A8'
   | 'A84'
   | 'A85'
   | 'A86'
   | 'A87'
   | 'A88'
   | 'A89'
-  | 'A9'
   | 'A90'
   | 'A91'
   | 'A93'
@@ -6141,6 +6141,10 @@ export type QuantityUnitCodesKeys =
   | 'AY'
   | 'AZ'
   | 'B1'
+  | 'B3'
+  | 'B4'
+  | 'B7'
+  | 'B8'
   | 'B10'
   | 'B11'
   | 'B12'
@@ -6161,14 +6165,12 @@ export type QuantityUnitCodesKeys =
   | 'B27'
   | 'B28'
   | 'B29'
-  | 'B3'
   | 'B30'
   | 'B31'
   | 'B32'
   | 'B33'
   | 'B34'
   | 'B35'
-  | 'B4'
   | 'B41'
   | 'B42'
   | 'B43'
@@ -6196,7 +6198,6 @@ export type QuantityUnitCodesKeys =
   | 'B67'
   | 'B68'
   | 'B69'
-  | 'B7'
   | 'B70'
   | 'B71'
   | 'B72'
@@ -6207,7 +6208,6 @@ export type QuantityUnitCodesKeys =
   | 'B77'
   | 'B78'
   | 'B79'
-  | 'B8'
   | 'B80'
   | 'B81'
   | 'B82'
@@ -6242,6 +6242,10 @@ export type QuantityUnitCodesKeys =
   | 'BUA'
   | 'BUI'
   | 'C0'
+  | 'C3'
+  | 'C7'
+  | 'C8'
+  | 'C9'
   | 'C10'
   | 'C11'
   | 'C12'
@@ -6262,7 +6266,6 @@ export type QuantityUnitCodesKeys =
   | 'C27'
   | 'C28'
   | 'C29'
-  | 'C3'
   | 'C30'
   | 'C31'
   | 'C32'
@@ -6303,7 +6306,6 @@ export type QuantityUnitCodesKeys =
   | 'C67'
   | 'C68'
   | 'C69'
-  | 'C7'
   | 'C70'
   | 'C71'
   | 'C72'
@@ -6313,7 +6315,6 @@ export type QuantityUnitCodesKeys =
   | 'C76'
   | 'C78'
   | 'C79'
-  | 'C8'
   | 'C80'
   | 'C81'
   | 'C82'
@@ -6324,7 +6325,6 @@ export type QuantityUnitCodesKeys =
   | 'C87'
   | 'C88'
   | 'C89'
-  | 'C9'
   | 'C90'
   | 'C91'
   | 'C92'
@@ -6355,9 +6355,12 @@ export type QuantityUnitCodesKeys =
   | 'CUR'
   | 'CWA'
   | 'CWI'
+  | 'D1'
+  | 'D2'
   | 'D03'
   | 'D04'
-  | 'D1'
+  | 'D5'
+  | 'D6'
   | 'D10'
   | 'D11'
   | 'D12'
@@ -6367,7 +6370,6 @@ export type QuantityUnitCodesKeys =
   | 'D17'
   | 'D18'
   | 'D19'
-  | 'D2'
   | 'D20'
   | 'D21'
   | 'D22'
@@ -6392,7 +6394,6 @@ export type QuantityUnitCodesKeys =
   | 'D47'
   | 'D48'
   | 'D49'
-  | 'D5'
   | 'D50'
   | 'D51'
   | 'D52'
@@ -6403,7 +6404,6 @@ export type QuantityUnitCodesKeys =
   | 'D57'
   | 'D58'
   | 'D59'
-  | 'D6'
   | 'D60'
   | 'D61'
   | 'D62'
@@ -6457,6 +6457,7 @@ export type QuantityUnitCodesKeys =
   | 'DZN'
   | 'DZP'
   | 'E01'
+  | 'E4'
   | 'E07'
   | 'E08'
   | 'E09'
@@ -6485,7 +6486,6 @@ export type QuantityUnitCodesKeys =
   | 'E37'
   | 'E38'
   | 'E39'
-  | 'E4'
   | 'E40'
   | 'E41'
   | 'E42'
@@ -6663,6 +6663,8 @@ export type QuantityUnitCodesKeys =
   | 'FTK'
   | 'FTQ'
   | 'G01'
+  | 'G2'
+  | 'G3'
   | 'G04'
   | 'G05'
   | 'G06'
@@ -6678,7 +6680,6 @@ export type QuantityUnitCodesKeys =
   | 'G17'
   | 'G18'
   | 'G19'
-  | 'G2'
   | 'G20'
   | 'G21'
   | 'G23'
@@ -6688,7 +6689,6 @@ export type QuantityUnitCodesKeys =
   | 'G27'
   | 'G28'
   | 'G29'
-  | 'G3'
   | 'G30'
   | 'G31'
   | 'G32'
@@ -6906,6 +6906,7 @@ export type QuantityUnitCodesKeys =
   | 'IU'
   | 'IUG'
   | 'IV'
+  | 'J2'
   | 'J10'
   | 'J12'
   | 'J13'
@@ -6915,7 +6916,6 @@ export type QuantityUnitCodesKeys =
   | 'J17'
   | 'J18'
   | 'J19'
-  | 'J2'
   | 'J20'
   | 'J21'
   | 'J22'
@@ -6997,6 +6997,9 @@ export type QuantityUnitCodesKeys =
   | 'JPS'
   | 'JWL'
   | 'K1'
+  | 'K2'
+  | 'K3'
+  | 'K6'
   | 'K10'
   | 'K11'
   | 'K12'
@@ -7007,7 +7010,6 @@ export type QuantityUnitCodesKeys =
   | 'K17'
   | 'K18'
   | 'K19'
-  | 'K2'
   | 'K20'
   | 'K21'
   | 'K22'
@@ -7015,7 +7017,6 @@ export type QuantityUnitCodesKeys =
   | 'K26'
   | 'K27'
   | 'K28'
-  | 'K3'
   | 'K30'
   | 'K31'
   | 'K32'
@@ -7043,7 +7044,6 @@ export type QuantityUnitCodesKeys =
   | 'K55'
   | 'K58'
   | 'K59'
-  | 'K6'
   | 'K60'
   | 'K61'
   | 'K62'
@@ -7133,6 +7133,7 @@ export type QuantityUnitCodesKeys =
   | 'KWT'
   | 'KWY'
   | 'KX'
+  | 'L2'
   | 'L10'
   | 'L11'
   | 'L12'
@@ -7143,7 +7144,6 @@ export type QuantityUnitCodesKeys =
   | 'L17'
   | 'L18'
   | 'L19'
-  | 'L2'
   | 'L20'
   | 'L21'
   | 'L23'
@@ -7243,6 +7243,10 @@ export type QuantityUnitCodesKeys =
   | 'LUX'
   | 'LY'
   | 'M1'
+  | 'M4'
+  | 'M5'
+  | 'M7'
+  | 'M9'
   | 'M10'
   | 'M11'
   | 'M12'
@@ -7272,7 +7276,6 @@ export type QuantityUnitCodesKeys =
   | 'M37'
   | 'M38'
   | 'M39'
-  | 'M4'
   | 'M40'
   | 'M41'
   | 'M42'
@@ -7283,7 +7286,6 @@ export type QuantityUnitCodesKeys =
   | 'M47'
   | 'M48'
   | 'M49'
-  | 'M5'
   | 'M50'
   | 'M51'
   | 'M52'
@@ -7303,7 +7305,6 @@ export type QuantityUnitCodesKeys =
   | 'M67'
   | 'M68'
   | 'M69'
-  | 'M7'
   | 'M70'
   | 'M71'
   | 'M72'
@@ -7324,7 +7325,6 @@ export type QuantityUnitCodesKeys =
   | 'M87'
   | 'M88'
   | 'M89'
-  | 'M9'
   | 'M90'
   | 'M91'
   | 'M92'
@@ -7382,6 +7382,7 @@ export type QuantityUnitCodesKeys =
   | 'MVA'
   | 'MWH'
   | 'N1'
+  | 'N3'
   | 'N10'
   | 'N11'
   | 'N12'
@@ -7402,7 +7403,6 @@ export type QuantityUnitCodesKeys =
   | 'N27'
   | 'N28'
   | 'N29'
-  | 'N3'
   | 'N30'
   | 'N31'
   | 'N32'
@@ -7502,6 +7502,8 @@ export type QuantityUnitCodesKeys =
   | 'OZA'
   | 'OZI'
   | 'P1'
+  | 'P2'
+  | 'P5'
   | 'P10'
   | 'P11'
   | 'P12'
@@ -7512,7 +7514,6 @@ export type QuantityUnitCodesKeys =
   | 'P17'
   | 'P18'
   | 'P19'
-  | 'P2'
   | 'P20'
   | 'P21'
   | 'P22'
@@ -7543,7 +7544,6 @@ export type QuantityUnitCodesKeys =
   | 'P47'
   | 'P48'
   | 'P49'
-  | 'P5'
   | 'P50'
   | 'P51'
   | 'P52'
@@ -7608,6 +7608,7 @@ export type QuantityUnitCodesKeys =
   | 'PTI'
   | 'PTL'
   | 'PTN'
+  | 'Q3'
   | 'Q10'
   | 'Q11'
   | 'Q12'
@@ -7641,7 +7642,6 @@ export type QuantityUnitCodesKeys =
   | 'Q40'
   | 'Q41'
   | 'Q42'
-  | 'Q3'
   | 'QA'
   | 'QAN'
   | 'QB'
@@ -7719,13 +7719,6 @@ export type QuantityUnitCodesKeys =
   | 'WSD'
   | 'WTT'
   | 'X1'
-  | 'YDK'
-  | 'YDQ'
-  | 'YRD'
-  | 'Z11'
-  | 'Z9'
-  | 'ZP'
-  | 'ZZ'
   | 'X1A'
   | 'X1B'
   | 'X1D'
@@ -7735,8 +7728,6 @@ export type QuantityUnitCodesKeys =
   | 'X2C'
   | 'X3A'
   | 'X3H'
-  | 'X43'
-  | 'X44'
   | 'X4A'
   | 'X4B'
   | 'X4C'
@@ -7754,6 +7745,8 @@ export type QuantityUnitCodesKeys =
   | 'X8A'
   | 'X8B'
   | 'X8C'
+  | 'X43'
+  | 'X44'
   | 'XAA'
   | 'XAB'
   | 'XAC'
@@ -7936,8 +7929,8 @@ export type QuantityUnitCodesKeys =
   | 'XOG'
   | 'XOH'
   | 'XOI'
-  | 'XOK'
   | 'XOJ'
+  | 'XOK'
   | 'XOL'
   | 'XOM'
   | 'XON'
@@ -7945,10 +7938,10 @@ export type QuantityUnitCodesKeys =
   | 'XOQ'
   | 'XOR'
   | 'XOS'
-  | 'XOV'
-  | 'XOW'
   | 'XOT'
   | 'XOU'
+  | 'XOV'
+  | 'XOW'
   | 'XOX'
   | 'XOY'
   | 'XOZ'
@@ -8048,10 +8041,10 @@ export type QuantityUnitCodesKeys =
   | 'XVI'
   | 'XVK'
   | 'XVL'
+  | 'XVN'
   | 'XVO'
   | 'XVP'
   | 'XVQ'
-  | 'XVN'
   | 'XVR'
   | 'XVS'
   | 'XVY'
@@ -8131,46 +8124,19 @@ export type QuantityUnitCodesKeys =
   | 'XZW'
   | 'XZX'
   | 'XZY'
-  | 'XZZ';
+  | 'XZZ'
+  | 'YDK'
+  | 'YDQ'
+  | 'YRD'
+  | 'Z9'
+  | 'Z11'
+  | 'ZP'
+  | 'ZZ';
 
 /**
  * @description Keys of {@link quantityUnitCodes}.
  */
 export const quantityUnitCodesKeys = [
-  '10',
-  '11',
-  '13',
-  '14',
-  '15',
-  '20',
-  '21',
-  '22',
-  '23',
-  '24',
-  '25',
-  '27',
-  '28',
-  '33',
-  '34',
-  '35',
-  '37',
-  '38',
-  '40',
-  '41',
-  '56',
-  '57',
-  '58',
-  '59',
-  '60',
-  '61',
-  '74',
-  '77',
-  '80',
-  '81',
-  '85',
-  '87',
-  '89',
-  '91',
   '1I',
   '2A',
   '2B',
@@ -8211,6 +8177,48 @@ export const quantityUnitCodesKeys = [
   '5B',
   '5E',
   '5J',
+  '10',
+  '11',
+  '13',
+  '14',
+  '15',
+  '20',
+  '21',
+  '22',
+  '23',
+  '24',
+  '25',
+  '27',
+  '28',
+  '33',
+  '34',
+  '35',
+  '37',
+  '38',
+  '40',
+  '41',
+  '56',
+  '57',
+  '58',
+  '59',
+  '60',
+  '61',
+  '74',
+  '77',
+  '80',
+  '81',
+  '85',
+  '87',
+  '89',
+  '91',
+  'A2',
+  'A3',
+  'A4',
+  'A5',
+  'A6',
+  'A7',
+  'A8',
+  'A9',
   'A10',
   'A11',
   'A12',
@@ -8221,7 +8229,6 @@ export const quantityUnitCodesKeys = [
   'A17',
   'A18',
   'A19',
-  'A2',
   'A20',
   'A21',
   'A22',
@@ -8231,7 +8238,6 @@ export const quantityUnitCodesKeys = [
   'A27',
   'A28',
   'A29',
-  'A3',
   'A30',
   'A31',
   'A32',
@@ -8242,7 +8248,6 @@ export const quantityUnitCodesKeys = [
   'A37',
   'A38',
   'A39',
-  'A4',
   'A40',
   'A41',
   'A42',
@@ -8252,30 +8257,25 @@ export const quantityUnitCodesKeys = [
   'A47',
   'A48',
   'A49',
-  'A5',
   'A53',
   'A54',
   'A55',
   'A56',
   'A59',
-  'A6',
   'A68',
   'A69',
-  'A7',
   'A70',
   'A71',
   'A73',
   'A74',
   'A75',
   'A76',
-  'A8',
   'A84',
   'A85',
   'A86',
   'A87',
   'A88',
   'A89',
-  'A9',
   'A90',
   'A91',
   'A93',
@@ -8308,6 +8308,10 @@ export const quantityUnitCodesKeys = [
   'AY',
   'AZ',
   'B1',
+  'B3',
+  'B4',
+  'B7',
+  'B8',
   'B10',
   'B11',
   'B12',
@@ -8328,14 +8332,12 @@ export const quantityUnitCodesKeys = [
   'B27',
   'B28',
   'B29',
-  'B3',
   'B30',
   'B31',
   'B32',
   'B33',
   'B34',
   'B35',
-  'B4',
   'B41',
   'B42',
   'B43',
@@ -8363,7 +8365,6 @@ export const quantityUnitCodesKeys = [
   'B67',
   'B68',
   'B69',
-  'B7',
   'B70',
   'B71',
   'B72',
@@ -8374,7 +8375,6 @@ export const quantityUnitCodesKeys = [
   'B77',
   'B78',
   'B79',
-  'B8',
   'B80',
   'B81',
   'B82',
@@ -8409,6 +8409,10 @@ export const quantityUnitCodesKeys = [
   'BUA',
   'BUI',
   'C0',
+  'C3',
+  'C7',
+  'C8',
+  'C9',
   'C10',
   'C11',
   'C12',
@@ -8429,7 +8433,6 @@ export const quantityUnitCodesKeys = [
   'C27',
   'C28',
   'C29',
-  'C3',
   'C30',
   'C31',
   'C32',
@@ -8470,7 +8473,6 @@ export const quantityUnitCodesKeys = [
   'C67',
   'C68',
   'C69',
-  'C7',
   'C70',
   'C71',
   'C72',
@@ -8480,7 +8482,6 @@ export const quantityUnitCodesKeys = [
   'C76',
   'C78',
   'C79',
-  'C8',
   'C80',
   'C81',
   'C82',
@@ -8491,7 +8492,6 @@ export const quantityUnitCodesKeys = [
   'C87',
   'C88',
   'C89',
-  'C9',
   'C90',
   'C91',
   'C92',
@@ -8522,9 +8522,12 @@ export const quantityUnitCodesKeys = [
   'CUR',
   'CWA',
   'CWI',
+  'D1',
+  'D2',
   'D03',
   'D04',
-  'D1',
+  'D5',
+  'D6',
   'D10',
   'D11',
   'D12',
@@ -8534,7 +8537,6 @@ export const quantityUnitCodesKeys = [
   'D17',
   'D18',
   'D19',
-  'D2',
   'D20',
   'D21',
   'D22',
@@ -8559,7 +8561,6 @@ export const quantityUnitCodesKeys = [
   'D47',
   'D48',
   'D49',
-  'D5',
   'D50',
   'D51',
   'D52',
@@ -8570,7 +8571,6 @@ export const quantityUnitCodesKeys = [
   'D57',
   'D58',
   'D59',
-  'D6',
   'D60',
   'D61',
   'D62',
@@ -8624,6 +8624,7 @@ export const quantityUnitCodesKeys = [
   'DZN',
   'DZP',
   'E01',
+  'E4',
   'E07',
   'E08',
   'E09',
@@ -8652,7 +8653,6 @@ export const quantityUnitCodesKeys = [
   'E37',
   'E38',
   'E39',
-  'E4',
   'E40',
   'E41',
   'E42',
@@ -8830,6 +8830,8 @@ export const quantityUnitCodesKeys = [
   'FTK',
   'FTQ',
   'G01',
+  'G2',
+  'G3',
   'G04',
   'G05',
   'G06',
@@ -8845,7 +8847,6 @@ export const quantityUnitCodesKeys = [
   'G17',
   'G18',
   'G19',
-  'G2',
   'G20',
   'G21',
   'G23',
@@ -8855,7 +8856,6 @@ export const quantityUnitCodesKeys = [
   'G27',
   'G28',
   'G29',
-  'G3',
   'G30',
   'G31',
   'G32',
@@ -9073,6 +9073,7 @@ export const quantityUnitCodesKeys = [
   'IU',
   'IUG',
   'IV',
+  'J2',
   'J10',
   'J12',
   'J13',
@@ -9082,7 +9083,6 @@ export const quantityUnitCodesKeys = [
   'J17',
   'J18',
   'J19',
-  'J2',
   'J20',
   'J21',
   'J22',
@@ -9164,6 +9164,9 @@ export const quantityUnitCodesKeys = [
   'JPS',
   'JWL',
   'K1',
+  'K2',
+  'K3',
+  'K6',
   'K10',
   'K11',
   'K12',
@@ -9174,7 +9177,6 @@ export const quantityUnitCodesKeys = [
   'K17',
   'K18',
   'K19',
-  'K2',
   'K20',
   'K21',
   'K22',
@@ -9182,7 +9184,6 @@ export const quantityUnitCodesKeys = [
   'K26',
   'K27',
   'K28',
-  'K3',
   'K30',
   'K31',
   'K32',
@@ -9210,7 +9211,6 @@ export const quantityUnitCodesKeys = [
   'K55',
   'K58',
   'K59',
-  'K6',
   'K60',
   'K61',
   'K62',
@@ -9300,6 +9300,7 @@ export const quantityUnitCodesKeys = [
   'KWT',
   'KWY',
   'KX',
+  'L2',
   'L10',
   'L11',
   'L12',
@@ -9310,7 +9311,6 @@ export const quantityUnitCodesKeys = [
   'L17',
   'L18',
   'L19',
-  'L2',
   'L20',
   'L21',
   'L23',
@@ -9410,6 +9410,10 @@ export const quantityUnitCodesKeys = [
   'LUX',
   'LY',
   'M1',
+  'M4',
+  'M5',
+  'M7',
+  'M9',
   'M10',
   'M11',
   'M12',
@@ -9439,7 +9443,6 @@ export const quantityUnitCodesKeys = [
   'M37',
   'M38',
   'M39',
-  'M4',
   'M40',
   'M41',
   'M42',
@@ -9450,7 +9453,6 @@ export const quantityUnitCodesKeys = [
   'M47',
   'M48',
   'M49',
-  'M5',
   'M50',
   'M51',
   'M52',
@@ -9470,7 +9472,6 @@ export const quantityUnitCodesKeys = [
   'M67',
   'M68',
   'M69',
-  'M7',
   'M70',
   'M71',
   'M72',
@@ -9491,7 +9492,6 @@ export const quantityUnitCodesKeys = [
   'M87',
   'M88',
   'M89',
-  'M9',
   'M90',
   'M91',
   'M92',
@@ -9549,6 +9549,7 @@ export const quantityUnitCodesKeys = [
   'MVA',
   'MWH',
   'N1',
+  'N3',
   'N10',
   'N11',
   'N12',
@@ -9569,7 +9570,6 @@ export const quantityUnitCodesKeys = [
   'N27',
   'N28',
   'N29',
-  'N3',
   'N30',
   'N31',
   'N32',
@@ -9669,6 +9669,8 @@ export const quantityUnitCodesKeys = [
   'OZA',
   'OZI',
   'P1',
+  'P2',
+  'P5',
   'P10',
   'P11',
   'P12',
@@ -9679,7 +9681,6 @@ export const quantityUnitCodesKeys = [
   'P17',
   'P18',
   'P19',
-  'P2',
   'P20',
   'P21',
   'P22',
@@ -9710,7 +9711,6 @@ export const quantityUnitCodesKeys = [
   'P47',
   'P48',
   'P49',
-  'P5',
   'P50',
   'P51',
   'P52',
@@ -9775,6 +9775,7 @@ export const quantityUnitCodesKeys = [
   'PTI',
   'PTL',
   'PTN',
+  'Q3',
   'Q10',
   'Q11',
   'Q12',
@@ -9808,7 +9809,6 @@ export const quantityUnitCodesKeys = [
   'Q40',
   'Q41',
   'Q42',
-  'Q3',
   'QA',
   'QAN',
   'QB',
@@ -9886,13 +9886,6 @@ export const quantityUnitCodesKeys = [
   'WSD',
   'WTT',
   'X1',
-  'YDK',
-  'YDQ',
-  'YRD',
-  'Z11',
-  'Z9',
-  'ZP',
-  'ZZ',
   'X1A',
   'X1B',
   'X1D',
@@ -9902,8 +9895,6 @@ export const quantityUnitCodesKeys = [
   'X2C',
   'X3A',
   'X3H',
-  'X43',
-  'X44',
   'X4A',
   'X4B',
   'X4C',
@@ -9921,6 +9912,8 @@ export const quantityUnitCodesKeys = [
   'X8A',
   'X8B',
   'X8C',
+  'X43',
+  'X44',
   'XAA',
   'XAB',
   'XAC',
@@ -10103,8 +10096,8 @@ export const quantityUnitCodesKeys = [
   'XOG',
   'XOH',
   'XOI',
-  'XOK',
   'XOJ',
+  'XOK',
   'XOL',
   'XOM',
   'XON',
@@ -10112,10 +10105,10 @@ export const quantityUnitCodesKeys = [
   'XOQ',
   'XOR',
   'XOS',
-  'XOV',
-  'XOW',
   'XOT',
   'XOU',
+  'XOV',
+  'XOW',
   'XOX',
   'XOY',
   'XOZ',
@@ -10215,10 +10208,10 @@ export const quantityUnitCodesKeys = [
   'XVI',
   'XVK',
   'XVL',
+  'XVN',
   'XVO',
   'XVP',
   'XVQ',
-  'XVN',
   'XVR',
   'XVS',
   'XVY',
@@ -10299,4 +10292,11 @@ export const quantityUnitCodesKeys = [
   'XZX',
   'XZY',
   'XZZ',
+  'YDK',
+  'YDQ',
+  'YRD',
+  'Z9',
+  'Z11',
+  'ZP',
+  'ZZ',
 ] as [string, ...string[]];

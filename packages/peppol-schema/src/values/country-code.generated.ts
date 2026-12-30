@@ -13,6 +13,8 @@
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/ISO3166/
  */
 export const countryCodes: Record<CountryCodesKeys, string> = {
+  '1A': 'Kosovo',
+
   AD: 'Andorra',
 
   AE: 'United Arab Emirates',
@@ -501,6 +503,8 @@ export const countryCodes: Record<CountryCodesKeys, string> = {
 
   WS: 'Samoa',
 
+  XI: 'United Kingdom (Northern Ireland)',
+
   YE: 'Yemen',
 
   YT: 'Mayotte',
@@ -510,16 +514,13 @@ export const countryCodes: Record<CountryCodesKeys, string> = {
   ZM: 'Zambia',
 
   ZW: 'Zimbabwe',
-
-  '1A': 'Kosovo',
-
-  XI: 'United Kingdom (Northern Ireland)',
 };
 
 /**
  * @description Keys of {@link countryCodes}.
  */
 export type CountryCodesKeys =
+  | '1A'
   | 'AD'
   | 'AE'
   | 'AF'
@@ -764,18 +765,18 @@ export type CountryCodesKeys =
   | 'VU'
   | 'WF'
   | 'WS'
+  | 'XI'
   | 'YE'
   | 'YT'
   | 'ZA'
   | 'ZM'
-  | 'ZW'
-  | '1A'
-  | 'XI';
+  | 'ZW';
 
 /**
  * @description Keys of {@link countryCodes}.
  */
 export const countryCodesKeys = [
+  '1A',
   'AD',
   'AE',
   'AF',
@@ -1020,11 +1021,10 @@ export const countryCodesKeys = [
   'VU',
   'WF',
   'WS',
+  'XI',
   'YE',
   'YT',
   'ZA',
   'ZM',
   'ZW',
-  '1A',
-  'XI',
 ] as [string, ...string[]];

@@ -11,6 +11,42 @@
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/vatex/
  */
 export const vatexCodes: Record<VatexCodesKeys, string> = {
+  'VATEX-ES-IGIC1TR': 'Exempt based on Chapter I of the Consolidated Text approved by Legislative Decree 1/2025',
+
+  'VATEX-ES-IGIC11': 'Exempt based on Article 11 of Law 20/1991 of 7 June',
+
+  'VATEX-ES-IGIC12': 'Exempt based on Article 12 of Law 20/1991 of 7 June',
+
+  'VATEX-ES-IGIC13': 'Exempt based on Article 13 of Law 20/1991 of 7 June',
+
+  'VATEX-ES-IGIC25': 'Exempt based on Article 25 of Law 19/1994 of 6 July',
+
+  'VATEX-ES-IGIC47': 'Exempt based on Article 47 of Law 19/1994 of 6 July',
+
+  'VATEX-ES-IGIC90': 'Exempt based on Article 90 of the Consolidated Text approved by Legislative Decree 1/2025',
+
+  'VATEX-ES-IPSI7': 'Exempt based on Article 7 of Law 8/1991 of 25 March',
+
+  'VATEX-ES-IPSI8': 'Exempt based on Article 8 of Law 8/1991 of 25 March',
+
+  'VATEX-ES-IVA20': 'Exempt based on Article 20 of Law 37/1992 of 28 December',
+
+  'VATEX-ES-IVA21': 'Exempt based on Article 21 of Law 37/1992 of 28 December',
+
+  'VATEX-ES-IVA22': 'Exempt based on Article 22 of Law 37/1992 of 28 December',
+
+  'VATEX-ES-IVA23/24': 'Exempt based on Articles 23/24 of Law 37/1992 of 28 December',
+
+  'VATEX-ES-IVA25': 'Exempt based on Article 25 of Law 37/1992 of 28 December',
+
+  'VATEX-ES-IVA140BIS': 'Exempt based on Article 140 bis of Law 37/1992 of 28 December',
+
+  'VATEX-ES-N1':
+    'Transaction not subject to VAT based on Articles 7 and 15 of Law 37/1992 of 28 December, Article 9 of Law 20/1991 of 7 June, Article 6 of Law 8/1991 of 25 March, and others',
+
+  'VATEX-ES-N2': 'Transaction not subject to VAT based on place-of-supply rules',
+
+  'VATEX-ES-OTROS': 'Exempt based on other grounds',
   /**
    * @description Exemptions relating to repayment of expenditures. Remark, Repayment of expenditure is not an exemption in the sense of the VAT
    * Directive but may be handled as such in the context of the EN16931.
@@ -107,6 +143,8 @@ export const vatexCodes: Record<VatexCodesKeys, string> = {
    * @description The activities, other than those of a commercial nature, carried out by public radio and television bodies.
    */
   'VATEX-EU-132-1Q': 'Exempt based on article 132, section 1 (q) of Council Directive 2006/112/EC',
+
+  'VATEX-EU-135-1': 'Exempt based on article 135, section 1 of Council Directive 2006/112/EC',
   /**
    * @description Exemptions on importation.
    */
@@ -258,6 +296,8 @@ export const vatexCodes: Record<VatexCodesKeys, string> = {
    * accompanying them, or for supplying their messes or canteens.
    */
   'VATEX-EU-151-1E': 'Exempt based on article 151, section 1 (e) of Council Directive 2006/112/EC',
+
+  'VATEX-EU-153': 'Exempt based on article 153 of Council Directive 2006/112/EC',
   /**
    * @description Exemptions for services linked to supplies of goods intended to be placed under customs warehouses, warehouses other than customs
    * warehouses and similar arrangements.
@@ -294,24 +334,18 @@ export const vatexCodes: Record<VatexCodesKeys, string> = {
    */
   'VATEX-EU-IC': 'Intra-Community supply',
   /**
-   * @description Supports EN 16931-1 rule BR-O-10 - Only use with VAT category code O.
-   */
-  'VATEX-EU-O': 'Not subject to VAT',
-  /**
    * @description Collectors' items and antiques - Indication that the VAT margin scheme for collector’s items and antiques has been applied. - Only
    * use with VAT category code E.
    */
   'VATEX-EU-J': 'Intra-Community acquisition of collectors items and antiques',
   /**
-   * @description For domestic invoicing in France.
+   * @description Supports EN 16931-1 rule BR-O-10 - Only use with VAT category code O.
    */
-  'VATEX-FR-FRANCHISE': 'France domestic VAT franchise in base',
-  /**
-   * @description For domestic Credit Notes only in France.
-   */
-  'VATEX-FR-CNWVAT': 'France domestic Credit Notes without VAT, due to supplier forfeit of VAT for discount',
+  'VATEX-EU-O': 'Not subject to VAT',
 
-  'VATEX-EU-153': 'Exempt based on article 153 of Council Directive 2006/112/EC',
+  'VATEX-FR-298SEXDECIESA': 'Exempt based on article 298 sexdecies A of the Code Général des Impôts (CGI ; General tax code)',
+
+  'VATEX-FR-AE': 'Exempt based on 2 of article 283 of the Code Général des Impôts (CGI ; General tax code)',
 
   'VATEX-FR-CGI261-1': 'Exempt based on 1 of article 261 of the Code Général des Impôts (CGI ; General tax code)',
 
@@ -352,23 +386,43 @@ export const vatexCodes: Record<VatexCodesKeys, string> = {
 
   'VATEX-FR-CGI261E-2': 'Exempt based on 2° of article 261 E of the Code Général des Impôts (CGI ; General tax code)',
 
-  'VATEX-FR-CGI277A': 'Exempt based on article 277 A of the Code Général des Impôts (CGI ; General tax code)',
-
   'VATEX-FR-CGI275': 'Exempt based on article 275 of the Code Général des Impôts (CGI ; General tax code)',
 
-  'VATEX-FR-298SEXDECIESA': 'Exempt based on article 298 sexdecies A of the Code Général des Impôts (CGI ; General tax code)',
+  'VATEX-FR-CGI277A': 'Exempt based on article 277 A of the Code Général des Impôts (CGI ; General tax code)',
 
   'VATEX-FR-CGI295': 'Exempt based on article 295 of the Code Général des Impôts (CGI ; General tax code)',
-
-  'VATEX-FR-AE': 'Exempt based on 2 of article 283 of the Code Général des Impôts (CGI ; General tax code)',
-
-  'VATEX-EU-135-1': 'Exempt based on article 135, section 1 of Council Directive 2006/112/EC',
+  /**
+   * @description For domestic Credit Notes only in France.
+   */
+  'VATEX-FR-CNWVAT': 'France domestic Credit Notes without VAT, due to supplier forfeit of VAT for discount',
+  /**
+   * @description For domestic invoicing in France.
+   */
+  'VATEX-FR-FRANCHISE': 'France domestic VAT franchise in base',
 };
 
 /**
  * @description Keys of {@link vatexCodes}.
  */
 export type VatexCodesKeys =
+  | 'VATEX-ES-IGIC1TR'
+  | 'VATEX-ES-IGIC11'
+  | 'VATEX-ES-IGIC12'
+  | 'VATEX-ES-IGIC13'
+  | 'VATEX-ES-IGIC25'
+  | 'VATEX-ES-IGIC47'
+  | 'VATEX-ES-IGIC90'
+  | 'VATEX-ES-IPSI7'
+  | 'VATEX-ES-IPSI8'
+  | 'VATEX-ES-IVA20'
+  | 'VATEX-ES-IVA21'
+  | 'VATEX-ES-IVA22'
+  | 'VATEX-ES-IVA23/24'
+  | 'VATEX-ES-IVA25'
+  | 'VATEX-ES-IVA140BIS'
+  | 'VATEX-ES-N1'
+  | 'VATEX-ES-N2'
+  | 'VATEX-ES-OTROS'
   | 'VATEX-EU-79-C'
   | 'VATEX-EU-132'
   | 'VATEX-EU-132-1A'
@@ -388,6 +442,7 @@ export type VatexCodesKeys =
   | 'VATEX-EU-132-1O'
   | 'VATEX-EU-132-1P'
   | 'VATEX-EU-132-1Q'
+  | 'VATEX-EU-135-1'
   | 'VATEX-EU-143'
   | 'VATEX-EU-143-1A'
   | 'VATEX-EU-143-1B'
@@ -419,6 +474,7 @@ export type VatexCodesKeys =
   | 'VATEX-EU-151-1C'
   | 'VATEX-EU-151-1D'
   | 'VATEX-EU-151-1E'
+  | 'VATEX-EU-153'
   | 'VATEX-EU-159'
   | 'VATEX-EU-309'
   | 'VATEX-EU-AE'
@@ -427,11 +483,10 @@ export type VatexCodesKeys =
   | 'VATEX-EU-G'
   | 'VATEX-EU-I'
   | 'VATEX-EU-IC'
-  | 'VATEX-EU-O'
   | 'VATEX-EU-J'
-  | 'VATEX-FR-FRANCHISE'
-  | 'VATEX-FR-CNWVAT'
-  | 'VATEX-EU-153'
+  | 'VATEX-EU-O'
+  | 'VATEX-FR-298SEXDECIESA'
+  | 'VATEX-FR-AE'
   | 'VATEX-FR-CGI261-1'
   | 'VATEX-FR-CGI261-2'
   | 'VATEX-FR-CGI261-3'
@@ -451,17 +506,34 @@ export type VatexCodesKeys =
   | 'VATEX-FR-CGI261D-4'
   | 'VATEX-FR-CGI261E-1'
   | 'VATEX-FR-CGI261E-2'
-  | 'VATEX-FR-CGI277A'
   | 'VATEX-FR-CGI275'
-  | 'VATEX-FR-298SEXDECIESA'
+  | 'VATEX-FR-CGI277A'
   | 'VATEX-FR-CGI295'
-  | 'VATEX-FR-AE'
-  | 'VATEX-EU-135-1';
+  | 'VATEX-FR-CNWVAT'
+  | 'VATEX-FR-FRANCHISE';
 
 /**
  * @description Keys of {@link vatexCodes}.
  */
 export const vatexCodesKeys = [
+  'VATEX-ES-IGIC1TR',
+  'VATEX-ES-IGIC11',
+  'VATEX-ES-IGIC12',
+  'VATEX-ES-IGIC13',
+  'VATEX-ES-IGIC25',
+  'VATEX-ES-IGIC47',
+  'VATEX-ES-IGIC90',
+  'VATEX-ES-IPSI7',
+  'VATEX-ES-IPSI8',
+  'VATEX-ES-IVA20',
+  'VATEX-ES-IVA21',
+  'VATEX-ES-IVA22',
+  'VATEX-ES-IVA23/24',
+  'VATEX-ES-IVA25',
+  'VATEX-ES-IVA140BIS',
+  'VATEX-ES-N1',
+  'VATEX-ES-N2',
+  'VATEX-ES-OTROS',
   'VATEX-EU-79-C',
   'VATEX-EU-132',
   'VATEX-EU-132-1A',
@@ -481,6 +553,7 @@ export const vatexCodesKeys = [
   'VATEX-EU-132-1O',
   'VATEX-EU-132-1P',
   'VATEX-EU-132-1Q',
+  'VATEX-EU-135-1',
   'VATEX-EU-143',
   'VATEX-EU-143-1A',
   'VATEX-EU-143-1B',
@@ -512,6 +585,7 @@ export const vatexCodesKeys = [
   'VATEX-EU-151-1C',
   'VATEX-EU-151-1D',
   'VATEX-EU-151-1E',
+  'VATEX-EU-153',
   'VATEX-EU-159',
   'VATEX-EU-309',
   'VATEX-EU-AE',
@@ -520,11 +594,10 @@ export const vatexCodesKeys = [
   'VATEX-EU-G',
   'VATEX-EU-I',
   'VATEX-EU-IC',
-  'VATEX-EU-O',
   'VATEX-EU-J',
-  'VATEX-FR-FRANCHISE',
-  'VATEX-FR-CNWVAT',
-  'VATEX-EU-153',
+  'VATEX-EU-O',
+  'VATEX-FR-298SEXDECIESA',
+  'VATEX-FR-AE',
   'VATEX-FR-CGI261-1',
   'VATEX-FR-CGI261-2',
   'VATEX-FR-CGI261-3',
@@ -544,10 +617,9 @@ export const vatexCodesKeys = [
   'VATEX-FR-CGI261D-4',
   'VATEX-FR-CGI261E-1',
   'VATEX-FR-CGI261E-2',
-  'VATEX-FR-CGI277A',
   'VATEX-FR-CGI275',
-  'VATEX-FR-298SEXDECIESA',
+  'VATEX-FR-CGI277A',
   'VATEX-FR-CGI295',
-  'VATEX-FR-AE',
-  'VATEX-EU-135-1',
+  'VATEX-FR-CNWVAT',
+  'VATEX-FR-FRANCHISE',
 ] as [string, ...string[]];

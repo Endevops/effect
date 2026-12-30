@@ -348,6 +348,8 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    * @description Reference number identifying a customer's order.
    */
   PO: 'Purchase order number',
+
+  PPI: 'Phytosanitary Passport identifier',
   /**
    * @description The item number is a promotional variant number.
    */
@@ -765,8 +767,6 @@ export const itemClassificationCodes: Record<ItemClassificationCodesKeys, string
    * @description Item type identification mutually agreed between interchanging parties.
    */
   ZZZ: 'Mutually defined',
-
-  PPI: 'Phytosanitary Passport identifier',
 };
 
 /**
@@ -856,6 +856,7 @@ export type ItemClassificationCodesKeys =
   | 'PD'
   | 'PL'
   | 'PO'
+  | 'PPI'
   | 'PV'
   | 'QS'
   | 'RC'
@@ -956,8 +957,7 @@ export type ItemClassificationCodesKeys =
   | 'VP'
   | 'VS'
   | 'VX'
-  | 'ZZZ'
-  | 'PPI';
+  | 'ZZZ';
 
 /**
  * @description Keys of {@link itemClassificationCodes}.
@@ -1046,6 +1046,7 @@ export const itemClassificationCodesKeys = [
   'PD',
   'PL',
   'PO',
+  'PPI',
   'PV',
   'QS',
   'RC',
@@ -1147,5 +1148,4 @@ export const itemClassificationCodesKeys = [
   'VS',
   'VX',
   'ZZZ',
-  'PPI',
 ] as [string, ...string[]];
