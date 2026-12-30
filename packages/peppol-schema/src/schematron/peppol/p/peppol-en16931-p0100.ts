@@ -9,7 +9,7 @@ const rule = {
   message: 'Invoice type code MUST be set according to the profile.',
 } as const satisfies SchematronRule;
 
-const PROFILE_01_INVOICE_TYPE_CODES = new Set([
+const PROFILE_01_INVOICE_TYPE_CODES = /*@__PURE__*/ new Set([
   '71',
   '80',
   '82',

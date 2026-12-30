@@ -11,7 +11,7 @@ const rule = {
   message: 'When Supplier is Greek, the Invoice Id in the fourth segment must be a valid greek document type',
 } as const satisfies SchematronRule;
 
-const GREEK_DOCUMENT_TYPES = new Set(['1.1', '1.6', '2.1', '2.4', '5.1', '5.2']);
+const GREEK_DOCUMENT_TYPES = /*@__PURE__*/ new Set(['1.1', '1.6', '2.1', '2.4', '5.1', '5.2']);
 
 function evaluateGrR001_5(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'GR' && getSupplierCountry(document) !== 'EL') {

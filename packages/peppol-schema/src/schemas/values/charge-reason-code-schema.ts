@@ -16,8 +16,8 @@ import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL7161/
  * @see {@link chargeReasonCodesKeys}
  */
-export const PeppolChargeReasonCode = Schema.Literals(chargeReasonCodesKeys)
-  .pipe(Schema.brand('PeppolChargeReasonCode'))
+export const PeppolChargeReasonCode = /*@__PURE__*/ Schema.Literals(chargeReasonCodesKeys)
+  .pipe(/*@__PURE__*/ Schema.brand('PeppolChargeReasonCode'))
   .annotate({ documentation: 'PEPPOL-EN16931-CL003: Reason code MUST be according to UNCL 7161 D.16B.' })
   .pipe(Schema.toStandardSchemaV1);
 

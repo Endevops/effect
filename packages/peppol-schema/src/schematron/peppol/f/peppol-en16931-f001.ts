@@ -18,7 +18,7 @@ const formatDate = (value: PeppolIsoDateString | string): string => {
   }
   return DateTime.formatIsoDate(value);
 };
-const isDate = Schema.is(PeppolIsoDateString);
+const isDate = /*@__PURE__*/ Schema.is(PeppolIsoDateString);
 
 const collectDates = (document: PeppolDocument): Array<string> => {
   const optionalDates = Array.filter(

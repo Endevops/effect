@@ -17,14 +17,14 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name `cbc:ID (+ optional @schemeID)`
  */
 export class PeppolIdentifier extends opaque<PeppolIdentifier>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ID
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+    id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
      * @name `@schemeID`
      */
-    schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true }), Schema.optional),
-  }).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.toStandardSchemaV1)
+    schemeId: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true }), Schema.optional),
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.toStandardSchemaV1)
 ) {}

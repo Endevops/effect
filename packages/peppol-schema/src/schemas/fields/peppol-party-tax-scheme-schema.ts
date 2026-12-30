@@ -4,16 +4,16 @@ import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use !=
      * "VAT"
      *
      * @name cbc:ID
      */
-    id: Schema.String.pipe(
-      Schema.withDecodingDefaultType(Effect.succeed('VAT')),
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed('VAT')),
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -31,7 +31,7 @@ export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
  * @name cac:PartyTaxScheme (0..2)
  */
 export class PeppolPartyTaxScheme extends opaque<PeppolPartyTaxScheme>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The Seller's VAT identifier (also known as Seller VAT identification number) or the local identification (defined by the Seller’s
      * address) of the Seller for tax purposes or a reference that enables the Seller to state his registered tax status. In order for the buyer to
@@ -49,6 +49,6 @@ export class PeppolPartyTaxScheme extends opaque<PeppolPartyTaxScheme>()(
      *
      * @name `cac:TaxScheme`
      */
-    taxSchemeId: PeppolPartyTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyTaxScheme' }), Schema.toStandardSchemaV1)
+    taxSchemeId: /*@__PURE__*/ PeppolPartyTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyTaxScheme' }), Schema.toStandardSchemaV1)
 ) {}

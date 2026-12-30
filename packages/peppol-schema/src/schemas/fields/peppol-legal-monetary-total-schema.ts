@@ -12,7 +12,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:LegalMonetaryTotal
  */
 export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Sum of all Invoice line net amounts in the Invoice.
      *
@@ -26,8 +26,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:LineExtensionAmount (+ @currencyID)`
      */
-    lineExtensionAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    lineExtensionAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineExtensionAmount',
@@ -50,8 +50,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:TaxExclusiveAmount (+ @currencyID)`
      */
-    taxExclusiveAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    taxExclusiveAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxExclusiveAmount',
@@ -73,8 +73,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:TaxInclusiveAmount (+ @currencyID)`
      */
-    taxInclusiveAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    taxInclusiveAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxInclusiveAmount',
@@ -97,8 +97,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:AllowanceTotalAmount (+ @currencyID)`
      */
-    allowanceTotalAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    allowanceTotalAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AllowanceTotalAmount',
@@ -122,8 +122,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:ChargeTotalAmount (+ @currencyID)`
      */
-    chargeTotalAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    chargeTotalAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ChargeTotalAmount',
@@ -147,8 +147,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:PrepaidAmount (+ @currencyID)`
      */
-    prepaidAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    prepaidAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PrepaidAmount',
@@ -172,8 +172,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:PayableRoundingAmount (+ @currencyID)`
      */
-    payableRoundingAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    payableRoundingAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PayableRoundingAmount',
@@ -197,8 +197,8 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      *
      * @name `cbc:PayableAmount (+ @currencyID)`
      */
-    payableAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    payableAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PayableAmount',
@@ -208,5 +208,5 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
           'The amount due for payment on the Invoice, after accounting for all allowances, charges, prepayments, and rounding adjustments.',
       })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'LegalMonetaryTotal' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'LegalMonetaryTotal' }), Schema.toStandardSchemaV1)
 ) {}

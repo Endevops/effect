@@ -15,7 +15,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolMessageLevelResponse}
  */
 export class PeppolMessageLevelResponseParty extends opaque<PeppolMessageLevelResponseParty>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the sender party's electronic address.
      *
@@ -26,12 +26,12 @@ export class PeppolMessageLevelResponseParty extends opaque<PeppolMessageLevelRe
      *
      * @name `cbc:EndpointID (+ @schemeID)`
      */
-    endpointId: PeppolIdentifier.pipe(
-      Schema.fieldsAssign({
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
-        schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+    endpointId: /*@__PURE__*/ PeppolIdentifier.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        schemeId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
       }),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)

@@ -23,8 +23,8 @@ import { electronicAddressCodesKeys } from '#/values/eas-codes.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/
  * @see {@link electronicAddressCodesKeys}
  */
-export const PeppolElectronicAddressCode = Schema.Literals(electronicAddressCodesKeys).pipe(
-  Schema.brand('PeppolElectronicAddressCode'),
+export const PeppolElectronicAddressCode = /*@__PURE__*/ Schema.Literals(electronicAddressCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolElectronicAddressCode'),
   Schema.toStandardSchemaV1
 );
 

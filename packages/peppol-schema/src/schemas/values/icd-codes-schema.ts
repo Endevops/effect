@@ -16,7 +16,7 @@ import { icdCodesKeys } from '#/values/icd-codes.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/ICD/
  * @see {@link icdCodesKeys}
  */
-export const PeppolIcdCode = Schema.Literals(icdCodesKeys).pipe(Schema.brand('PeppolIcdCode'), Schema.toStandardSchemaV1);
+export const PeppolIcdCode = /*@__PURE__*/ Schema.Literals(icdCodesKeys).pipe(/*@__PURE__*/ Schema.brand('PeppolIcdCode'), Schema.toStandardSchemaV1);
 
 /**
  * @description Decoded form of {@link PeppolIcdCode}.

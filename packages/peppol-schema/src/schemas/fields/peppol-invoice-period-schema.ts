@@ -14,8 +14,8 @@ import { PeppolVatDateCode } from '#/schemas/values/vat-date-code-schema.ts';
  * @name `cac:InvoicePeriod`
  */
 export class PeppolInvoicePeriod extends opaque<PeppolInvoicePeriod>()(
-  PeppolInvoiceLinePeriod.pipe(
-    Schema.fieldsAssign({
+  /*@__PURE__*/ PeppolInvoiceLinePeriod.pipe(
+    /*@__PURE__*/ Schema.fieldsAssign({
       /**
        * @description The code of the date when the VAT becomes acccountable for the Seller and the Buyer.
        *
@@ -26,8 +26,8 @@ export class PeppolInvoicePeriod extends opaque<PeppolInvoicePeriod>()(
        *
        * @name `cbc:DescriptionCode`
        */
-      descriptionCode: PeppolVatDateCode.pipe(
-        Schema.annotate({
+      descriptionCode: /*@__PURE__*/ PeppolVatDateCode.pipe(
+        /*@__PURE__*/ Schema.annotate({
           xmlNamespace: CBC_NAMESPACE,
           xmlPrefix: 'cbc',
           xmlName: 'DescriptionCode',
@@ -38,7 +38,7 @@ export class PeppolInvoicePeriod extends opaque<PeppolInvoicePeriod>()(
         Schema.optional
       ),
     }),
-    Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoicePeriod' }),
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoicePeriod' }),
     Schema.toStandardSchemaV1
   )
 ) {}

@@ -65,7 +65,7 @@ export type SchematronRulePredicate = (document: PeppolDocument) => boolean | Re
 export const schematronRule: {
   (rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator;
   (predicate: SchematronRulePredicate): (rule: SchematronRule) => SchematronDocumentValidator;
-} = Function.dual(2, (rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator =>
+} = /*@__PURE__*/ Function.dual(2, (rule: SchematronRule, predicate: SchematronRulePredicate): SchematronDocumentValidator =>
   Effect.fn(`schematron.${rule.id}`)(function* (document: PeppolDocument) {
     const result = predicate(document);
     if (result === true) {
@@ -111,7 +111,7 @@ export function round2(value: number): number {
  * @returns `true` when `val` is within `tolerance` of `exp`, otherwise `false`.
  */
 export const slack: { (exp: number, val: number, tolerance: number): boolean; (val: number, tolerance: number): (exp: number) => boolean } =
-  Function.dual(3, (exp: number, val: number, tolerance: number): boolean =>
+  /*@__PURE__*/ Function.dual(3, (exp: number, val: number, tolerance: number): boolean =>
     EffectNumber.between(val, { maximum: exp + tolerance, minimum: exp - tolerance })
   );
 
@@ -377,7 +377,7 @@ export function getAllAllowanceCharges(
  * @returns `true` when any VAT breakdown group carries `code`, otherwise `false`.
  */
 export const hasVatBreakdownCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
-  Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+  /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean =>
     Array.some(document.taxTotals, t => Array.some(t.taxSubtotals ?? [], s => s.taxCategory.id === code) ?? false)
   );
 
@@ -395,7 +395,7 @@ export const hasVatBreakdownCode: { (document: PeppolDocument, code: string): bo
  * @returns `true` when any line or document level allowance/charge carries `code`, otherwise `false`.
  */
 export const hasVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
-  Function.dual(2, (document: PeppolDocument, code: string): boolean => {
+  /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean => {
     const lineCategories = Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code);
     const allowanceCharges = Array.some(document.allowanceCharges ?? [], ac => ac.taxCategory?.id === code);
     return lineCategories || allowanceCharges;
@@ -489,7 +489,7 @@ export function hasMaxTwoDecimals(value: number): boolean {
  *
  * @returns `true` when the two values differ by less than `1e-9`, otherwise `false`.
  */
-export const amountsEqual: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = Function.dual(
+export const amountsEqual: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = /*@__PURE__*/ Function.dual(
   2,
   (a: number, b: number): boolean => Math.abs(a - b) < 1e-9
 );
@@ -567,7 +567,7 @@ export function sumFieldIssues(params: {
  * @returns The number of VAT breakdown groups carrying `code`.
  */
 export const countVatBreakdownCode: { (document: PeppolDocument, code: string): number; (code: string): (document: PeppolDocument) => number } =
-  Function.dual(2, (document: PeppolDocument, code: string): number =>
+  /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): number =>
     Array.reduce(
       document.taxTotals,
       0,
@@ -598,7 +598,7 @@ function countVatCategoryCode(document: PeppolDocument, code: string): number {
  * @returns `true` when any invoice line carries `code`, otherwise `false`.
  */
 export const hasLineVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
-  Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+  /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean =>
     Array.some(getLines(document), line => line.item.classifiedTaxCategory.id === code)
   );
 
@@ -618,7 +618,7 @@ export const hasLineVatCategoryCode: { (document: PeppolDocument, code: string):
 export const hasDocumentAllowanceVatCategoryCode: {
   (document: PeppolDocument, code: string): boolean;
   (code: string): (document: PeppolDocument) => boolean;
-} = Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+} = /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean =>
   Array.some(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true && ac.taxCategory?.id === code)
 );
 
@@ -638,7 +638,7 @@ export const hasDocumentAllowanceVatCategoryCode: {
 export const hasDocumentChargeVatCategoryCode: {
   (document: PeppolDocument, code: string): boolean;
   (code: string): (document: PeppolDocument) => boolean;
-} = Function.dual(2, (document: PeppolDocument, code: string): boolean =>
+} = /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean =>
   Array.some(document.allowanceCharges ?? [], ac => Boolean(ac.chargeIndicator) && ac.taxCategory?.id === code)
 );
 
@@ -740,7 +740,7 @@ export function hasBuyerLegalCompanyId(document: PeppolDocument): boolean {
 export const everyLineCategoryPercent: {
   (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
   (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
   Array.every(getLines(document), line => line.item.classifiedTaxCategory.id !== code || predicate(line.item.classifiedTaxCategory.percent))
 );
 
@@ -762,7 +762,7 @@ export const everyLineCategoryPercent: {
 export const everyDocumentAllowanceCategoryPercent: {
   (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
   (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
   Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
 );
 
@@ -784,7 +784,7 @@ export const everyDocumentAllowanceCategoryPercent: {
 export const everyDocumentChargeCategoryPercent: {
   (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean;
   (code: string, predicate: (percent: number | undefined) => boolean): (document: PeppolDocument) => boolean;
-} = Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
+} = /*@__PURE__*/ Function.dual(3, (document: PeppolDocument, code: string, predicate: (percent: number | undefined) => boolean): boolean =>
   Array.every(document.allowanceCharges ?? [], ac => ac.chargeIndicator !== true || ac.taxCategory?.id !== code || predicate(ac.taxCategory.percent))
 );
 
@@ -819,7 +819,7 @@ export const getTaxSubtotalsWithCode: {
     taxableAmount: number;
     taxCategory: { id: string; percent: number | undefined; taxExemptionReason: string | undefined; taxExemptionReasonCode: string | undefined };
   }>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   2,
   (
     document: PeppolDocument,
@@ -877,7 +877,7 @@ export function hasSellerLegalCompanyId(document: PeppolDocument): boolean {
  * @returns `true` when every non-empty country code on the document equals `code`, otherwise `false`.
  */
 export const everyCountryCodeIs: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
-  Function.dual(2, (document: PeppolDocument, code: string): boolean => {
+  /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): boolean => {
     const codes = Array.filter(
       [
         document.accountingSupplierParty.party.postalAddress.countryCode.identificationCode,
@@ -1029,7 +1029,7 @@ export function countAllVatBreakdowns(document: PeppolDocument): number {
  * @returns `true` when the code appears on a line, an allowance/charge or a VAT breakdown group, otherwise `false`.
  */
 export const hasAnyVatCategoryCode: { (document: PeppolDocument, code: string): boolean; (code: string): (document: PeppolDocument) => boolean } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     2,
     (document: PeppolDocument, code: string): boolean => countVatCategoryCode(document, code) > 0 || countVatBreakdownCode(document, code) > 0
   );
@@ -1047,7 +1047,7 @@ export const hasAnyVatCategoryCode: { (document: PeppolDocument, code: string): 
  *
  * @returns `true` when the two values differ by less than `1`, otherwise `false`.
  */
-export const withinSlackOne: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = Function.dual(
+export const withinSlackOne: { (a: number, b: number): boolean; (b: number): (a: number) => boolean } = /*@__PURE__*/ Function.dual(
   2,
   (a: number, b: number): boolean => Math.abs(a - b) < 1
 );
@@ -1153,7 +1153,7 @@ function collectTaxableAmountComponents(
 export const categoryTaxableSumFieldIssues: {
   (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue>;
   (code: string): (document: PeppolDocument) => ReadonlyArray<SchematronFieldIssue>;
-} = Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
+} = /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
   Array.flatMap(document.taxTotals, (total, totalIndex) =>
     Array.flatMap(total.taxSubtotals ?? [], (subtotal, subtotalIndex) => {
       if (subtotal.taxCategory.id !== code) {
@@ -1222,7 +1222,7 @@ export function standardRatedTaxableSumFieldIssues(document: PeppolDocument): Re
 export const categoryTaxAmountFieldIssues: {
   (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue>;
   (code: string): (document: PeppolDocument) => ReadonlyArray<SchematronFieldIssue>;
-} = Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
+} = /*@__PURE__*/ Function.dual(2, (document: PeppolDocument, code: string): ReadonlyArray<SchematronFieldIssue> =>
   Array.flatMap(document.taxTotals, (total, taxTotalIndex) =>
     Array.flatMap(total.taxSubtotals ?? [], (subtotal, taxSubtotalIndex) => {
       if (subtotal.taxCategory.id !== code) {

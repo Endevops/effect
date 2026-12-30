@@ -25,7 +25,7 @@ import { quantityUnitCodes } from '#/values/quantity-unit-codes.generated';
 export const formatQuantityWithUnit: {
   (value: number, code: string, locale?: string, unitDisplay?: 'short' | 'narrow' | 'long'): string;
   (code: string, locale?: string, unitDisplay?: 'short' | 'narrow' | 'long'): (value: number) => string;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A number in the first position is the data-first call; the remaining arguments are always strings.
   args => typeof args[0] === 'number',
   (value: number, code: string, locale: string = 'en-US', unitDisplay: 'short' | 'narrow' | 'long' = 'short'): string => {

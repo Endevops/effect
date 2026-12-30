@@ -14,7 +14,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolBillingBase}
  */
 export class PeppolContractDocumentReference extends opaque<PeppolContractDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced contract.
      *
@@ -25,8 +25,8 @@ export class PeppolContractDocumentReference extends opaque<PeppolContractDocume
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -49,7 +49,7 @@ export class PeppolContractDocumentReference extends opaque<PeppolContractDocume
  * @see {@link PeppolBillingBase}
  */
 export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identification of the call for tender or lot the invoice relates to.
      *
@@ -60,8 +60,8 @@ export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDo
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         description: 'The identification of the call for tender or lot the invoice relates to.',
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
@@ -84,7 +84,7 @@ export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDo
  * @see {@link PeppolBillingBase}
  */
 export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced receiving advice.
      *
@@ -95,8 +95,8 @@ export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocument
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -120,7 +120,7 @@ export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocument
  * @see {@link PeppolBillingBase}
  */
 export class PeppolDespatchDocumentReference extends opaque<PeppolDespatchDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced despatch advice.
      *
@@ -131,8 +131,8 @@ export class PeppolDespatchDocumentReference extends opaque<PeppolDespatchDocume
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',

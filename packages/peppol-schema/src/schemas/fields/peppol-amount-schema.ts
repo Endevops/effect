@@ -17,15 +17,15 @@ import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
  * @name cbc:* (+ @currencyID)
  */
 export class PeppolAmount extends opaque<PeppolAmount>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name \@currencyID
      */
-    currencyId: PeppolCurrencyCode.pipe(Schema.annotate({ xmlAttribute: true, xmlName: 'currencyID', pii: 'financial' })),
+    currencyId: /*@__PURE__*/ PeppolCurrencyCode.pipe(/*@__PURE__*/ Schema.annotate({ xmlAttribute: true, xmlName: 'currencyID', pii: 'financial' })),
     /**
      * @name #text (value)
      */
-    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, pii: 'financial' })),
+    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'financial' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 /**

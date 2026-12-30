@@ -16,7 +16,7 @@ import { vatDateCodesKeys } from '#/values/vat-dates.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL2005/
  * @see {@link vatDateCodesKeys}
  */
-export const PeppolVatDateCode = Schema.Literals(vatDateCodesKeys).pipe(Schema.toStandardSchemaV1);
+export const PeppolVatDateCode = /*@__PURE__*/ Schema.Literals(vatDateCodesKeys).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description Decoded form of {@link PeppolVatDateCode}.

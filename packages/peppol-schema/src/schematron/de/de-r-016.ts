@@ -12,7 +12,7 @@ const rule = {
     'If one of the VAT codes S, Z, E, AE, K, G, L, or M is used, an invoice shall contain at least one of the following elements: "Seller VAT identifier" (BT-31) or "Seller tax registration identifier" (BT-32) or "SELLER TAX REPRESENTATIVE PARTY" (BG-11).',
 } as const satisfies SchematronRule;
 
-const SUPPORTED_VAT_CODES = new Set(['S', 'Z', 'E', 'AE', 'K', 'G', 'L', 'M']);
+const SUPPORTED_VAT_CODES = /*@__PURE__*/ new Set(['S', 'Z', 'E', 'AE', 'K', 'G', 'L', 'M']);
 
 function evaluateDeR016(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {

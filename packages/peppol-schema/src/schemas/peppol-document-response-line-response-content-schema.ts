@@ -15,7 +15,7 @@ import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-
  * @see {@link PeppolDocumentResponseLineResponseContent}
  */
 export class PeppolStatus extends opaque<PeppolStatus>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A codified version of the issue description that describes the nature of the issue. e.g. Syntax violation, business rule
      * violation, ...
@@ -24,8 +24,8 @@ export class PeppolStatus extends opaque<PeppolStatus>()(
      *
      * @name `cbc:StatusReasonCode`
      */
-    statusReasonCode: Schema.Literals(['BV', 'BW', 'SV']).pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StatusReasonCode' })
+    statusReasonCode: /*@__PURE__*/ Schema.Literals(['BV', 'BW', 'SV']).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StatusReasonCode' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -41,7 +41,7 @@ export class PeppolStatus extends opaque<PeppolStatus>()(
  * @see {@link PeppolDocumentResponseLineResponse}
  */
 export class PeppolDocumentResponseLineResponseContent extends opaque<PeppolDocumentResponseLineResponseContent>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A
      * negative response states that the document was not processed because of identified issues.
@@ -64,10 +64,10 @@ export class PeppolDocumentResponseLineResponseContent extends opaque<PeppolDocu
      *
      * @name `cbc:Description`
      */
-    description: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Description' })),
+    description: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Description' })),
     /**
      * @name `cac:Status`
      */
-    status: PeppolStatus.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' })),
+    status: /*@__PURE__*/ PeppolStatus.pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}

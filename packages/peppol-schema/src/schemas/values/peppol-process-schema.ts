@@ -14,9 +14,9 @@ import { processes, processesKeys } from '#/values/processes.generated';
  *
  * @see {@link processes}
  */
-export const PeppolProcess = Schema.TemplateLiteral([Schema.Literals(processesKeys), Schema.Literal('::'), Schema.String])
+export const PeppolProcess = /*@__PURE__*/ Schema.TemplateLiteral([/*@__PURE__*/ Schema.Literals(processesKeys), Schema.Literal('::'), Schema.String])
   .check(
-    Schema.makeFilter((val: string) => {
+    /*@__PURE__*/ Schema.makeFilter((val: string) => {
       const parts: ReadonlyArray<string | undefined> = String.split(val, '::');
       const [prefix, suffix] = parts;
       if (prefix === undefined || suffix === undefined) return false;

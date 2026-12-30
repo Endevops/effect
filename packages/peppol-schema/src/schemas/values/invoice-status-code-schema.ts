@@ -13,8 +13,8 @@ import { invoiceStatusCodesKeys } from '#/values/invoice-status-codes.generated'
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL4343-T111/
  * @see {@link invoiceStatusCodesKeys}
  */
-export const PeppolInvoiceStatusCodes = Schema.Literals(invoiceStatusCodesKeys).pipe(
-  Schema.brand('PeppolInvoiceStatusCodes'),
+export const PeppolInvoiceStatusCodes = /*@__PURE__*/ Schema.Literals(invoiceStatusCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolInvoiceStatusCodes'),
   Schema.toStandardSchemaV1
 );
 

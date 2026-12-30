@@ -12,7 +12,7 @@ const rule = {
     'If "Payment means type code" (BT-81) contains a code for payment card (48, 54, 55), "PAYMENT CARD INFORMATION" (BG-18) shall be provided.',
 } as const satisfies SchematronRule;
 
-const CARD_CODES = new Set(['48', '54', '55']);
+const CARD_CODES = /*@__PURE__*/ new Set(['48', '54', '55']);
 
 function evaluateDeR024_1(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {

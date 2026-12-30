@@ -13,7 +13,7 @@ import { applicationResponseTypeCodesKeys } from '#/values/application-response-
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL4343/
  * @see {@link applicationResponseTypeCodesKeys}
  */
-export const PeppolApplicationResponseTypeCode = Schema.Literals(applicationResponseTypeCodesKeys).pipe(Schema.toStandardSchemaV1);
+export const PeppolApplicationResponseTypeCode = /*@__PURE__*/ Schema.Literals(applicationResponseTypeCodesKeys).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description Decoded form of {@link PeppolApplicationResponseTypeCode}.

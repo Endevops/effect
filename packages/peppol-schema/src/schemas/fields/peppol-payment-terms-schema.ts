@@ -11,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:PaymentTerms
  */
 export class PeppolPaymentTerms extends opaque<PeppolPaymentTerms>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A textual description of the payment terms that apply to the amount due for payment (Including description of possible penalties).
      * In case the Amount due for payment (BT-115) is positive, either the Payment due date (BT-9) or the Payment terms (BT-20) shall be present.
@@ -23,8 +23,8 @@ export class PeppolPaymentTerms extends opaque<PeppolPaymentTerms>()(
      *
      * @name cbc:Note
      */
-    note: Schema.String.pipe(
-      Schema.annotate({
+    note: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Note',
@@ -35,7 +35,7 @@ export class PeppolPaymentTerms extends opaque<PeppolPaymentTerms>()(
       })
     ),
   }).pipe(
-    Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PaymentTerms', title: 'PAYMENT TERMS' }),
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PaymentTerms', title: 'PAYMENT TERMS' }),
     Schema.toStandardSchemaV1
   )
 ) {}

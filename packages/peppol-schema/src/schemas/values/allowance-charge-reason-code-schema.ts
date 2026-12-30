@@ -16,8 +16,8 @@ import { allowanceChargeReasonCodesKeys } from '#/values/allowance-charge-reason
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL5189/
  * @see {@link allowanceChargeReasonCodesKeys}
  */
-export const PeppolAllowanceChargeReasonCode = Schema.Literals(allowanceChargeReasonCodesKeys)
-  .pipe(Schema.brand('PeppolAllowanceChargeReasonCode'))
+export const PeppolAllowanceChargeReasonCode = /*@__PURE__*/ Schema.Literals(allowanceChargeReasonCodesKeys)
+  .pipe(/*@__PURE__*/ Schema.brand('PeppolAllowanceChargeReasonCode'))
   .annotate({ documentation: 'PEPPOL-EN16931-CL002: Reason code MUST be according to subset of UNCL 5189 D.16B.' })
   .pipe(Schema.toStandardSchemaV1);
 

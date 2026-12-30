@@ -10,7 +10,7 @@ const rule = {
     'The element "Invoice type code" (BT-3) should only contain the following values from code list UNTDID 1001: 326 (Partial invoice), 380 (Commercial invoice), 384 (Corrected invoice), 389 (Self-billed invoice), 381 (Credit note), 875 (Partial construction invoice), 876 (Partial final construction invoice), 877 (Final construction invoice).',
 } as const satisfies SchematronRule;
 
-const ALLOWED_CODES = new Set(['326', '380', '384', '389', '381', '875', '876', '877']);
+const ALLOWED_CODES = /*@__PURE__*/ new Set(['326', '380', '384', '389', '381', '875', '876', '877']);
 
 function evaluateDeR017(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {

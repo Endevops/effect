@@ -48,14 +48,14 @@ export const parseZoneOffsetFromString = (tz: `+${number}:${number}` | `-${numbe
  *   ```;
  */
 export class PeppolXsdTime extends opaque<PeppolXsdTime>()(
-  Schema.String.check(
-    Schema.isPattern(
+  /*@__PURE__*/ Schema.String.check(
+    /*@__PURE__*/ Schema.isPattern(
       /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|-0[1-9]|-1\d|-2[0-3]|-00:?(?:0[1-9]|[1-5]\d)|\+[01]\d|\+2[0-3])?(?:|:?[0-5]\d)$/
     ).annotate({ message: 'Invalid ISO time' })
   )
     .pipe(
-      Schema.decodeTo(Schema.DateTimeUtc, {
-        decode: SchemaGetter.transformEffect((input, options) =>
+      /*@__PURE__*/ Schema.decodeTo(Schema.DateTimeUtc, {
+        decode: /*@__PURE__*/ SchemaGetter.transformEffect((input, options) =>
           Clock.currentTimeMillis.pipe(
             Effect.map(millis => DateTime.make(millis)),
             Effect.flatMap(option => Effect.fromOption(option)),
@@ -83,7 +83,7 @@ export class PeppolXsdTime extends opaque<PeppolXsdTime>()(
             Effect.catchTag('NoSuchElementError', () => Effect.fail(new SchemaIssue.InvalidValue({ message: 'Invalid date input' }, input, options)))
           )
         ),
-        encode: SchemaGetter.transform(self => formatXsdTime(self)),
+        encode: /*@__PURE__*/ SchemaGetter.transform(self => formatXsdTime(self)),
       })
     )
     .annotate({ message: 'Invalid ISO time' })

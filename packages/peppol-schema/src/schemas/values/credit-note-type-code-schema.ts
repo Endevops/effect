@@ -13,7 +13,7 @@ import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.genera
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL1001-cn/
  * @see {@link creditNoteTypeCodesKeys}
  */
-export const PeppolCreditNoteTypeCode = Schema.Literals(creditNoteTypeCodesKeys).pipe(Schema.toStandardSchemaV1);
+export const PeppolCreditNoteTypeCode = /*@__PURE__*/ Schema.Literals(creditNoteTypeCodesKeys).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description Decoded form of {@link PeppolCreditNoteTypeCode}.

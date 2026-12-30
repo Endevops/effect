@@ -14,11 +14,11 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:Price
  */
 export class PeppolLinePrice extends opaque<PeppolLinePrice>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:PriceAmount (+ @currencyID)
      */
-    priceAmount: PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PriceAmount' })),
+    priceAmount: /*@__PURE__*/ PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PriceAmount' })),
 
     /**
      * @name cbc:BaseQuantity (+ @unitCode)
@@ -32,9 +32,9 @@ export class PeppolLinePrice extends opaque<PeppolLinePrice>()(
      *
      * @cardinality 0..1
      */
-    allowanceCharge: PeppolLinePriceAllowanceCharge.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AllowanceCharge' }),
+    allowanceCharge: /*@__PURE__*/ PeppolLinePriceAllowanceCharge.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AllowanceCharge' }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Price' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Price' }), Schema.toStandardSchemaV1)
 ) {}

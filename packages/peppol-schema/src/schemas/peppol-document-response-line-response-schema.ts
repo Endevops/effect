@@ -15,7 +15,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolDocumentResponseLineResponse}
  */
 export class PeppolLineReference extends opaque<PeppolLineReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the section of the document to which the reported issue applied. The LineID element mustbe used to indicate where in
      * the business document the error occurred by using XPath to reference the element causing the error. To cater for scenarios where it is not
@@ -45,7 +45,7 @@ export class PeppolLineReference extends opaque<PeppolLineReference>()(
  * @see {@link PeppolMessageLevelResponseDocumentResponse}
  */
 export class PeppolDocumentResponseLineResponse extends opaque<PeppolDocumentResponseLineResponse>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the line in the business document to which the reported issue applies.
      *

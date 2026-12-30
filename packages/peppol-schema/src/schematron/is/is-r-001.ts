@@ -11,7 +11,7 @@ const rule = {
   message: '[IS-R-001]-If seller is icelandic then invoice type should be 380 or 381',
 } as const satisfies SchematronRule;
 
-const ALLOWED_CODES = new Set(['380', '381']);
+const ALLOWED_CODES = /*@__PURE__*/ new Set(['380', '381']);
 
 function evaluateIsR001(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'IS') {

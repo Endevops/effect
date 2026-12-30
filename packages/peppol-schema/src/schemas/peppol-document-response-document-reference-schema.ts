@@ -15,7 +15,7 @@ import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-co
  * @see {@link PeppolMessageLevelResponseDocumentResponse}
  */
 export class PeppolDocumentResponseDocumentReference extends opaque<PeppolDocumentResponseDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the document on which the message level response is based.
      *
@@ -26,7 +26,7 @@ export class PeppolDocumentResponseDocumentReference extends opaque<PeppolDocume
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
+    id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
     /**
      * @description The type of the document being referred to, expressed as a code.
      *
@@ -34,8 +34,8 @@ export class PeppolDocumentResponseDocumentReference extends opaque<PeppolDocume
      *
      * @name `cbc:DocumentTypeCode`
      */
-    documentTypeCode: PeppolDocumentTypeCode.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' }),
+    documentTypeCode: /*@__PURE__*/ PeppolDocumentTypeCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' }),
       Schema.optional
     ),
     /**

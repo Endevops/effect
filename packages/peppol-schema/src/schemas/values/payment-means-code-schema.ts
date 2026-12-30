@@ -24,8 +24,8 @@ import { paymentMeansCodesKeys } from '#/values/payment-means-codes.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL4461/
  * @see {@link paymentMeansCodesKeys}
  */
-export const PeppolPaymentMeansCodeValue = Schema.Literals(paymentMeansCodesKeys).pipe(
-  Schema.brand('PeppolPaymentMeansCodeValue'),
+export const PeppolPaymentMeansCodeValue = /*@__PURE__*/ Schema.Literals(paymentMeansCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolPaymentMeansCodeValue'),
   Schema.toStandardSchemaV1
 );
 

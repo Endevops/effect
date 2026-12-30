@@ -16,15 +16,15 @@ import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema
  * @see {@link PeppolPartySchema}
  */
 export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @example
      *   Full Formal Seller Name LTD.
      *
      * @name cbc:RegistrationName
      */
-    registrationName: Schema.String.pipe(
-      Schema.annotate({
+    registrationName: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'RegistrationName',
@@ -39,15 +39,15 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      *
      * @name cbc:CompanyID (+ @schemeID)
      */
-    companyId: StringIdentifierSchema(
-      PeppolIdentifier.pipe(
-        Schema.fieldsAssign({
-          id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+    companyId: /*@__PURE__*/ StringIdentifierSchema(
+      /*@__PURE__*/ PeppolIdentifier.pipe(
+        /*@__PURE__*/ Schema.fieldsAssign({
+          id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
           schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
         })
       )
     ).pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', examples: [{ id: '987654321' }] }),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', examples: [{ id: '987654321' }] }),
       Schema.optional
     ),
     /**
@@ -56,9 +56,9 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      *
      * @name cbc:CompanyLegalForm
      */
-    companyLegalForm: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyLegalForm', examples: ['Share capital'] }),
+    companyLegalForm: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyLegalForm', examples: ['Share capital'] }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' }), Schema.toStandardSchemaV1)
 ) {}

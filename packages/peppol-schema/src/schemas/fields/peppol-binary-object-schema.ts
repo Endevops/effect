@@ -7,7 +7,7 @@ import { PeppolMimeCode } from '#/schemas/values/mime-codes-schema.ts';
 
 // RFC 4648 §5 — Base64url Encoding: URL/file-safe alphabet (A-Z a-z 0-9 - _), optional `=` padding.
 // Effect port of `z.base64url()`: keeps the value as a plain string and only validates the shape.
-const base64UrlSchema = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9\-_]+={0,2}$/)).annotate({ message: 'Invalid base64url' });
+const base64UrlSchema = /*@__PURE__*/ Schema.String.check(Schema.isPattern(/^[A-Za-z0-9\-_]+={0,2}$/)).annotate({ message: 'Invalid base64url' });
 
 /**
  * @description An attached document embedded in the Invoice as a Base64 encoded binary object, together with its MIME type and file name. Wraps the
@@ -23,7 +23,7 @@ const base64UrlSchema = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9\-_]+={
  * @name cbc:EmbeddedDocumentBinaryObject (+ @mimeCode, @filename)
  */
 export class PeppolBinaryObject extends opaque<PeppolBinaryObject>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An attached document embedded as binary object (Base64) or sent together with the invoice.
      *
@@ -34,7 +34,7 @@ export class PeppolBinaryObject extends opaque<PeppolBinaryObject>()(
      *
      * @name `#text` (Base64 content)
      */
-    content: Schema.Union([PeppolBase64, base64UrlSchema]).pipe(Schema.annotate({ xmlValue: true })),
+    content: /*@__PURE__*/ Schema.Union([PeppolBase64, base64UrlSchema]).pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
      * @description The mime code of the attached document.
      *
@@ -45,7 +45,7 @@ export class PeppolBinaryObject extends opaque<PeppolBinaryObject>()(
      *
      * @name `@mimeCode`
      */
-    mimeCode: PeppolMimeCode.pipe(Schema.annotate({ xmlAttribute: true, xmlName: 'mimeCode' })),
+    mimeCode: /*@__PURE__*/ PeppolMimeCode.pipe(/*@__PURE__*/ Schema.annotate({ xmlAttribute: true, xmlName: 'mimeCode' })),
     /**
      * @description The file name of the attached document.
      *
@@ -56,6 +56,6 @@ export class PeppolBinaryObject extends opaque<PeppolBinaryObject>()(
      *
      * @name `@filename`
      */
-    filename: Schema.String.pipe(Schema.annotate({ xmlAttribute: true, xmlName: 'filename' })),
+    filename: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlAttribute: true, xmlName: 'filename' })),
   }).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EmbeddedDocumentBinaryObject' }), Schema.toStandardSchemaV1)
 ) {}

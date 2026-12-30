@@ -13,33 +13,33 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:TaxSubtotal
  */
 export class PeppolTaxSubTotal extends opaque<PeppolTaxSubTotal>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The taxable amount for the tax subtotal.
      *
      * @name `cbc:TaxableAmount (+ @currencyID)`
      */
-    taxableAmount: PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxableAmount' })),
+    taxableAmount: /*@__PURE__*/ PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxableAmount' })),
 
     /**
      * @description The amount of tax for the tax subtotal.
      *
      * @name `cbc:TaxAmount (+ @currencyID)`
      */
-    taxAmount: PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxAmount' })),
+    taxAmount: /*@__PURE__*/ PeppolAmount.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxAmount' })),
 
     /**
      * @description The tax category associated with this tax subtotal.
      *
      * @name cac:TaxCategory
      */
-    taxCategory: PeppolTaxSubTotalCategory.pipe(
-      Schema.annotate({
+    taxCategory: /*@__PURE__*/ PeppolTaxSubTotalCategory.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'TaxCategory',
         description: 'The tax category associated with this tax subtotal.',
       })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxSubtotal' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxSubtotal' }), Schema.toStandardSchemaV1)
 ) {}

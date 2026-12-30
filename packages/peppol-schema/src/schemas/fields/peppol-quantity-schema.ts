@@ -11,17 +11,17 @@ import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-sch
  * @name `cbc:* (+ @unitCode)`
  */
 export class PeppolQuantity extends opaque<PeppolQuantity>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name `#text (value)`
      */
-    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
+    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
 
     /**
      * @name `@unitCode`
      */
-    unitCode: PeppolQuantityUnitCode.pipe(
-      Schema.annotate({ xmlName: 'unitCode', pii: 'financial', xmlAttribute: true, examples: ['C62' as never] }),
+    unitCode: /*@__PURE__*/ PeppolQuantityUnitCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlName: 'unitCode', pii: 'financial', xmlAttribute: true, examples: ['C62' as never] }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)

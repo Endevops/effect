@@ -16,8 +16,8 @@ import { itemClassificationCodesKeys } from '#/values/item-classification-code.g
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL7143/
  * @see {@link itemClassificationCodesKeys}
  */
-export const PeppolItemClassificationCode = Schema.Literals(itemClassificationCodesKeys).pipe(
-  Schema.brand('PeppolItemClassificationCode'),
+export const PeppolItemClassificationCode = /*@__PURE__*/ Schema.Literals(itemClassificationCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolItemClassificationCode'),
   Schema.toStandardSchemaV1
 );
 

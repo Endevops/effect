@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-const scalarValueSchema = Schema.Union([Schema.Finite, Schema.String, Schema.Boolean]);
+const scalarValueSchema = /*@__PURE__*/ Schema.Union([Schema.Finite, Schema.String, Schema.Boolean]);
 
 /**
  * @description The Effect schema for a single {@link SchematronFieldIssue}, describing one field compared by a schematron rule.
@@ -12,10 +12,10 @@ const scalarValueSchema = Schema.Union([Schema.Finite, Schema.String, Schema.Boo
  *
  * @see {@link SchematronFieldIssue}
  */
-export const SchematronFieldIssueSchema = Schema.Struct({
+export const SchematronFieldIssueSchema = /*@__PURE__*/ Schema.Struct({
   path: Schema.String,
-  expected: Schema.NullOr(scalarValueSchema),
-  actual: Schema.NullOr(scalarValueSchema),
+  expected: /*@__PURE__*/ Schema.NullOr(scalarValueSchema),
+  actual: /*@__PURE__*/ Schema.NullOr(scalarValueSchema),
 });
 
 /**
@@ -35,11 +35,11 @@ export const SchematronFieldIssueSchema = Schema.Struct({
  */
 export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError, { readonly brand: unique symbol }>()('SchematronRuleError', {
   id: Schema.String,
-  level: Schema.Literals(['fatal', 'warning']),
+  level: /*@__PURE__*/ Schema.Literals(['fatal', 'warning']),
   message: Schema.String,
-  fields: Schema.Array(SchematronFieldIssueSchema).pipe(
-    Schema.withConstructorDefault(Effect.sync(() => [])),
-    Schema.withDecodingDefaultKey(Effect.sync(() => []))
+  fields: /*@__PURE__*/ Schema.Array(SchematronFieldIssueSchema).pipe(
+    /*@__PURE__*/ Schema.withConstructorDefault(/*@__PURE__*/ Effect.sync(() => [])),
+    /*@__PURE__*/ Schema.withDecodingDefaultKey(/*@__PURE__*/ Effect.sync(() => []))
   ),
 }) {}
 
@@ -55,5 +55,5 @@ export class SchematronRuleError extends Schema.TaggedError<SchematronRuleError,
  */
 export class SchematronValidationError extends Schema.TaggedError<SchematronValidationError, { readonly brand: unique symbol }>()(
   'SchematronValidationError',
-  { errors: Schema.Array(SchematronRuleError) }
+  { errors: /*@__PURE__*/ Schema.Array(SchematronRuleError) }
 ) {}

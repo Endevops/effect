@@ -10,7 +10,7 @@ const rule = {
     "[NL-R-005] For suppliers in the Netherlands, if the customer is in the Netherlands, the customer's legal entity identifier MUST be either a KVK or OIN number (schemeID 0106 or 0190)",
 } as const satisfies SchematronRule;
 
-const ALLOWED_SCHEMES = new Set(['0106', '0190']);
+const ALLOWED_SCHEMES = /*@__PURE__*/ new Set(['0106', '0190']);
 
 function evaluateNlR005(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NL' || getCustomerCountry(document) !== 'NL') {

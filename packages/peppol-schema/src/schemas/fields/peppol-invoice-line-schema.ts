@@ -12,11 +12,11 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
 export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name `#text (value)`
      */
-    value: Schema.Finite.pipe(Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
+    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
     /**
      * @description The unit of measure that applies to the invoiced quantity. Codes for unit of packaging from UNECE Recommendation No. 21 can be
      * used in accordance with the descriptions in the "Intro" section of UN/ECE Recommendation 20, Revision 11 (2015): The 2 character alphanumeric
@@ -30,8 +30,8 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
      *
      * @see {@link quantityUnitCodes}
      */
-    unitCode: PeppolQuantityUnitCode.pipe(
-      Schema.annotate({
+    unitCode: /*@__PURE__*/ PeppolQuantityUnitCode.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlName: 'unitCode',
         pii: 'financial',
         xmlAttribute: true,
@@ -39,7 +39,7 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
       })
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'InvoicedQuantity',
@@ -58,7 +58,7 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
  * @name cac:InvoiceLine
  */
 export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A unique identifier for the individual line within the Invoice.
      *
@@ -71,8 +71,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 1..1
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -95,8 +95,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..1
      */
-    note: Schema.String.pipe(
-      Schema.annotate({
+    note: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Note',
@@ -117,8 +117,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @name cbc:InvoicedQuantity (+ @unitCode)
      */
-    invoicedQuantity: PeppolInvoicedQuantity.pipe(
-      Schema.annotate({
+    invoicedQuantity: /*@__PURE__*/ PeppolInvoicedQuantity.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'InvoicedQuantity',
@@ -141,8 +141,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 1..1
      */
-    lineExtensionAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    lineExtensionAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineExtensionAmount',
@@ -165,8 +165,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..1
      */
-    accountingCost: Schema.String.pipe(
-      Schema.annotate({
+    accountingCost: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AccountingCost',
@@ -185,8 +185,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..1
      */
-    invoicePeriod: PeppolInvoiceLinePeriod.pipe(
-      Schema.annotate({
+    invoicePeriod: /*@__PURE__*/ PeppolInvoiceLinePeriod.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'InvoicePeriod',
@@ -203,8 +203,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..1
      */
-    orderLineReference: PeppolOrderLineReference.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderLineReference', title: 'Order line reference' }),
+    orderLineReference: /*@__PURE__*/ PeppolOrderLineReference.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderLineReference', title: 'Order line reference' }),
       Schema.optional
     ),
 
@@ -215,8 +215,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..1
      */
-    documentReference: Schema.Array(PeppolLineDocumentReference).pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference', title: 'Line object identifier' }),
+    documentReference: /*@__PURE__*/ Schema.Array(PeppolLineDocumentReference).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference', title: 'Line object identifier' }),
       Schema.optional
     ),
 
@@ -229,8 +229,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 0..n
      */
-    allowanceCharges: Schema.Array(PeppolLineAllowanceCharge).pipe(
-      Schema.annotate({
+    allowanceCharges: /*@__PURE__*/ Schema.Array(PeppolLineAllowanceCharge).pipe(
+      /*@__PURE__*/ Schema.annotate({
         message: 'unable to decode line allowance charge',
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
@@ -250,8 +250,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 1..1
      */
-    item: PeppolLineItem.pipe(
-      Schema.annotate({
+    item: /*@__PURE__*/ PeppolLineItem.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'Item',
@@ -269,8 +269,8 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      *
      * @cardinality 1..1
      */
-    price: PeppolLinePrice.pipe(
-      Schema.annotate({
+    price: /*@__PURE__*/ PeppolLinePrice.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'Price',
@@ -279,7 +279,7 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
         title: 'Price Details',
       })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoiceLine' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoiceLine' }), Schema.toStandardSchemaV1)
 ) {}
 /**
  * @description Encoded form of {@link PeppolInvoiceLine} produced by the Effect Schema codec. Fields mirror the decoded structure.

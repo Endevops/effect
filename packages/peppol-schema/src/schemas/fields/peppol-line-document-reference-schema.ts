@@ -18,7 +18,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name `cac:DocumentReference`
  */
 export class PeppolLineDocumentReference extends opaque<PeppolLineDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identifier of the object on which the line is based, paired with an optional identification scheme identifier.
      *
@@ -26,12 +26,12 @@ export class PeppolLineDocumentReference extends opaque<PeppolLineDocumentRefere
      *
      * @name `cbc:ID`
      */
-    id: PeppolIdentifier.pipe(
-      Schema.fieldsAssign({
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
-        schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
+    id: /*@__PURE__*/ PeppolIdentifier.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        schemeId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
       }),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
     ),
     /**
      * @remarks
@@ -43,9 +43,9 @@ export class PeppolLineDocumentReference extends opaque<PeppolLineDocumentRefere
      *
      * @name `cbc:DocumentTypeCode`
      */
-    documentTypeCode: Schema.String.pipe(
-      Schema.withDecodingDefaultType(Effect.succeed('130')),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' })
+    documentTypeCode: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed('130')),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}

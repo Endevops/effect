@@ -11,7 +11,7 @@ const rule = {
   message: 'For Danish suppliers the following Payment means codes are allowed: 1, 10, 31, 42, 48, 49, 50, 58, 59, 93 and 97',
 } as const satisfies SchematronRule;
 
-const ALLOWED_CODES = new Set(['1', '10', '31', '42', '48', '49', '50', '58', '59', '93', '97']);
+const ALLOWED_CODES = /*@__PURE__*/ new Set(['1', '10', '31', '42', '48', '49', '50', '58', '59', '93', '97']);
 
 function evaluateDkR005(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {

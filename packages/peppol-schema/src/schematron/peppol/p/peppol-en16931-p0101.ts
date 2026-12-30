@@ -9,7 +9,7 @@ const rule = {
   message: 'Credit note type code MUST be set according to the profile.',
 } as const satisfies SchematronRule;
 
-const PROFILE_01_CREDIT_NOTE_TYPE_CODES = new Set(['381', '396', '81', '83', '532']);
+const PROFILE_01_CREDIT_NOTE_TYPE_CODES = /*@__PURE__*/ new Set(['381', '396', '81', '83', '532']);
 
 function evaluatePeppolEn16931P0101(document: PeppolDocument): boolean {
   const creditNoteTypeCode = 'creditNoteTypeCode' in document ? document.creditNoteTypeCode : undefined;
