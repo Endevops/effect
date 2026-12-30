@@ -1,6 +1,11 @@
 import { assert, describe, expect, it } from '@effect/vitest';
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { Array, Effect, Predicate, Record, Result, Schema } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 import path from 'node:path';
 
 import { PeppolCreditNote } from '#/schemas/peppol-credit-note-schema.ts';
@@ -8,6 +13,9 @@ import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
 import { PeppolInvoiceResponse } from '#/schemas/peppol-invoice-response-schema.ts';
 import { isPeppolInvoice, PeppolInvoice } from '#/schemas/peppol-invoice-schema.ts';
 import { PeppolMessageLevelResponse } from '#/schemas/peppol-message-level-response-schema.ts';
+
+const encodePrettyJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+const loadFixture = (file: string) => Effect.promise(() => import(`${file}?raw`).then(i => i.default));
 
 describe('effect/document-parser', () => {
   const decodeInvoice = Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' });
@@ -28,8 +36,7 @@ describe('effect/document-parser', () => {
   const toJsonValue = Schema.encodeEffect(jsonString);
   const fromJsonValue = Schema.decodeEffect(jsonString);
 
-  const logInput = (value: unknown) =>
-    Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(value).pipe(Effect.flatMap(text => Effect.log(text)));
+  const logInput = (value: unknown) => encodePrettyJson(value).pipe(Effect.flatMap(text => Effect.log(text)));
 
   const decodeDocument = Schema.decodeEffect(PeppolDocumentSchema, { reportInput: true, errors: 'all', concurrency: 'unbounded' });
   const encodeDocument = Schema.encodeEffect(PeppolDocumentSchema, { reportInput: true, errors: 'all', concurrency: 'unbounded' });
@@ -43,7 +50,7 @@ describe('effect/document-parser', () => {
     it.effect(
       `decodes ${file} using schema ${schema.name}`,
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await import(`${file}?raw`).then(i => i.default));
+        const xml = yield* loadFixture(file);
 
         assert(Predicate.isString(xml));
 
@@ -58,7 +65,7 @@ describe('effect/document-parser', () => {
     it.effect(
       `decodes ${file} using schema ${schema.name}`,
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await import(`${file}?raw`).then(i => i.default));
+        const xml = yield* loadFixture(file);
 
         assert(Predicate.isString(xml));
 
@@ -89,13 +96,13 @@ describe('effect/document-parser', () => {
     );
   });
 
-  describe('with 0 based element', async () => {
+  describe('with 0 based element', () => {
     const file = `#/test/files/v3/invoice/zero-based.xml`;
-    const fileContent = await import(`${file}?raw`).then(i => i.default);
 
     it.effect(
       'should parse the customer endpoint successfully',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const value = yield* decodeDocument(fileContent);
         assert(isPeppolInvoice(value));
         expect(value.accountingSupplierParty.party.endpointId?.id).toEqual('0833629678');
@@ -105,6 +112,7 @@ describe('effect/document-parser', () => {
     it.effect(
       'should parse the customer endpoint successfully',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const value = yield* Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(
           fileContent
         ).pipe(Effect.tapError(err => logInput(err.issue.input)));
@@ -114,14 +122,14 @@ describe('effect/document-parser', () => {
     );
   });
 
-  describe('for file from as4 endpoint', async () => {
+  describe('for file from as4 endpoint', () => {
     const file = `#/test/files/v3/invoice/from-as4.xml`;
     const basename = path.basename(file, path.extname(file));
-    const fileContent = await import(`${file}?raw`).then(i => i.default);
 
     it.effect(
       'should parse the document from the filesystem',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const value = yield* Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(
           fileContent
         ).pipe(Effect.tapError(err => logInput(err.issue.input)));
@@ -132,6 +140,7 @@ describe('effect/document-parser', () => {
     it.effect(
       'should parse the document from the filesystem',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const decoded = yield* decodeDocument(fileContent);
         expect(yield* fromJsonValue(yield* toJsonValue(decoded))).toMatchSnapshot('decoded');
       })
@@ -140,6 +149,7 @@ describe('effect/document-parser', () => {
     it.effect(
       `should match the defined xml ${basename}`,
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const content = yield* encodeDocument(yield* decodeDocument(fileContent));
         expect(yield* fromJsonValue(yield* toJsonValue(content))).toMatchSnapshot('encoded');
       })
@@ -148,6 +158,7 @@ describe('effect/document-parser', () => {
     it.effect(
       'decodes every invoice line when each line declares its namespace prefix itself',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const value = yield* decodeDocument(fileContent);
         assert(isPeppolInvoice(value));
         expect(Array.map(value.invoiceLines, line => line.id)).toEqual(['1', '2']);
@@ -157,6 +168,7 @@ describe('effect/document-parser', () => {
     it.effect(
       'decodes every invoice line through the invoice codec directly',
       Effect.fn(function* () {
+        const fileContent = yield* loadFixture(file);
         const value = yield* Schema.decodeEffect(PeppolInvoice.pipe(toCodecXml()), { reportInput: true, errors: 'all', concurrency: 'unbounded' })(
           fileContent
         );
@@ -170,11 +182,11 @@ describe('effect/document-parser', () => {
     Record.toEntries(
       import.meta.glob(['#/test/files/other/invoice/*.xml'], { query: 'raw', import: 'default' }) as Record<string, () => Promise<string>>
     )
-  )('for file %s', async (_file, xmlContent) => {
+  )('for file %s', (_file, xmlContent) => {
     it.effect(
       'should decode the xml without errors',
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await xmlContent());
+        const xml = yield* Effect.promise(xmlContent);
         const result = yield* decodeInvoice(xml).pipe(Effect.result);
         assert(Result.isSuccess(result));
       })
@@ -185,11 +197,11 @@ describe('effect/document-parser', () => {
     Record.toEntries(
       import.meta.glob(['#/test/files/other/credit_note/*.xml'], { query: 'raw', import: 'default' }) as Record<string, () => Promise<string>>
     )
-  )('for file %s', async (_file, xmlContent) => {
+  )('for file %s', (_file, xmlContent) => {
     it.effect(
       'should decode the xml without errors',
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await xmlContent());
+        const xml = yield* Effect.promise(xmlContent);
         const result = yield* decodeCreditNote(xml).pipe(Effect.result);
         assert(Result.isSuccess(result));
       })
@@ -200,11 +212,11 @@ describe('effect/document-parser', () => {
     Record.toEntries(
       import.meta.glob(['#/test/files/other/invoice_response/*.xml'], { query: 'raw', import: 'default' }) as Record<string, () => Promise<string>>
     )
-  )('for file %s', async (_file, xmlContent) => {
+  )('for file %s', (_file, xmlContent) => {
     it.effect(
       'should decode the xml without errors',
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await xmlContent());
+        const xml = yield* Effect.promise(xmlContent);
         const result = yield* decodeInvoiceResponse(xml).pipe(Effect.result);
         assert(Result.isSuccess(result));
       })
@@ -218,11 +230,11 @@ describe('effect/document-parser', () => {
         () => Promise<string>
       >
     )
-  )('for file %s', async (_file, xmlContent) => {
+  )('for file %s', (_file, xmlContent) => {
     it.effect(
       'should decode the xml without errors',
       Effect.fn(function* () {
-        const xml = yield* Effect.promise(async () => await xmlContent());
+        const xml = yield* Effect.promise(xmlContent);
         const result = yield* decodeMessageLevelResponse(xml).pipe(Effect.result);
         assert(Result.isSuccess(result));
       })
@@ -253,11 +265,11 @@ describe('effect/document-parser', () => {
     '#/test/files/v3/invoice/vat-category-E.xml',
     '#/test/files/v3/invoice/vat-category-O.xml',
     '#/test/files/v3/invoice/vat-category-Z.xml',
-  ])('file (%s)', async file => {
-    const xml = await import(`${file}?raw`).then(i => i.default);
+  ])('file (%s)', file => {
     it.effect(
       'decode should match snapshot',
       Effect.fn(function* () {
+        const xml = yield* loadFixture(file);
         const decoded = yield* decodeDocument(xml);
         expect(decoded).toMatchSnapshot('decoded');
       })
@@ -266,6 +278,7 @@ describe('effect/document-parser', () => {
     it.effect(
       'encode should match snapshot',
       Effect.fn(function* () {
+        const xml = yield* loadFixture(file);
         const decoded = yield* decodeDocument(xml);
         const encoded = yield* encodeDocument(decoded);
         expect(encoded).toMatchSnapshot('encoded');

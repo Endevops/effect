@@ -1,10 +1,11 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { MESSAGE_LEVEL_RESPONSE_PROFILE_ID } from '#/constants/message-level-response-profile-id.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { PeppolMessageLevelResponseDocumentResponse } from '#/schemas/peppol-message-level-response-document-response-schema.ts';
 import { PeppolMessageLevelResponseParty } from '#/schemas/peppol-message-level-response-party-schema.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolXsdTime } from '#/schemas/utils/peppol-xsd-time-schema.ts';
 
@@ -39,7 +40,9 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @cardinality 1..1
      */
-    customizationId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })),
+    customizationId: /*@__PURE__*/ Schema.String.pipe(
+      annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })
+    ),
     /**
      * @description Identifies the BII profile or business process context in which the transaction appears.
      *
@@ -53,7 +56,7 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      * @name `cbc:ProfileID`
      */
     profileId: /*@__PURE__*/ Schema.Literal(MESSAGE_LEVEL_RESPONSE_PROFILE_ID).pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
     ),
     /**
      * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for
@@ -67,7 +70,7 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      * @name cbc:ID
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -75,7 +78,7 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
         description:
           'A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for various puropses including referencing between transactions that are part of the same process.',
         title: 'Response identifier',
-        examples: ['23'] as Array<never>,
+        examples: ['23'],
       })
     ),
     /**
@@ -91,13 +94,13 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      * @name cbc:IssueDate
      */
     issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',
         description: 'The date on which the transaction instance was issued.',
         title: 'Response issue date',
-        examples: ['2017-11-01'] as Array<never>,
+        examples: ['2017-11-01'],
       })
     ),
     /**
@@ -113,13 +116,13 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      * @name cbc:IssueTime
      */
     issueTime: /*@__PURE__*/ PeppolXsdTime.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueTime',
         description: 'The time at which the transaction instance was issued.',
         title: 'Response issue time',
-        examples: ['12:01:34'] as unknown as ReadonlyArray<never>,
+        examples: ['12:01:34'],
       }),
       Schema.optional
     ),

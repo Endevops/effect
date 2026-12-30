@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { chargeReasonCodesKeys } from '#/values/charge-reason-codes.generated.ts';
 

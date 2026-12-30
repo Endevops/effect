@@ -1,5 +1,5 @@
-// oxlint-disable vitest/expect-expect
-import { TestSchema } from 'effect/testing';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
+import * as TestSchema from 'effect/testing/TestSchema';
 import { describe, it } from 'vite-plus/test';
 
 import { PeppolLegalMonetaryTotal } from './peppol-legal-monetary-total-schema.ts';
@@ -17,32 +17,29 @@ describe('PeppolLegalMonetaryTotal', () => {
   const testSchema = new TestSchema.Asserts(PeppolLegalMonetaryTotal);
   const decode = testSchema.decoding();
 
-  it('should parse a minimal legal monetary total', async () => {
-    await decode.succeed(validTotal);
-  });
+  it('should parse a minimal legal monetary total', () => decode.succeed(validTotal));
 
-  it('should parse a legal monetary total with optional amounts', async () => {
-    await decode.succeed({
+  it('should parse a legal monetary total with optional amounts', () =>
+    decode.succeed({
       ...validTotal,
       allowanceTotalAmount: amount(200),
       chargeTotalAmount: amount(0),
       payableRoundingAmount: amount(0),
       prepaidAmount: amount(0),
-    });
-  });
+    }));
 
-  it('should reject a total without a payable amount', async () => {
+  it('should reject a total without a payable amount', () => {
     const { payableAmount: _payable, ...noPayable } = validTotal;
-    await decode.fail(noPayable, 'Missing key\n  at ["payableAmount"]');
+    return decode.fail(noPayable, 'Missing key\n  at ["payableAmount"]');
   });
 
-  it('should reject a total without a tax inclusive amount', async () => {
+  it('should reject a total without a tax inclusive amount', () => {
     const { taxInclusiveAmount: _inclusive, ...noInclusive } = validTotal;
-    await decode.fail(noInclusive, 'Missing key\n  at ["taxInclusiveAmount"]');
+    return decode.fail(noInclusive, 'Missing key\n  at ["taxInclusiveAmount"]');
   });
 
-  it('should reject a total without a line extension amount', async () => {
+  it('should reject a total without a line extension amount', () => {
     const { lineExtensionAmount: _line, ...noLine } = validTotal;
-    await decode.fail(noLine, 'Missing key\n  at ["lineExtensionAmount"]');
+    return decode.fail(noLine, 'Missing key\n  at ["lineExtensionAmount"]');
   });
 });

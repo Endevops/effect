@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolTaxSchemeId } from '#/schemas/fields/peppol-tax-category-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';

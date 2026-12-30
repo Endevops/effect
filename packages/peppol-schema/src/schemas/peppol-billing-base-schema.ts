@@ -1,6 +1,7 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -26,7 +27,7 @@ export class PeppolContractDocumentReference extends opaque<PeppolContractDocume
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -61,7 +62,7 @@ export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDo
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         description: 'The identification of the call for tender or lot the invoice relates to.',
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
@@ -96,7 +97,7 @@ export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocument
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -132,7 +133,7 @@ export class PeppolDespatchDocumentReference extends opaque<PeppolDespatchDocume
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',

@@ -1,8 +1,10 @@
-import { Schema, SchemaGetter } from 'effect';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
 
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolPaymentMeansCodeValue } from '#/schemas/values/payment-means-code-schema.ts';
 
@@ -106,7 +108,7 @@ export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<Pepp
      * @name `cbc:Name`
      */
     name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' }), Schema.optional),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitution' }), Schema.toStandardSchemaV1)
+  }).pipe(annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitution' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -251,7 +253,7 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
      * @name cbc:PrimaryAccountNumberID
      */
     primaryAccountNumberId: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PrimaryAccountNumberID',
@@ -259,7 +261,7 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
           'The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice should never include a full card primary account number.',
         title: 'Payment card primary account number',
         pii: 'identifier',
-        examples: ['1234`'] as unknown as ReadonlyArray<never>,
+        examples: ['1234`'],
       })
     ),
 
@@ -309,7 +311,7 @@ const PeppolMeansCodeBaseSchema = /*@__PURE__*/ Schema.Struct({
    *
    * @name `#text`
    */
-  code: /*@__PURE__*/ PeppolPaymentMeansCodeValue.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
+  code: /*@__PURE__*/ PeppolPaymentMeansCodeValue.pipe(/*@__PURE__*/ annotateMetadata({ xmlValue: true })),
   /**
    * @description The means, expressed as text, for how a payment is expected to be or has been settled.
    *
@@ -321,12 +323,12 @@ const PeppolMeansCodeBaseSchema = /*@__PURE__*/ Schema.Struct({
    * @name `@name`
    */
   name: /*@__PURE__*/ Schema.String.pipe(
-    /*@__PURE__*/ Schema.annotate({
+    /*@__PURE__*/ annotateMetadata({
       xmlAttribute: true,
       xmlName: 'name',
       description: 'The means, expressed as text, for how a payment is expected to be or has been settled.',
       title: 'Payment means text',
-      examples: ['Credit transfer'] as unknown as ReadonlyArray<never>,
+      examples: ['Credit transfer'],
     }),
     Schema.optional
   ),
@@ -368,7 +370,7 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name `cbc:PaymentMeansCode`
      */
-    paymentMeansCode: PeppolPaymentMeansCode.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentMeansCode' })),
+    paymentMeansCode: PeppolPaymentMeansCode.pipe(annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentMeansCode' })),
     /**
      * @description The date when the payment is due.Format "YYYY-MM-DD". In case the Amount due for payment (BT-115) is positive, either the Payment
      * due date (BT-9) or the Payment terms (BT-20) shall be present.
@@ -381,7 +383,7 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      * @name `cbc:PaymentDueDate`
      */
     paymentDueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentDueDate' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentDueDate' }),
       Schema.optional
     ),
     /**
@@ -396,14 +398,14 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      * @name cbc:PaymentID
      */
     paymentId: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PaymentID',
         description:
           "A textual value used to establish a link between the payment and the Invoice, issued by the Seller. Used for creditor's critical reconciliation information. This information element helps the Seller to assign an incoming payment to the relevant payment process.",
         title: 'Remittance information',
-        examples: ['432948234234234`'] as unknown as ReadonlyArray<never>,
+        examples: ['432948234234234`'],
       }),
       Schema.optional
     ),

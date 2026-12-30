@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { itemClassificationCodesKeys } from '#/values/item-classification-code.generated.ts';
 

@@ -1,10 +1,11 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAddress } from '#/schemas/fields/peppol-address-schema.ts';
 import { PeppolContact } from '#/schemas/fields/peppol-contact-schema.ts';
 import { PeppolPartyLegalEntity } from '#/schemas/fields/peppol-party-legal-entity-schema.ts';
 import { PeppolPartyTaxScheme } from '#/schemas/fields/peppol-party-tax-scheme-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolElectronicAddressCode } from '#/schemas/values/electronic-codes-schema.ts';
@@ -136,7 +137,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
         pii: 'identifier',
       })
     ),
-  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -159,7 +160,9 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        *
        * @name `cbc:EndpointID`
        */
-      endpointId: /*@__PURE__*/ PeppolPartyEndpointId.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' })),
+      endpointId: /*@__PURE__*/ PeppolPartyEndpointId.pipe(
+        annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' })
+      ),
       /**
        * @example
        *   5060012349998;
@@ -169,7 +172,7 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        * @name `cac:PartyIdentification`
        */
       partyIdentification: /*@__PURE__*/ PeppolPartyIdentification.pipe(
-        /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }),
+        /*@__PURE__*/ annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }),
         Schema.optional
       ),
       /**
@@ -181,12 +184,12 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        * @name cac:PartyName
        */
       partyName: /*@__PURE__*/ PeppolPartyName.pipe(
-        /*@__PURE__*/ Schema.annotate({
+        /*@__PURE__*/ annotateMetadata({
           xmlNamespace: CAC_NAMESPACE,
           xmlPrefix: 'cac',
           xmlName: 'PartyName',
           title: 'PARTY NAME',
-          examples: ['Seller Business Name AS'] as unknown as ReadonlyArray<never>,
+          examples: ['Seller Business Name AS'],
         }),
         Schema.optional
       ),

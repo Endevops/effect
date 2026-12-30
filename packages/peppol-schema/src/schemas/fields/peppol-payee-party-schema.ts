@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 
@@ -123,7 +124,12 @@ export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
      * @name `cac:PartyIdentification`
      */
     partyIdentification: /*@__PURE__*/ PeppolPayeePartyIdentification.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification', title: 'Party Identification' }),
+      /*@__PURE__*/ annotateMetadata({
+        xmlNamespace: CAC_NAMESPACE,
+        xmlPrefix: 'cac',
+        xmlName: 'PartyIdentification',
+        title: 'Party Identification',
+      }),
       Schema.optional
     ),
 
@@ -138,7 +144,7 @@ export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
      * @name `cac:PartyName`
      */
     partyName: /*@__PURE__*/ PeppolPayeePartyName.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'PartyName',

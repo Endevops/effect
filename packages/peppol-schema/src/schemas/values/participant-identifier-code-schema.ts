@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { participantIdentifierSchemesKeys } from '#/values/participant-identifier-schemes.generated.ts';
 

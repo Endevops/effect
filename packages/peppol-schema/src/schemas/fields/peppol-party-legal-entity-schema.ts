@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 
@@ -24,7 +25,7 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      * @name cbc:RegistrationName
      */
     registrationName: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'RegistrationName',
@@ -47,7 +48,7 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
         })
       )
     ).pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', examples: [{ id: '987654321' }] }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID', examples: [{ id: '987654321' }] }),
       Schema.optional
     ),
     /**
@@ -57,7 +58,7 @@ export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
      * @name cbc:CompanyLegalForm
      */
     companyLegalForm: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyLegalForm', examples: ['Share capital'] }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyLegalForm', examples: ['Share capital'] }),
       Schema.optional
     ),
   }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' }), Schema.toStandardSchemaV1)

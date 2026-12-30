@@ -1,4 +1,4 @@
-// oxlint-disable vitest/expect-expect
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
 import { describe, it } from 'vite-plus/test';
 
 import type { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-schema.ts';
@@ -16,27 +16,22 @@ const validTaxRepresentative = {
 describe('PeppolTaxRepresentative', () => {
   const decode = decoding(PeppolTaxRepresentative);
 
-  it('should parse a tax representative', async () => {
-    await decode.succeed(validTaxRepresentative);
-  });
+  it('should parse a tax representative', () => decode.succeed(validTaxRepresentative));
 
-  it('should default the party tax scheme id to VAT', async () => {
-    await decode.succeed(
+  it('should default the party tax scheme id to VAT', () =>
+    decode.succeed(
       { ...validTaxRepresentative, partyTaxScheme: { companyId: 'FR123456789', taxSchemeId: {} } },
       { ...validTaxRepresentative, partyTaxScheme: { companyId: 'FR123456789', taxSchemeId: { id: 'VAT' } } }
-    );
-  });
+    ));
 
-  it('should reject a missing partyName', async () => {
+  it('should reject a missing partyName', () => {
     const { partyName: _name, ...rest } = validTaxRepresentative;
-    await decode.fail(rest, 'Missing key\n  at ["partyName"]');
+    return decode.fail(rest, 'Missing key\n  at ["partyName"]');
   });
 
-  it('should reject a missing postalAddress', async () => {
-    await decode.fail({ name: 'Tax Rep', partyTaxScheme: validTaxRepresentative.partyTaxScheme }, 'Missing key\n  at ["partyName"]');
-  });
+  it('should reject a missing postalAddress', () =>
+    decode.fail({ name: 'Tax Rep', partyTaxScheme: validTaxRepresentative.partyTaxScheme }, 'Missing key\n  at ["partyName"]'));
 
-  it('should reject a missing partyTaxScheme', async () => {
-    await decode.fail({ name: 'Tax Rep', postalAddress: validTaxRepresentative.postalAddress }, 'Missing key\n  at ["partyName"]');
-  });
+  it('should reject a missing partyTaxScheme', () =>
+    decode.fail({ name: 'Tax Rep', postalAddress: validTaxRepresentative.postalAddress }, 'Missing key\n  at ["partyName"]'));
 });

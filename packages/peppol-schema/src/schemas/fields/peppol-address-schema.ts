@@ -1,6 +1,7 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-schema.ts';
 
@@ -54,7 +55,7 @@ export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()
     identificationCode: /*@__PURE__*/ PeppolCountryCodeValue.pipe(
       /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'IdentificationCode' })
     ),
-  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Country' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Country' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -78,7 +79,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:StreetName`
      */
     streetName: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName', pii: 'address' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -93,7 +94,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:AdditionalStreetName`
      */
     additionalStreetName: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName', pii: 'address' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -108,7 +109,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:CityName`
      */
     cityName: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName', pii: 'address' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -123,7 +124,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:PostalZone`
      */
     postalZone: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone', pii: 'address' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone', pii: 'address' }),
       Schema.optional
     ),
 
@@ -138,7 +139,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cbc:CountrySubentity`
      */
     countrySubentity: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity', pii: 'address' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity', pii: 'address' }),
       Schema.optional
     ),
 
@@ -149,7 +150,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cac:AddressLine`
      */
     addressLine: /*@__PURE__*/ PeppolAddressLine.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AddressLine', examples: [{ line: 'Building 23' }] }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AddressLine', examples: [{ line: 'Building 23' }] }),
       Schema.optional
     ),
 
@@ -160,12 +161,7 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      * @name `cac:Country`
      */
     countryCode: /*@__PURE__*/ PeppolAddressCountryCode.pipe(
-      /*@__PURE__*/ Schema.annotate({
-        xmlNamespace: CAC_NAMESPACE,
-        xmlPrefix: 'cac',
-        xmlName: 'Country',
-        examples: [{ identificationCode: 'BE' as typeof PeppolCountryCodeValue.Type }],
-      })
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Country', examples: [{ identificationCode: 'BE' }] })
     ),
   }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' }), Schema.toStandardSchemaV1)
 ) {}

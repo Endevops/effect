@@ -1,5 +1,5 @@
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import type { PeppolCreditNoteLine } from '#/schemas/fields/peppol-credit-note-line-schema.ts';
 import type { PeppolInvoiceLine } from '#/schemas/fields/peppol-invoice-line-schema.ts';

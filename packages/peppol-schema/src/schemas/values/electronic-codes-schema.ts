@@ -5,7 +5,8 @@
  *
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/
  */
-import { Schema } from 'effect';
+
+import * as Schema from 'effect/Schema';
 
 import { electronicAddressCodesKeys } from '#/values/eas-codes.generated.ts';
 

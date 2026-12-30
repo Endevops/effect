@@ -1,4 +1,5 @@
-import { Schema, String } from 'effect';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 // RFC 4648 §4 — Base 64 Encoding
 //
@@ -31,6 +32,6 @@ const BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=
  *   const value = 'SGVsbG8=';
  *   ```;
  */
-export class PeppolBase64 extends Schema.String.check(Schema.makeFilter((val: string) => BASE64_RE.test(String.replace(/\r?\n/g, '')(val))))
+export class PeppolBase64 extends Schema.String.check(Schema.makeFilter((val: string) => BASE64_RE.test(String.replaceAll(/\r?\n/g, '')(val))))
   .annotate({ message: 'Invalid base64' })
   .pipe(Schema.toStandardSchemaV1) {}

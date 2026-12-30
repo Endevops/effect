@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -27,11 +28,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:LineExtensionAmount (+ @currencyID)`
      */
     lineExtensionAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineExtensionAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         description: 'Sum of all Invoice line net amounts in the Invoice.',
         title: 'Sum of Invoice line amount',
       })
@@ -51,11 +52,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:TaxExclusiveAmount (+ @currencyID)`
      */
     taxExclusiveAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxExclusiveAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Invoice total amount without VAT',
         description: 'The total amount of the Invoice without VAT.',
       })
@@ -74,11 +75,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:TaxInclusiveAmount (+ @currencyID)`
      */
     taxInclusiveAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxInclusiveAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Invoice total amount with VAT',
         description: 'The total amount of the Invoice with VAT.',
       })
@@ -98,11 +99,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:AllowanceTotalAmount (+ @currencyID)`
      */
     allowanceTotalAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AllowanceTotalAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Sum of allowances on document level',
         description: 'Sum of all allowances on document level in the Invoice.',
       }),
@@ -123,11 +124,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:ChargeTotalAmount (+ @currencyID)`
      */
     chargeTotalAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ChargeTotalAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Sum of charges on document level',
         description: 'Sum of all charges on document level in the Invoice.',
       }),
@@ -148,11 +149,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:PrepaidAmount (+ @currencyID)`
      */
     prepaidAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PrepaidAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Paid amount',
         description: 'The sum of amounts which have been paid in advances.',
       }),
@@ -173,11 +174,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:PayableRoundingAmount (+ @currencyID)`
      */
     payableRoundingAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PayableRoundingAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Rounding amount',
         description: 'The rounding amount applied to the Invoice total.',
       }),
@@ -198,11 +199,11 @@ export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()
      * @name `cbc:PayableAmount (+ @currencyID)`
      */
     payableAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PayableAmount',
-        examples: [{ value: 3800, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 3800, currencyId: 'EUR' }],
         title: 'Amount due for payment',
         description:
           'The amount due for payment on the Invoice, after accounting for all allowances, charges, prepayments, and rounding adjustments.',

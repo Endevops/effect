@@ -94,7 +94,7 @@ describe('formatQuantityWithUnit', () => {
     });
 
     it('should handle large values', () => {
-      const result = formatQuantityWithUnit(1000000, 'KGM', 'en-US', 'short');
+      const result = formatQuantityWithUnit(1_000_000, 'KGM', 'en-US', 'short');
       expect(result).toBe('1,000,000 kg');
     });
   });

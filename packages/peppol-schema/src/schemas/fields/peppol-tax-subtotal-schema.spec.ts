@@ -1,5 +1,5 @@
-// oxlint-disable vitest/expect-expect
-import { TestSchema } from 'effect/testing';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
+import * as TestSchema from 'effect/testing/TestSchema';
 import { describe, it } from 'vite-plus/test';
 
 import { PeppolTaxSubTotal } from './peppol-tax-subtotal-schema.ts';
@@ -14,22 +14,14 @@ describe('PeppolTaxSubtotal', () => {
   const testSchema = new TestSchema.Asserts(PeppolTaxSubTotal);
   const decode = testSchema.decoding();
 
-  it('should parse a tax subtotal', async () => {
-    await decode.succeed(validTaxSubtotal);
-  });
+  it('should parse a tax subtotal', () => decode.succeed(validTaxSubtotal));
 
-  it('should reject a missing taxAmount', async () => {
-    await decode.fail(
-      { taxCategory: validTaxSubtotal.taxCategory, taxableAmount: validTaxSubtotal.taxableAmount },
-      'Missing key\n  at ["taxAmount"]'
-    );
-  });
+  it('should reject a missing taxAmount', () =>
+    decode.fail({ taxCategory: validTaxSubtotal.taxCategory, taxableAmount: validTaxSubtotal.taxableAmount }, 'Missing key\n  at ["taxAmount"]'));
 
-  it('should reject a missing taxableAmount', async () => {
-    await decode.fail({ taxAmount: validTaxSubtotal.taxAmount, taxCategory: { id: 'S', taxSchemeId: {} } }, 'Missing key\n  at ["taxableAmount"]');
-  });
+  it('should reject a missing taxableAmount', () =>
+    decode.fail({ taxAmount: validTaxSubtotal.taxAmount, taxCategory: { id: 'S', taxSchemeId: {} } }, 'Missing key\n  at ["taxableAmount"]'));
 
-  it('should reject a missing taxCategory', async () => {
-    await decode.fail({ taxAmount: validTaxSubtotal.taxAmount, taxableAmount: validTaxSubtotal.taxableAmount }, 'Missing key\n  at ["taxCategory"]');
-  });
+  it('should reject a missing taxCategory', () =>
+    decode.fail({ taxAmount: validTaxSubtotal.taxAmount, taxableAmount: validTaxSubtotal.taxableAmount }, 'Missing key\n  at ["taxCategory"]'));
 });

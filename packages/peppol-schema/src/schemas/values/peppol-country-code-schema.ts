@@ -7,7 +7,7 @@
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/ISO3166/
  */
 
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { countryCodesKeys } from '#/values/country-code.generated.ts';
 

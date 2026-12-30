@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { dutyTaxFeeCategoriesKeys } from '#/values/duty-tax-fee-categories.generated.ts';
 

@@ -5,7 +5,7 @@
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/ISO4217/
  */
 
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { currencyCodesKeys } from '#/values/currency-code.generated.ts';
 

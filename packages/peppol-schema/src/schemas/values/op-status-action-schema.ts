@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { opStatusActionKeys } from '#/values/op-status-action.generated.ts';
 

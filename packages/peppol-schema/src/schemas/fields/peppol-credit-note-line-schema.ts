@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolOrderLineReference } from '#/schemas/fields/peppol-base-line-schema.ts';
@@ -9,6 +9,7 @@ import { PeppolLineItem } from '#/schemas/fields/peppol-line-item-schema.ts';
 import { PeppolLinePrice } from '#/schemas/fields/peppol-line-price-schema.ts';
 import { PeppolQuantity } from '#/schemas/fields/peppol-quantity-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
@@ -30,14 +31,14 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
      * @cardinality 1..1
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
         pii: 'identifier',
         description: 'A unique identifier for the individual line within the Invoice.',
         title: 'Invoice line identifier',
-        examples: ['12'] as unknown as ReadonlyArray<never>,
+        examples: ['12'],
       })
     ),
 
@@ -54,13 +55,13 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
      * @cardinality 0..1
      */
     note: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Note',
         description: 'A textual note that gives unstructured information that is relevant to the Invoice line.',
         title: 'Invoice line note',
-        examples: ['New article number 12345'] as unknown as ReadonlyArray<never>,
+        examples: ['New article number 12345'],
       }),
       Schema.optional
     ),
@@ -97,12 +98,12 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
         })
       ),
     }).pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'CreditedQuantity',
         description: 'Invoiced/Credited quantity.',
-        examples: ['{ value: 40, unitCode: "C62" }'] as unknown as ReadonlyArray<never>,
+        examples: ['{ value: 40, unitCode: "C62" }'],
       })
     ),
 
@@ -120,14 +121,14 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
      * @cardinality 1..1
      */
     lineExtensionAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineExtensionAmount',
         description:
           'The total amount of the Invoice line. The amount is “net” without VAT, i.e. inclusive of line level allowances and charges as well as other relevant taxes. Must be rounded to maximum 2 decimals.',
         title: 'Invoice line net amount',
-        examples: [{ value: 2145.0, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 2145.0, currencyId: 'EUR' }],
       })
     ),
 
@@ -144,13 +145,13 @@ export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
      * @cardinality 0..1
      */
     accountingCost: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AccountingCost',
         description: "A textual value that specifies where to book the relevant data into the Buyer's financial accounts.",
         title: 'Invoice line Buyer accounting reference',
-        examples: ['1287:65464`'] as unknown as ReadonlyArray<never>,
+        examples: ['1287:65464`'],
       }),
       Schema.optional
     ),

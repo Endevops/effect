@@ -1,7 +1,9 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PeppolBase64 } from './peppol-base-64-schema.ts';
+
+const isBase64 = Schema.is(PeppolBase64);
 
 describe('PeppolBase64', () => {
   it.for([
@@ -40,7 +42,7 @@ describe('PeppolBase64', () => {
     // PEM-style 76-char lines with CRLF (real-world certificate block shape)
     'YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXpBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWjAx\r\nMjM0NTY3ODk=',
   ] as const)('should parse %s as base64', val => {
-    expect(Schema.is(PeppolBase64)(val)).toBe(true);
+    expect(isBase64(val)).toBe(true);
   });
 
   it.for([
@@ -81,6 +83,6 @@ describe('PeppolBase64', () => {
     '\u00f1o\u00f1o',
     '\uD83D\uDD11',
   ] as const)('should not parse %s as base64', val => {
-    expect(Schema.is(PeppolBase64)(val)).toBe(false);
+    expect(isBase64(val)).toBe(false);
   });
 });

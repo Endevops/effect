@@ -15,5 +15,5 @@ import { creditNoteTypeCodes } from '#/values/credit-notes-type-codes.generated.
  * @returns The description registered for the code, for example `'Credit note'`.
  */
 export function getCreditNoteTypeCodeDescription(code: PeppolCreditNoteTypeCode): string {
-  return (creditNoteTypeCodes as Record<string, string>)[code] as string;
+  return creditNoteTypeCodes[code];
 }

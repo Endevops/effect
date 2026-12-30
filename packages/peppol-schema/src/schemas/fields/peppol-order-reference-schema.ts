@@ -1,6 +1,7 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -25,14 +26,14 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
         pii: 'identifier',
         description:
           'An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the Buyer. An invoice must have buyer reference (BT-10) or purchase order reference. In cases where sales order reference is provided, but there\'s no purchase order reference, then use value "NA" as this element is mandatory in UBL.',
-        examples: ['98776'] as unknown as ReadonlyArray<never>,
+        examples: ['98776'],
         title: 'Purchase order reference',
       })
     ),
@@ -48,14 +49,14 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
      * @name `cbc:SalesOrderID`
      */
     salesOrderId: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'SalesOrderID',
         pii: 'identifier',
         description:
           'An identifier of a referenced Sales order, issued by the Seller. In cases where sales order reference is provided, but there\'s no purchase order reference, then set cac:OrderReference/cbc:ID to value "NA" as this element is mandatory in UBL.',
-        examples: ['112233'] as unknown as ReadonlyArray<never>,
+        examples: ['112233'],
         title: 'Sales order reference',
       }),
       Schema.optional

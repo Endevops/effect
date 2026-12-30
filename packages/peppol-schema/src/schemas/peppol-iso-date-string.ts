@@ -1,4 +1,6 @@
-import { DateTime, Schema, SchemaGetter } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
 
 import { opaque } from '#/schemas/utils/opaque.ts';
 
@@ -13,7 +15,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 export class PeppolIsoDateString extends opaque<PeppolIsoDateString>()(
   /*@__PURE__*/ Schema.String.check(/*@__PURE__*/ Schema.isPattern(/^\d{4}-\d{2}-\d{2}Z?$/)).pipe(
     /*@__PURE__*/ Schema.decodeTo(Schema.DateTimeUtc, {
-      decode: /*@__PURE__*/ SchemaGetter.map(/*@__PURE__*/ SchemaGetter.dateTimeUtcFromInput(), DateTime.removeTime),
+      decode: /*@__PURE__*/ SchemaGetter.dateTimeUtcFromInput().pipe(SchemaGetter.map(DateTime.removeTime)),
       encode: /*@__PURE__*/ SchemaGetter.transform(DateTime.formatIsoDate),
     }),
     Schema.toStandardSchemaV1

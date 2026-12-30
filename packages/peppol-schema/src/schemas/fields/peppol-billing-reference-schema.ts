@@ -1,7 +1,9 @@
-import { DateTime, Schema } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -28,7 +30,7 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -51,7 +53,7 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
      * @name `cbc:IssueDate`
      */
     issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',

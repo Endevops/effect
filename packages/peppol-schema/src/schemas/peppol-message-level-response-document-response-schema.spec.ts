@@ -1,5 +1,5 @@
-// oxlint-disable vitest/expect-expect
-import { TestSchema } from 'effect/testing';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
+import * as TestSchema from 'effect/testing/TestSchema';
 import { describe, it } from 'vite-plus/test';
 
 import { PeppolMessageLevelResponseDocumentResponse } from './peppol-message-level-response-document-response-schema.ts';
@@ -19,35 +19,26 @@ describe('PeppolMessageLevelResponseDocumentResponse', () => {
   const testSchema = new TestSchema.Asserts(PeppolMessageLevelResponseDocumentResponse);
   const decode = testSchema.decoding();
 
-  it('should decode a valid document response', async () => {
-    await decode.succeed(validDocumentResponse);
-  });
+  it('should decode a valid document response', () => decode.succeed(validDocumentResponse));
 
-  it('should reject a document response without a response', async () => {
+  it('should reject a document response without a response', () => {
     const { response: _response, ...noResponse } = validDocumentResponse;
-    await decode.fail(noResponse, 'Missing key\n  at ["response"]');
+    return decode.fail(noResponse, 'Missing key\n  at ["response"]');
   });
 
-  it('should decode a document response without a line response array', async () => {
+  it('should decode a document response without a line response array', () => {
     const { lineResponse: _lineResponse, ...noLineResponse } = validDocumentResponse;
-    await decode.succeed(noLineResponse);
+    return decode.succeed(noLineResponse);
   });
 
-  it('should decode a document response with no line responses', async () => {
-    await decode.succeed({ ...validDocumentResponse, lineResponse: [] });
-  });
+  it('should decode a document response with no line responses', () => decode.succeed({ ...validDocumentResponse, lineResponse: [] }));
 
-  it('should reject a document response with an invalid response code', async () => {
-    await decode.fail(
-      { ...validDocumentResponse, response: { responseCode: 'ZZ' } },
-      'Expected "AB" | "AP" | "RE"\n  at ["response"]["responseCode"]'
-    );
-  });
+  it('should reject a document response with an invalid response code', () =>
+    decode.fail({ ...validDocumentResponse, response: { responseCode: 'ZZ' } }, 'Expected "AB" | "AP" | "RE"\n  at ["response"]["responseCode"]'));
 
-  it('should reject a line response without a line reference', async () => {
-    await decode.fail(
+  it('should reject a line response without a line reference', () =>
+    decode.fail(
       { ...validDocumentResponse, lineResponse: [{ response: lineResponse.response }] },
       'Missing key\n  at ["lineResponse"][0]["lineReference"]'
-    );
-  });
+    ));
 });

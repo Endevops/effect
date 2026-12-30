@@ -1,9 +1,13 @@
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Effect, Schema } from 'effect';
-// oxlint-disable vitest/expect-expect
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PeppolCreditNote } from '#/schemas/peppol-credit-note-schema.ts';
+
+const decodeCreditNote = Schema.decodeEffect(PeppolCreditNote);
 import { decoding } from '#/test/schema-asserts.ts';
 import { rootChildElementNames } from '#/test/xsd-sequence.ts';
 
@@ -59,8 +63,8 @@ const validCreditNote = {
 
 describe('PeppolCreditNote', () => {
   const decode = decoding(PeppolCreditNote, { parseOptions: { errors: 'all' } });
-  it('should parse valid credit note', async () => {
-    await decode.succeed(validCreditNote, {
+  it('should parse valid credit note', () =>
+    decode.succeed(validCreditNote, {
       accountingCustomerParty: {
         party: {
           endpointId: { id: '9876543210', schemeId: '0088' },
@@ -108,31 +112,27 @@ describe('PeppolCreditNote', () => {
           ],
         },
       ],
-    });
-  });
+    }));
 
-  it('should reject credit note without required id', async () => {
+  it('should reject credit note without required id', () => {
     const { id: _id, ...noId } = validCreditNote;
-    await decode.fail(noId, 'Missing key\n  at ["id"]');
+    return decode.fail(noId, 'Missing key\n  at ["id"]');
   });
 
-  it('should reject credit note without credit note lines', async () => {
-    await decode.fail({ ...validCreditNote, creditNoteLines: [] }, 'Expected a value with a length of at least 1\n  at ["creditNoteLines"]');
-  });
+  it('should reject credit note without credit note lines', () =>
+    decode.fail({ ...validCreditNote, creditNoteLines: [] }, 'Expected a value with a length of at least 1\n  at ["creditNoteLines"]'));
 
-  it('should reject credit note with invalid credit note type code', async () => {
-    await decode.fail({ ...validCreditNote, creditNoteTypeCode: '999' }, 'Expected "81" | "83" | "381" | "396" | "532"\n  at ["creditNoteTypeCode"]');
-  });
+  it('should reject credit note with invalid credit note type code', () =>
+    decode.fail({ ...validCreditNote, creditNoteTypeCode: '999' }, 'Expected "81" | "83" | "381" | "396" | "532"\n  at ["creditNoteTypeCode"]'));
 
-  it('should reject credit note with invalid issue date', async () => {
-    await decode.fail(
+  it('should reject credit note with invalid issue date', () =>
+    decode.fail(
       { ...validCreditNote, issueDate: 'not-a-date' },
       'Expected a string matching the RegExp ^\\d{4}-\\d{2}-\\d{2}Z?$\n  at ["issueDate"]'
-    );
-  });
+    ));
 
-  it('should parse credit note with optional fields', async () => {
-    await decode.succeed(
+  it('should parse credit note with optional fields', () =>
+    decode.succeed(
       { ...validCreditNote, note: 'Credit note for returned goods', buyerReference: 'ref-001', orderReference: { id: 'PO-001' } },
       {
         accountingCustomerParty: {
@@ -186,12 +186,11 @@ describe('PeppolCreditNote', () => {
           },
         ],
       }
-    );
-  });
+    ));
 
-  it('should apply default customizationId when omitted', async () => {
+  it('should apply default customizationId when omitted', () => {
     const { customizationId: _cid, ...noCustomization } = validCreditNote;
-    await decode.succeed(noCustomization, {
+    return decode.succeed(noCustomization, {
       accountingCustomerParty: {
         party: {
           endpointId: { id: '9876543210', schemeId: '0088' },
@@ -243,7 +242,7 @@ describe('PeppolCreditNote', () => {
   });
 
   it('should not contains invalid nodes', () => {
-    const encoded = Effect.runSync(Schema.decodeEffect(PeppolCreditNote)(validCreditNote));
+    const encoded = Effect.runSync(decodeCreditNote(validCreditNote));
     const result = Effect.runSync(Schema.encodeEffect(PeppolCreditNote.pipe(toCodecXml()))(encoded));
     expect(result).not.toContain('ubl:customizationId');
     expect(result).not.toContain('ubl:profileId');
@@ -252,7 +251,7 @@ describe('PeppolCreditNote', () => {
   describe('xsd sequence', () => {
     it('renders the root children in UBL CreditNote sequence order', () => {
       const decoded = Effect.runSync(
-        Schema.decodeEffect(PeppolCreditNote)({ ...validCreditNote, note: 'A note', orderReference: { id: 'PO-001' }, taxPointDate: '2024-01-10' })
+        decodeCreditNote({ ...validCreditNote, note: 'A note', orderReference: { id: 'PO-001' }, taxPointDate: '2024-01-10' })
       );
       const xml = Effect.runSync(Schema.encodeEffect(PeppolCreditNote.pipe(toCodecXml()))(decoded));
 

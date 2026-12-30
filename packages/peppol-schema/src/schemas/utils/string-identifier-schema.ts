@@ -1,4 +1,5 @@
-import { Schema, SchemaGetter } from 'effect';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
 
 export const StringIdentifierSchema = <
   S extends Schema.Struct<{ id: Schema.String; schemeId: Schema.optional<Scheme> }>,

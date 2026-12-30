@@ -1,5 +1,5 @@
-// oxlint-disable vitest/expect-expect
-import { TestSchema } from 'effect/testing';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
+import * as TestSchema from 'effect/testing/TestSchema';
 import { describe, it } from 'vite-plus/test';
 
 import { PeppolPartySchema } from './peppol-party-base-schema.ts';
@@ -16,12 +16,10 @@ describe('PeppolPartyBase', () => {
   const testSchema = new TestSchema.Asserts(PeppolPartySchema);
   const decode = testSchema.decoding();
 
-  it('should parse a minimal party', async () => {
-    await decode.succeed(validParty);
-  });
+  it('should parse a minimal party', () => decode.succeed(validParty));
 
-  it('should parse with all optional fields', async () => {
-    await decode.succeed({
+  it('should parse with all optional fields', () =>
+    decode.succeed({
       party: {
         ...validParty.party,
         contact: { electronicMail: 'john@example.com', name: 'John', telephone: '123' },
@@ -29,25 +27,22 @@ describe('PeppolPartyBase', () => {
         partyName: { name: 'Trading Name' },
         partyTaxSchemes: [{ companyId: 'GB123', taxSchemeId: { id: 'VAT' } }],
       },
-    });
-  });
+    }));
 
-  it('should reject a missing endpointId', async () => {
-    await decode.fail(
+  it('should reject a missing endpointId', () =>
+    decode.fail(
       { party: { postalAddress: validParty.party.postalAddress, partyLegalEntity: validParty.party.partyLegalEntity } },
       'Missing key\n  at ["party"]["endpointId"]'
-    );
-  });
+    ));
 
-  it('should reject a missing postalAddress', async () => {
-    await decode.fail(
+  it('should reject a missing postalAddress', () =>
+    decode.fail(
       { party: { endpointId: validParty.party.endpointId, partyLegalEntity: validParty.party.partyLegalEntity } },
       'Missing key\n  at ["party"]["postalAddress"]'
-    );
-  });
+    ));
 
-  it('should reject more than two partyTaxSchemes', async () => {
-    await decode.fail(
+  it('should reject more than two partyTaxSchemes', () =>
+    decode.fail(
       {
         party: {
           ...validParty.party,
@@ -59,6 +54,5 @@ describe('PeppolPartyBase', () => {
         },
       },
       'Expected a value with a length of at most 2\n  at ["party"]["partyTaxSchemes"]'
-    );
-  });
+    ));
 });

@@ -1,5 +1,8 @@
 import { assert, describe, expect, it, layer } from '@effect/vitest';
-import { Effect, Layer, Result, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import { parseZoneOffsetFromString, PeppolXsdTime } from './peppol-xsd-time-schema.ts';
 

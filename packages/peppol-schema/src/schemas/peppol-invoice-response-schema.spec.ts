@@ -1,12 +1,16 @@
-// oxlint-disable vitest/expect-expect
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Effect, Schema } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { decoding } from '#/test/schema-asserts.ts';
 import { rootChildElementNames } from '#/test/xsd-sequence.ts';
 
 import { PeppolInvoiceResponse } from './peppol-invoice-response-schema.ts';
+
+const decodeInvoiceResponse = Schema.decodeEffect(PeppolInvoiceResponse);
 
 const validInvoiceResponse = {
   customizationId: 'urn:fdc:peppol.eu:poacc:trns:invoice_response:3',
@@ -54,8 +58,8 @@ describe('PeppolInvoiceResponse', () => {
     vi.useRealTimers();
   });
 
-  it('should decode a valid invoice response', async () => {
-    await decode.succeed(validInvoiceResponse, {
+  it('should decode a valid invoice response', () =>
+    decode.succeed(validInvoiceResponse, {
       customizationId: 'urn:fdc:peppol.eu:poacc:trns:invoice_response:3',
       documentResponse: {
         documentReference: { documentTypeCode: '380', id: 'inv021', issueDate: DateTime.makeUnsafe('2018-09-22') },
@@ -88,12 +92,11 @@ describe('PeppolInvoiceResponse', () => {
         partyIdentification: { id: { id: 'DK88776655', schemeId: '0184' } },
         partyLegalEntity: { registrationName: 'Buyer organization' },
       },
-    });
-  });
+    }));
 
-  it('should decode an invoice response without optional issue time and note', async () => {
+  it('should decode an invoice response without optional issue time and note', () => {
     const { issueTime: _issueTime, note: _note, ...withoutOptionals } = validInvoiceResponse;
-    await decode.succeed(withoutOptionals, {
+    return decode.succeed(withoutOptionals, {
       customizationId: 'urn:fdc:peppol.eu:poacc:trns:invoice_response:3',
       documentResponse: {
         documentReference: { documentTypeCode: '380', id: 'inv021', issueDate: DateTime.makeUnsafe('2018-09-22') },
@@ -127,32 +130,29 @@ describe('PeppolInvoiceResponse', () => {
     });
   });
 
-  it('should reject an invoice response without required id', async () => {
+  it('should reject an invoice response without required id', () => {
     const { id: _id, ...noId } = validInvoiceResponse;
-    await decode.fail(noId, 'Missing key\n  at ["id"]');
+    return decode.fail(noId, 'Missing key\n  at ["id"]');
   });
 
-  it('should reject an invoice response with a message level response profile id', async () => {
-    await decode.fail(
+  it('should reject an invoice response with a message level response profile id', () =>
+    decode.fail(
       { ...validInvoiceResponse, profileId: 'urn:fdc:peppol.eu:poacc:bis:mlr:3' },
       'Expected "urn:fdc:peppol.eu:poacc:bis:invoice_response:3"\n  at ["profileId"]'
-    );
-  });
+    ));
 
-  it('should reject an invoice response with an invalid issue time', async () => {
-    await decode.fail({ ...validInvoiceResponse, issueTime: '25:00:00' }, 'Invalid ISO time\n  at ["issueTime"]');
-  });
+  it('should reject an invoice response with an invalid issue time', () =>
+    decode.fail({ ...validInvoiceResponse, issueTime: '25:00:00' }, 'Invalid ISO time\n  at ["issueTime"]'));
 
-  it('should reject an invoice response with an unknown response code', async () => {
-    await decode.fail(
+  it('should reject an invoice response with an unknown response code', () =>
+    decode.fail(
       { ...validInvoiceResponse, documentResponse: { ...validInvoiceResponse.documentResponse, response: { responseCode: 'ZZ' } } },
       'Expected "UQ" | "RE" | "CA"\n  at ["documentResponse"]["response"]["responseCode"]\nExpected "AB" | "AP" | "IP" | "PD"\n  at ["documentResponse"]["response"]["responseCode"]'
-    );
-  });
+    ));
 
-  it('should reject an invoice response without a document reference', async () => {
+  it('should reject an invoice response without a document reference', () => {
     const { documentReference: _documentReference, ...withoutDocumentReference } = validInvoiceResponse.documentResponse;
-    await decode.fail(
+    return decode.fail(
       { ...validInvoiceResponse, documentResponse: withoutDocumentReference },
       'Missing key\n  at ["documentResponse"]["documentReference"]'
     );
@@ -160,7 +160,7 @@ describe('PeppolInvoiceResponse', () => {
 
   describe('xsd sequence', () => {
     it('renders the root children in UBL ApplicationResponse sequence order', () => {
-      const decoded = Effect.runSync(Schema.decodeEffect(PeppolInvoiceResponse)(validInvoiceResponse));
+      const decoded = Effect.runSync(decodeInvoiceResponse(validInvoiceResponse));
       const xml = Effect.runSync(Schema.encodeEffect(PeppolInvoiceResponse.pipe(toCodecXml()))(decoded));
 
       expect(rootChildElementNames(xml)).toEqual([
