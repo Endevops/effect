@@ -4,7 +4,8 @@
  * @effect-diagnostics nodeBuiltinImport:off
  */
 
-import { Effect, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -23,10 +24,19 @@ export const fixtures = {
   vatCategoryE: '#/test/files/v3/invoice/vat-category-E.xml',
   vatCategoryO: '#/test/files/v3/invoice/vat-category-O.xml',
 } as const;
-const decodeDocument = Schema.decodeUnknownEffect(PeppolDocumentSchema);
 
-export async function decodeFixture(filename: string): Promise<PeppolDocument> {
-  const content = await import(`${filename}?raw`).then(i => i.default as unknown);
-  const decoded = await Effect.runPromise(decodeDocument(content, { reportInput: true }));
-  return decoded as PeppolDocument;
+const decodeDocument = Schema.decodeUnknownEffect(PeppolDocumentSchema, { reportInput: true });
+
+const isPeppolDocument = (document: (typeof PeppolDocumentSchema)['Type']): document is PeppolDocument =>
+  'invoiceLines' in document || 'creditNoteLines' in document;
+
+export function decodeFixture(filename: string): Promise<PeppolDocument> {
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const content: unknown = yield* Effect.promise(() => import(`${filename}?raw`).then(module => module.default));
+      const decoded = yield* decodeDocument(content);
+      if (!isPeppolDocument(decoded)) return yield* Effect.die(new Error(`Expected an invoice or credit note in ${filename}`));
+      return decoded;
+    })
+  );
 }

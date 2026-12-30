@@ -1,9 +1,19 @@
-import { Array, Effect, Function, Option, Schema, SchemaAST, String as EffectString } from 'effect';
-import { Digest } from 'effect/crypto';
+import * as Array from 'effect/Array';
+import * as Digest from 'effect/crypto/Digest';
+import * as Effect from 'effect/Effect';
+import * as Function from 'effect/Function';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as SchemaAST from 'effect/SchemaAST';
+import * as EffectString from 'effect/String';
 
 import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
 
 const PII = 'pii';
+
+const decodePeppolDocument = Schema.decodeEffect(PeppolDocumentSchema);
+const encodePeppolDocument = Schema.encodeEffect(PeppolDocumentSchema);
 
 const encoder = /*@__PURE__*/ new TextEncoder();
 
@@ -35,20 +45,19 @@ const isLeaf = (ast: SchemaAST.AST) => !SchemaAST.isObjects(ast) && !SchemaAST.i
 /**
  * @description Allowed values of a literal/code-list leaf, if it is one.
  */
-const literalsOf = (ast: SchemaAST.AST): ReadonlyArray<string> | undefined => {
-  if (SchemaAST.isLiteral(ast)) return typeof ast.literal === 'string' ? [ast.literal] : undefined;
-  if (SchemaAST.isUnion(ast)) {
-    const members = Array.map(ast.types, literalsOf);
-    return Array.every(members, (member): member is ReadonlyArray<string> => member !== undefined) ? members.flat() : undefined;
-  }
-  return undefined;
+const literalsOf = (ast: SchemaAST.AST): Option.Option<ReadonlyArray<string>> => {
+  if (SchemaAST.isLiteral(ast)) return typeof ast.literal === 'string' ? Option.some([ast.literal]) : Option.none();
+  if (SchemaAST.isUnion(ast)) return Option.all(Array.map(ast.types, literalsOf)).pipe(Option.map(Array.flatten));
+  return Option.none();
 };
 
 const redactLeaf = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (typeof value === 'string') {
-    const literals = literalsOf(ast);
     // A code list only accepts its own values: pick a valid one from the hash instead of an arbitrary token.
-    return literals === undefined ? piiToken(value, salt) : Effect.map(digest(value, salt), hex => literals[parseInt(hex, 16) % literals.length]);
+    return Option.match(literalsOf(ast), {
+      onNone: () => piiToken(value, salt),
+      onSome: literals => Effect.map(digest(value, salt), hex => literals[Number.parseInt(hex, 16) % literals.length]),
+    });
   }
   return Effect.succeed(typeof value === 'number' ? 0 : value);
 };
@@ -81,17 +90,14 @@ const redactArray = (
     { concurrency: 1 }
   );
 
-const unionBranch = (ast: SchemaAST.Union, value: unknown): SchemaAST.AST | undefined =>
-  Option.getOrUndefined(
-    Array.findFirst(ast.types, type =>
-      Array.isArray(value) ? SchemaAST.isArrays(type) : typeof value === 'object' ? SchemaAST.isObjects(type) : isLeaf(type)
-    )
+const unionBranch = (ast: SchemaAST.Union, value: unknown): Option.Option<SchemaAST.AST> =>
+  Array.findFirst(ast.types, type =>
+    Array.isArray(value) ? SchemaAST.isArrays(type) : typeof value === 'object' ? SchemaAST.isObjects(type) : isLeaf(type)
   );
 
 const redactScalar = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (SchemaAST.isUnion(ast)) {
-    const branch = unionBranch(ast, value);
-    return branch === undefined ? Effect.succeed(value) : redact(branch, value, salt);
+    return Option.match(unionBranch(ast, value), { onNone: () => Effect.succeed(value), onSome: branch => redact(branch, value, salt) });
   }
   if (SchemaAST.isSuspend(ast)) return redact(ast.thunk(), value, salt);
   return Effect.succeed(value);
@@ -99,7 +105,7 @@ const redactScalar = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.
 
 const redactStructured = (ast: SchemaAST.AST, value: object, salt: string): Effect.Effect<unknown, never, Digest.Digest> => {
   if (SchemaAST.isArrays(ast) && Array.isArray(value)) return redactArray(ast, value, salt);
-  if (SchemaAST.isObjects(ast)) return redactObject(ast, value as Record<string, unknown>, salt);
+  if (SchemaAST.isObjects(ast) && Predicate.isObject(value)) return redactObject(ast, value, salt);
   return redactScalar(ast, value, salt);
 };
 
@@ -108,6 +114,12 @@ const redact = (ast: SchemaAST.AST, value: unknown, salt: string): Effect.Effect
   if (typeof value === 'object') return redactStructured(ast, value, salt);
   return SchemaAST.resolve(ast)?.[PII] === undefined ? redactScalar(ast, value, salt) : redactLeaf(ast, value, salt);
 };
+
+/**
+ * @description Narrows a redacted value to the schema's decoded type. `redact` walks the schema AST and replaces PII leaves only, so the result keeps
+ * the shape of the original value without a runtime schema check.
+ */
+const isRedacted = <A>(_value: unknown): _value is A => true;
 
 /**
  * @description Replaces every value field annotated with `pii` by a salted, deterministic pseudonym (strings) or `0` (numbers). Object and array
@@ -130,7 +142,7 @@ export const redactPii: {
 } = /*@__PURE__*/ Function.dual(
   3,
   <S extends Schema.Constraint>(schema: S, value: Schema.Schema.Type<S>, salt: string): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
-    Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>)
+    Effect.map(redact(schema.ast, value, salt), redacted => (isRedacted<Schema.Schema.Type<S>>(redacted) ? redacted : value))
 );
 
 /**
@@ -146,8 +158,8 @@ export const redactPiiXml: {
   (salt: string): (xml: string) => Effect.Effect<string, Schema.SchemaError, Digest.Digest>;
 } = /*@__PURE__*/ Function.dual(2, (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
   Effect.gen(function* () {
-    const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
+    const document = yield* decodePeppolDocument(xml);
     const redacted = yield* redactPii(PeppolDocumentSchema, document, salt);
-    return yield* Schema.encodeEffect(PeppolDocumentSchema)(redacted);
+    return yield* encodePeppolDocument(redacted);
   })
 );

@@ -18,7 +18,7 @@ describe('isValidGLN', () => {
   it.each([
     ['9501101530004', 'wrong check digit', { actual: 4, expected: 3 }],
     ['950110153000', 'too short', { actual: 0, expected: 7 }],
-    ['', 'empty string', { actual: NaN, expected: 0 }],
+    ['', 'empty string', { actual: Number.NaN, expected: 0 }],
   ])('should reject %s (%s)', (value, _, expected) => {
     expect(isValidGLN(value)).toEqual({ success: false, ...expected });
   });
@@ -29,6 +29,6 @@ describe('isValidGLN', () => {
 
   it('should treat an undefined value as an empty string', () => {
     // The `val ?? ''` fallback
-    expect(isValidGLN(undefined as unknown as string)).toEqual({ success: false, actual: NaN, expected: 0 });
+    expect(isValidGLN(undefined as unknown as string)).toEqual({ success: false, actual: Number.NaN, expected: 0 });
   });
 });

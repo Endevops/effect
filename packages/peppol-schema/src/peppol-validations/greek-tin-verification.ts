@@ -1,4 +1,5 @@
-import { Array, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as String from 'effect/String';
 
 /**
  * @description Greek TIN verification.
@@ -14,9 +15,9 @@ import { Array, String } from 'effect';
  */
 export function greekTinVerification(val: string): boolean {
   if (!/^\d{9}$/.test(val)) return false;
-  const digits = Array.map(String.split(val, ''), Number) as [number, number, number, number, number, number, number, number, number];
-  const checksum =
-    digits[7] * 2 + digits[6] * 4 + digits[5] * 8 + digits[4] * 16 + digits[3] * 32 + digits[2] * 64 + digits[1] * 128 + digits[0] * 256;
+  const digits = Array.map(String.split(val, ''), Number);
+  const weights = [256, 128, 64, 32, 16, 8, 4, 2];
+  const checksum = Array.reduce(weights, 0, (sum, weight, index) => sum + (digits[index] ?? 0) * weight);
 
-  return (checksum % 11) % 10 === digits[8];
+  return (checksum % 11) % 10 === Number(String.slice(8, 9)(val));
 }

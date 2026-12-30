@@ -1,5 +1,19 @@
+import type { XmlValue } from '@endevops/effect-codec-xml';
+
 import { parseXml, toCodecXml } from '@endevops/effect-codec-xml';
-import { Arbitrary, Array, DateTime, Effect, Number, Option, Record, Schema, String } from 'effect';
+import * as Arbitrary from 'effect/Arbitrary';
+import * as Array from 'effect/Array';
+import * as Context from 'effect/Context';
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Number from 'effect/Number';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * @description The direct child element names of an XML document, in document order. Attributes (`@`-prefixed) and character data are dropped, so the
@@ -11,8 +25,8 @@ import { Arbitrary, Array, DateTime, Effect, Number, Option, Record, Schema, Str
  */
 export const rootChildElementNames = (xml: string): ReadonlyArray<string> => {
   const value = Effect.runSync(parseXml(xml));
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return [];
-  return Array.filter(Record.keys(value as Record<string, unknown>), key => !String.startsWith('@')(key) && key !== '#text');
+  if (!isRecord(value)) return [];
+  return Array.filter(Record.keys<string, XmlValue | undefined>(value), key => !String.startsWith('@')(key) && key !== '#text');
 };
 
 /**
@@ -36,16 +50,16 @@ const sanitize = (value: unknown): unknown => {
         codePoint === 0x09 ||
         codePoint === 0x0a ||
         codePoint === 0x0d ||
-        Number.between(codePoint, { maximum: 0xd7ff, minimum: 0x20 }) ||
-        Number.between(codePoint, { maximum: 0xfffd, minimum: 0xe000 }) ||
-        Number.between(codePoint, { maximum: 0x10ffff, minimum: 0x10000 });
+        Number.between(codePoint, { maximum: 0xd7_ff, minimum: 0x20 }) ||
+        Number.between(codePoint, { maximum: 0xff_fd, minimum: 0xe0_00 }) ||
+        Number.between(codePoint, { maximum: 0x10_ff_ff, minimum: 0x1_00_00 });
       cleaned += valid ? char : 'x';
     }
     return cleaned;
   }
   if (Array.isArray(value)) return Array.map(value, sanitize);
-  if (value !== null && typeof value === 'object' && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
-    const entries = Array.map(Record.toEntries(value as Record<string, unknown>), ([key, item]) => [key, sanitize(item)] as const);
+  if (isRecord(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
+    const entries = Array.map(Record.toEntries(value), ([key, item]) => [key, sanitize(item)] as const);
     return Record.fromEntries(entries);
   }
   return value;
@@ -75,9 +89,11 @@ const sampleField = (fieldSchema: Schema.Constraint): unknown => {
  * @returns A value assignable to the schema's decoded type, with all fields present.
  */
 const buildFullSample = (schema: Schema.Top): Record<string, unknown> => {
-  const fields = (schema as unknown as { fields: Record<string, Schema.Constraint> }).fields;
+  const fields = Predicate.hasProperty('fields')(schema) && isRecord(schema.fields) ? Record.toEntries(schema.fields) : [];
   const out: Record<string, unknown> = {};
-  for (const [key, fieldSchema] of Record.toEntries(fields)) out[key] = sampleField(fieldSchema);
+  for (const [key, fieldSchema] of fields) {
+    if (Schema.isSchema(fieldSchema)) out[key] = sampleField(fieldSchema);
+  }
   return out;
 };
 
@@ -91,7 +107,7 @@ const buildFullSample = (schema: Schema.Top): Record<string, unknown> => {
  */
 export const serializedOrder = (schema: Schema.Top): ReadonlyArray<string> => {
   const sample = buildFullSample(schema);
-  const codec = schema.pipe(toCodecXml()) as unknown as Schema.Codec<unknown, string>;
-  const xml = Effect.runSync(Schema.encodeEffect(codec)(sample));
+  const codec = schema.pipe(toCodecXml());
+  const xml = Effect.runSyncWith(Context.makeUnsafe<unknown>(new Map()))(Schema.encodeEffect(codec)(sample));
   return rootChildElementNames(xml);
 };

@@ -1,4 +1,5 @@
-import { Function, String } from 'effect';
+import * as Function from 'effect/Function';
+import * as String from 'effect/String';
 
 // NOTE: check and add valid values for the tests in `add-piva.spec.ts`
 
