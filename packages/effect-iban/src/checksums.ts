@@ -16,7 +16,7 @@ import * as Str from 'effect/String';
 
 import { IntFromDigits } from './parsing.ts';
 
-const decodeInt = Schema.decodeOption(IntFromDigits);
+const decodeInt = /*@__PURE__*/ Schema.decodeOption(IntFromDigits);
 
 const digitAt = (value: string, index: number): Option.Option<number> => decodeInt(Str.slice(index, index + 1)(value));
 

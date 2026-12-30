@@ -20,9 +20,9 @@ import type { IBAN } from '#/index.ts';
 
 import { composeIBAN, extractIBAN, friendlyFormatIBAN, parseIBAN, validateIBAN } from '#/index.ts';
 
-const format = SchemaIssue.makeFormatterDefault();
+const format = /*@__PURE__*/ SchemaIssue.makeFormatterDefault();
 
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+const encodeJson = /*@__PURE__*/ Schema.encodeUnknownEffect(/*@__PURE__*/ Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
 const failInvalid = (message: string): Effect.Effect<never, CliError.UserError> =>
   Effect.fail(CliError.UserError.make({ cause: message, userMessage: message }));
