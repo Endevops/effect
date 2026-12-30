@@ -1,3 +1,13 @@
+## 0.1.2 (2026-12-30)
+
+### 🔥 Performance
+
+- **effect-vcard:** annotate pure constructors for tree-shaking ([e072b8e](https://github.com/Endevops/effect/commit/e072b8e))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.1.1 (2026-12-24)
 
 This was a version bump only for effect-vcard to align it with other projects, there were no code changes.

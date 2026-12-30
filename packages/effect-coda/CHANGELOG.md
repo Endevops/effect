@@ -1,3 +1,13 @@
+## 0.4.2 (2026-12-30)
+
+### 🔥 Performance
+
+- **effect-coda:** annotate pure constructors for tree-shaking ([17f6738](https://github.com/Endevops/effect/commit/17f6738))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.4.1 (2026-12-24)
 
 This was a version bump only for effect-coda to align it with other projects, there were no code changes.

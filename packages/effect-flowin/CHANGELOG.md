@@ -1,3 +1,13 @@
+## 0.1.4 (2026-12-30)
+
+### 🔥 Performance
+
+- **effect-flowin:** annotate pure constructors for tree-shaking ([a0baba2](https://github.com/Endevops/effect/commit/a0baba2))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.1.3 (2026-12-29)
 
 ### 🩹 Fixes

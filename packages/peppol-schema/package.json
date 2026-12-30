@@ -1,6 +1,6 @@
 {
   "name": "@endevops/peppol-schema",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "TypeScript Effect Schema models for PEPPOL BIS Billing 3.0 — decode, validate and encode Invoice, Credit Note, Invoice Response and Message Level Response XML, with generated code lists, Schematron rules and identifier validations",
   "keywords": [
     "bis-billing",

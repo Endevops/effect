@@ -1,3 +1,13 @@
+## 0.3.4 (2026-12-30)
+
+### 🔥 Performance
+
+- **effect-iban:** annotate pure constructors for tree-shaking ([df5c4e0](https://github.com/Endevops/effect/commit/df5c4e0))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.3.3 (2026-12-25)
 
 ### 🔥 Performance

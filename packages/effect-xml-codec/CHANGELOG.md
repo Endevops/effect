@@ -1,3 +1,13 @@
+## 0.2.2 (2026-12-30)
+
+### 🔥 Performance
+
+- **effect-xml-codec:** annotate pure constructors for tree-shaking ([ad588c8](https://github.com/Endevops/effect/commit/ad588c8))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.2.1 (2026-12-24)
 
 This was a version bump only for effect-codec-xml to align it with other projects, there were no code changes.

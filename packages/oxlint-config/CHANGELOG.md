@@ -1,3 +1,13 @@
+## 0.1.2 (2026-12-30)
+
+### 🔥 Performance
+
+- **oxlint-config:** annotate pure constructors for tree-shaking ([168a723](https://github.com/Endevops/effect/commit/168a723))
+
+### ❤️ Thank You
+
+- Floryan Simar
+
 ## 0.1.0 (2026-12-24)
 
 ### 🚀 Features
