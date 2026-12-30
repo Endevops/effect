@@ -19,7 +19,7 @@ import { PeppolAddress } from './peppol-address-schema.ts';
  * @see {@link PeppolDeliveryParty}
  */
 export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPartyName>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the party to which the goods and services are delivered.
      *
@@ -27,7 +27,7 @@ export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPart
      *
      * @name `cbc:Name`
      */
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
+    name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -42,7 +42,7 @@ export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPart
  * @see {@link PeppolDelivery}
  */
 export class PeppolDeliveryParty extends opaque<PeppolDeliveryParty>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary PARTY NAME
      *
@@ -64,7 +64,7 @@ export class PeppolDeliveryParty extends opaque<PeppolDeliveryParty>()(
  * @see {@link PeppolDelivery}
  */
 export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the location at which the goods and services are delivered.
      *
@@ -75,8 +75,8 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
      *
      * @name `cbc:ID`
      */
-    id: StringIdentifierSchema(
-      Schema.Struct({
+    id: /*@__PURE__*/ StringIdentifierSchema(
+      /*@__PURE__*/ Schema.Struct({
         /**
          * @description An identifier for the location at which the goods and services are delivered.
          *
@@ -87,7 +87,7 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
         /**
          * @description The identification scheme identifier of the Deliver to location identifier.
          *
@@ -95,8 +95,8 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
          *
          * @name `@schemeID`
          */
-        schemeId: PeppolIcdCode.pipe(
-          Schema.annotate({
+        schemeId: /*@__PURE__*/ PeppolIcdCode.pipe(
+          /*@__PURE__*/ Schema.annotate({
             xmlAttribute: true,
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Deliver to location identifier.',
@@ -105,7 +105,7 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
           Schema.optional
         ),
       })
-    ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.optional),
+    ).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.optional),
     /**
      * @description A groupd of business terms providing infomation about the address to which goods and services invoiced were or are delivered.
      *
@@ -129,7 +129,7 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
  * @see {@link PeppolDeliveryLocation}
  */
 export class PeppolDelivery extends opaque<PeppolDelivery>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Th edate on which the supply of goods or services was made or completed.
      *
@@ -142,8 +142,8 @@ export class PeppolDelivery extends opaque<PeppolDelivery>()(
      *
      * @name cbc:ActualDeliveryDate
      */
-    actualDeliveryDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    actualDeliveryDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ActualDeliveryDate',
@@ -156,8 +156,8 @@ export class PeppolDelivery extends opaque<PeppolDelivery>()(
     /**
      * @name `cac:DeliveryLocation`
      */
-    deliveryLocation: PeppolDeliveryLocation.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DeliveryLocation' }),
+    deliveryLocation: /*@__PURE__*/ PeppolDeliveryLocation.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DeliveryLocation' }),
       Schema.optional
     ),
 
@@ -166,12 +166,12 @@ export class PeppolDelivery extends opaque<PeppolDelivery>()(
      *
      * @name `cac:DeliveryParty`
      */
-    deliveryParty: PeppolDeliveryParty.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DeliveryParty' }),
+    deliveryParty: /*@__PURE__*/ PeppolDeliveryParty.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DeliveryParty' }),
       Schema.optional
     ),
   }).pipe(
-    Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Delivery', description: 'DELIVERY INFORMATION.' }),
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Delivery', description: 'DELIVERY INFORMATION.' }),
     Schema.toStandardSchemaV1
   )
 ) {}

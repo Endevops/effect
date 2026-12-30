@@ -19,7 +19,7 @@ import { PeppolAdditionalDocumentReferenceCode } from '#/schemas/values/addition
  * @see {@link PeppolAttachment}
  */
 export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentExternalReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The URL (Uniform Resource Locator) that identifies where the external document is located. A means of locating the resource,
      * including its primary access mechanism, e.g. http:// or ftp://.
@@ -31,7 +31,7 @@ export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentEx
      *
      * @name `cbc:URI`
      */
-    uri: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'URI' })),
+    uri: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'URI' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -53,7 +53,7 @@ export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentEx
  * @see {@link PeppolAdditionalDocumentReference}
  */
 export class PeppolAttachment extends opaque<PeppolAttachment>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An attached document embedded as binary object (Base64) or sent together with the invoice.
      *
@@ -66,8 +66,8 @@ export class PeppolAttachment extends opaque<PeppolAttachment>()(
      *
      * @name `cbc:EmbeddedDocumentBinaryObject`
      */
-    embeddedDocumentBinaryObject: PeppolBinaryObject.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EmbeddedDocumentBinaryObject' }),
+    embeddedDocumentBinaryObject: /*@__PURE__*/ PeppolBinaryObject.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EmbeddedDocumentBinaryObject' }),
       Schema.optional
     ),
     /**
@@ -75,11 +75,11 @@ export class PeppolAttachment extends opaque<PeppolAttachment>()(
      *
      * @name `cac:ExternalReference`
      */
-    externalReference: PeppolAttachmentExternalReference.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'ExternalReference' }),
+    externalReference: /*@__PURE__*/ PeppolAttachmentExternalReference.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'ExternalReference' }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Attachment' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Attachment' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -94,8 +94,8 @@ export class PeppolAttachment extends opaque<PeppolAttachment>()(
  * @see {@link PeppolAdditionalDocumentReference}
  */
 export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAdditionalDocumentReferenceIdentifier>()(
-  PeppolIdentifier.pipe(
-    Schema.fieldsAssign({
+  /*@__PURE__*/ PeppolIdentifier.pipe(
+    /*@__PURE__*/ Schema.fieldsAssign({
       /**
        * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for
        * the supporting document or the project reference identifier (DocumentTypeCode=50).
@@ -104,7 +104,7 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
        *
        * @name `#text`
        */
-      id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+      id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
       /**
        * @description The identification scheme identifier of the Invoiced object identifier.
        *
@@ -112,8 +112,8 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
        *
        * @name `@schemeID`
        */
-      schemeId: PeppolAdditionalDocumentReferenceCode.pipe(
-        Schema.annotate({
+      schemeId: /*@__PURE__*/ PeppolAdditionalDocumentReferenceCode.pipe(
+        /*@__PURE__*/ Schema.annotate({
           xmlAttribute: true,
           xmlName: 'schemeID',
           description: 'The identification scheme identifier of the Invoiced object identifier.',
@@ -137,7 +137,7 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
  * @name `cac:AdditionalDocumentReference`
  */
 export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for the
      * supporting document or the project reference identifier (DocumentTypeCode=50).
@@ -146,8 +146,8 @@ export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDo
      *
      * @name `cbc:ID`
      */
-    id: StringIdentifierSchema(PeppolAdditionalDocumentReferenceIdentifier).pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+    id: /*@__PURE__*/ StringIdentifierSchema(PeppolAdditionalDocumentReferenceIdentifier).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
     ),
     /**
      * @remarks
@@ -160,8 +160,8 @@ export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDo
      *
      * @name `cbc:DocumentTypeCode`
      */
-    documentTypeCode: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' }),
+    documentTypeCode: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentTypeCode' }),
       Schema.optional
     ),
     /**
@@ -174,8 +174,8 @@ export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDo
      *
      * @name `cbc:DocumentDescription`
      */
-    documentDescription: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentDescription' }),
+    documentDescription: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DocumentDescription' }),
       Schema.optional
     ),
     /**

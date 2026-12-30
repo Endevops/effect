@@ -11,7 +11,7 @@ const rule = {
   message: 'If ItemClassification is provided from Danish suppliers, UNSPSC version 19.05.01 or 26.08.01 should be used.',
 } as const satisfies SchematronRule;
 
-const ALLOWED_VERSIONS = new Set(['19.05.01', '19.0501', '26.08.01', '26.0801']);
+const ALLOWED_VERSIONS = /*@__PURE__*/ new Set(['19.05.01', '19.0501', '26.08.01', '26.0801']);
 
 function evaluateDkR003(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {

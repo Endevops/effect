@@ -17,7 +17,7 @@ import { Function, String } from 'effect';
  *
  * @see {@link checkPIVA}
  */
-export const addPIVA: { (arg: string, pari: number): number; (pari: number): (arg: string) => number } = Function.dual(
+export const addPIVA: { (arg: string, pari: number): number; (pari: number): (arg: string) => number } = /*@__PURE__*/ Function.dual(
   2,
   (arg: string, pari: number): number => {
     if (!/^\d+$/.test(arg)) return 0;

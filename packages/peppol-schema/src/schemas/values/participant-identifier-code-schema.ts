@@ -12,8 +12,8 @@ import { participantIdentifierSchemesKeys } from '#/values/participant-identifie
  *
  * @see {@link participantIdentifierSchemesKeys}
  */
-export const PeppolParticipantIdentifierCode = Schema.Literals(participantIdentifierSchemesKeys).pipe(
-  Schema.brand('PeppolParticipantIdentifierCode'),
+export const PeppolParticipantIdentifierCode = /*@__PURE__*/ Schema.Literals(participantIdentifierSchemesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolParticipantIdentifierCode'),
   Schema.toStandardSchemaV1
 );
 

@@ -9,9 +9,9 @@ import { documentTypesTable, documentTypesTableKeys } from '#/values/document-ty
  *
  * @see {@link documentTypesTable}
  */
-export const PeppolDocumentType = Schema.TemplateLiteral([Schema.Literals(documentTypesTableKeys), Schema.Literal('::'), Schema.String])
+export const PeppolDocumentType = /*@__PURE__*/ Schema.TemplateLiteral([Schema.Literals(documentTypesTableKeys), Schema.Literal('::'), Schema.String])
   .check(
-    Schema.makeFilter((val: string) => {
+    /*@__PURE__*/ Schema.makeFilter((val: string) => {
       const [prefix, ...suffix] = String.split(val, '::');
       if (Predicate.isNullish(prefix) || !documentTypesTableKeys.includes(prefix as never)) return false;
       const info = documentTypesTable[prefix as DocumentTypesTableKeys];

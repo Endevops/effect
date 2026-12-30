@@ -13,22 +13,22 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:TaxTotal (1..2)
  */
 export class PeppolTaxTotal extends opaque<PeppolTaxTotal>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @example
      *   200;
      *
      * @name cbc:TaxAmount (+ @currencyID)
      */
-    taxAmount: PeppolAmount.pipe(
+    taxAmount: /*@__PURE__*/ PeppolAmount.pipe(
       Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxAmount', examples: ['200'] as unknown as ReadonlyArray<never> })
     ),
     /**
      * @name cac:TaxSubtotal (0..n)
      */
-    taxSubtotals: Schema.Array(PeppolTaxSubTotal).pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxSubtotal' }),
+    taxSubtotals: /*@__PURE__*/ Schema.Array(PeppolTaxSubTotal).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxSubtotal' }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxTotal' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxTotal' }), Schema.toStandardSchemaV1)
 ) {}

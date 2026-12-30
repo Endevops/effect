@@ -16,9 +16,9 @@ import { mimeCodesKeys } from '#/values/mime-codes.generated';
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/MimeCode/
  * @see {@link mimeCodesKeys}
  */
-export const PeppolMimeCode = Schema.Literals(mimeCodesKeys).pipe(
-  Schema.brand('PeppolMimeCode'),
-  Schema.annotate({ documentation: 'PEPPOL-EN16931-CL001: Mime code must be according to subset of IANA code list.' }),
+export const PeppolMimeCode = /*@__PURE__*/ Schema.Literals(mimeCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolMimeCode'),
+  /*@__PURE__*/ Schema.annotate({ documentation: 'PEPPOL-EN16931-CL001: Mime code must be according to subset of IANA code list.' }),
   Schema.toStandardSchemaV1
 );
 

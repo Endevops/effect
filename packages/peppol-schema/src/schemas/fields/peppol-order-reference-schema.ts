@@ -11,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:OrderReference
  */
 export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the
      * Buyer. An invoice must have buyer reference (BT-10) or purchase order reference. In cases where sales order reference is provided, but there's
@@ -24,8 +24,8 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -47,8 +47,8 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
      *
      * @name `cbc:SalesOrderID`
      */
-    salesOrderId: Schema.String.pipe(
-      Schema.annotate({
+    salesOrderId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'SalesOrderID',
@@ -60,5 +60,5 @@ export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
       }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderReference' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderReference' }), Schema.toStandardSchemaV1)
 ) {}

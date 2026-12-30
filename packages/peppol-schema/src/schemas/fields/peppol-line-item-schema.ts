@@ -19,7 +19,7 @@ import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-sch
  * @see {@link PeppolLineItem}
  */
 export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemProperties>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the attribute or property of the item.
      *
@@ -27,8 +27,8 @@ export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemP
      *
      * @name cbc:Name
      */
-    name: Schema.String.pipe(
-      Schema.annotate({
+    name: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Name',
@@ -43,8 +43,8 @@ export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemP
      *
      * @name cbc:Value
      */
-    value: Schema.String.pipe(
-      Schema.annotate({
+    value: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Value',
@@ -66,7 +66,7 @@ export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemP
  * @see {@link PeppolItemClassification}
  */
 export class PeppolCommodityClassifications extends opaque<PeppolCommodityClassifications>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code for classifying the item by its type or nature.
      *
@@ -77,8 +77,8 @@ export class PeppolCommodityClassifications extends opaque<PeppolCommodityClassi
      *
      * @name `cbc:ItemClassificationCode`
      */
-    itemClassification: PeppolItemClassification.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ItemClassificationCode' })
+    itemClassification: /*@__PURE__*/ PeppolItemClassification.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ItemClassificationCode' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -94,7 +94,7 @@ export class PeppolCommodityClassifications extends opaque<PeppolCommodityClassi
  * @see {@link PeppolLineItem}
  */
 export class PeppolOriginCountryCode extends opaque<PeppolOriginCountryCode>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The code identifying the country from which the item originates.
      *
@@ -102,8 +102,8 @@ export class PeppolOriginCountryCode extends opaque<PeppolOriginCountryCode>()(
      *
      * @name `cbc:IdentificationCode`
      */
-    identificationCode: PeppolCountryCodeValue.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'IdentificationCode' })
+    identificationCode: /*@__PURE__*/ PeppolCountryCodeValue.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'IdentificationCode' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -119,7 +119,7 @@ export class PeppolOriginCountryCode extends opaque<PeppolOriginCountryCode>()(
  * @see {@link PeppolIdentifier}
  */
 export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemIdentification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An item identifier based on a registered scheme.
      *
@@ -127,8 +127,8 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
      *
      * @name `cbc:ID`
      */
-    id: PeppolIdentifier.pipe(
-      Schema.fieldsAssign({
+    id: /*@__PURE__*/ PeppolIdentifier.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
         /**
          * @description An item identifier based on a registered scheme.
          *
@@ -136,7 +136,7 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
         /**
          * @description The identification scheme identifier of the Item standard identifier.
          *
@@ -144,8 +144,8 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
          *
          * @name `@schemeID`
          */
-        schemeId: PeppolIcdCode.pipe(
-          Schema.annotate({
+        schemeId: /*@__PURE__*/ PeppolIcdCode.pipe(
+          /*@__PURE__*/ Schema.annotate({
             xmlAttribute: true,
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Item standard identifier.',
@@ -153,7 +153,7 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
           })
         ),
       }),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -169,7 +169,7 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
  * @see {@link PeppolLineItem}
  */
 export class PeppolSellersItemIdentification extends opaque<PeppolSellersItemIdentification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier, assigned by the Seller, for the item.
      *
@@ -180,7 +180,7 @@ export class PeppolSellersItemIdentification extends opaque<PeppolSellersItemIde
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -195,7 +195,7 @@ export class PeppolSellersItemIdentification extends opaque<PeppolSellersItemIde
  * @see {@link PeppolLineItem}
  */
 export class PeppolBuyersItemIdentification extends opaque<PeppolBuyersItemIdentification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier, assigned by the Buyer, for the item.
      *
@@ -206,7 +206,7 @@ export class PeppolBuyersItemIdentification extends opaque<PeppolBuyersItemIdent
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -218,7 +218,7 @@ export class PeppolBuyersItemIdentification extends opaque<PeppolBuyersItemIdent
  * @name cac:Item
  */
 export class PeppolLineItem extends opaque<PeppolLineItem>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A description for an item. The item description allows for descibing the item and its features in more detail than the item name.
      *
@@ -226,8 +226,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cbc:Description
      */
-    description: Schema.String.pipe(
-      Schema.annotate({
+    description: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Description',
@@ -245,8 +245,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cbc:Name
      */
-    name: Schema.String.pipe(
-      Schema.annotate({
+    name: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Name',
@@ -260,7 +260,7 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:BuyersItemIdentification
      */
-    buyersItemIdentification: PeppolBuyersItemIdentification.pipe(
+    buyersItemIdentification: /*@__PURE__*/ PeppolBuyersItemIdentification.pipe(
       Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'BuyersItemIdentification', title: 'BUYERS ITEM IDENTIFICATION' }),
       Schema.optional
     ),
@@ -269,7 +269,7 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:SellersItemIdentification
      */
-    sellersItemIdentification: PeppolSellersItemIdentification.pipe(
+    sellersItemIdentification: /*@__PURE__*/ PeppolSellersItemIdentification.pipe(
       Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'SellersItemIdentification', title: 'Sellers item identification' }),
       Schema.optional
     ),
@@ -278,8 +278,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:StandardItemIdentification
      */
-    standardItemIdentification: PeppolStandardItemIdentification.pipe(
-      Schema.annotate({
+    standardItemIdentification: /*@__PURE__*/ PeppolStandardItemIdentification.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'StandardItemIdentification',
@@ -292,8 +292,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name `cac:OriginCountry`
      */
-    originCountryCode: PeppolOriginCountryCode.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OriginCountry' }),
+    originCountryCode: /*@__PURE__*/ PeppolOriginCountryCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OriginCountry' }),
       Schema.optional
     ),
     /**
@@ -301,7 +301,7 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:CommodityClassification (0..n)
      */
-    commodityClassifications: Schema.Array(PeppolCommodityClassifications).pipe(
+    commodityClassifications: /*@__PURE__*/ Schema.Array(PeppolCommodityClassifications).pipe(
       Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'CommodityClassification', title: 'COMMODITY CLASSIFICATION' }),
       Schema.optional
     ),
@@ -312,8 +312,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:ClassifiedTaxCategory
      */
-    classifiedTaxCategory: PeppolTaxCategory.pipe(
-      Schema.annotate({
+    classifiedTaxCategory: /*@__PURE__*/ PeppolTaxCategory.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'ClassifiedTaxCategory',
@@ -329,8 +329,8 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
      *
      * @name cac:AdditionalItemProperty
      */
-    additionalItemProperties: Schema.Array(PeppolAdditionalItemProperties).pipe(
-      Schema.annotate({
+    additionalItemProperties: /*@__PURE__*/ Schema.Array(PeppolAdditionalItemProperties).pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'AdditionalItemProperty',
@@ -339,5 +339,5 @@ export class PeppolLineItem extends opaque<PeppolLineItem>()(
       }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Item' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Item' }), Schema.toStandardSchemaV1)
 ) {}

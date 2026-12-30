@@ -11,7 +11,7 @@ const rule = {
   message: 'If "Payment means type code" (BT-81) contains a code for credit transfer (30, 58), "CREDIT TRANSFER" (BG-17) shall be provided.',
 } as const satisfies SchematronRule;
 
-const CREDIT_TRANSFER_CODES = new Set(['30', '58']);
+const CREDIT_TRANSFER_CODES = /*@__PURE__*/ new Set(['30', '58']);
 
 function evaluateDeR023_1(document: PeppolDocument): boolean {
   if (!isGermanSupplierAndCustomer(document)) {

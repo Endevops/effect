@@ -12,9 +12,9 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *   ```;
  */
 export class PeppolOrderLineReference extends opaque<PeppolOrderLineReference>()(
-  Schema.Struct({
-    lineId: Schema.String.pipe(
-      Schema.annotate({
+  /*@__PURE__*/ Schema.Struct({
+    lineId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineID',
@@ -25,7 +25,7 @@ export class PeppolOrderLineReference extends opaque<PeppolOrderLineReference>()
       })
     ),
   }).pipe(
-    Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderLineReference', title: 'Order line reference' }),
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'OrderLineReference', title: 'Order line reference' }),
     Schema.toStandardSchemaV1
   )
 ) {}

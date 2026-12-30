@@ -15,7 +15,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolInvoiceResponseDocumentActualResponseStatus}
  */
 export class PeppolInvoiceResponseCondition extends opaque<PeppolInvoiceResponseCondition>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code defining the type of the detail.
      *
@@ -26,7 +26,7 @@ export class PeppolInvoiceResponseCondition extends opaque<PeppolInvoiceResponse
      *
      * @name `cbc:AttributeID`
      */
-    attributeId: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AttributeID' })),
+    attributeId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AttributeID' })),
     /**
      * @description The value of the detail.
      *
@@ -52,7 +52,7 @@ export class PeppolInvoiceResponseCondition extends opaque<PeppolInvoiceResponse
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
 export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseStatus>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code defining a clarification given for the invoice status.
      *
@@ -60,8 +60,8 @@ export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<Pe
      *
      * @name `cbc:StatusReasonCode`
      */
-    statusReasonCode: PeppolInvoiceResponseStatusReasonCode.pipe(
-      Schema.annotate({
+    statusReasonCode: /*@__PURE__*/ PeppolInvoiceResponseStatusReasonCode.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'StatusReasonCode',
@@ -80,8 +80,8 @@ export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<Pe
      *
      * @name `cbc:StatusReason
      */
-    statusReason: Schema.String.pipe(
-      Schema.annotate({
+    statusReason: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'StatusReason',
@@ -96,8 +96,8 @@ export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<Pe
      *
      * @name `cac:Condition`
      */
-    condition: Schema.Array(PeppolInvoiceResponseCondition).pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Condition', title: 'Condition' }),
+    condition: /*@__PURE__*/ Schema.Array(PeppolInvoiceResponseCondition).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Condition', title: 'Condition' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)

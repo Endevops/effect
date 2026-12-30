@@ -26,6 +26,6 @@ import { countryCodesKeys } from '#/values/country-code.generated';
  * @see {@link countryCodesKeys}
  */
 export class PeppolCountryCodeValue extends Schema.Literals(countryCodesKeys).pipe(
-  Schema.brand('PeppolCountryCodeValue'),
+  /*@__PURE__*/ Schema.brand('PeppolCountryCodeValue'),
   Schema.toStandardSchemaV1
 ) {}

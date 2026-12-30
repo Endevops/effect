@@ -16,7 +16,7 @@ import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-sch
  * @see {@link PeppolAddress}
  */
 export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An additional address line in an address that can be used to give further details supplementing the main line.
      *
@@ -24,7 +24,7 @@ export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
      *
      * @name `cbc:Line`
      */
-    line: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Line', pii: 'address' })),
+    line: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Line', pii: 'address' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -40,7 +40,7 @@ export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
  * @see {@link PeppolAddress}
  */
 export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code that identifies the country.
      *
@@ -51,10 +51,10 @@ export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()
      *
      * @name `cbc:IdentificationCode`
      */
-    identificationCode: PeppolCountryCodeValue.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'IdentificationCode' })
+    identificationCode: /*@__PURE__*/ PeppolCountryCodeValue.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'IdentificationCode' })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Country' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Country' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -66,7 +66,7 @@ export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()
  * @name `cac:PostalAddress`
  */
 export class PeppolAddress extends opaque<PeppolAddress>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The main address line in an address.
      *
@@ -77,8 +77,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:StreetName`
      */
-    streetName: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName', pii: 'address' }),
+    streetName: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'StreetName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -92,8 +92,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:AdditionalStreetName`
      */
-    additionalStreetName: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName', pii: 'address' }),
+    additionalStreetName: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AdditionalStreetName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -107,8 +107,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:CityName`
      */
-    cityName: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName', pii: 'address' }),
+    cityName: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CityName', pii: 'address' }),
       Schema.optional
     ),
 
@@ -122,8 +122,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:PostalZone`
      */
-    postalZone: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone', pii: 'address' }),
+    postalZone: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PostalZone', pii: 'address' }),
       Schema.optional
     ),
 
@@ -137,8 +137,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cbc:CountrySubentity`
      */
-    countrySubentity: Schema.String.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity', pii: 'address' }),
+    countrySubentity: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CountrySubentity', pii: 'address' }),
       Schema.optional
     ),
 
@@ -148,8 +148,8 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cac:AddressLine`
      */
-    addressLine: PeppolAddressLine.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AddressLine', examples: [{ line: 'Building 23' }] }),
+    addressLine: /*@__PURE__*/ PeppolAddressLine.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'AddressLine', examples: [{ line: 'Building 23' }] }),
       Schema.optional
     ),
 
@@ -159,13 +159,13 @@ export class PeppolAddress extends opaque<PeppolAddress>()(
      *
      * @name `cac:Country`
      */
-    countryCode: PeppolAddressCountryCode.pipe(
-      Schema.annotate({
+    countryCode: /*@__PURE__*/ PeppolAddressCountryCode.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'Country',
         examples: [{ identificationCode: 'BE' as typeof PeppolCountryCodeValue.Type }],
       })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' }), Schema.toStandardSchemaV1)
 ) {}

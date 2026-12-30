@@ -17,8 +17,8 @@ const lineAllowanceChargeFields = {
    *
    * @name cbc:AllowanceChargeReason
    */
-  allowanceChargeReason: Schema.String.pipe(
-    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
+  allowanceChargeReason: /*@__PURE__*/ Schema.String.pipe(
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
     Schema.optional
   ),
 
@@ -28,8 +28,8 @@ const lineAllowanceChargeFields = {
    *
    * @name cbc:MultiplierFactorNumeric
    */
-  multiplierFactorNumeric: Schema.Finite.pipe(
-    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
+  multiplierFactorNumeric: /*@__PURE__*/ Schema.Finite.pipe(
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', examples: [20] }),
     Schema.optional
   ),
 
@@ -39,8 +39,8 @@ const lineAllowanceChargeFields = {
    *
    * @name cbc:Amount (+ @currencyID)
    */
-  amount: PeppolAmount.pipe(
-    Schema.annotate({
+  amount: /*@__PURE__*/ PeppolAmount.pipe(
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'Amount',
@@ -56,8 +56,8 @@ const lineAllowanceChargeFields = {
    *
    * @name cbc:BaseAmount (+ @currencyID)
    */
-  baseAmount: PeppolAmount.pipe(
-    Schema.annotate({
+  baseAmount: /*@__PURE__*/ PeppolAmount.pipe(
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'BaseAmount',
@@ -79,21 +79,21 @@ const lineAllowanceChargeFields = {
  * @see {@link PeppolLineAllowanceCharge}
  */
 export class PeppolLineAllowance extends opaque<PeppolLineAllowance>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
      *
      * @value `false`
      */
-    chargeIndicator: Schema.Literal(false)
+    chargeIndicator: /*@__PURE__*/ Schema.Literal(false)
       .annotate({ message: "PEPPOL-EN16931-R043: Allowance/charge ChargeIndicator value MUST equal 'true' or 'false'" })
-      .pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
+      .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
 
     /**
      * @name cbc:AllowanceChargeReasonCode
      */
-    allowanceChargeReasonCode: PeppolAllowanceChargeReasonCode.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
+    allowanceChargeReasonCode: /*@__PURE__*/ PeppolAllowanceChargeReasonCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
       Schema.optional
     ),
 
@@ -113,21 +113,21 @@ export class PeppolLineAllowance extends opaque<PeppolLineAllowance>()(
  * @see {@link PeppolLineAllowanceCharge}
  */
 export class PeppolLineCharge extends opaque<PeppolLineCharge>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
      *
      * @value `true`
      */
-    chargeIndicator: Schema.Literal(true)
+    chargeIndicator: /*@__PURE__*/ Schema.Literal(true)
       .annotate({ message: "PEPPOL-EN16931-R043: Allowance/charge ChargeIndicator value MUST equal 'true' or 'false'" })
-      .pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
+      .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
 
     /**
      * @name cbc:AllowanceChargeReasonCode
      */
-    allowanceChargeReasonCode: PeppolChargeReasonCode.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
+    allowanceChargeReasonCode: /*@__PURE__*/ PeppolChargeReasonCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
       Schema.optional
     ),
 
@@ -146,8 +146,8 @@ export class PeppolLineCharge extends opaque<PeppolLineCharge>()(
  *
  * @see {@link PeppolLineAllowance}
  */
-export const PeppolLineAllowanceCharge = Schema.Union([PeppolLineAllowance, PeppolLineCharge]).pipe(
-  Schema.annotate({
+export const PeppolLineAllowanceCharge = /*@__PURE__*/ Schema.Union([PeppolLineAllowance, PeppolLineCharge]).pipe(
+  /*@__PURE__*/ Schema.annotate({
     message: 'unable to decode line allowance charge',
     xmlNamespace: CAC_NAMESPACE,
     xmlPrefix: 'cac',

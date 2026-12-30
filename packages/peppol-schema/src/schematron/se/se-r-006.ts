@@ -11,7 +11,7 @@ const rule = {
   message: 'For Swedish suppliers, only standard VAT rate of 6, 12 or 25 are used',
 } as const satisfies SchematronRule;
 
-const ALLOWED_RATES = new Set([6, 12, 25]);
+const ALLOWED_RATES = /*@__PURE__*/ new Set([6, 12, 25]);
 
 function evaluateSeR006(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'SE') {

@@ -16,7 +16,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolBillingReference}
  */
 export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identification of an Invoice that was previously sent by the seller.
      *
@@ -27,8 +27,8 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -50,13 +50,13 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
      *
      * @name `cbc:IssueDate`
      */
-    issueDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',
         description: 'The date when the preceding invoice was issued. Shall be provided in case the preceding invoice identifier is not unique.',
-        examples: [DateTime.makeUnsafe('2017-09-15')],
+        examples: [/*@__PURE__*/ DateTime.makeUnsafe('2017-09-15')],
         title: 'Preceding invoice issue date',
       }),
       Schema.optional
@@ -73,7 +73,7 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
  * @name cac:BillingReference
  */
 export class PeppolBillingReference extends opaque<PeppolBillingReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @example
      *   inv123;
@@ -82,8 +82,8 @@ export class PeppolBillingReference extends opaque<PeppolBillingReference>()(
      *
      * @name `cac:InvoiceDocumentReference`
      */
-    invoiceDocumentReference: PeppolInvoiceDocumentReference.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoiceDocumentReference' })
+    invoiceDocumentReference: /*@__PURE__*/ PeppolInvoiceDocumentReference.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'InvoiceDocumentReference' })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'BillingReference' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'BillingReference' }), Schema.toStandardSchemaV1)
 ) {}

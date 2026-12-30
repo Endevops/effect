@@ -5,7 +5,7 @@ import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
 
 const PII = 'pii';
 
-const encoder = new TextEncoder();
+const encoder = /*@__PURE__*/ new TextEncoder();
 
 const digest = (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
   Effect.gen(function* () {
@@ -26,7 +26,7 @@ const digest = (value: string, salt: string): Effect.Effect<string, never, Diges
 export const piiToken: {
   (value: string, salt: string): Effect.Effect<string, never, Digest.Digest>;
   (salt: string): (value: string) => Effect.Effect<string, never, Digest.Digest>;
-} = Function.dual(2, (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
+} = /*@__PURE__*/ Function.dual(2, (value: string, salt: string): Effect.Effect<string, never, Digest.Digest> =>
   Effect.map(digest(value, salt), hex => `pii_${hex}`)
 );
 
@@ -127,7 +127,7 @@ export const redactPii: {
     value: Schema.Schema.Type<S>,
     salt: string
   ): (schema: S) => Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   3,
   <S extends Schema.Constraint>(schema: S, value: Schema.Schema.Type<S>, salt: string): Effect.Effect<Schema.Schema.Type<S>, never, Digest.Digest> =>
     Effect.map(redact(schema.ast, value, salt), redacted => redacted as Schema.Schema.Type<S>)
@@ -144,7 +144,7 @@ export const redactPii: {
 export const redactPiiXml: {
   (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest>;
   (salt: string): (xml: string) => Effect.Effect<string, Schema.SchemaError, Digest.Digest>;
-} = Function.dual(2, (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
+} = /*@__PURE__*/ Function.dual(2, (xml: string, salt: string): Effect.Effect<string, Schema.SchemaError, Digest.Digest> =>
   Effect.gen(function* () {
     const document = yield* Schema.decodeEffect(PeppolDocumentSchema)(xml);
     const redacted = yield* redactPii(PeppolDocumentSchema, document, salt);

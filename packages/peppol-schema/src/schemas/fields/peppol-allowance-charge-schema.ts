@@ -19,15 +19,15 @@ import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-cate
  * @see {@link PeppolTaxCategory}
  */
 export class PeppolTaxCategoryTaxSchemeId extends opaque<PeppolTaxCategoryTaxSchemeId>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Mandatory element. Use "VAT"
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.withDecodingDefaultType(Effect.succeed('VAT')),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed('VAT')),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -42,8 +42,8 @@ const allowanceChargeSharedFields = {
    *
    * @name cbc:AllowanceChargeReason
    */
-  allowanceChargeReason: Schema.String.pipe(
-    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
+  allowanceChargeReason: /*@__PURE__*/ Schema.String.pipe(
+    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
     Schema.optional
   ),
 
@@ -53,7 +53,7 @@ const allowanceChargeSharedFields = {
    *
    * @name cbc:MultiplierFactorNumeric
    */
-  multiplierFactorNumeric: Schema.Finite.pipe(
+  multiplierFactorNumeric: /*@__PURE__*/ Schema.Finite.pipe(
     Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
     Schema.optional
   ),
@@ -64,8 +64,8 @@ const allowanceChargeSharedFields = {
    *
    * @name cbc:Amount (+ @currencyID)
    */
-  amount: PeppolAmount.pipe(
-    Schema.annotate({
+  amount: /*@__PURE__*/ PeppolAmount.pipe(
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'Amount',
@@ -81,8 +81,8 @@ const allowanceChargeSharedFields = {
    *
    * @name cbc:BaseAmount (+ @currencyID)
    */
-  baseAmount: PeppolAmount.pipe(
-    Schema.annotate({
+  baseAmount: /*@__PURE__*/ PeppolAmount.pipe(
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'BaseAmount',
@@ -104,21 +104,21 @@ const allowanceChargeSharedFields = {
  * @see {@link PeppolAllowanceCharge}
  */
 export class PeppolAllowance extends opaque<PeppolAllowance>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
      *
      * @value `false`
      */
-    chargeIndicator: Schema.Literal(false)
+    chargeIndicator: /*@__PURE__*/ Schema.Literal(false)
       .annotate({ message: "PEPPOL-EN16931-R043: Allowance/charge ChargeIndicator value MUST equal 'true' or 'false'" })
-      .pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
+      .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
 
     /**
      * @name cbc:AllowanceChargeReasonCode
      */
-    allowanceChargeReasonCode: PeppolAllowanceChargeReasonCode.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
+    allowanceChargeReasonCode: /*@__PURE__*/ PeppolAllowanceChargeReasonCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
       Schema.optional
     ),
 
@@ -129,8 +129,8 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
      *
      * @name cac:TaxCategory
      */
-    taxCategory: PeppolTaxCategory.pipe(
-      Schema.fieldsAssign({
+    taxCategory: /*@__PURE__*/ PeppolTaxCategory.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
         /**
          * @default VAT
          *
@@ -138,10 +138,10 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
          */
         taxSchemeId: PeppolTaxCategoryTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
       }),
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory', title: 'TAX CATEGORY' })
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory', title: 'TAX CATEGORY' })
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CAC_NAMESPACE,
       xmlPrefix: 'cac',
       xmlName: 'AllowanceCharge',
@@ -164,21 +164,21 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
  * @see {@link PeppolAllowanceCharge}
  */
 export class PeppolCharge extends opaque<PeppolCharge>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
      *
      * @value `true`
      */
-    chargeIndicator: Schema.Literal(true)
+    chargeIndicator: /*@__PURE__*/ Schema.Literal(true)
       .annotate({ message: "PEPPOL-EN16931-R043: Allowance/charge ChargeIndicator value MUST equal 'true' or 'false'" })
-      .pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' }), Schema.optional),
+      .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' }), Schema.optional),
 
     /**
      * @name cbc:AllowanceChargeReasonCode
      */
-    allowanceChargeReasonCode: PeppolChargeReasonCode.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
+    allowanceChargeReasonCode: /*@__PURE__*/ PeppolChargeReasonCode.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReasonCode' }),
       Schema.optional
     ),
 
@@ -189,8 +189,8 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
      *
      * @name cac:TaxCategory
      */
-    taxCategory: PeppolTaxCategory.pipe(
-      Schema.fieldsAssign({
+    taxCategory: /*@__PURE__*/ PeppolTaxCategory.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
         /**
          * @description A coded identification of what VAT category applies to the document level allowance or charge.
          *
@@ -206,8 +206,8 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
          *
          * @name `cbc:Percent`
          */
-        percent: Schema.Finite.pipe(
-          Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
+        percent: /*@__PURE__*/ Schema.Finite.pipe(
+          /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
           Schema.optional
         ),
         /**
@@ -217,7 +217,7 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
          */
         taxSchemeId: PeppolTaxCategoryTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
       }),
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory', title: 'TAX CATEGORY' }),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory', title: 'TAX CATEGORY' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -231,8 +231,8 @@ export class PeppolCharge extends opaque<PeppolCharge>()(
  *
  * @name cac:AllowanceCharge
  */
-export const PeppolAllowanceCharge = Schema.Union([PeppolAllowance, PeppolCharge], { mode: 'oneOf' }).pipe(
-  Schema.annotate({ message: 'unable to decode allowance charge' }),
+export const PeppolAllowanceCharge = /*@__PURE__*/ Schema.Union([PeppolAllowance, PeppolCharge], { mode: 'oneOf' }).pipe(
+  /*@__PURE__*/ Schema.annotate({ message: 'unable to decode allowance charge' }),
   Schema.toStandardSchemaV1
 );
 

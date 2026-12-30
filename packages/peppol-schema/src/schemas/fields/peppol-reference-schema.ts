@@ -11,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *   ```;
  */
 export class PeppolReferenceId extends opaque<PeppolReferenceId>()(
-  Schema.Struct({ id: Schema.String.pipe(Schema.annotate({ pii: 'identifier' })) }).pipe(Schema.toStandardSchemaV1)
+  /*@__PURE__*/ Schema.Struct({ id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ pii: 'identifier' })) }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -22,7 +22,7 @@ export class PeppolReferenceId extends opaque<PeppolReferenceId>()(
  *   peppolReferenceSchema; // Schema.Union([PeppolReferenceId, Schema.Undefined])
  *   ```;
  */
-export const peppolReferenceSchema = Schema.Union([PeppolReferenceId, Schema.Undefined]).pipe(Schema.toStandardSchemaV1);
+export const peppolReferenceSchema = /*@__PURE__*/ Schema.Union([PeppolReferenceId, Schema.Undefined]).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description The decoded type of {@link peppolReferenceSchema}, either a {@link PeppolReferenceId} or `undefined`.

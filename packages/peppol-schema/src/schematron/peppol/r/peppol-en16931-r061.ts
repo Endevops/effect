@@ -11,7 +11,7 @@ const rule = {
   message: 'Mandate reference MUST be provided for direct debit.',
 } as const satisfies SchematronRule;
 
-const DIRECT_DEBIT_CODES = new Set(['49', '59']);
+const DIRECT_DEBIT_CODES = /*@__PURE__*/ new Set(['49', '59']);
 
 function evaluatePeppolEn16931R061(document: PeppolDocument): boolean {
   const passed = Array.every(document.paymentMeans ?? [], payment => {

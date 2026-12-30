@@ -6,13 +6,13 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 
 export class PeppolPayeePartyName extends opaque<PeppolPayeePartyName>()(
-  Schema.Struct({
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
+  /*@__PURE__*/ Schema.Struct({
+    name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEntity>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier issued by an official registrar that identifies the payee as a legal entity or person.
      *
@@ -23,8 +23,8 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
      *
      * @name `cbc:CompanyID`
      */
-    companyId: PeppolIdentifier.pipe(
-      Schema.fieldsAssign({
+    companyId: /*@__PURE__*/ PeppolIdentifier.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
         /**
          * @description An identifier issued by an official registrar that identifies the payee as a legal entity or person.
          *
@@ -35,7 +35,7 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
          * @description The identification scheme identifier of the Payee legal registration identifier.
          *
@@ -43,8 +43,8 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
          *
          * @name `@schemeID`
          */
-        schemeId: PeppolIcdCode.pipe(
-          Schema.annotate({
+        schemeId: /*@__PURE__*/ PeppolIcdCode.pipe(
+          /*@__PURE__*/ Schema.annotate({
             xmlAttribute: true,
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Payee legal registration identifier.',
@@ -54,14 +54,14 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
           Schema.optional
         ),
       }),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID' }),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CompanyID' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
 export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdentification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned by
      * the Payee bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
@@ -70,8 +70,8 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
      *
      * @name `cbc:ID`
      */
-    id: PeppolIdentifier.pipe(
-      Schema.fieldsAssign({
+    id: /*@__PURE__*/ PeppolIdentifier.pipe(
+      /*@__PURE__*/ Schema.fieldsAssign({
         /**
          * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned
          * by the Payee bank.) For payee identification use ICD code list, for SEPA bank assigned creditor reference, use SEPA.
@@ -80,7 +80,7 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
          * @description The identification scheme identifier of the payee identifier. For bank assigned creditor identifier (BT-90), value MUST be
          * "SEPA"
@@ -89,8 +89,8 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
          *
          * @name `@schemeID`
          */
-        schemeId: Schema.String.pipe(
-          Schema.annotate({
+        schemeId: /*@__PURE__*/ Schema.String.pipe(
+          /*@__PURE__*/ Schema.annotate({
             xmlAttribute: true,
             xmlName: 'schemeID',
             description:
@@ -102,7 +102,7 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
         ),
       }),
       Schema.optional,
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -116,14 +116,14 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
  * @name cac:PayeeParty
  */
 export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary PARTY IDENTIFICATION
      *
      * @name `cac:PartyIdentification`
      */
-    partyIdentification: PeppolPayeePartyIdentification.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification', title: 'Party Identification' }),
+    partyIdentification: /*@__PURE__*/ PeppolPayeePartyIdentification.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification', title: 'Party Identification' }),
       Schema.optional
     ),
 
@@ -137,8 +137,8 @@ export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
      *
      * @name `cac:PartyName`
      */
-    partyName: PeppolPayeePartyName.pipe(
-      Schema.annotate({
+    partyName: /*@__PURE__*/ PeppolPayeePartyName.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'PartyName',
@@ -153,9 +153,9 @@ export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
      *
      * @name `cac:PartyLegalEntity`
      */
-    partyLegalEntity: PeppolPayeePartyLegalEntity.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' }),
+    partyLegalEntity: /*@__PURE__*/ PeppolPayeePartyLegalEntity.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PayeeParty' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PayeeParty' }), Schema.toStandardSchemaV1)
 ) {}

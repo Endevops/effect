@@ -11,7 +11,7 @@ const rule = {
   message: 'For Danish suppliers bank account and registration account is mandatory if payment means is 31 or 42',
 } as const satisfies SchematronRule;
 
-const REQUIRED_CODES = new Set(['31', '42']);
+const REQUIRED_CODES = /*@__PURE__*/ new Set(['31', '42']);
 
 function evaluateDkR006(document: PeppolDocument): boolean {
   if (!isDanishSupplierAndCustomer(document)) {

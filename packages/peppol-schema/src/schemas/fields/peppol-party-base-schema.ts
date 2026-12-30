@@ -21,7 +21,7 @@ import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
  * @see {@link PeppolPartySchema}
  */
 export class PeppolPartyName extends opaque<PeppolPartyName>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A name by which the Buyer/Seller is known, other than Buyer/Seller name (also known as Business name).
      *
@@ -30,8 +30,8 @@ export class PeppolPartyName extends opaque<PeppolPartyName>()(
      *
      * @summary Buyer/Seller trading name
      */
-    name: Schema.String.pipe(
-      Schema.annotate({
+    name: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Name',
@@ -54,7 +54,7 @@ export class PeppolPartyName extends opaque<PeppolPartyName>()(
  * @see {@link PeppolPartySchema}
  */
 export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of the Buyer/seller.
      *
@@ -62,8 +62,8 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
      *
      * @name `cbc:ID`
      */
-    id: StringIdentifierSchema(
-      Schema.Struct({
+    id: /*@__PURE__*/ StringIdentifierSchema(
+      /*@__PURE__*/ Schema.Struct({
         /**
          * @description Identifies the Seller/buyer's electronic address to which the application level response to the invoice may be delivered.
          *
@@ -74,7 +74,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
          *
          * @name `#text`
          */
-        id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+        id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
         /**
          * @description The identification scheme identifier of the Seller/Buyer electronic address.
          *
@@ -82,8 +82,8 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
          *
          * @name `@schemeID`
          */
-        schemeId: PeppolIcdCode.pipe(
-          Schema.annotate({
+        schemeId: /*@__PURE__*/ PeppolIcdCode.pipe(
+          /*@__PURE__*/ Schema.annotate({
             xmlAttribute: true,
             xmlName: 'schemeID',
             description: 'The identification scheme identifier of the Seller/Buyer electronic address.',
@@ -93,7 +93,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
           Schema.optional
         ),
       })
-    ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    ).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -108,7 +108,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
  * @see {@link PeppolPartySchema}
  */
 export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the Seller/buyer's electronic address to which the application level response to the invoice may be delivered.
      *
@@ -119,7 +119,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
      *
      * @name `#text`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+    id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
     /**
      * @description The identification scheme identifier of the Seller/Buyer electronic address.
      *
@@ -127,8 +127,8 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
      *
      * @name `@schemeID`
      */
-    schemeId: PeppolElectronicAddressCode.pipe(
-      Schema.annotate({
+    schemeId: /*@__PURE__*/ PeppolElectronicAddressCode.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlAttribute: true,
         xmlName: 'schemeID',
         description: 'The identification scheme identifier of the Seller/Buyer electronic address.',
@@ -136,7 +136,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
         pii: 'identifier',
       })
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -147,8 +147,8 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
  * @name cac:Party
  */
 export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
-  Schema.Struct({
-    party: Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
+    party: /*@__PURE__*/ Schema.Struct({
       /**
        * @description Identifies the Seller/buyer's electronic address to which the application level response to the invoice may be delivered.
        *
@@ -159,7 +159,7 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        *
        * @name `cbc:EndpointID`
        */
-      endpointId: PeppolPartyEndpointId.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' })),
+      endpointId: /*@__PURE__*/ PeppolPartyEndpointId.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EndpointID' })),
       /**
        * @example
        *   5060012349998;
@@ -168,8 +168,8 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        *
        * @name `cac:PartyIdentification`
        */
-      partyIdentification: PeppolPartyIdentification.pipe(
-        Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }),
+      partyIdentification: /*@__PURE__*/ PeppolPartyIdentification.pipe(
+        /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }),
         Schema.optional
       ),
       /**
@@ -180,8 +180,8 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        *
        * @name cac:PartyName
        */
-      partyName: PeppolPartyName.pipe(
-        Schema.annotate({
+      partyName: /*@__PURE__*/ PeppolPartyName.pipe(
+        /*@__PURE__*/ Schema.annotate({
           xmlNamespace: CAC_NAMESPACE,
           xmlPrefix: 'cac',
           xmlName: 'PartyName',
@@ -193,7 +193,7 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
       /**
        * @name cac:PostalAddress
        */
-      postalAddress: PeppolAddress.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' })),
+      postalAddress: /*@__PURE__*/ PeppolAddress.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' })),
       /**
        * @remarks
        *   Max 1 for a buyer, max 2 for a seller.
@@ -202,9 +202,9 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        *
        * @cardinality (0..2)
        */
-      partyTaxSchemes: Schema.Array(PeppolPartyTaxScheme)
-        .check(Schema.isMaxLength(2))
-        .pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyTaxScheme' }), Schema.optional),
+      partyTaxSchemes: /*@__PURE__*/ Schema.Array(PeppolPartyTaxScheme)
+        .check(/*@__PURE__*/ Schema.isMaxLength(2))
+        .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyTaxScheme' }), Schema.optional),
       /**
        * @name cac:PartyLegalEntity
        */
@@ -213,6 +213,6 @@ export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
        * @name cac:Contact
        */
       contact: PeppolContact.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Contact' }), Schema.optional),
-    }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Party' })),
+    }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Party' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}

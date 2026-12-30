@@ -17,7 +17,7 @@ import { PeppolPaymentMeansCodeValue } from '#/schemas/values/payment-means-code
  * @see {@link PeppolPaymentMandate}
  */
 export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPaymentMandatePayerFinancialAccountId>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The account to be debited by the direct debit.
      *
@@ -28,7 +28,7 @@ export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPa
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
+    id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -43,7 +43,7 @@ export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPa
  * @see {@link PeppolPaymentMeans}
  */
 export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Unique identifier assigned by the Payee for referencing the direct debit mandate. Used in order to pre-notify the Buyer of a SEPA
      * direct debit.
@@ -52,8 +52,8 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
      *
      * @name cbc:ID
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -74,8 +74,8 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
      *
      * @name `cac:PayerFinancialAccount`
      */
-    payerFinancialAccountId: PeppolPaymentMandatePayerFinancialAccountId.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PayerFinancialAccount' }),
+    payerFinancialAccountId: /*@__PURE__*/ PeppolPaymentMandatePayerFinancialAccountId.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PayerFinancialAccount' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -93,19 +93,19 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
  * @see {@link PeppolPayeeFinancialAccountFinancialInstitutionBranch}
  */
 export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<PeppolPayeeFinancialAccountFinancialInstitution>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Payment service provider identifier
      *
      * @name `cbc:ID`
      */
-    id: PeppolIdentifier.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.optional),
+    id: /*@__PURE__*/ PeppolIdentifier.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' }), Schema.optional),
     /**
      * @summary Payment service provider name
      *
      * @name `cbc:Name`
      */
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' }), Schema.optional),
+    name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name' }), Schema.optional),
   }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitution' }), Schema.toStandardSchemaV1)
 ) {}
 
@@ -121,7 +121,7 @@ export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<Pepp
  * @see {@link PeppolPayeeFinancialAccount}
  */
 export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaque<PeppolPayeeFinancialAccountFinancialInstitutionBranch>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where
      * required. No identification scheme Identifier to be used.
@@ -135,8 +135,8 @@ export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaqu
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -152,8 +152,8 @@ export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaqu
      *
      * @name `cac:FinancialInstitution`
      */
-    financialInstitution: PeppolPayeeFinancialAccountFinancialInstitution.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitution' }),
+    financialInstitution: /*@__PURE__*/ PeppolPayeeFinancialAccountFinancialInstitution.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitution' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -170,7 +170,7 @@ export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaqu
  * @see {@link PeppolPaymentMeans}
  */
 export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAccount>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A unique identifier of the financial payment account, at a payment service provider, to which payment should be made. Such as IBAN
      * or BBAN.
@@ -179,8 +179,8 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
      *
      * @name cbc:ID
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -197,8 +197,8 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
      *
      * @name cbc:Name
      */
-    name: Schema.String.pipe(
-      Schema.annotate({
+    name: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Name',
@@ -220,8 +220,8 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
      *
      * @name `cac:FinancialInstitutionBranch`
      */
-    financialInstitutionBranch: PeppolPayeeFinancialAccountFinancialInstitutionBranch.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitutionBranch' }),
+    financialInstitutionBranch: /*@__PURE__*/ PeppolPayeeFinancialAccountFinancialInstitutionBranch.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'FinancialInstitutionBranch' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -238,7 +238,7 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
  * @see {@link PeppolPaymentMeans}
  */
 export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice
      * should never include a full card primary account number.
@@ -250,8 +250,8 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
      *
      * @name cbc:PrimaryAccountNumberID
      */
-    primaryAccountNumberId: Schema.String.pipe(
-      Schema.annotate({
+    primaryAccountNumberId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PrimaryAccountNumberID',
@@ -268,8 +268,8 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
      *
      * @name cbc:NetworkID
      */
-    networkId: Schema.String.pipe(
-      Schema.annotate({
+    networkId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'NetworkID',
@@ -284,8 +284,8 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
      *
      * @name cbc:HolderName
      */
-    holderName: Schema.String.pipe(
-      Schema.annotate({
+    holderName: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'HolderName',
@@ -298,7 +298,7 @@ export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
-const PeppolMeansCodeBaseSchema = Schema.Struct({
+const PeppolMeansCodeBaseSchema = /*@__PURE__*/ Schema.Struct({
   /**
    * @description The means, expressed as code, for how a payment is expected to be or has been settled.
    *
@@ -309,7 +309,7 @@ const PeppolMeansCodeBaseSchema = Schema.Struct({
    *
    * @name `#text`
    */
-  code: PeppolPaymentMeansCodeValue.pipe(Schema.annotate({ xmlValue: true })),
+  code: /*@__PURE__*/ PeppolPaymentMeansCodeValue.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
   /**
    * @description The means, expressed as text, for how a payment is expected to be or has been settled.
    *
@@ -320,8 +320,8 @@ const PeppolMeansCodeBaseSchema = Schema.Struct({
    *
    * @name `@name`
    */
-  name: Schema.String.pipe(
-    Schema.annotate({
+  name: /*@__PURE__*/ Schema.String.pipe(
+    /*@__PURE__*/ Schema.annotate({
       xmlAttribute: true,
       xmlName: 'name',
       description: 'The means, expressed as text, for how a payment is expected to be or has been settled.',
@@ -344,7 +344,7 @@ const PeppolMeansCodeBaseSchema = Schema.Struct({
  */
 export class PeppolPaymentMeansCode extends Schema.Union([
   PeppolMeansCodeBaseSchema,
-  Schema.String.pipe(
+  /*@__PURE__*/ Schema.String.pipe(
     Schema.decodeTo(PeppolMeansCodeBaseSchema, { encode: SchemaGetter.forbiddenEncoding, decode: SchemaGetter.transform(value => ({ code: value })) })
   ),
 ]).pipe(Schema.toStandardSchemaV1) {}
@@ -357,7 +357,7 @@ export class PeppolPaymentMeansCode extends Schema.Union([
  * @name cac:PaymentMeans
  */
 export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The means, expressed as code, for how a payment is expected to be or has been settled.
      *
@@ -380,8 +380,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name `cbc:PaymentDueDate`
      */
-    paymentDueDate: PeppolIsoDateString.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentDueDate' }),
+    paymentDueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'PaymentDueDate' }),
       Schema.optional
     ),
     /**
@@ -395,8 +395,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name cbc:PaymentID
      */
-    paymentId: Schema.String.pipe(
-      Schema.annotate({
+    paymentId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'PaymentID',
@@ -414,8 +414,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name cac:CardAccount
      */
-    cardAccount: PeppolCardAccount.pipe(
-      Schema.annotate({
+    cardAccount: /*@__PURE__*/ PeppolCardAccount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'CardAccount',
@@ -431,8 +431,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name cac:PayeeFinancialAccount
      */
-    payeeFinancialAccount: PeppolPayeeFinancialAccount.pipe(
-      Schema.annotate({
+    payeeFinancialAccount: /*@__PURE__*/ PeppolPayeeFinancialAccount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'PayeeFinancialAccount',
@@ -448,8 +448,8 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
      *
      * @name cac:PaymentMandate
      */
-    paymentMandate: PeppolPaymentMandate.pipe(
-      Schema.annotate({
+    paymentMandate: /*@__PURE__*/ PeppolPaymentMandate.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'PaymentMandate',
@@ -459,7 +459,7 @@ export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
       Schema.optional
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CAC_NAMESPACE,
       xmlPrefix: 'cac',
       xmlName: 'PaymentMeans',

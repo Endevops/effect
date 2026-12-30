@@ -12,7 +12,7 @@ const rule = {
     '[NL-R-008] For suppliers in the Netherlands, if the customer is in the Netherlands, the payment means code (cac:PaymentMeans/cbc:PaymentMeansCode) MUST be one of 30, 48, 49, 57, 58 or 59',
 } as const satisfies SchematronRule;
 
-const ALLOWED_CODES = new Set(['30', '48', '49', '57', '58', '59']);
+const ALLOWED_CODES = /*@__PURE__*/ new Set(['30', '48', '49', '57', '58', '59']);
 
 function evaluateNlR008(document: PeppolDocument): boolean {
   if (getSupplierCountry(document) !== 'NL' || getCustomerCountry(document) !== 'NL') {

@@ -22,12 +22,12 @@ import { PeppolMessageLevelResponse } from '#/schemas/peppol-message-level-respo
  * @see {@link PeppolDocumentDecoded}
  * @see {@link PeppolDocumentEncoded}
  */
-export const PeppolDocumentSchema = Schema.Union(
+export const PeppolDocumentSchema = /*@__PURE__*/ Schema.Union(
   [
-    PeppolInvoice.pipe(toCodecXml()),
-    PeppolCreditNote.pipe(toCodecXml()),
-    PeppolMessageLevelResponse.pipe(toCodecXml()),
-    PeppolInvoiceResponse.pipe(toCodecXml()),
+    /*@__PURE__*/ PeppolInvoice.pipe(/*@__PURE__*/ toCodecXml()),
+    /*@__PURE__*/ PeppolCreditNote.pipe(/*@__PURE__*/ toCodecXml()),
+    /*@__PURE__*/ PeppolMessageLevelResponse.pipe(/*@__PURE__*/ toCodecXml()),
+    /*@__PURE__*/ PeppolInvoiceResponse.pipe(/*@__PURE__*/ toCodecXml()),
   ],
   { mode: 'oneOf' }
 );

@@ -17,7 +17,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponseWithStatus}
  */
-export const withStatusCodes = Schema.Literals(invoiceResponseCodeNeedsSchema).pipe(Schema.toStandardSchemaV1);
+export const withStatusCodes = /*@__PURE__*/ Schema.Literals(invoiceResponseCodeNeedsSchema).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description Response codes that do not require a clarification in `cac:Status`: `AB`, `AP`, `IP` and `PD`.
@@ -29,7 +29,7 @@ export const withStatusCodes = Schema.Literals(invoiceResponseCodeNeedsSchema).p
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponseWithoutStatus}
  */
-export const withoutStatusCodes = Schema.Literals(invoiceResponseCodeNotNeedsSchema).pipe(Schema.toStandardSchemaV1);
+export const withoutStatusCodes = /*@__PURE__*/ Schema.Literals(invoiceResponseCodeNotNeedsSchema).pipe(Schema.toStandardSchemaV1);
 
 /**
  * @description Invoice response for statuses that do not require a clarification; the `cac:Status` group is optional.
@@ -42,13 +42,13 @@ export const withoutStatusCodes = Schema.Literals(invoiceResponseCodeNotNeedsSch
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
 export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseWithoutStatus>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary A code stating the status of the invoice in the process.
      *
      * @name `cbc:ResponseCode`
      */
-    responseCode: withoutStatusCodes.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ResponseCode' })),
+    responseCode: /*@__PURE__*/ withoutStatusCodes.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ResponseCode' })),
     /**
      * @description The date when the status became effective.
      *
@@ -59,8 +59,8 @@ export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends op
      *
      * @name `cbc:EffectiveDate`
      */
-    effectiveDate: PeppolIsoDateString.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EffectiveDate' }),
+    effectiveDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EffectiveDate' }),
       Schema.optional
     ),
     /**
@@ -71,8 +71,8 @@ export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends op
      *
      * @name `cac:Status`
      */
-    status: Schema.Array(PeppolInvoiceResponseDocumentActualResponseStatus).pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' }),
+    status: /*@__PURE__*/ Schema.Array(PeppolInvoiceResponseDocumentActualResponseStatus).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -89,7 +89,7 @@ export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends op
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
 export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseWithStatus>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @remarks
      *   This is a rejection code that needs clarification in {@link status}
@@ -98,7 +98,7 @@ export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaqu
      *
      * @name `cbc:ResponseCode`
      */
-    responseCode: withStatusCodes.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ResponseCode' })),
+    responseCode: /*@__PURE__*/ withStatusCodes.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ResponseCode' })),
     /**
      * @description The date when the status became effective.
      *
@@ -109,8 +109,8 @@ export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaqu
      *
      * @name `cbc:EffectiveDate`
      */
-    effectiveDate: PeppolIsoDateString.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EffectiveDate' }),
+    effectiveDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'EffectiveDate' }),
       Schema.optional
     ),
     /**
@@ -121,9 +121,9 @@ export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaqu
      *
      * @name `cac:Status`
      */
-    status: Schema.Array(PeppolInvoiceResponseDocumentActualResponseStatus)
-      .check(Schema.isMinLength(1))
-      .pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' })),
+    status: /*@__PURE__*/ Schema.Array(PeppolInvoiceResponseDocumentActualResponseStatus)
+      .check(/*@__PURE__*/ Schema.isMinLength(1))
+      .pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Status' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 

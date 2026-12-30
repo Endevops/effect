@@ -15,7 +15,7 @@ import { PeppolItemClassificationCode } from '#/schemas/values/item-classificati
  * @name `cbc:ItemClassificationCode`
  */
 export class PeppolItemClassification extends opaque<PeppolItemClassification>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code for classifying the item by its type or nature.
      *
@@ -23,7 +23,7 @@ export class PeppolItemClassification extends opaque<PeppolItemClassification>()
      *
      * @name `#text`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlValue: true })),
+    id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
      * @description The identification scheme identifier of the item classification identifier.
      *
@@ -31,8 +31,8 @@ export class PeppolItemClassification extends opaque<PeppolItemClassification>()
      *
      * @name `@listID`
      */
-    listId: PeppolItemClassificationCode.pipe(
-      Schema.annotate({
+    listId: /*@__PURE__*/ PeppolItemClassificationCode.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlAttribute: true,
         xmlName: 'listID',
         description: 'The identification scheme identifier of the item classification identifier.',
@@ -49,8 +49,8 @@ export class PeppolItemClassification extends opaque<PeppolItemClassification>()
      *
      * @name `@listVersionID`
      */
-    listVersionId: Schema.String.pipe(
-      Schema.annotate({
+    listVersionId: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlAttribute: true,
         xmlName: 'listVersionID',
         description: 'The identification scheme version identifier of the Item classification identifier.',

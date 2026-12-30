@@ -15,7 +15,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolLinePriceAllowanceCharge}
  */
 class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
      *
@@ -29,8 +29,8 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
      *
      * @name cbc:Amount (+ @currencyID)
      */
-    amount: PeppolAmount.pipe(
-      Schema.annotate({
+    amount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Amount',
@@ -45,8 +45,8 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
      *
      * @name cbc:BaseAmount (+ @currencyID)
      */
-    baseAmount: PeppolAmount.pipe(
-      Schema.annotate({
+    baseAmount: /*@__PURE__*/ PeppolAmount.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'BaseAmount',
@@ -68,9 +68,9 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
  * @see {@link PeppolLinePrice}
  */
 export class PeppolLinePriceAllowanceCharge extends opaque<PeppolLinePriceAllowanceCharge>()(
-  PriceAllowanceCharge.pipe(
-    Schema.fieldsAssign({
-      chargeIndicator: Schema.Literal(false).annotate({
+  /*@__PURE__*/ PriceAllowanceCharge.pipe(
+    /*@__PURE__*/ Schema.fieldsAssign({
+      chargeIndicator: /*@__PURE__*/ Schema.Literal(false).annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ChargeIndicator',

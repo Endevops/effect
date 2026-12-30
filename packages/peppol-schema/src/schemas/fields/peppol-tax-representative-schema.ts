@@ -13,31 +13,31 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @name cac:TaxRepresentativeParty
  */
 export class PeppolTaxRepresentative extends opaque<PeppolTaxRepresentative>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the Seller tax representative.
      *
      * @name `cac:PartyName`
      */
-    partyName: Schema.Struct({
+    partyName: /*@__PURE__*/ Schema.Struct({
       /**
        * @description The name of the Seller tax representative.
        *
        * @name `cbc:Name`
        */
-      name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
-    }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyName' })),
+      name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
+    }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyName' })),
 
     /**
      * @name cac:PostalAddress
      */
-    postalAddress: PeppolAddress.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' })),
+    postalAddress: /*@__PURE__*/ PeppolAddress.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PostalAddress' })),
     /**
      * @name cac:PartyTaxScheme
      */
     partyTaxScheme: PeppolPartyTaxScheme.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyTaxScheme' })),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CAC_NAMESPACE,
       xmlPrefix: 'cac',
       xmlName: 'TaxRepresentativeParty',

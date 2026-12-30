@@ -15,8 +15,8 @@ import { PeppolOpStatusReason } from '#/schemas/values/op-status-reason-schema.t
  * @see {@link PeppolInvoiceResponseStatusReasonCode}
  */
 export class PeppolInvoiceResponseStatusReasonCodeReason extends opaque<PeppolInvoiceResponseStatusReasonCodeReason>()(
-  Schema.Struct({
-    value: PeppolOpStatusReason.pipe(Schema.annotate({ xmlValue: true })),
+  /*@__PURE__*/ Schema.Struct({
+    value: /*@__PURE__*/ PeppolOpStatusReason.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
      * @description List identifier for clarification.
      *
@@ -24,7 +24,7 @@ export class PeppolInvoiceResponseStatusReasonCodeReason extends opaque<PeppolIn
      *
      * @name `@listID`
      */
-    listId: Schema.Literal('OPStatusReason').pipe(
+    listId: /*@__PURE__*/ Schema.Literal('OPStatusReason').pipe(
       Schema.annotate({ xmlAttribute: true, xmlName: 'listID', description: 'List identifier for clarification.', title: 'List identifier' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -41,8 +41,8 @@ export class PeppolInvoiceResponseStatusReasonCodeReason extends opaque<PeppolIn
  * @see {@link PeppolInvoiceResponseStatusReasonCode}
  */
 export class PeppolInvoiceResponseStatusReasonCodeAction extends opaque<PeppolInvoiceResponseStatusReasonCodeAction>()(
-  Schema.Struct({
-    value: PeppolOpStatusAction.pipe(Schema.annotate({ xmlValue: true })),
+  /*@__PURE__*/ Schema.Struct({
+    value: /*@__PURE__*/ PeppolOpStatusAction.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
      * @description List identifier for clarification.
      *
@@ -50,7 +50,7 @@ export class PeppolInvoiceResponseStatusReasonCodeAction extends opaque<PeppolIn
      *
      * @name `@listID`
      */
-    listId: Schema.Literal('OPStatusAction').pipe(
+    listId: /*@__PURE__*/ Schema.Literal('OPStatusAction').pipe(
       Schema.annotate({ xmlAttribute: true, xmlName: 'listID', description: 'List identifier for clarification.', title: 'List identifier' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -66,7 +66,7 @@ export class PeppolInvoiceResponseStatusReasonCodeAction extends opaque<PeppolIn
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponseStatus}
  */
-export const PeppolInvoiceResponseStatusReasonCode = Schema.Union([
+export const PeppolInvoiceResponseStatusReasonCode = /*@__PURE__*/ Schema.Union([
   PeppolInvoiceResponseStatusReasonCodeAction,
   PeppolInvoiceResponseStatusReasonCodeReason,
 ]).pipe(Schema.toStandardSchemaV1);

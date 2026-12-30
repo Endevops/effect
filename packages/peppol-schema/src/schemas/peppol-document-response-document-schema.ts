@@ -16,7 +16,7 @@ import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-
  * @see {@link PeppolMessageLevelResponseDocumentResponse}
  */
 export class PeppolDocumentResponseDocument extends opaque<PeppolDocumentResponseDocument>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A
      * negative response states that the document was not processed because of identified issues.
@@ -36,5 +36,5 @@ export class PeppolDocumentResponseDocument extends opaque<PeppolDocumentRespons
      * @summary Response textual notes
      */
     description: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Description' }), Schema.optional),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Response' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Response' }), Schema.toStandardSchemaV1)
 ) {}

@@ -46,9 +46,9 @@ export class Schematron extends Context.Service<Schematron, SchematronShape>()('
   /**
    * @description Layer that builds the {@link Schematron} service from the rule validators in `ruleValidators`.
    */
-  static readonly layer = Layer.effect(
+  static readonly layer = /*@__PURE__*/ Layer.effect(
     Schematron,
-    Effect.gen(function* () {
+    /*@__PURE__*/ Effect.gen(function* () {
       const run = Effect.fn('Schematron.run')(function* (document: PeppolDocument) {
         const [_, errors] = yield* Effect.partition(ruleValidators, validator => validator(document));
         if (errors.length > 0) {

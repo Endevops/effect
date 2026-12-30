@@ -16,7 +16,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolInvoicePeriod}
  */
 export class PeppolInvoiceLinePeriod extends opaque<PeppolInvoiceLinePeriod>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The date when the Invoice period for this Invoice line starts.
      *
@@ -29,14 +29,14 @@ export class PeppolInvoiceLinePeriod extends opaque<PeppolInvoiceLinePeriod>()(
      *
      * @name `cbc:StartDate`
      */
-    startDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    startDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'StartDate',
         title: 'Invoice line period start date',
         description: 'The date when the Invoice period for this Invoice line starts.',
-        examples: [DateTime.makeUnsafe('2017-10-01')],
+        examples: [/*@__PURE__*/ DateTime.makeUnsafe('2017-10-01')],
       }),
       Schema.optional
     ),
@@ -53,23 +53,23 @@ export class PeppolInvoiceLinePeriod extends opaque<PeppolInvoiceLinePeriod>()(
      *
      * @name `cbc:EndDate`
      */
-    endDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    endDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'EndDate',
         title: 'Invoice line period end date',
         description: 'The date when the Invoice period for this Invoice line ends.',
-        examples: [DateTime.makeUnsafe('2017-10-31')],
+        examples: [/*@__PURE__*/ DateTime.makeUnsafe('2017-10-31')],
       }),
       Schema.optional
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'InvoicePeriod',
-      examples: [{ startDate: DateTime.makeUnsafe('2017-10-01'), endDate: DateTime.makeUnsafe('2017-10-31') }],
+      examples: [{ startDate: /*@__PURE__*/ DateTime.makeUnsafe('2017-10-01'), endDate: /*@__PURE__*/ DateTime.makeUnsafe('2017-10-31') }],
       title: 'Invoice line period',
       description: 'The period relevant for an Invoice line, given by an optional start date and end date.',
     }),

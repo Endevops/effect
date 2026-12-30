@@ -27,7 +27,7 @@ import { PeppolXsdTime } from '#/schemas/utils/peppol-xsd-time-schema.ts';
  * @see {@link PeppolInvoiceResponse}
  */
 export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelResponse>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the specification of content and rules that apply to the transaction.
      *
@@ -39,7 +39,7 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @cardinality 1..1
      */
-    customizationId: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })),
+    customizationId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })),
     /**
      * @description Identifies the BII profile or business process context in which the transaction appears.
      *
@@ -52,8 +52,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @name `cbc:ProfileID`
      */
-    profileId: Schema.Literal(MESSAGE_LEVEL_RESPONSE_PROFILE_ID).pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
+    profileId: /*@__PURE__*/ Schema.Literal(MESSAGE_LEVEL_RESPONSE_PROFILE_ID).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
     ),
     /**
      * @description A transaction instance must contain an identifier. The identifier enables positive referencing the transaction instance for
@@ -66,8 +66,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @name cbc:ID
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -90,8 +90,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @name cbc:IssueDate
      */
-    issueDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',
@@ -112,8 +112,8 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @name cbc:IssueTime
      */
-    issueTime: PeppolXsdTime.pipe(
-      Schema.annotate({
+    issueTime: /*@__PURE__*/ PeppolXsdTime.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueTime',
@@ -144,11 +144,11 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
      *
      * @name `cac:DocumentResponse`
      */
-    documentResponse: PeppolMessageLevelResponseDocumentResponse.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentResponse' })
+    documentResponse: /*@__PURE__*/ PeppolMessageLevelResponseDocumentResponse.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentResponse' })
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: 'urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2',
       xmlPrefix: 'ubl',
       xmlName: 'ApplicationResponse',
@@ -170,4 +170,4 @@ export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelRespons
  *
  * @see {@link PeppolDocumentSchema}
  */
-export const isPeppolMessageLevelResponse = Schema.is(PeppolMessageLevelResponse);
+export const isPeppolMessageLevelResponse = /*@__PURE__*/ Schema.is(PeppolMessageLevelResponse);

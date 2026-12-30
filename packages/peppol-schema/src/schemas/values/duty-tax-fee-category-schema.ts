@@ -16,8 +16,8 @@ import { dutyTaxFeeCategoriesKeys } from '#/values/duty-tax-fee-categories.gener
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL5305/
  * @see {@link dutyTaxFeeCategoriesKeys}
  */
-export const PeppolDutyTaxFeeCategoryCode = Schema.Literals(dutyTaxFeeCategoriesKeys).pipe(
-  Schema.brand('PeppolDutyTaxFeeCategoryCode'),
+export const PeppolDutyTaxFeeCategoryCode = /*@__PURE__*/ Schema.Literals(dutyTaxFeeCategoriesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolDutyTaxFeeCategoryCode'),
   Schema.toStandardSchemaV1
 );
 

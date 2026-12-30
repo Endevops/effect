@@ -15,13 +15,13 @@ import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-cate
  * @see {@link PeppolTaxCategory}
  */
 export class PeppolTaxSchemeId extends opaque<PeppolTaxSchemeId>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(
-      Schema.withDecodingDefaultType(Effect.succeed('VAT')),
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed('VAT')),
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'financial' })
     ),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
@@ -34,7 +34,7 @@ export class PeppolTaxSchemeId extends opaque<PeppolTaxSchemeId>()(
  * @name `cac:TaxCategory`
  */
 export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description The VAT category code for the invoiced item.
      *
@@ -50,8 +50,8 @@ export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
      *
      * @name `cbc:Percent`
      */
-    percent: Schema.Finite.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
+    percent: /*@__PURE__*/ Schema.Finite.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Percent', pii: 'financial' }),
       Schema.optional
     ),
     /**
@@ -59,6 +59,6 @@ export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
      *
      * @name `cac:TaxScheme`
      */
-    taxSchemeId: PeppolTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory' }), Schema.toStandardSchemaV1)
+    taxSchemeId: /*@__PURE__*/ PeppolTaxSchemeId.pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxScheme' })),
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'TaxCategory' }), Schema.toStandardSchemaV1)
 ) {}

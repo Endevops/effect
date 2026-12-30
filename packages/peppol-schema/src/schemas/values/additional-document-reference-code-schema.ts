@@ -13,8 +13,8 @@ import { additionalDocumentReferenceCodesKeys } from '#/values/additional-docume
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL1153/
  * @see {@link additionalDocumentReferenceCodesKeys}
  */
-export const PeppolAdditionalDocumentReferenceCode = Schema.Literals(additionalDocumentReferenceCodesKeys).pipe(
-  Schema.brand('PeppolAdditionalDocumentReferenceCode'),
+export const PeppolAdditionalDocumentReferenceCode = /*@__PURE__*/ Schema.Literals(additionalDocumentReferenceCodesKeys).pipe(
+  /*@__PURE__*/ Schema.brand('PeppolAdditionalDocumentReferenceCode'),
   Schema.toStandardSchemaV1
 );
 

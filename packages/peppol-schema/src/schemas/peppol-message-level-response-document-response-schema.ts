@@ -17,7 +17,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolMessageLevelResponse}
  */
 export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMessageLevelResponseDocumentResponse>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Response information
      *
@@ -34,8 +34,8 @@ export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMes
      *
      * @summary Document reference
      */
-    documentReference: PeppolDocumentResponseDocumentReference.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference' })
+    documentReference: /*@__PURE__*/ PeppolDocumentResponseDocumentReference.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference' })
     ),
     /**
      * @description A response to a particular line in the document. If the document response is negative (code='RE'), the line response element is
@@ -43,8 +43,8 @@ export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMes
      *
      * @summary Line response information
      */
-    lineResponse: Schema.Array(PeppolDocumentResponseLineResponse).pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'LineResponse' }),
+    lineResponse: /*@__PURE__*/ Schema.Array(PeppolDocumentResponseLineResponse).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'LineResponse' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)

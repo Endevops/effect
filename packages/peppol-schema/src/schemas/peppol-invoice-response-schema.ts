@@ -24,7 +24,7 @@ import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-co
  * @see {@link PeppolInvoiceResponseDocumentResponseParty}
  */
 export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<PeppolInvoiceResponseDocumentResponsePartyName>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description - The party that issued the reference invoice
      * - The party who the referenced invoice is issued.
@@ -33,7 +33,7 @@ export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<Peppo
      *
      * @name `cbc:Name`
      */
-    name: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
+    name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
@@ -48,23 +48,23 @@ export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<Peppo
  * @see {@link PeppolInvoiceResponse}
  */
 export class PeppolInvoiceResponseParty extends opaque<PeppolInvoiceResponseParty>()(
-  PeppolMessageLevelResponseParty.pipe(
-    Schema.fieldsAssign({
+  /*@__PURE__*/ PeppolMessageLevelResponseParty.pipe(
+    /*@__PURE__*/ Schema.fieldsAssign({
       /**
        * @summary Party partyIdentification
        */
-      partyIdentification: Schema.Struct({
-        id: StringIdentifierSchema(
-          PeppolIdentifier.pipe(
-            Schema.fieldsAssign({
-              id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+      partyIdentification: /*@__PURE__*/ Schema.Struct({
+        id: /*@__PURE__*/ StringIdentifierSchema(
+          /*@__PURE__*/ PeppolIdentifier.pipe(
+            /*@__PURE__*/ Schema.fieldsAssign({
+              id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
               schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
             })
           )
-        ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
-      }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
-      partyLegalEntity: PeppolPartyLegalEntity.mapFields(Struct.pick(['registrationName'])).pipe(
-        Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' })
+        ).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+      }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
+      partyLegalEntity: /*@__PURE__*/ PeppolPartyLegalEntity.mapFields(/*@__PURE__*/ Struct.pick(['registrationName'])).pipe(
+        /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyLegalEntity' })
       ),
     }),
     Schema.toStandardSchemaV1
@@ -82,8 +82,8 @@ export class PeppolInvoiceResponseParty extends opaque<PeppolInvoiceResponsePart
  * @see {@link PeppolInvoiceResponse}
  */
 export class PeppolInvoiceResponseSenderParty extends opaque<PeppolInvoiceResponseSenderParty>()(
-  PeppolInvoiceResponseParty.pipe(
-    Schema.fieldsAssign({
+  /*@__PURE__*/ PeppolInvoiceResponseParty.pipe(
+    /*@__PURE__*/ Schema.fieldsAssign({
       /**
        * @summary Contact information
        *
@@ -99,28 +99,28 @@ export class PeppolInvoiceResponseSenderParty extends opaque<PeppolInvoiceRespon
  * @description Party schema used under `cac:DocumentReference/(cac:IssuerParty|cac:RecipientParty)`
  */
 export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInvoiceResponseDocumentResponseParty>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Party partyIdentification
      */
-    partyIdentification: Schema.Struct({
-      id: StringIdentifierSchema(
-        PeppolIdentifier.pipe(
-          Schema.fieldsAssign({
-            id: Schema.String.pipe(Schema.annotate({ xmlValue: true, pii: 'identifier' })),
+    partyIdentification: /*@__PURE__*/ Schema.Struct({
+      id: /*@__PURE__*/ StringIdentifierSchema(
+        /*@__PURE__*/ PeppolIdentifier.pipe(
+          /*@__PURE__*/ Schema.fieldsAssign({
+            id: /*@__PURE__*/ Schema.String.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, pii: 'identifier' })),
             schemeId: Schema.String.pipe(Schema.annotate({ xmlName: 'schemeID', xmlAttribute: true, pii: 'identifier' }), Schema.optional),
           })
         )
-      ).pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
-    }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
+      ).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID' })),
+    }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'PartyIdentification' }), Schema.optional),
     /**
      * @example
      *   Seller Business Name AS
      *
      * @name cac:PartyName
      */
-    partyName: PeppolInvoiceResponseDocumentResponsePartyName.pipe(
-      Schema.annotate({
+    partyName: /*@__PURE__*/ PeppolInvoiceResponseDocumentResponsePartyName.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CAC_NAMESPACE,
         xmlPrefix: 'cac',
         xmlName: 'PartyName',
@@ -141,7 +141,7 @@ export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInv
  * @see {@link PeppolInvoiceResponseDocumentResponse}
  */
 export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoiceResponseDocumentReference>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the invoice that the status applies to. The invoice identifier must be of the main invoice number that appears
      * in the invoice itself.
@@ -153,7 +153,7 @@ export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoice
      *
      * @name `cbc:ID`
      */
-    id: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
+    id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
     /**
      * @description The date on which the referenced invoice was issued.
      *
@@ -186,7 +186,7 @@ export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoice
  * @see {@link PeppolInvoiceResponse}
  */
 export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceResponseDocumentResponse>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Response information
      *
@@ -194,24 +194,24 @@ export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceR
      *
      * @cardinality (1..1)
      */
-    response: PeppolInvoiceResponseDocumentActualResponse.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Response' })
+    response: /*@__PURE__*/ PeppolInvoiceResponseDocumentActualResponse.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Response' })
     ),
     /**
      * @summary Document reference
      *
      * @name `cac:DocumentReference`
      */
-    documentReference: PeppolInvoiceResponseDocumentReference.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference' })
+    documentReference: /*@__PURE__*/ PeppolInvoiceResponseDocumentReference.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentReference' })
     ),
     /**
      * @summary Seller party information
      *
      * @name `cac:IssuerParty`
      */
-    issuerParty: PeppolInvoiceResponseDocumentResponseParty.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'IssuerParty' }),
+    issuerParty: /*@__PURE__*/ PeppolInvoiceResponseDocumentResponseParty.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'IssuerParty' }),
       Schema.optional
     ),
     /**
@@ -219,8 +219,8 @@ export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceR
      *
      * @name `cac:RecipientParty`
      */
-    recipientParty: PeppolInvoiceResponseDocumentResponseParty.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'RecipientParty' }),
+    recipientParty: /*@__PURE__*/ PeppolInvoiceResponseDocumentResponseParty.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'RecipientParty' }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)
@@ -232,7 +232,7 @@ export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceR
  * `Schema.Literal(INVOICE_RESPONSE_PROFILE_ID)` plus sender/receiver/documentResponse.
  */
 export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the specification of content and rules that apply to the transaction.
      *
@@ -244,7 +244,7 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @cardinality 1..1
      */
-    customizationId: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })),
+    customizationId: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'CustomizationID' })),
 
     /**
      * @description Identifies the BII profile or business process context in which the transaction appears.
@@ -258,8 +258,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @name `cbc:ProfileID`
      */
-    profileId: Schema.Literal(INVOICE_RESPONSE_PROFILE_ID).pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
+    profileId: /*@__PURE__*/ Schema.Literal(INVOICE_RESPONSE_PROFILE_ID).pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ProfileID' })
     ),
 
     /**
@@ -273,8 +273,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @name cbc:ID
      */
-    id: Schema.String.pipe(
-      Schema.annotate({
+    id: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -298,8 +298,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @name cbc:IssueDate
      */
-    issueDate: PeppolIsoDateString.pipe(
-      Schema.annotate({
+    issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',
@@ -320,8 +320,8 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @name cbc:IssueTime
      */
-    issueTime: PeppolXsdTime.pipe(
-      Schema.annotate({
+    issueTime: /*@__PURE__*/ PeppolXsdTime.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueTime',
@@ -340,7 +340,7 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
      *
      * @summary Invoice response note
      */
-    note: Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Note' }), Schema.optional),
+    note: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Note' }), Schema.optional),
 
     /**
      * @description The party sending an electronic message level response message back to the sending party of the business document.
@@ -360,11 +360,11 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
     /**
      * @summary Document response
      */
-    documentResponse: PeppolInvoiceResponseDocumentResponse.pipe(
-      Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentResponse' })
+    documentResponse: /*@__PURE__*/ PeppolInvoiceResponseDocumentResponse.pipe(
+      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'DocumentResponse' })
     ),
   }).pipe(
-    Schema.annotate({
+    /*@__PURE__*/ Schema.annotate({
       xmlNamespace: 'urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2',
       xmlPrefix: 'ubl',
       xmlName: 'ApplicationResponse',
@@ -399,4 +399,4 @@ export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
  *
  * @see {@link PeppolDocumentSchema}
  */
-export const isPeppolInvoiceResponse = Schema.is(PeppolInvoiceResponse);
+export const isPeppolInvoiceResponse = /*@__PURE__*/ Schema.is(PeppolInvoiceResponse);

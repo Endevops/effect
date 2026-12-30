@@ -15,12 +15,12 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  * @see {@link PeppolPartySchema}
  */
 export class PeppolContact extends opaque<PeppolContact>()(
-  Schema.Struct({
+  /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:Name
      */
-    name: Schema.String.pipe(
-      Schema.annotate({
+    name: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Name',
@@ -35,8 +35,8 @@ export class PeppolContact extends opaque<PeppolContact>()(
     /**
      * @name cbc:Telephone
      */
-    telephone: Schema.String.pipe(
-      Schema.annotate({
+    telephone: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Telephone',
@@ -51,8 +51,8 @@ export class PeppolContact extends opaque<PeppolContact>()(
     /**
      * @name cbc:ElectronicMail
      */
-    electronicMail: Schema.String.pipe(
-      Schema.annotate({
+    electronicMail: /*@__PURE__*/ Schema.String.pipe(
+      /*@__PURE__*/ Schema.annotate({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ElectronicMail',
@@ -63,5 +63,5 @@ export class PeppolContact extends opaque<PeppolContact>()(
       }),
       Schema.optional
     ),
-  }).pipe(Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Contact' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'Contact' }), Schema.toStandardSchemaV1)
 ) {}
