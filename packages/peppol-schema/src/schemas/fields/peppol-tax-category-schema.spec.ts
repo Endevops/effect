@@ -15,7 +15,7 @@ describe('PeppolTaxCategory', () => {
   it('should reject a missing id', () => decode.fail({ taxSchemeId: {} }, 'Missing key\n  at ["id"]'));
 
   it('should reject an invalid tax category id', () =>
-    decode.fail({ id: 'XX', taxSchemeId: {} }, 'Expected "AE" | "E" | "S" | "Z" | "G" | "O" | "K" | "L" | "M" | "B"\n  at ["id"]'));
+    decode.fail({ id: 'XX', taxSchemeId: {} }, 'Expected "AE" | "B" | "E" | "G" | "K" | "L" | "M" | "O" | "S" | "Z"\n  at ["id"]'));
 
   it('should reject a missing taxSchemeId', () => decode.fail({ id: 'S' }, 'Missing key\n  at ["taxSchemeId"]'));
 });
