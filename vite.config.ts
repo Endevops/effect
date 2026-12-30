@@ -393,7 +393,7 @@ export default defineConfig({
   staged: {
     '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx}': [
       'effect-tsgo --tsrs-lint vp check --fix',
-      // "sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-findings'",
+      "sh -c 'exec fallow --changed-since HEAD --type-aware --fail-on-findings'",
     ],
   },
   test: {
