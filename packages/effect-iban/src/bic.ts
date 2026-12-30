@@ -22,18 +22,19 @@ const BIC_PATTERN = /^[a-zA-Z]{6}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?$/;
 /**
  * @description A validated BIC with its parts.
  */
-export class BIC extends Schema.Opaque<BIC, { readonly brand: unique symbol }>()(
-  Schema.Struct({
-    value: Schema.String,
-    bankCode: Schema.String,
-    countryCode: CountryCode,
-    locationCode: Schema.String,
-    branchCode: Schema.OptionFromNullOr(Schema.String),
-    testBIC: Schema.Boolean,
-  })
-) {}
+export class BIC
+  extends /*@__PURE__*/ Schema.Opaque<BIC, { readonly brand: unique symbol }>()(
+    /*@__PURE__*/ Schema.Struct({
+      value: Schema.String,
+      bankCode: Schema.String,
+      countryCode: CountryCode,
+      locationCode: Schema.String,
+      branchCode: /*@__PURE__*/ Schema.OptionFromNullOr(Schema.String),
+      testBIC: Schema.Boolean,
+    })
+  ) {}
 
-const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
+const BICChecks = /*@__PURE__*/ Schema.makeFilter<string>((input, _ast, options) => {
   const countryCode = Str.slice(4, 6)(input);
   const issues: Array<Schema.FilterIssue> = [];
 
@@ -73,21 +74,26 @@ const BICChecks = Schema.makeFilter<string>((input, _ast, options) => {
   return issues;
 });
 
-const uppercaseBIC = SchemaTransformation.transform<string, string>({ decode: input => Str.toUpperCase(input), encode: value => value });
+const uppercaseBIC =
+  /*@__PURE__*/
+  SchemaTransformation.transform<string, string>({ decode: input => Str.toUpperCase(input), encode: value => value });
 
 /**
  * @description A BIC that is well formed and whose country is known. Decodes lowercase input to its uppercase form; use {@link BICFromString} to get
  * the parts.
  */
-export const BICString = Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.String, uppercaseBIC), Schema.check(BICChecks));
+export const BICString = /*@__PURE__*/ Schema.NonEmptyString.pipe(
+  /*@__PURE__*/ Schema.decodeTo(Schema.String, uppercaseBIC),
+  /*@__PURE__*/ Schema.check(BICChecks)
+);
 
 /**
  * @description A BIC decoded into {@link BIC}. Lowercase input is accepted and normalized to uppercase.
  */
-export const BICFromString = BICString.pipe(
-  Schema.decodeTo(
+export const BICFromString = /*@__PURE__*/ BICString.pipe(
+  /*@__PURE__*/ Schema.decodeTo(
     BIC,
-    SchemaTransformation.transform<typeof BIC.Encoded, string>({
+    /*@__PURE__*/ SchemaTransformation.transform<typeof BIC.Encoded, string>({
       decode: input => {
         const value = Str.toUpperCase(input);
         const branchCode = Str.slice(8)(value);

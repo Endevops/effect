@@ -10,9 +10,9 @@ import * as Schema from 'effect/Schema';
 /**
  * @description A non-empty string of decimal digits.
  */
-export const Digits = Schema.String.check(Schema.isPattern(/^\d+$/));
+export const Digits = /*@__PURE__*/ Schema.String.check(/*@__PURE__*/ Schema.isPattern(/^\d+$/));
 
 /**
  * @description A string of decimal digits decoded to a finite number.
  */
-export const IntFromDigits = Digits.pipe(Schema.decodeTo(Schema.FiniteFromString));
+export const IntFromDigits = /*@__PURE__*/ Digits.pipe(/*@__PURE__*/ Schema.decodeTo(Schema.FiniteFromString));

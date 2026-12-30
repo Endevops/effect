@@ -30,9 +30,10 @@ import { IntFromDigits } from '#/parsing.ts';
 /**
  * @description Raised by `registry build --check` when the committed table differs from the generated one.
  */
-export class CountryTableMismatch extends Schema.TaggedError<CountryTableMismatch, { readonly brand: unique symbol }>()('CountryTableMismatch', {
-  target: Schema.String,
-}) {}
+export class CountryTableMismatch
+  extends /*@__PURE__*/ Schema.TaggedError<CountryTableMismatch, { readonly brand: unique symbol }>()('CountryTableMismatch', {
+    target: Schema.String,
+  }) {}
 
 const decodeLines = (text: string): ReadonlyArray<readonly [string, ReadonlyArray<string>]> =>
   Arr.flatMap(Str.split(/\r?\n/)(text), line => {
@@ -40,7 +41,7 @@ const decodeLines = (text: string): ReadonlyArray<readonly [string, ReadonlyArra
     return label === undefined || label === '' ? [] : [[label, cells] as const];
   });
 
-const decodeInt = Schema.decodeUnknownOption(IntFromDigits);
+const decodeInt = /*@__PURE__*/ Schema.decodeUnknownOption(IntFromDigits);
 
 interface SupplementalSpec {
   readonly chars: number;

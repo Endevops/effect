@@ -17,11 +17,11 @@ import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { BICFromString, BICString } from '#/index.ts';
 
-const format = SchemaIssue.makeFormatterDefault();
+const format = /*@__PURE__*/ SchemaIssue.makeFormatterDefault();
 
-const decodeBICString = Schema.decodeEffect(BICString);
-const decodeBIC = Schema.decodeEffect(BICFromString);
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+const decodeBICString = /*@__PURE__*/ Schema.decodeEffect(BICString);
+const decodeBIC = /*@__PURE__*/ Schema.decodeEffect(BICFromString);
+const encodeJson = /*@__PURE__*/ Schema.encodeUnknownEffect(/*@__PURE__*/ Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
 const failInvalid = (message: string): Effect.Effect<never, CliError.UserError> =>
   Effect.fail(CliError.UserError.make({ cause: message, userMessage: message }));
