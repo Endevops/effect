@@ -25,36 +25,36 @@ import { VCard, VCard21, VCard30, VCard40, VCardImportResult } from './schema.ts
 /**
  * @description A `Schema` from vCard 2.1 text to a {@link VCard21}, and back.
  */
-export const VCard21FromString = Schema.String.pipe(
-  Schema.decodeTo(VCard21, {
-    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+export const VCard21FromString = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(VCard21, {
+    decode: /*@__PURE__*/ SchemaGetter.transformEffect((input: string, parseOptions) =>
       parseVCard21(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
-    encode: SchemaGetter.transform((card: typeof VCard21.Encoded) => formatVCard21(card)),
+    encode: /*@__PURE__*/ SchemaGetter.transform((card: typeof VCard21.Encoded) => formatVCard21(card)),
   })
 );
 
 /**
  * @description A `Schema` from vCard 3.0 text to a {@link VCard30}, and back.
  */
-export const VCard30FromString = Schema.String.pipe(
-  Schema.decodeTo(VCard30, {
-    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+export const VCard30FromString = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(VCard30, {
+    decode: /*@__PURE__*/ SchemaGetter.transformEffect((input: string, parseOptions) =>
       parseVCard30(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
-    encode: SchemaGetter.transform((card: typeof VCard30.Encoded) => formatVCard30(card)),
+    encode: /*@__PURE__*/ SchemaGetter.transform((card: typeof VCard30.Encoded) => formatVCard30(card)),
   })
 );
 
 /**
  * @description A `Schema` from vCard 4.0 text to a {@link VCard40}, and back.
  */
-export const VCard40FromString = Schema.String.pipe(
-  Schema.decodeTo(VCard40, {
-    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+export const VCard40FromString = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(VCard40, {
+    decode: /*@__PURE__*/ SchemaGetter.transformEffect((input: string, parseOptions) =>
       parseVCard40(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
-    encode: SchemaGetter.transform((card: typeof VCard40.Encoded) => formatVCard40(card)),
+    encode: /*@__PURE__*/ SchemaGetter.transform((card: typeof VCard40.Encoded) => formatVCard40(card)),
   })
 );
 
@@ -73,12 +73,12 @@ export const VCard40FromString = Schema.String.pipe(
  *   const text = Schema.encodeSync(VCardFromString)(card);
  *   ```;
  */
-export const VCardFromString = Schema.String.pipe(
-  Schema.decodeTo(VCard, {
-    decode: SchemaGetter.transformEffect((input: string, parseOptions) =>
+export const VCardFromString = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(VCard, {
+    decode: /*@__PURE__*/ SchemaGetter.transformEffect((input: string, parseOptions) =>
       parseVCard(input).pipe(Effect.mapError(message => new SchemaIssue.InvalidValue({ message }, input, parseOptions)))
     ),
-    encode: SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)),
+    encode: /*@__PURE__*/ SchemaGetter.transform((card: typeof VCard.Encoded) => formatVCard(card)),
   })
 );
 
@@ -96,9 +96,9 @@ export const VCardFromString = Schema.String.pipe(
  *   // result.cards holds every card that decoded; result.issues the rest
  *   ```;
  */
-export const VCardsFromString = Schema.String.pipe(
-  Schema.decodeTo(VCardImportResult, {
-    decode: SchemaGetter.transformEffect((input: string) => Effect.succeed(parseVCards(input))),
-    encode: SchemaGetter.transform((result: typeof VCardImportResult.Encoded) => formatVCards(result.cards)),
+export const VCardsFromString = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(VCardImportResult, {
+    decode: /*@__PURE__*/ SchemaGetter.transformEffect((input: string) => Effect.succeed(parseVCards(input))),
+    encode: /*@__PURE__*/ SchemaGetter.transform((result: typeof VCardImportResult.Encoded) => formatVCards(result.cards)),
   })
 );

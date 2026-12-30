@@ -426,8 +426,8 @@ const COMMON_MODELED = [
   'UID',
 ];
 const MODELED_PROPERTIES: Readonly<Record<string, ReadonlySet<string>>> = {
-  '2.1': new Set([...COMMON_MODELED, 'EMAIL', 'LABEL', 'MAILER', 'AGENT']),
-  '3.0': new Set([
+  '2.1': /*@__PURE__*/ new Set([...COMMON_MODELED, 'EMAIL', 'LABEL', 'MAILER', 'AGENT']),
+  '3.0': /*@__PURE__*/ new Set([
     ...COMMON_MODELED,
     'LANG',
     'LABEL',
@@ -443,7 +443,7 @@ const MODELED_PROPERTIES: Readonly<Record<string, ReadonlySet<string>>> = {
     'PROFILE',
     'SOURCE',
   ]),
-  '4.0': new Set([
+  '4.0': /*@__PURE__*/ new Set([
     ...COMMON_MODELED,
     'NICKNAME',
     'ANNIVERSARY',
