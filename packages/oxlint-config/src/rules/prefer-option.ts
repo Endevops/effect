@@ -26,7 +26,7 @@ const message = (position: 'parameter' | 'return', kind: string) =>
     ? `Return type includes \`${kind}\`. Return an \`Option<T>\` instead, so the absence is part of the type rather than a second value every caller must check.`
     : `Parameter accepts \`${kind}\`. Take an \`Option<T>\` instead, so the absence is part of the type rather than a second value every caller must check.`;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'suggestion',
     docs: { description: 'Disallow `T | null` and `T | undefined` in function parameters and return types; use `Option<T>`.' },

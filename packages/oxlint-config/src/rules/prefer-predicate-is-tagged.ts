@@ -7,9 +7,9 @@ import { effectImportName, getPropertyName, isTagAccess, tagLiteralValue, unwrap
 const PREDICATE_NAME = 'Predicate';
 const PREDICATE_METHOD = 'isTagged';
 
-const COMPARISON_OPERATORS = new Set(['==', '===', '!=', '!==']);
+const COMPARISON_OPERATORS = /*@__PURE__*/ new Set(['==', '===', '!=', '!==']);
 
-const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression']);
+const FUNCTION_TYPES = /*@__PURE__*/ new Set(['ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression']);
 
 // A parent chain that reaches `Program` without entering a function runs once, not per call.
 const atModuleScope = ({ parent }: { parent: ESTree.CallExpression['parent'] }) => {
@@ -25,7 +25,7 @@ const comparisonMessage = (tag: string) =>
 const inlineMessage = (tag: string) =>
   `\`Predicate.isTagged('${tag}')\` builds a new predicate on every call. Hoist \`const isTagged = Predicate.isTagged('${tag}')\` to module scope and reuse it.`;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'problem', docs: { description: 'Disallow `_tag` comparisons and inline `Predicate.isTagged` calls; hoist the predicate instead.' } },
   create(context) {
     const isPredicate = (node: unknown): boolean => {

@@ -6,7 +6,7 @@ const DIRECTIVE_PATTERN = /^\s*\*?\s*(?:(?:oxlint|eslint)-(?:disable|enable)|@ts
 const TS_DIRECTIVE_PATTERN = /^\s*\*?\s*@ts-(?:expect-error|ignore|nocheck)(?![\w-])(.*)$/su;
 const EMPTY_COMMENT_PATTERN = /^[\s*]*$/u;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'suggestion', docs: { description: 'Require every lint or type-checker suppression to say why.' } },
   create(context) {
     const { sourceCode } = context;

@@ -6,7 +6,7 @@ import { effectImportName } from './utils.ts';
 
 // Every compiler that turns a schema into a function. The list mirrors `Schema`'s
 // compiler exports; a name that is not here is not worth hoisting.
-const COMPILER_METHODS = new Set([
+const COMPILER_METHODS = /*@__PURE__*/ new Set([
   'asserts',
   'decodeEffect',
   'decodeExit',
@@ -115,7 +115,7 @@ const messageHigh = (method: string) =>
 const messageMedium = (method: string) =>
   `Hoist Schema.${method}(...) to module scope: the compiled function is rebuilt on every call. Move it to a module-level const.`;
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'problem',
     docs: { description: 'Disallow Schema decoder/encoder compiler calls inside function bodies; hoist them to module scope.' },

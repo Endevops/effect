@@ -7,10 +7,10 @@ import { getPropertyName, unwrapExpression } from './utils.ts';
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 // node:test has no `.each`, so files written against it keep their loops.
 const NODE_TEST_IMPORT_PATTERN = /["']node:test["']/u;
-const TEST_FUNCTIONS = new Set(['describe', 'it', 'suite', 'test']);
-const EACH_CAPABLE_MODIFIERS = new Set(['effect', 'live']);
-const LOOPS = new Set(['ForStatement', 'ForInStatement', 'ForOfStatement']);
-const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
+const TEST_FUNCTIONS = /*@__PURE__*/ new Set(['describe', 'it', 'suite', 'test']);
+const EACH_CAPABLE_MODIFIERS = /*@__PURE__*/ new Set(['effect', 'live']);
+const LOOPS = /*@__PURE__*/ new Set(['ForStatement', 'ForInStatement', 'ForOfStatement']);
+const FUNCTIONS = /*@__PURE__*/ new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
 
 const testCallName = (callee: unknown): string | undefined => {
   const expression = unwrapExpression(callee);
@@ -39,7 +39,7 @@ const isInsideLoop = (node: ESTree.Node): boolean => {
   return false;
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: {
     type: 'suggestion',
     docs: { description: 'Disallow declaring tests inside a for loop; use it.each / it.effect.each / describe.each instead.' },

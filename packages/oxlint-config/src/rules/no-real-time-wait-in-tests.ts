@@ -5,12 +5,12 @@ import { defineRule } from '@oxlint/plugins';
 import { getPropertyName, isIdentifier, unwrapExpression } from './utils.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
-const TEST_CLOCK_DRIVERS = new Set(['adjust', 'setTime']);
-const TIMER_PROMISES_MODULES = new Set(['node:timers/promises', 'timers/promises']);
-const TIMER_FUNCTIONS = new Set(['setTimeout', 'setInterval', 'setImmediate']);
-const SCHEDULE_WAITS = new Set(['spaced', 'fixed', 'exponential']);
-const TESTER_ROOTS = new Set(['it', 'test']);
-const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
+const TEST_CLOCK_DRIVERS = /*@__PURE__*/ new Set(['adjust', 'setTime']);
+const TIMER_PROMISES_MODULES = /*@__PURE__*/ new Set(['node:timers/promises', 'timers/promises']);
+const TIMER_FUNCTIONS = /*@__PURE__*/ new Set(['setTimeout', 'setInterval', 'setImmediate']);
+const SCHEDULE_WAITS = /*@__PURE__*/ new Set(['spaced', 'fixed', 'exponential']);
+const TESTER_ROOTS = /*@__PURE__*/ new Set(['it', 'test']);
+const FUNCTIONS = /*@__PURE__*/ new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
 
 const REAL_CLOCK_MESSAGE =
   'Real-clock wait in a test. Await the `Deferred`/`Queue`/event that marks the milestone, or run under `it.effect` and `TestClock.adjust`. `it.live` is for subprocess/network fixtures, not for sleeping.';
@@ -113,7 +113,7 @@ const memberCallName = (callee: unknown): readonly [string, string] | undefined 
   return [object.name, property] as const;
 };
 
-const LOOPS = new Set(['DoWhileStatement', 'ForInStatement', 'ForOfStatement', 'ForStatement', 'WhileStatement']);
+const LOOPS = /*@__PURE__*/ new Set(['DoWhileStatement', 'ForInStatement', 'ForOfStatement', 'ForStatement', 'WhileStatement']);
 
 // `while (...) { yield* Effect.sleep(...) }`: a statement of the loop body itself, not a
 // conditional delay inside it.
@@ -143,7 +143,7 @@ const isInsidePromiseExecutor = (node: ESTree.Node): boolean => {
   return false;
 };
 
-export default defineRule({
+export default /*@__PURE__*/ defineRule({
   meta: { type: 'problem', docs: { description: 'Disallow real-clock waits in tests; await the milestone or drive the TestClock instead.' } },
   create(context) {
     if (!TEST_FILE_PATTERN.test(context.filename)) return {};
