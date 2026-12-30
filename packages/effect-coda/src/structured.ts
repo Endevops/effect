@@ -29,21 +29,23 @@ import {
   CodaUnknownStructured,
 } from './schema.ts';
 
-export class StructuredFieldIssue extends Schema.Opaque<StructuredFieldIssue, { readonly brand: unique symbol }>()(
-  Schema.Struct({ field: Schema.String, value: Schema.String, expected: Schema.String })
-) {}
+export class StructuredFieldIssue
+  extends /*@__PURE__*/ Schema.Opaque<StructuredFieldIssue, { readonly brand: unique symbol }>()(
+    /*@__PURE__*/ Schema.Struct({ field: Schema.String, value: Schema.String, expected: Schema.String })
+  ) {}
 
 export type StructuredDecodeResult = Result.Result<CodaStructuredCommunication, ReadonlyArray<typeof StructuredFieldIssue.Encoded>>;
 
-export class StructuredDecodeOptions extends Schema.Opaque<StructuredDecodeOptions, { readonly brand: unique symbol }>()(
-  Schema.Struct({
-    /**
-     * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to
-     * {@link DEFAULT_YEAR_BASE}.
-     */
-    yearBase: Schema.optionalKey(Schema.Int),
-  })
-) {}
+export class StructuredDecodeOptions
+  extends /*@__PURE__*/ Schema.Opaque<StructuredDecodeOptions, { readonly brand: unique symbol }>()(
+    /*@__PURE__*/ Schema.Struct({
+      /**
+       * @description Base year added to the two-digit year. CODA only defines DDMMYY, so the century is an application choice. Defaults to
+       * {@link DEFAULT_YEAR_BASE}.
+       */
+      yearBase: /*@__PURE__*/ Schema.optionalKey(Schema.Int),
+    })
+  ) {}
 
 interface Reader {
   readonly issues: Array<typeof StructuredFieldIssue.Encoded>;

@@ -16,7 +16,7 @@ import * as String from 'effect/String';
  */
 export const DEFAULT_YEAR_BASE = 2000;
 
-const formatter = SchemaIssue.makeFormatterDefault();
+const formatter = /*@__PURE__*/ SchemaIssue.makeFormatterDefault();
 
 /**
  * @description Renders a schema issue as a plain message.
@@ -63,28 +63,30 @@ const invalid = (message: string, value: unknown, options: SchemaAST.ParseOption
 /**
  * @description Strict digit field decoder. A non-digit value fails decoding instead of coercing to a number.
  */
-export const DigitText = Schema.String.pipe(Schema.check(Schema.isPattern(/^\d+$/, { message: 'must contain digits only' })));
+export const DigitText = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^\d+$/, { message: 'must contain digits only' }))
+);
 
 /**
  * @description Strict digit field decoder, decoded to a number.
  */
-export const Digits = DigitText.pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));
+export const Digits = /*@__PURE__*/ DigitText.pipe(/*@__PURE__*/ Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));
 
 /**
  * @description Strict 15-digit amount decoder: 12 integer digits and 3 decimals, returned as integer thousandths.
  */
-export const AmountDigits = Schema.String.pipe(
-  Schema.check(Schema.isPattern(/^\d{15}$/, { message: 'must be 15 digits (12 digits and 3 decimals)' })),
-  Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString)
+export const AmountDigits = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^\d{15}$/, { message: 'must be 15 digits (12 digits and 3 decimals)' })),
+  /*@__PURE__*/ Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString)
 );
 
 /**
  * @description CODA debit/credit flag: `0` is credit, `1` is debit.
  */
-export const CodaSignDigit = Schema.Literals(['0', '1']).pipe(
-  Schema.decodeTo(
-    Schema.Literals(['credit', 'debit']),
-    SchemaTransformation.transform({
+export const CodaSignDigit = /*@__PURE__*/ Schema.Literals(['0', '1']).pipe(
+  /*@__PURE__*/ Schema.decodeTo(
+    /*@__PURE__*/ Schema.Literals(['credit', 'debit']),
+    /*@__PURE__*/ SchemaTransformation.transform({
       decode: (digit: '0' | '1'): 'credit' | 'debit' => (digit === '0' ? 'credit' : 'debit'),
       encode: (sign: 'credit' | 'debit'): '0' | '1' => (sign === 'credit' ? '0' : '1'),
     })
@@ -94,10 +96,10 @@ export const CodaSignDigit = Schema.Literals(['0', '1']).pipe(
 /**
  * @description CODA account structure digit, decoded to its numeric structure.
  */
-export const AccountStructure = Schema.Literals(['0', '1', '2', '3']).pipe(
-  Schema.decodeTo(
-    Schema.Literals([0, 1, 2, 3]),
-    SchemaTransformation.transform({
+export const AccountStructure = /*@__PURE__*/ Schema.Literals(['0', '1', '2', '3']).pipe(
+  /*@__PURE__*/ Schema.decodeTo(
+    /*@__PURE__*/ Schema.Literals([0, 1, 2, 3]),
+    /*@__PURE__*/ SchemaTransformation.transform({
       decode: (digit: '0' | '1' | '2' | '3'): 0 | 1 | 2 | 3 => {
         switch (digit) {
           case '0':
@@ -129,43 +131,52 @@ export const AccountStructure = Schema.Literals(['0', '1', '2', '3']).pipe(
 /**
  * @description Three-digit structured communication format code.
  */
-export const CommunicationFormat = Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{3}$/, { message: 'must be a 3-digit code' })));
+export const CommunicationFormat = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^\d{3}$/, { message: 'must be a 3-digit code' }))
+);
 
 /**
  * @description Three-letter ISO currency code.
  */
-export const Currency = Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{3}$/, { message: 'must be a 3-letter ISO currency code' })));
+export const Currency = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^[A-Z]{3}$/, { message: 'must be a 3-letter ISO currency code' }))
+);
 
 /**
  * @description Two-letter ISO country code.
  */
-export const Country = Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{2}$/, { message: 'must be a 2-letter ISO country code' })));
+export const Country = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^[A-Z]{2}$/, { message: 'must be a 2-letter ISO country code' }))
+);
 
 /**
  * @description Twelve-digit Belgian account number.
  */
-export const BelgianAccountNumber = Schema.String.pipe(
-  Schema.check(Schema.isPattern(/^\d{12}$/, { message: 'must be a 12-digit Belgian account number' }))
+export const BelgianAccountNumber = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^\d{12}$/, { message: 'must be a 12-digit Belgian account number' }))
 );
 
 /**
  * @description CODA minimum flag: `1` means the minimum applies, `2` means it does not.
  */
-export const MinimumFlag = Schema.String.pipe(
-  Schema.check(Schema.isPattern(/^[12]$/, { message: 'must be 1 (minimum applicable) or 2 (minimum not applicable)' })),
-  Schema.decodeTo(
+export const MinimumFlag = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.check(/*@__PURE__*/ Schema.isPattern(/^[12]$/, { message: 'must be 1 (minimum applicable) or 2 (minimum not applicable)' })),
+  /*@__PURE__*/ Schema.decodeTo(
     Schema.Boolean,
-    SchemaTransformation.transform({ decode: (value: string): boolean => value === '1', encode: (value: boolean): string => (value ? '1' : '2') })
+    /*@__PURE__*/ SchemaTransformation.transform({
+      decode: (value: string): boolean => value === '1',
+      encode: (value: boolean): string => (value ? '1' : '2'),
+    })
   )
 );
 
 /**
  * @description HHMM time, normalised to `HH:MM`.
  */
-export const Time = Schema.String.pipe(
-  Schema.decodeTo(
+export const Time = /*@__PURE__*/ Schema.String.pipe(
+  /*@__PURE__*/ Schema.decodeTo(
     Schema.String,
-    SchemaTransformation.transformEffect({
+    /*@__PURE__*/ SchemaTransformation.transformEffect({
       decode: (value: string, options: SchemaAST.ParseOptions) => {
         if (!/^\d{4}$/.test(value)) return invalid('must be a HHMM time', value, options);
 
