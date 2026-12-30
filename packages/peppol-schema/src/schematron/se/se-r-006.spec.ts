@@ -1,16 +1,19 @@
 /**
  * @description Unit tests for SE-R-006 (standard VAT rate).
  */
+
 import { assert, describe, expect, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
+import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateSeR006 } from './se-r-006.ts';
 
-async function asSwedish(document: PeppolDocument): Promise<PeppolDocument> {
+function asSwedish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +37,7 @@ describe('SE-R-006 (standard VAT rate)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateSeR006(document);
     })
   );
@@ -42,8 +45,8 @@ describe('SE-R-006 (standard VAT rate)', () => {
   it.effect(
     'fails when a Swedish supplier uses an unsupported VAT rate',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
-      const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
+      const lines = (document as unknown as MutablePeppolDocument).invoiceLines!;
       const line = lines[0];
       if (line === undefined) {
         expect.unreachable('base example has no invoice line');
@@ -51,7 +54,7 @@ describe('SE-R-006 (standard VAT rate)', () => {
       const altered = {
         ...document,
         invoiceLines: [
-          { ...line, item: { ...line.item, classifiedTaxCategory: { ...line.item.classifiedTaxCategory, percent: 17 } } },
+          { ...line, item: { ...line.item!, classifiedTaxCategory: { ...line.item!.classifiedTaxCategory, percent: 17 } } },
           ...lines.slice(1),
         ],
       } as unknown as PeppolDocument;
@@ -63,8 +66,8 @@ describe('SE-R-006 (standard VAT rate)', () => {
   it.effect(
     'passes when a Swedish supplier uses a standard VAT rate',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asSwedish(await decodeBaseExample()));
-      const lines = (document as PeppolDocument & { invoiceLines: Array<{ item: any }> }).invoiceLines;
+      const document = asSwedish(yield* Effect.promise(() => decodeBaseExample()));
+      const lines = (document as unknown as MutablePeppolDocument).invoiceLines!;
       const line = lines[0];
       if (line === undefined) {
         expect.unreachable('base example has no invoice line');
@@ -72,7 +75,7 @@ describe('SE-R-006 (standard VAT rate)', () => {
       const altered = {
         ...document,
         invoiceLines: [
-          { ...line, item: { ...line.item, classifiedTaxCategory: { ...line.item.classifiedTaxCategory, percent: 25 } } },
+          { ...line, item: { ...line.item!, classifiedTaxCategory: { ...line.item!.classifiedTaxCategory, percent: 25 } } },
           ...lines.slice(1),
         ],
       } as unknown as PeppolDocument;

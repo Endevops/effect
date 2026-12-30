@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-030 (direct debit requires SEPA creditor id).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR030 } from './de-r-030.ts';
 
-async function asGerman(document: PeppolDocument): Promise<PeppolDocument> {
+function asGerman(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -32,7 +34,7 @@ describe('DE-R-030 (direct debit requires SEPA creditor id)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR030(document);
     })
   );
@@ -40,7 +42,7 @@ describe('DE-R-030 (direct debit requires SEPA creditor id)', () => {
   it.effect(
     'fails when a German document has a payment mandate without a SEPA creditor id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '59' }, paymentMandate: { id: 'MANDATE-1' } }],
@@ -53,7 +55,7 @@ describe('DE-R-030 (direct debit requires SEPA creditor id)', () => {
   it.effect(
     'passes when a German document has a payment mandate and a SEPA creditor id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {

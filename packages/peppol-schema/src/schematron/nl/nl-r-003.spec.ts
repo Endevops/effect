@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-003 (Dutch legal entity identifier scheme).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,13 +12,13 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR003 } from './nl-r-003.ts';
 
-async function withCountry(
+function withCountry(
   document: PeppolDocument,
   supplierCountry: string,
   customerCountry: string,
   supplierVatPrefix = `${supplierCountry}VAT123456789`,
   customerVatPrefix = `${customerCountry}VAT123456789`
-): Promise<PeppolDocument> {
+): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -40,7 +42,7 @@ describe('NL-R-003 (Dutch legal entity identifier scheme)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR003(document);
     })
   );
@@ -48,7 +50,7 @@ describe('NL-R-003 (Dutch legal entity identifier scheme)', () => {
   it.effect(
     'fails when a Dutch supplier legal entity uses a wrong scheme',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'NL', 'BE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'NL', 'BE');
       const altered = {
         ...document,
         accountingSupplierParty: {
@@ -66,7 +68,7 @@ describe('NL-R-003 (Dutch legal entity identifier scheme)', () => {
   it.effect(
     'passes when a Dutch supplier legal entity uses scheme 0106',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'NL', 'BE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'NL', 'BE');
       const altered = {
         ...document,
         accountingSupplierParty: {

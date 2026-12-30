@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-024-2 (card code forbids payee account and mandate).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR024_2 } from './de-r-024-2.ts';
 
-async function asGerman(document: PeppolDocument): Promise<PeppolDocument> {
+function asGerman(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -32,7 +34,7 @@ describe('DE-R-024-2 (card code forbids payee account and mandate)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR024_2(document);
     })
   );
@@ -40,7 +42,7 @@ describe('DE-R-024-2 (card code forbids payee account and mandate)', () => {
   it.effect(
     'fails when a German document uses code 54 with a payee account',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '54' }, payeeFinancialAccount: { id: 'DE1234567890' } }],

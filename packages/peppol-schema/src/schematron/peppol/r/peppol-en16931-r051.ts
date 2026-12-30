@@ -1,4 +1,5 @@
-import { Array } from 'effect';
+import * as Array from 'effect/Array';
+import * as Option from 'effect/Option';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -21,13 +22,15 @@ interface AllowanceChargeAmounts {
   baseAmount?: CurrencyAmount | undefined;
 }
 
-const matchesCurrency = (amount: CurrencyAmount | undefined, expected: string): boolean => amount?.currencyId === expected;
+const matchesCurrency = (amount: Option.Option<CurrencyAmount>, expected: string): boolean =>
+  Option.exists(amount, value => value.currencyId === expected);
 
-const optionalMatchesCurrency = (amount: CurrencyAmount | undefined, expected: string): boolean =>
-  amount === undefined || matchesCurrency(amount, expected);
+const optionalMatchesCurrency = (amount: Option.Option<CurrencyAmount>, expected: string): boolean =>
+  Option.isNone(amount) || matchesCurrency(amount, expected);
 
 const allowanceChargeMatchesCurrency = (allowanceCharge: AllowanceChargeAmounts, expected: string): boolean =>
-  matchesCurrency(allowanceCharge.amount, expected) && optionalMatchesCurrency(allowanceCharge.baseAmount, expected);
+  matchesCurrency(Option.fromNullishOr(allowanceCharge.amount), expected) &&
+  optionalMatchesCurrency(Option.fromNullishOr(allowanceCharge.baseAmount), expected);
 
 function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
   const currency = document.documentCurrencyCode;
@@ -39,8 +42,8 @@ function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
   const linesOk = Array.every(
     getLines(document),
     line =>
-      matchesCurrency(line.price.priceAmount, currency) &&
-      matchesCurrency(line.lineExtensionAmount, currency) &&
+      matchesCurrency(Option.fromNullishOr(line.price.priceAmount), currency) &&
+      matchesCurrency(Option.fromNullishOr(line.lineExtensionAmount), currency) &&
       Array.every(line.allowanceCharges ?? [], allowanceCharge => allowanceChargeMatchesCurrency(allowanceCharge, currency))
   );
 
@@ -50,10 +53,12 @@ function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
       return true;
     }
     return (
-      matchesCurrency(total.taxAmount, currency) &&
+      matchesCurrency(Option.fromNullishOr(total.taxAmount), currency) &&
       Array.every(
         total.taxSubtotals ?? [],
-        subtotal => matchesCurrency(subtotal.taxAmount, currency) && matchesCurrency(subtotal.taxableAmount, currency)
+        subtotal =>
+          matchesCurrency(Option.fromNullishOr(subtotal.taxAmount), currency) &&
+          matchesCurrency(Option.fromNullishOr(subtotal.taxableAmount), currency)
       )
     );
   });
@@ -73,8 +78,8 @@ function evaluatePeppolEn16931R051(document: PeppolDocument): boolean {
   ];
 
   const totalsOk =
-    Array.every(requiredTotals, amount => matchesCurrency(amount, currency)) &&
-    Array.every(optionalTotals, amount => optionalMatchesCurrency(amount, currency));
+    Array.every(requiredTotals, amount => matchesCurrency(Option.fromNullishOr(amount), currency)) &&
+    Array.every(optionalTotals, amount => optionalMatchesCurrency(Option.fromNullishOr(amount), currency));
 
   return documentAllowancesOk && linesOk && taxTotalsOk && totalsOk;
 }

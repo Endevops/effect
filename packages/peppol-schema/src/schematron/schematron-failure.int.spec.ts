@@ -1,5 +1,3 @@
-import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Result, Schema, String } from 'effect';
 /**
  * @description Failure cases for the `Schematron` service: every fixture under `test/files/schematron` (generated from the OpenPEPPOL
  * `peppol-bis-invoice-3` and CEN `eInvoicing-EN16931` unit-test suites) and `test/files/v3/invoice/custom` is named after the rule it must trigger.
@@ -7,6 +5,13 @@ import { Array, Effect, Result, Schema, String } from 'effect';
  *
  * @see {@link Schematron}
  */
+
+import { assert, layer } from '@effect/vitest';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,31 +32,30 @@ for (const file of readdirSync(FIXTURE_DIR)) {
 }
 
 const decodeDocument = Schema.decodeUnknownEffect(PeppolDocumentSchema);
+const isSchematronValidationError = /*@__PURE__*/ Schema.is(SchematronValidationError);
 
-async function decodeFile(path: string): Promise<PeppolDocument> {
+function decodeFile(path: string): Promise<PeppolDocument> {
   const content = readFileSync(path, 'utf8');
-  return (await Effect.runPromise(decodeDocument(content, { reportInput: true }))) as PeppolDocument;
+  return Effect.runPromise(decodeDocument(content, { reportInput: true })) as Promise<PeppolDocument>;
 }
 
 layer(Schematron.layer)('Schematron failure cases', it => {
-  for (const [id, path] of cases) {
-    it.effect(`fails ${id}`, () =>
-      Effect.gen(function* () {
-        const document = yield* Effect.promise(() => decodeFile(path));
-        const result = yield* Schematron.use(schematron => schematron.run(document));
+  it.effect.each([...cases])('fails %s', ([id, path]) =>
+    Effect.gen(function* () {
+      const document = yield* Effect.promise(() => decodeFile(path));
+      const result = yield* Schematron.use(schematron => schematron.run(document));
 
-        assert(Result.isFailure(result));
-        if (Result.isFailure(result)) {
-          assert(result.failure instanceof SchematronValidationError);
-          assert(
-            Array.some(result.failure.errors, error => error.id === id),
-            `expected ${id} in [${Array.join(
-              Array.map(result.failure.errors, error => error.id),
-              ', '
-            )}]`
-          );
-        }
-      })
-    );
-  }
+      assert(Result.isFailure(result));
+      if (Result.isFailure(result)) {
+        assert(isSchematronValidationError(result.failure));
+        assert(
+          Array.some(result.failure.errors, error => error.id === id),
+          `expected ${id} in [${Array.join(
+            Array.map(result.failure.errors, error => error.id),
+            ', '
+          )}]`
+        );
+      }
+    })
+  );
 });

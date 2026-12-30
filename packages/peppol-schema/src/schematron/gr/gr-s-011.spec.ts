@@ -1,8 +1,9 @@
 /**
  * @description Unit tests for GR-S-011 (Greek supplier VAT prefixed by country code).
  */
+
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import * as Effect from 'effect/Effect';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +11,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateGrS011 } from './gr-s-011.ts';
 
-async function asGreek(document: PeppolDocument): Promise<PeppolDocument> {
+function asGreek(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +35,7 @@ describe('GR-S-011 (Greek supplier VAT prefixed by country code)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateGrS011(document);
     })
   );
@@ -42,7 +43,7 @@ describe('GR-S-011 (Greek supplier VAT prefixed by country code)', () => {
   it.effect(
     'passes when a Greek supplier VAT is prefixed by EL',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGreek(await decodeBaseExample()));
+      const document = asGreek(yield* Effect.promise(() => decodeBaseExample()));
       yield* validateGrS011(document);
     })
   );

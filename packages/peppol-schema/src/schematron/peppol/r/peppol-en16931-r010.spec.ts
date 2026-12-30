@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R010 (buyer electronic address).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +16,7 @@ describe('PEPPOL-EN16931-R010 (buyer electronic address)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R010(document);
     })
   );
@@ -22,7 +24,7 @@ describe('PEPPOL-EN16931-R010 (buyer electronic address)', () => {
   it.effect(
     'fails when the customer endpoint is missing',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         accountingCustomerParty: { party: { ...document.accountingCustomerParty.party, endpointId: undefined } },
@@ -35,7 +37,7 @@ describe('PEPPOL-EN16931-R010 (buyer electronic address)', () => {
   it.effect(
     'fails when the customer endpoint id is blank',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         accountingCustomerParty: { party: { ...document.accountingCustomerParty.party, endpointId: { id: '  ', schemeId: '0088' } } },

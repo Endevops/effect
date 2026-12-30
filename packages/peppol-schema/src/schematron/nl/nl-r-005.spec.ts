@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-005 (Dutch customer legal entity scheme).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR005 } from './nl-r-005.ts';
 
-async function asDutch(document: PeppolDocument): Promise<PeppolDocument> {
+function asDutch(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('NL-R-005 (Dutch customer legal entity scheme)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR005(document);
     })
   );
@@ -42,7 +44,7 @@ describe('NL-R-005 (Dutch customer legal entity scheme)', () => {
   it.effect(
     'fails when both parties are Dutch and the customer legal entity uses a wrong scheme',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingCustomerParty: {
@@ -60,7 +62,7 @@ describe('NL-R-005 (Dutch customer legal entity scheme)', () => {
   it.effect(
     'passes when both parties are Dutch and the customer legal entity uses scheme 0190',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingCustomerParty: {

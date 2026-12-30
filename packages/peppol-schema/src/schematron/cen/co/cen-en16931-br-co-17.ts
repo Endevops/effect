@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import * as Array from 'effect/Array';
 
 import type { PeppolTaxSubTotal } from '#/schemas/fields/peppol-tax-subtotal-schema.ts';
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';

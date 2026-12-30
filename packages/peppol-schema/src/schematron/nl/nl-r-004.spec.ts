@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-004 (Dutch customer address).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,13 +12,13 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR004 } from './nl-r-004.ts';
 
-async function withCountry(
+function withCountry(
   document: PeppolDocument,
   supplierCountry: string,
   customerCountry: string,
   supplierVatPrefix = `${supplierCountry}VAT123456789`,
   customerVatPrefix = `${customerCountry}VAT123456789`
-): Promise<PeppolDocument> {
+): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -40,7 +42,7 @@ describe('NL-R-004 (Dutch customer address)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR004(document);
     })
   );
@@ -48,7 +50,7 @@ describe('NL-R-004 (Dutch customer address)', () => {
   it.effect(
     'fails when Dutch parties and the customer has no street',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'NL', 'NL'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'NL', 'NL');
       const altered = {
         ...document,
         accountingCustomerParty: {

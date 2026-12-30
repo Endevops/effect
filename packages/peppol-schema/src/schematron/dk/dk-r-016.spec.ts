@@ -1,11 +1,13 @@
 /**
  * @description Unit tests for DK-R-016 (Danish credit note cannot be negative).
  */
+
 /**
  * @effect-diagnostics nodeBuiltinImport:off
  */
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -13,7 +15,7 @@ import { decodeBaseExample, decodeFixture, fixtures } from '#/test/test-utils.ts
 
 import { validateDkR016 } from './dk-r-016.ts';
 
-async function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): Promise<PeppolDocument> {
+function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): PeppolDocument {
   const vat = vatPrefix ?? `${country}VAT123456789`;
   return {
     ...document,
@@ -31,7 +33,7 @@ describe('DK-R-016 (Danish credit note cannot be negative)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR016(document);
     })
   );
@@ -39,7 +41,7 @@ describe('DK-R-016 (Danish credit note cannot be negative)', () => {
   it.effect(
     'fails when a Danish credit note has a negative payable amount',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withSupplierCountry(await decodeBaseExample(), 'DK'));
+      const document = withSupplierCountry(yield* Effect.promise(() => decodeBaseExample()), 'DK');
       const altered = {
         ...document,
         accountingCustomerParty: {
@@ -60,7 +62,7 @@ describe('DK-R-016 (Danish credit note cannot be negative)', () => {
   it.effect(
     'DK-R-016 should pass on the credit note fixture (non-Danish)',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeFixture(fixtures.creditNote));
+      const document = yield* Effect.promise(() => decodeFixture(fixtures.creditNote));
       yield* validateDkR016(document);
     })
   );

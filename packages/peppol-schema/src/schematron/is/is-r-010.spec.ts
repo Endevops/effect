@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for IS-R-010 (EINDAGI id same or later than due date).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateIsR010 } from './is-r-010.ts';
 
-async function asIcelandic(document: PeppolDocument): Promise<PeppolDocument> {
+function asIcelandic(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('IS-R-010 (EINDAGI id same or later than due date)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateIsR010(document);
     })
   );
@@ -42,7 +44,7 @@ describe('IS-R-010 (EINDAGI id same or later than due date)', () => {
   it.effect(
     'fails when an Icelandic EINDAGI id is earlier than the due date',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asIcelandic(await decodeBaseExample()));
+      const document = asIcelandic(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         dueDate: '2024-12-01',
@@ -56,7 +58,7 @@ describe('IS-R-010 (EINDAGI id same or later than due date)', () => {
   it.effect(
     'passes when an Icelandic EINDAGI id is later than the due date',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asIcelandic(await decodeBaseExample()));
+      const document = asIcelandic(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         dueDate: '2024-01-15',

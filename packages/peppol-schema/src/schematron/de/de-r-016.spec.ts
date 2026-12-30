@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-016 (VAT codes require seller tax id).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR016 } from './de-r-016.ts';
 
-async function asGerman(document: PeppolDocument): Promise<PeppolDocument> {
+function asGerman(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -32,7 +34,7 @@ describe('DE-R-016 (VAT codes require seller tax id)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR016(document);
     })
   );
@@ -40,7 +42,7 @@ describe('DE-R-016 (VAT codes require seller tax id)', () => {
   it.effect(
     'fails when a German document uses VAT code S without a seller tax identifier',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: { party: { ...document.accountingSupplierParty.party, partyTaxSchemes: undefined } },
@@ -53,7 +55,7 @@ describe('DE-R-016 (VAT codes require seller tax id)', () => {
   it.effect(
     'passes when a German document uses VAT code S with a seller tax identifier',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGerman(await decodeBaseExample()));
+      const document = asGerman(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {

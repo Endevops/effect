@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import * as Array from 'effect/Array';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';

@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for IT-R-003 (Italian seller city).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateItR003 } from './it-r-003.ts';
 
-async function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): Promise<PeppolDocument> {
+function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): PeppolDocument {
   const vat = vatPrefix ?? `${country}VAT123456789`;
   return {
     ...document,
@@ -24,7 +26,7 @@ async function withSupplierCountry(document: PeppolDocument, country: string, va
   } as unknown as PeppolDocument;
 }
 
-async function asItalian(document: PeppolDocument): Promise<PeppolDocument> {
+function asItalian(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -41,7 +43,7 @@ describe('IT-R-003 (Italian seller city)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateItR003(document);
     })
   );
@@ -49,7 +51,7 @@ describe('IT-R-003 (Italian seller city)', () => {
   it.effect(
     'fails when an Italian supplier has no city',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withSupplierCountry(await decodeBaseExample(), 'IT'));
+      const document = withSupplierCountry(yield* Effect.promise(() => decodeBaseExample()), 'IT');
       const altered = {
         ...document,
         accountingSupplierParty: {
@@ -67,7 +69,7 @@ describe('IT-R-003 (Italian seller city)', () => {
   it.effect(
     'passes when the supplier is not Italian',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateItR003(document);
     })
   );
@@ -75,7 +77,7 @@ describe('IT-R-003 (Italian seller city)', () => {
   it.effect(
     'fails when an Italian supplier has no city',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asItalian(await decodeBaseExample()));
+      const document = asItalian(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         accountingSupplierParty: {
@@ -93,7 +95,7 @@ describe('IT-R-003 (Italian seller city)', () => {
   it.effect(
     'passes when an Italian supplier has a city',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asItalian(await decodeBaseExample()));
+      const document = asItalian(yield* Effect.promise(() => decodeBaseExample()));
       yield* validateItR003(document);
     })
   );

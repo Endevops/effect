@@ -1,28 +1,25 @@
 /**
  * @description Unit tests for the schematron error schemas.
  */
-import { Effect, Schema } from 'effect';
+
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { SchematronFieldIssue } from '#/schematron/types.ts';
 
 import { SchematronFieldIssueSchema, SchematronRuleError, SchematronValidationError } from '#/schematron/errors.ts';
 
+const decodeFieldIssue = /*@__PURE__*/ Schema.decodeEffect(SchematronFieldIssueSchema);
+const decodeRuleError = /*@__PURE__*/ Schema.decodeEffect(SchematronRuleError);
+
 describe('SchematronFieldIssueSchema', () => {
   it('decodes scalar expected and actual values', () => {
-    expect(Effect.runSync(Schema.decodeEffect(SchematronFieldIssueSchema)({ path: 'a.b', expected: 1, actual: 2 }))).toEqual({
-      path: 'a.b',
-      expected: 1,
-      actual: 2,
-    });
+    expect(Effect.runSync(decodeFieldIssue({ path: 'a.b', expected: 1, actual: 2 }))).toEqual({ path: 'a.b', expected: 1, actual: 2 });
   });
 
   it('decodes null expected and actual values', () => {
-    expect(Effect.runSync(Schema.decodeEffect(SchematronFieldIssueSchema)({ path: 'a', expected: null, actual: null }))).toEqual({
-      path: 'a',
-      expected: null,
-      actual: null,
-    });
+    expect(Effect.runSync(decodeFieldIssue({ path: 'a', expected: null, actual: null }))).toEqual({ path: 'a', expected: null, actual: null });
   });
 });
 
@@ -34,7 +31,7 @@ describe('SchematronRuleError', () => {
 
   it('decodes a rule error carrying fields', () => {
     const error = Effect.runSync(
-      Schema.decodeEffect(SchematronRuleError)({
+      decodeRuleError({
         _tag: 'SchematronRuleError',
         fields: [{ path: 'a', expected: 1, actual: 2 }],
         id: 'PEPPOL-EN16931-R001',
@@ -46,9 +43,7 @@ describe('SchematronRuleError', () => {
   });
 
   it('defaults fields to an empty array when the key is omitted during decoding', () => {
-    const error = Effect.runSync(
-      Schema.decodeEffect(SchematronRuleError)({ _tag: 'SchematronRuleError', id: 'PEPPOL-EN16931-R001', level: 'warning', message: 'boom' })
-    );
+    const error = Effect.runSync(decodeRuleError({ _tag: 'SchematronRuleError', id: 'PEPPOL-EN16931-R001', level: 'warning', message: 'boom' }));
     expect(error.fields).toEqual([]);
   });
 

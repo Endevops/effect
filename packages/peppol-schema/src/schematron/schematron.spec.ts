@@ -1,14 +1,22 @@
 /**
  * @description Unit tests for the `Schematron` service.
  */
+
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, Result } from 'effect';
+import * as Array from 'effect/Array';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
+import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { SchematronValidationError } from '#/schematron/errors.ts';
 import { Schematron } from '#/schematron/schematron.ts';
 import { decodeBaseExample } from '#/test/test-utils.ts';
+
+const isSchematronValidationError = /*@__PURE__*/ Schema.is(SchematronValidationError);
 
 layer(Schematron.layer)('Schematron', it => {
   it.effect('passes on the base example', () =>
@@ -27,7 +35,7 @@ layer(Schematron.layer)('Schematron', it => {
       const result = yield* Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
-      assert(result.failure instanceof SchematronValidationError);
+      assert(isSchematronValidationError(result.failure));
 
       const ids = Array.map(result.failure.errors, error => error.id);
       const br01 = ids.indexOf('CEN-EN16931-BR-01');
@@ -42,15 +50,16 @@ layer(Schematron.layer)('Schematron', it => {
   it.effect('surfaces aggregate and operand fields for CEN-EN16931-BR-S-08 through the service', () =>
     Effect.gen(function* () {
       const base = yield* Effect.promise(() => decodeBaseExample());
-      const document = { ...base } as any;
-      const subtotal = document.taxTotals[0].taxSubtotals[0];
-      document.taxTotals[0].taxSubtotals[0] = { ...subtotal, taxableAmount: { ...subtotal.taxableAmount, value: 50 } };
+      const document = { ...base } as unknown as PeppolDocument;
+      const mutable = document as unknown as MutablePeppolDocument;
+      const subtotal = mutable.taxTotals![0]!.taxSubtotals![0]!;
+      mutable.taxTotals![0]!.taxSubtotals![0] = { ...subtotal, taxableAmount: { ...subtotal.taxableAmount, value: 50 } };
 
       const result = yield* Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {
-        assert(result.failure instanceof SchematronValidationError);
+        assert(isSchematronValidationError(result.failure));
 
         const error = Option.getOrUndefined(Array.findFirst(result.failure.errors, rule => rule.id === 'CEN-EN16931-BR-S-08'));
         assert(error !== undefined);
@@ -75,8 +84,9 @@ layer(Schematron.layer)('Schematron', it => {
   it.effect('surfaces aggregate and operand fields for CEN-EN16931-BR-CO-10 through the service', () =>
     Effect.gen(function* () {
       const base = yield* Effect.promise(() => decodeBaseExample());
-      const document = { ...base } as any;
-      document.legalMonetaryTotal.lineExtensionAmount = { ...document.legalMonetaryTotal.lineExtensionAmount, value: 1 };
+      const document = { ...base } as unknown as PeppolDocument;
+      const mutable = document as unknown as MutablePeppolDocument;
+      mutable.legalMonetaryTotal!.lineExtensionAmount = { ...mutable.legalMonetaryTotal!.lineExtensionAmount, value: 1 };
 
       const result = yield* Schematron.use(schematron => schematron.run(document));
 

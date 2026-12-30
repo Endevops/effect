@@ -1,4 +1,7 @@
-import { Array, DateTime, Predicate, Schema } from 'effect';
+import * as Array from 'effect/Array';
+import * as DateTime from 'effect/DateTime';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
@@ -10,7 +13,7 @@ const rule = { id: 'PEPPOL-EN16931-F001', level: 'fatal', message: 'A date MUST 
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
-const isValidDate = (value: string | undefined): boolean => value === undefined || (DATE_REGEX.test(value) && !Number.isNaN(Date.parse(value)));
+const isValidDate = (value: string): boolean => DATE_REGEX.test(value) && !Number.isNaN(Date.parse(value));
 
 const formatDate = (value: PeppolIsoDateString | string): string => {
   if (typeof value === 'string') {

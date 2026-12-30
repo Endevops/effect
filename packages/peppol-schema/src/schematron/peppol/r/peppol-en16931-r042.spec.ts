@@ -1,11 +1,13 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R042 (percentage when base amount provided).
  */
+
 /**
  * @effect-diagnostics nodeBuiltinImport:off
  */
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -17,7 +19,7 @@ describe('PEPPOL-EN16931-R042 (percentage when base amount provided)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R042(document);
     })
   );
@@ -25,7 +27,7 @@ describe('PEPPOL-EN16931-R042 (percentage when base amount provided)', () => {
   it.effect(
     'fails when a base amount is present without a multiplier factor',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const altered = {
         ...document,
         allowanceCharges: [{ amount: { currencyId: 'EUR', value: 20 }, baseAmount: { currencyId: 'EUR', value: 200 }, chargeIndicator: false }],
@@ -38,7 +40,7 @@ describe('PEPPOL-EN16931-R042 (percentage when base amount provided)', () => {
   it.effect(
     'R040 should pass on the allowance example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeFixture(fixtures.allowance));
+      const document = yield* Effect.promise(() => decodeFixture(fixtures.allowance));
       yield* validatePeppolEn16931R042(document);
     })
   );

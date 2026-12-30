@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DE-R-001 (German payment instructions).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,13 +12,13 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDeR001 } from './de-r-001.ts';
 
-async function withCountry(
+function withCountry(
   document: PeppolDocument,
   supplierCountry: string,
   customerCountry: string,
   supplierVatPrefix = `${supplierCountry}VAT123456789`,
   customerVatPrefix = `${customerCountry}VAT123456789`
-): Promise<PeppolDocument> {
+): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -40,7 +42,7 @@ describe('DE-R-001 (German payment instructions)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDeR001(document);
     })
   );
@@ -48,7 +50,7 @@ describe('DE-R-001 (German payment instructions)', () => {
   it.effect(
     'fails when both parties are German and no payment means is provided',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'DE', 'DE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'DE', 'DE');
       const altered = { ...document, paymentMeans: undefined } as unknown as PeppolDocument;
       const result = yield* validateDeR001(altered).pipe(Effect.result);
       assert(Result.isFailure(result));
@@ -58,7 +60,7 @@ describe('DE-R-001 (German payment instructions)', () => {
   it.effect(
     'passes when both parties are German and payment means are provided',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withCountry(await decodeBaseExample(), 'DE', 'DE'));
+      const document = withCountry(yield* Effect.promise(() => decodeBaseExample()), 'DE', 'DE');
       yield* validateDeR001(document);
     })
   );

@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-009 (order line reference requires order reference).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR009 } from './nl-r-009.ts';
 
-async function asDutch(document: PeppolDocument): Promise<PeppolDocument> {
+function asDutch(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('NL-R-009 (order line reference requires order reference)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR009(document);
     })
   );
@@ -42,7 +44,7 @@ describe('NL-R-009 (order line reference requires order reference)', () => {
   it.effect(
     'fails when a Dutch document has an order line reference but no order reference',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ orderLineReference?: unknown }> }).invoiceLines;
       const line = lines[0];
       if (line === undefined) {
@@ -61,7 +63,7 @@ describe('NL-R-009 (order line reference requires order reference)', () => {
   it.effect(
     'passes when a Dutch document has both order line reference and order reference',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ orderLineReference?: unknown }> }).invoiceLines;
       const line = lines[0];
       if (line === undefined) {

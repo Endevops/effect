@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for GR-R-001-2 (first segment is a valid TIN).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateGrR001_2 } from './gr-r-001-2.ts';
 
-async function asGreek(document: PeppolDocument): Promise<PeppolDocument> {
+function asGreek(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -36,7 +38,7 @@ describe('GR-R-001-2 (first segment is a valid TIN)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateGrR001_2(document);
     })
   );
@@ -44,7 +46,7 @@ describe('GR-R-001-2 (first segment is a valid TIN)', () => {
   it.effect(
     'fails when the first segment is not a valid TIN',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGreek(await decodeBaseExample()));
+      const document = asGreek(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, id: '123456789|13/11/2017|1|1.1|0|1' } as unknown as PeppolDocument;
       const result = yield* validateGrR001_2(altered).pipe(Effect.result);
       assert(Result.isFailure(result));
@@ -54,7 +56,7 @@ describe('GR-R-001-2 (first segment is a valid TIN)', () => {
   it.effect(
     'passes when the first segment matches the supplier TIN',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asGreek(await decodeBaseExample()));
+      const document = asGreek(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, id: VALID_GREEK_ID } as unknown as PeppolDocument;
       yield* validateGrR001_2(altered);
     })

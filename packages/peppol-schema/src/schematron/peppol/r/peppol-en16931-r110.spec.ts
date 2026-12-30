@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R110 (line period start within invoice period).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +16,7 @@ describe('PEPPOL-EN16931-R110 (line period start within invoice period)', () => 
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R110(document);
     })
   );
@@ -22,7 +24,7 @@ describe('PEPPOL-EN16931-R110 (line period start within invoice period)', () => 
   it.effect(
     'fails when a line period starts before the invoice period start',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ invoicePeriod?: unknown }> }).invoiceLines;
       const line = lines[0];
       if (line === undefined) {

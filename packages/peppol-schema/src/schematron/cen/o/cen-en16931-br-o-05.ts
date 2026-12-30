@@ -1,3 +1,5 @@
+import * as Option from 'effect/Option';
+
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';
 
@@ -11,7 +13,7 @@ const rule = {
 } as const satisfies SchematronRule;
 
 function evaluateCenEn16931BrO05(document: PeppolDocument): boolean {
-  const passed = everyLineCategoryPercent(document, 'O', percent => percent === undefined);
+  const passed = everyLineCategoryPercent(document, 'O', percent => Option.isNone(percent));
   return passed;
 }
 

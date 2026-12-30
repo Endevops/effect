@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for PEPPOL-EN16931-R100 (only one invoiced object per line).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -14,7 +16,7 @@ describe('PEPPOL-EN16931-R100 (only one invoiced object per line)', () => {
   it.effect(
     'passes on the base example',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validatePeppolEn16931R100(document);
     })
   );
@@ -22,7 +24,7 @@ describe('PEPPOL-EN16931-R100 (only one invoiced object per line)', () => {
   it.effect(
     'fails when a line has more than one document reference',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       const lines = (document as PeppolDocument & { invoiceLines: Array<{ documentReference?: Array<unknown> }> }).invoiceLines;
       const line = lines[0];
       if (line === undefined) {

@@ -1,4 +1,4 @@
-import { Predicate } from 'effect';
+import * as Predicate from 'effect/Predicate';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronRule } from '#/schematron/helpers.ts';

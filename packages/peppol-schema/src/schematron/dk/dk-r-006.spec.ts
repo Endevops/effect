@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DK-R-006 (bank account for codes 31/42).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDkR006 } from './dk-r-006.ts';
 
-async function asDanish(document: PeppolDocument): Promise<PeppolDocument> {
+function asDanish(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('DK-R-006 (bank account for codes 31/42)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR006(document);
     })
   );
@@ -42,7 +44,7 @@ describe('DK-R-006 (bank account for codes 31/42)', () => {
   it.effect(
     'fails when a Danish document uses code 42 without a bank account',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '42' }, payeeFinancialAccount: { id: '123' } }],
@@ -55,7 +57,7 @@ describe('DK-R-006 (bank account for codes 31/42)', () => {
   it.effect(
     'passes when a Danish document uses code 42 with account and branch',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDanish(await decodeBaseExample()));
+      const document = asDanish(yield* Effect.promise(() => decodeBaseExample()));
       const altered = {
         ...document,
         paymentMeans: [{ paymentMeansCode: { code: '42' }, payeeFinancialAccount: { id: '123', financialInstitutionBranch: { id: 'BIC' } } }],

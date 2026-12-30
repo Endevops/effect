@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for DK-R-002 (Danish suppliers MUST provide legal entity).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateDkR002 } from './dk-r-002.ts';
 
-async function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): Promise<PeppolDocument> {
+function withSupplierCountry(document: PeppolDocument, country: string, vatPrefix?: string): PeppolDocument {
   const vat = vatPrefix ?? `${country}VAT123456789`;
   return {
     ...document,
@@ -28,7 +30,7 @@ describe('DK-R-002 (Danish suppliers MUST provide legal entity)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateDkR002(document);
     })
   );
@@ -36,7 +38,7 @@ describe('DK-R-002 (Danish suppliers MUST provide legal entity)', () => {
   it.effect(
     'fails when a Danish supplier has no legal entity company id',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => withSupplierCountry(await decodeBaseExample(), 'DK'));
+      const document = withSupplierCountry(yield* Effect.promise(() => decodeBaseExample()), 'DK');
       const altered = {
         ...document,
         accountingSupplierParty: {

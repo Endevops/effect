@@ -1,8 +1,10 @@
 /**
  * @description Unit tests for NL-R-008 (allowed payment means codes).
  */
+
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Result from 'effect/Result';
 
 import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
@@ -10,7 +12,7 @@ import { decodeBaseExample } from '#/test/test-utils.ts';
 
 import { validateNlR008 } from './nl-r-008.ts';
 
-async function asDutch(document: PeppolDocument): Promise<PeppolDocument> {
+function asDutch(document: PeppolDocument): PeppolDocument {
   return {
     ...document,
     accountingSupplierParty: {
@@ -34,7 +36,7 @@ describe('NL-R-008 (allowed payment means codes)', () => {
   it.effect(
     'passes when not applicable',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => decodeBaseExample());
+      const document = yield* Effect.promise(() => decodeBaseExample());
       yield* validateNlR008(document);
     })
   );
@@ -42,7 +44,7 @@ describe('NL-R-008 (allowed payment means codes)', () => {
   it.effect(
     'fails when both parties are Dutch and an unsupported payment means code is used',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, paymentMeans: [{ paymentMeansCode: { code: '99' } }] } as unknown as PeppolDocument;
       const result = yield* validateNlR008(altered).pipe(Effect.result);
       assert(Result.isFailure(result));
@@ -52,7 +54,7 @@ describe('NL-R-008 (allowed payment means codes)', () => {
   it.effect(
     'passes when both parties are Dutch and a supported payment means code is used',
     Effect.fn(function* () {
-      const document = yield* Effect.promise(async () => asDutch(await decodeBaseExample()));
+      const document = asDutch(yield* Effect.promise(() => decodeBaseExample()));
       const altered = { ...document, paymentMeans: [{ paymentMeansCode: { code: '30' } }] } as unknown as PeppolDocument;
       yield* validateNlR008(altered);
     })

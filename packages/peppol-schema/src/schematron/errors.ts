@@ -1,4 +1,5 @@
-import { Effect, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 const scalarValueSchema = /*@__PURE__*/ Schema.Union([Schema.Finite, Schema.String, Schema.Boolean]);
 
