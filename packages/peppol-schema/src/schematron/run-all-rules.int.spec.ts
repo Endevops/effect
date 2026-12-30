@@ -1,4 +1,4 @@
-import { assert, expect, layer } from '@effect/vitest';
+import { assert, describe, expect, it } from '@effect/vitest';
 import * as Config from 'effect/Config';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
@@ -41,8 +41,7 @@ const validationLayer = Layer.effect(
 );
 
 // Hook time out since the containers takes ~20s to be ready
-layer(Layer.mergeAll(validationLayer, FetchHttpClient.layer, Schematron.layer), { excludeTestServices: false })('schematron.run-all-rules', it => {
-  it.skipIf(!runIntegration);
+describe.skipIf(!runIntegration)('schematron.run-all-rules', () => {
   it.effect('should validate all rules', () =>
     Effect.gen(function* () {
       const baseDocument = yield* Effect.promise(() => decodeBaseExample());
@@ -51,7 +50,7 @@ layer(Layer.mergeAll(validationLayer, FetchHttpClient.layer, Schematron.layer), 
     }).pipe(Effect.provide(Schematron.layer))
   );
 
-  it.describe('java impl comparision', () => {
+  it.layer(Layer.mergeAll(validationLayer, FetchHttpClient.layer))('java impl comparision', it => {
     it.effect('should return the same results', () =>
       Effect.gen(function* () {
         yield* Effect.logInfo('Container started\n');
@@ -64,7 +63,7 @@ layer(Layer.mergeAll(validationLayer, FetchHttpClient.layer, Schematron.layer), 
         const text = yield* response.text;
         expect(text.length).toBeGreaterThan(0);
         yield* Effect.logInfo(`Response: ${text}\n`);
-      }).pipe(Effect.provide(FetchHttpClient.layer))
+      })
     );
   });
 });
