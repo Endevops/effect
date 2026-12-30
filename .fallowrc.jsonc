@@ -18,9 +18,7 @@
     "fallow-type-aware",
   ],
   // Public entry points whose re-exports have no in-repo consumer.
-  "ignoreExports": [
-    { "file": "packages/effect-flowin/src/errors.ts", "exports": ["*"] },
-  ],
+  "ignoreExports": [{ "file": "packages/effect-flowin/src/errors.ts", "exports": ["*"] }],
   // Loaded by the peppol-schema Vitest project's setupFiles, not imported.
   "dynamicallyLoaded": ["packages/peppol-schema/test/custom-matchers.ts"],
   // Exempt an export referenced only inside its own file — a class returned by
