@@ -12,7 +12,7 @@ import type { XmlVersion } from './naming.ts';
 import { capParseErrorInput, XmlParseError } from './errors.ts';
 import { isQName, sanitize, validate } from './naming.ts';
 
-const isXmlParseError = Schema.is(XmlParseError);
+const isXmlParseError = /*@__PURE__*/ Schema.is(XmlParseError);
 
 /**
  * @description A character that cannot appear in an XML 1.0 document: its code unit and where it was found.
@@ -22,8 +22,8 @@ export interface ForbiddenCharacter {
   readonly index: number;
 }
 
-const isHighSurrogate = Num.between({ minimum: 0xd8_00, maximum: 0xdb_ff });
-const isLowSurrogate = Num.between({ minimum: 0xdc_00, maximum: 0xdf_ff });
+const isHighSurrogate = /*@__PURE__*/ Num.between({ minimum: 0xd8_00, maximum: 0xdb_ff });
+const isLowSurrogate = /*@__PURE__*/ Num.between({ minimum: 0xdc_00, maximum: 0xdf_ff });
 const isForbiddenCodeUnit = (code: number, xmlVersion: XmlVersion): boolean => {
   if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0xff_fe || code === 0xff_ff) return true;
   // XML 1.1 restricted characters may be written as references but must not appear literally. The C0 half is already covered above; the C1
@@ -184,7 +184,7 @@ export const isReservedKey = (key: string): boolean => isTextKey(key);
  * @throws {XmlParseError} When the name is illegal and the mode is `'error'`.
  */
 export const resolveNameSync: { (name: string, options?: ResolveNameOptions): string; (options?: ResolveNameOptions): (name: string) => string } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     // A string in the first position is the name, never an options object.
     args => typeof args[0] === 'string',
     (name: string, { mode = 'repair', xmlVersion = '1.0' }: ResolveNameOptions = {}): string => {
@@ -241,7 +241,7 @@ const resolveNameResult = (name: string, options: ResolveNameOptions): Result.Re
 export const resolveName: {
   (name: string, options?: ResolveNameOptions): Effect.Effect<string, XmlParseError>;
   (options?: ResolveNameOptions): (name: string) => Effect.Effect<string, XmlParseError>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A string in the first position is the name, never an options object.
   args => typeof args[0] === 'string',
   (name: string, options: ResolveNameOptions = {}): Effect.Effect<string, XmlParseError> =>

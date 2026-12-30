@@ -121,7 +121,7 @@ const resolveRenderOptions = <S extends Schema.Constraint>(schema: S, plan: Name
 export const toCodecXml: {
   <S extends Schema.Constraint>(schema: S, options?: XmlCodecOptions): toCodecXml<S>;
   (options?: XmlCodecOptions): <S extends Schema.Constraint>(schema: S) => toCodecXml<S>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   args => Schema.isSchema(args[0]),
   <S extends Schema.Constraint>(schema: S, options: XmlCodecOptions = {}): toCodecXml<S> => {
     const planned = namespacePlan(schema);

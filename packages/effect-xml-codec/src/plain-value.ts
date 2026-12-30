@@ -313,7 +313,7 @@ const normalizeRecord = (record: XmlRecord, node: SchemaAST.AST, path: string): 
 export const normalizePlainValue: {
   (value: XmlValue, ast: SchemaAST.AST, path: string): Result.Result<XmlValue, string>;
   (ast: SchemaAST.AST, path: string): (value: XmlValue) => Result.Result<XmlValue, string>;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // The data-first form takes three arguments, the curried form two, so the arity is the discriminator.
   3,
   (value: XmlValue, ast: SchemaAST.AST, path: string): Result.Result<XmlValue, string> => {

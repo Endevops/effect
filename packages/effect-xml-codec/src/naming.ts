@@ -196,8 +196,8 @@ const buildRegexes = (startChar: string, char: string, flags = ''): ProductionRe
   };
 };
 
-const regexes10 = buildRegexes(nameStartChar10, nameChar10); // no /u, BMP only
-const regexes11 = buildRegexes(nameStartChar11, nameChar11, 'u'); // /u enables \u{10000}-\u{EFFFF}
+const regexes10 = /*@__PURE__*/ buildRegexes(nameStartChar10, nameChar10); // no /u, BMP only
+const regexes11 = /*@__PURE__*/ buildRegexes(nameStartChar11, nameChar11, 'u'); // /u enables \u{10000}-\u{EFFFF}
 
 // ---------------------------------------------------------------------------
 // ASCII-only fast path (opt-in, off by default)
@@ -222,7 +222,7 @@ const regexes11 = buildRegexes(nameStartChar11, nameChar11, 'u'); // /u enables 
 const nameStartCharAscii = ':A-Za-z_';
 const nameCharAscii = `${nameStartCharAscii}\\-\\.\\d`;
 
-const regexesAscii = buildRegexes(nameStartCharAscii, nameCharAscii); // no /u, ASCII only
+const regexesAscii = /*@__PURE__*/ buildRegexes(nameStartCharAscii, nameCharAscii); // no /u, ASCII only
 
 /**
  * @description The compiled regex set for a version/ASCII combination. Only three sets are ever built, at module load; this is a lookup, not a
@@ -255,11 +255,12 @@ const getRegexes = (xmlVersion: XmlVersion = '1.0', asciiOnly = false): Producti
  *
  * @returns Whether `str` satisfies the production.
  */
-export const isName: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } = Function.dual(
-  // A string in the first position is the data-first call; the options are always plain objects.
-  args => typeof args[0] === 'string',
-  (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).name.test(str)
-);
+export const isName: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } =
+  /*@__PURE__*/ Function.dual(
+    // A string in the first position is the data-first call; the options are always plain objects.
+    args => typeof args[0] === 'string',
+    (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).name.test(str)
+  );
 
 /**
  * @description Whether the string is a valid NCName (Non-Colonized Name).\
@@ -272,7 +273,7 @@ export const isName: { (str: string, options?: ValidationOptions): boolean; (opt
  * @returns Whether `str` satisfies the production.
  */
 export const isNcName: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     args => typeof args[0] === 'string',
     (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).ncName.test(str)
   );
@@ -288,7 +289,7 @@ export const isNcName: { (str: string, options?: ValidationOptions): boolean; (o
  * @returns Whether `str` satisfies the production.
  */
 export const isQName: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     args => typeof args[0] === 'string',
     (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).qName.test(str)
   );
@@ -302,7 +303,7 @@ export const isQName: { (str: string, options?: ValidationOptions): boolean; (op
  * @returns Whether `str` satisfies the production.
  */
 export const isNmToken: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     args => typeof args[0] === 'string',
     (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).nmToken.test(str)
   );
@@ -316,7 +317,7 @@ export const isNmToken: { (str: string, options?: ValidationOptions): boolean; (
  * @returns Whether `str` satisfies the production.
  */
 export const isNmTokens: { (str: string, options?: ValidationOptions): boolean; (options?: ValidationOptions): (str: string) => boolean } =
-  Function.dual(
+  /*@__PURE__*/ Function.dual(
     args => typeof args[0] === 'string',
     (str: string, { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}): boolean => getRegexes(xmlVersion, asciiOnly).nmTokens.test(str)
   );
@@ -487,7 +488,7 @@ const diagnoseWith = (str: string, production: Production, isValid: boolean, asc
  *   {@link XmlError} and the `InvalidProduction` reason for an unknown production, which is unreachable from TypeScript and is the guard for untyped
  *   JavaScript callers.
  */
-export const validate = Effect.fnUntraced(function* (
+export const validate = /*@__PURE__*/ Effect.fnUntraced(function* (
   str: string,
   production: Production,
   { xmlVersion = '1.0', asciiOnly = false }: ValidationOptions = {}
@@ -514,7 +515,7 @@ export const validate = Effect.fnUntraced(function* (
 export const sanitize: {
   (str: string, production?: Production, options?: SanitizeOptions): string;
   (production?: Production, options?: SanitizeOptions): (str: string) => string;
-} = Function.dual(
+} = /*@__PURE__*/ Function.dual(
   // A production is a string too, so the first argument cannot be the discriminator. A curried call is the one with no
   // value: no arguments at all, or a second argument that is the options object rather than the production.
   args => args.length !== 0 && (args.length !== 2 || typeof args[1] === 'string'),

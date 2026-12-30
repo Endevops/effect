@@ -32,7 +32,7 @@ import * as Schema from 'effect/Schema';
  * matches on, and the payload is what a handler needs in order to decide or to report. Every member is a case the decoder or the name validators
  * actually raise. There is no catch-all member, so an exhaustive `match` stays exhaustive as causes are added.
  */
-export const XmlErrorReason = Schema.TaggedUnion({
+export const XmlErrorReason = /*@__PURE__*/ Schema.TaggedUnion({
   /**
    * @description A required argument was `null` or another non-value where the package requires a real one. Raised by the factories that take
    * caller-supplied input, {@link EntityDecoder.make} among them, when they are handed `null` for an options object that has no meaningful default.
@@ -80,7 +80,7 @@ export const XmlErrorReason = Schema.TaggedUnion({
     /**
      * @description Which registration was in progress. The runtime injects both, so they share a tier for limit accounting.
      */
-    context: Schema.Literals(['external', 'input']),
+    context: /*@__PURE__*/ Schema.Literals(['external', 'input']),
     /**
      * @description The entity name, without `&` or `;`.
      */
@@ -155,15 +155,16 @@ export type XmlErrorReason = typeof XmlErrorReason.Type;
  *   });
  *   ```;
  */
-export class XmlError extends Schema.TaggedError<XmlError, { readonly brand: unique symbol }>()('XmlError', {
-  /**
-   * @description The specific cause. Narrow on `_tag`, or recover with `Effect.catchReason`.
-   */
-  reason: XmlErrorReason,
+export class XmlError
+  extends /*@__PURE__*/ Schema.TaggedError<XmlError, { readonly brand: unique symbol }>()('XmlError', {
+    /**
+     * @description The specific cause. Narrow on `_tag`, or recover with `Effect.catchReason`.
+     */
+    reason: XmlErrorReason,
 
-  /**
-   * @description Human-readable description. The `[EntityReplacer]` and `[EntityDecoder]` prefixes are reproduced verbatim from the original throw
-   * sites, because anything matching on them depends on them.
-   */
-  message: Schema.String,
-}) {}
+    /**
+     * @description Human-readable description. The `[EntityReplacer]` and `[EntityDecoder]` prefixes are reproduced verbatim from the original throw
+     * sites, because anything matching on them depends on them.
+     */
+    message: Schema.String,
+  }) {}
