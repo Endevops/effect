@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A reference to the purchase order or sales order that the invoice relates to.
@@ -11,7 +10,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:OrderReference
  */
-export class PeppolOrderReference extends opaque<PeppolOrderReference>()(
+export class PeppolOrderReference extends Schema.Opaque<PeppolOrderReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced purchase order, issued by the Buyer. An identifier of a referenced purchase order, issued by the

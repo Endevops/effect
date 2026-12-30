@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A textual description of the payment terms that apply to the amount due for payment.
@@ -11,7 +10,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:PaymentTerms
  */
-export class PeppolPaymentTerms extends opaque<PeppolPaymentTerms>()(
+export class PeppolPaymentTerms extends Schema.Opaque<PeppolPaymentTerms, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A textual description of the payment terms that apply to the amount due for payment (Including description of possible penalties).

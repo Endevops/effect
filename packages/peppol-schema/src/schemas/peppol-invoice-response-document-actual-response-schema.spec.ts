@@ -3,6 +3,8 @@ import * as DateTime from 'effect/DateTime';
 import * as TestSchema from 'effect/testing/TestSchema';
 import { describe, it } from 'vite-plus/test';
 
+import type { PeppolInvoiceResponseDocumentActualResponseWithStatus } from './peppol-invoice-response-document-actual-response-schema.ts';
+
 import { PeppolInvoiceResponseDocumentActualResponse } from './peppol-invoice-response-document-actual-response-schema.ts';
 
 describe('PeppolInvoiceResponseDocumentActualResponse', () => {
@@ -10,10 +12,11 @@ describe('PeppolInvoiceResponseDocumentActualResponse', () => {
   const decode = testSchema.decoding();
 
   it('should decode a response code that requires clarification with a status', () =>
-    decode.succeed(
-      { responseCode: 'RE', effectiveDate: '2018-09-24', status: [{ statusReason: 'VAT Reference not found' }] },
-      { responseCode: 'RE', effectiveDate: DateTime.makeUnsafe('2018-09-24'), status: [{ statusReason: 'VAT Reference not found' }] }
-    ));
+    decode.succeed({ responseCode: 'RE', effectiveDate: '2018-09-24', status: [{ statusReason: 'VAT Reference not found' }] }, {
+      responseCode: 'RE',
+      effectiveDate: DateTime.makeUnsafe('2018-09-24'),
+      status: [{ statusReason: 'VAT Reference not found' }],
+    } as unknown as PeppolInvoiceResponseDocumentActualResponseWithStatus));
 
   it('should decode a response code that does not require clarification without a status', () => decode.succeed({ responseCode: 'AP' }));
 

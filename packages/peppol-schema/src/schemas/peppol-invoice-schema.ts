@@ -26,7 +26,6 @@ import {
 } from '#/schemas/peppol-billing-base-schema.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
 import { PeppolInvoiceTypeCode } from '#/schemas/values/invoice-type-code-schema.ts';
 
@@ -40,7 +39,7 @@ import { PeppolInvoiceTypeCode } from '#/schemas/values/invoice-type-code-schema
  *
  * @see {@link PeppolInvoice}
  */
-export class PeppolProjectReference extends opaque<PeppolProjectReference>()(
+export class PeppolProjectReference extends Schema.Opaque<PeppolProjectReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name `cbc:ID`

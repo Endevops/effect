@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A reference to the order line that the Invoice line fulfils. Wraps the `cac:OrderLineReference` element and its `cbc:LineID`.
@@ -12,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *   { lineId: '123' }
  *   ```;
  */
-export class PeppolOrderLineReference extends opaque<PeppolOrderLineReference>()(
+export class PeppolOrderLineReference extends Schema.Opaque<PeppolOrderLineReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     lineId: /*@__PURE__*/ Schema.String.pipe(
       /*@__PURE__*/ annotateMetadata({

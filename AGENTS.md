@@ -474,8 +474,8 @@ Domain gotchas:
 - Never import the barrels `#/index`, `#/schemas`, `#/values`, `#/peppol-validations`,
   `#/constants`, `#/schematron` or `#/effect` from inside the package; import the
   specific file (root lint `no-restricted-imports` override for this package).
-- Opaque structs use `opaque<Self>()(Schema.Struct({...}))` from
-  `#/schemas/utils/opaque.ts`, never `Schema.Opaque` (doubles `dist/*.d.ts` emit).
+- Opaque structs use `Schema.Opaque<Self>()(Schema.Struct({...}))` directly
+  (the local `#/schemas/utils/opaque.ts` helper was removed).
 - Generated value maps are annotated `Record<XxxKeys, ...>` so `dist/values.d.ts`
   collapses to an index signature. Keep this pattern in any new generator.
 - `src/**/*.int.spec.ts` are the schematron integration suites (fixture corpora

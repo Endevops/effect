@@ -5,7 +5,6 @@ import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolPaymentMeansCodeValue } from '#/schemas/values/payment-means-code-schema.ts';
 
 /**
@@ -18,7 +17,10 @@ import { PeppolPaymentMeansCodeValue } from '#/schemas/values/payment-means-code
  *
  * @see {@link PeppolPaymentMandate}
  */
-export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPaymentMandatePayerFinancialAccountId>()(
+export class PeppolPaymentMandatePayerFinancialAccountId extends Schema.Opaque<
+  PeppolPaymentMandatePayerFinancialAccountId,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The account to be debited by the direct debit.
@@ -44,7 +46,7 @@ export class PeppolPaymentMandatePayerFinancialAccountId extends opaque<PeppolPa
  *
  * @see {@link PeppolPaymentMeans}
  */
-export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
+export class PeppolPaymentMandate extends Schema.Opaque<PeppolPaymentMandate, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Unique identifier assigned by the Payee for referencing the direct debit mandate. Used in order to pre-notify the Buyer of a SEPA
@@ -94,7 +96,10 @@ export class PeppolPaymentMandate extends opaque<PeppolPaymentMandate>()(
  *
  * @see {@link PeppolPayeeFinancialAccountFinancialInstitutionBranch}
  */
-export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<PeppolPayeeFinancialAccountFinancialInstitution>()(
+export class PeppolPayeeFinancialAccountFinancialInstitution extends Schema.Opaque<
+  PeppolPayeeFinancialAccountFinancialInstitution,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Payment service provider identifier
@@ -122,7 +127,10 @@ export class PeppolPayeeFinancialAccountFinancialInstitution extends opaque<Pepp
  *
  * @see {@link PeppolPayeeFinancialAccount}
  */
-export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaque<PeppolPayeeFinancialAccountFinancialInstitutionBranch>()(
+export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends Schema.Opaque<
+  PeppolPayeeFinancialAccountFinancialInstitutionBranch,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the payment service provider where a payment account is located. Such as a BIC or a national clearing code where
@@ -171,7 +179,7 @@ export class PeppolPayeeFinancialAccountFinancialInstitutionBranch extends opaqu
  *
  * @see {@link PeppolPaymentMeans}
  */
-export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAccount>()(
+export class PeppolPayeeFinancialAccount extends Schema.Opaque<PeppolPayeeFinancialAccount, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A unique identifier of the financial payment account, at a payment service provider, to which payment should be made. Such as IBAN
@@ -239,7 +247,7 @@ export class PeppolPayeeFinancialAccount extends opaque<PeppolPayeeFinancialAcco
  *
  * @see {@link PeppolPaymentMeans}
  */
-export class PeppolCardAccount extends opaque<PeppolCardAccount>()(
+export class PeppolCardAccount extends Schema.Opaque<PeppolCardAccount, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The Primary Account Number (PAN) of the card used for payment. In accordance with card payments security standards, an invoice
@@ -358,7 +366,7 @@ export class PeppolPaymentMeansCode extends Schema.Union([
  *
  * @name cac:PaymentMeans
  */
-export class PeppolPaymentMeans extends opaque<PeppolPaymentMeans>()(
+export class PeppolPaymentMeans extends Schema.Opaque<PeppolPaymentMeans, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The means, expressed as code, for how a payment is expected to be or has been settled.

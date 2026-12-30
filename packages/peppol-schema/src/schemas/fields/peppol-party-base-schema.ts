@@ -6,7 +6,6 @@ import { PeppolPartyLegalEntity } from '#/schemas/fields/peppol-party-legal-enti
 import { PeppolPartyTaxScheme } from '#/schemas/fields/peppol-party-tax-scheme-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolElectronicAddressCode } from '#/schemas/values/electronic-codes-schema.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
@@ -21,7 +20,7 @@ import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
  *
  * @see {@link PeppolPartySchema}
  */
-export class PeppolPartyName extends opaque<PeppolPartyName>()(
+export class PeppolPartyName extends Schema.Opaque<PeppolPartyName, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A name by which the Buyer/Seller is known, other than Buyer/Seller name (also known as Business name).
@@ -54,7 +53,7 @@ export class PeppolPartyName extends opaque<PeppolPartyName>()(
  *
  * @see {@link PeppolPartySchema}
  */
-export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>()(
+export class PeppolPartyIdentification extends Schema.Opaque<PeppolPartyIdentification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of the Buyer/seller.
@@ -108,7 +107,7 @@ export class PeppolPartyIdentification extends opaque<PeppolPartyIdentification>
  *
  * @see {@link PeppolPartySchema}
  */
-export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
+export class PeppolPartyEndpointId extends Schema.Opaque<PeppolPartyEndpointId, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the Seller/buyer's electronic address to which the application level response to the invoice may be delivered.
@@ -147,7 +146,7 @@ export class PeppolPartyEndpointId extends opaque<PeppolPartyEndpointId>()(
  *
  * @name cac:Party
  */
-export class PeppolPartySchema extends opaque<PeppolPartySchema>()(
+export class PeppolPartySchema extends Schema.Opaque<PeppolPartySchema, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     party: /*@__PURE__*/ Schema.Struct({
       /**

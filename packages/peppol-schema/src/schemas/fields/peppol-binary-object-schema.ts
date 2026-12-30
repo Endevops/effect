@@ -1,7 +1,6 @@
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolBase64 } from '#/schemas/utils/peppol-base-64-schema.ts';
 import { PeppolMimeCode } from '#/schemas/values/mime-codes-schema.ts';
 
@@ -22,7 +21,7 @@ const base64UrlSchema = /*@__PURE__*/ Schema.String.check(Schema.isPattern(/^[A-
  *
  * @name cbc:EmbeddedDocumentBinaryObject (+ @mimeCode, @filename)
  */
-export class PeppolBinaryObject extends opaque<PeppolBinaryObject>()(
+export class PeppolBinaryObject extends Schema.Opaque<PeppolBinaryObject, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An attached document embedded as binary object (Base64) or sent together with the invoice.

@@ -3,16 +3,15 @@ import * as Schema from 'effect/Schema';
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 
-export class PeppolPayeePartyName extends opaque<PeppolPayeePartyName>()(
+export class PeppolPayeePartyName extends Schema.Opaque<PeppolPayeePartyName, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     name: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'Name', pii: 'identifier' })),
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
-export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEntity>()(
+export class PeppolPayeePartyLegalEntity extends Schema.Opaque<PeppolPayeePartyLegalEntity, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier issued by an official registrar that identifies the payee as a legal entity or person.
@@ -61,7 +60,7 @@ export class PeppolPayeePartyLegalEntity extends opaque<PeppolPayeePartyLegalEnt
   }).pipe(Schema.toStandardSchemaV1)
 ) {}
 
-export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdentification>()(
+export class PeppolPayeePartyIdentification extends Schema.Opaque<PeppolPayeePartyIdentification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description This element is used for both the identification of the Payee, or the unique banking reference identifier of Payee (assigned by
@@ -116,7 +115,7 @@ export class PeppolPayeePartyIdentification extends opaque<PeppolPayeePartyIdent
  *
  * @name cac:PayeeParty
  */
-export class PeppolPayeeParty extends opaque<PeppolPayeeParty>()(
+export class PeppolPayeeParty extends Schema.Opaque<PeppolPayeeParty, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary PARTY IDENTIFICATION

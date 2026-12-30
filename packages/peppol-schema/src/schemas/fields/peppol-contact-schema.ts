@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A contact point for a party, such as the person responsible for receiving the Invoice. Wraps the `cac:Contact` element with an
@@ -15,7 +14,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolPartySchema}
  */
-export class PeppolContact extends opaque<PeppolContact>()(
+export class PeppolContact extends Schema.Opaque<PeppolContact, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:Name

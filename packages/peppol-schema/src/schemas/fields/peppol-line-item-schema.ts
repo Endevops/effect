@@ -4,7 +4,6 @@ import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { PeppolItemClassification } from '#/schemas/fields/peppol-item-classification-schema.ts';
 import { PeppolTaxCategory } from '#/schemas/fields/peppol-tax-category-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-schema.ts';
 
@@ -18,7 +17,7 @@ import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-sch
  *
  * @see {@link PeppolLineItem}
  */
-export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemProperties>()(
+export class PeppolAdditionalItemProperties extends Schema.Opaque<PeppolAdditionalItemProperties, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the attribute or property of the item.
@@ -65,7 +64,7 @@ export class PeppolAdditionalItemProperties extends opaque<PeppolAdditionalItemP
  *
  * @see {@link PeppolItemClassification}
  */
-export class PeppolCommodityClassifications extends opaque<PeppolCommodityClassifications>()(
+export class PeppolCommodityClassifications extends Schema.Opaque<PeppolCommodityClassifications, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code for classifying the item by its type or nature.
@@ -93,7 +92,7 @@ export class PeppolCommodityClassifications extends opaque<PeppolCommodityClassi
  *
  * @see {@link PeppolLineItem}
  */
-export class PeppolOriginCountryCode extends opaque<PeppolOriginCountryCode>()(
+export class PeppolOriginCountryCode extends Schema.Opaque<PeppolOriginCountryCode, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The code identifying the country from which the item originates.
@@ -118,7 +117,7 @@ export class PeppolOriginCountryCode extends opaque<PeppolOriginCountryCode>()(
  *
  * @see {@link PeppolIdentifier}
  */
-export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemIdentification>()(
+export class PeppolStandardItemIdentification extends Schema.Opaque<PeppolStandardItemIdentification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An item identifier based on a registered scheme.
@@ -168,7 +167,7 @@ export class PeppolStandardItemIdentification extends opaque<PeppolStandardItemI
  *
  * @see {@link PeppolLineItem}
  */
-export class PeppolSellersItemIdentification extends opaque<PeppolSellersItemIdentification>()(
+export class PeppolSellersItemIdentification extends Schema.Opaque<PeppolSellersItemIdentification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier, assigned by the Seller, for the item.
@@ -194,7 +193,7 @@ export class PeppolSellersItemIdentification extends opaque<PeppolSellersItemIde
  *
  * @see {@link PeppolLineItem}
  */
-export class PeppolBuyersItemIdentification extends opaque<PeppolBuyersItemIdentification>()(
+export class PeppolBuyersItemIdentification extends Schema.Opaque<PeppolBuyersItemIdentification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier, assigned by the Buyer, for the item.
@@ -217,7 +216,7 @@ export class PeppolBuyersItemIdentification extends opaque<PeppolBuyersItemIdent
  *
  * @name cac:Item
  */
-export class PeppolLineItem extends opaque<PeppolLineItem>()(
+export class PeppolLineItem extends Schema.Opaque<PeppolLineItem, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A description for an item. The item description allows for descibing the item and its features in more detail than the item name.

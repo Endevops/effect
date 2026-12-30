@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-schema.ts';
 
 /**
@@ -16,7 +15,7 @@ import { PeppolCountryCodeValue } from '#/schemas/values/peppol-country-code-sch
  *
  * @see {@link PeppolAddress}
  */
-export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
+export class PeppolAddressLine extends Schema.Opaque<PeppolAddressLine, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An additional address line in an address that can be used to give further details supplementing the main line.
@@ -40,7 +39,7 @@ export class PeppolAddressLine extends opaque<PeppolAddressLine>()(
  *
  * @see {@link PeppolAddress}
  */
-export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()(
+export class PeppolAddressCountryCode extends Schema.Opaque<PeppolAddressCountryCode, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code that identifies the country.
@@ -66,7 +65,7 @@ export class PeppolAddressCountryCode extends opaque<PeppolAddressCountryCode>()
  *
  * @name `cac:PostalAddress`
  */
-export class PeppolAddress extends opaque<PeppolAddress>()(
+export class PeppolAddress extends Schema.Opaque<PeppolAddress, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The main address line in an address.

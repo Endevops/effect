@@ -8,7 +8,6 @@ import * as SchemaGetter from 'effect/SchemaGetter';
 import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { formatXsdTime } from '#/schemas/utils/format-xsd-time.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 const timeRegex =
   /^(?<hours>[01]\d|2[0-3]):(?<minutes>[0-5]\d):(?<seconds>[0-5]\d)(?<nanoseconds>\.\d{1,9})?(?<tz>(?:Z|-0[1-9]|-1\d|-2[0-3]|-00:?(?:0[1-9]|[1-5]\d)|\+[01]\d|\+2[0-3])?(?:|:?[0-5]\d))$/;
@@ -54,7 +53,7 @@ export const parseZoneOffsetFromString = (tz: `+${number}:${number}` | `-${numbe
  *   const value = '12:30:45+01:00';
  *   ```;
  */
-export class PeppolXsdTime extends opaque<PeppolXsdTime>()(
+export class PeppolXsdTime extends Schema.Opaque<PeppolXsdTime, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.String.check(
     /*@__PURE__*/ Schema.isPattern(
       /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|-0[1-9]|-1\d|-2[0-3]|-00:?(?:0[1-9]|[1-5]\d)|\+[01]\d|\+2[0-3])?(?:|:?[0-5]\d)$/

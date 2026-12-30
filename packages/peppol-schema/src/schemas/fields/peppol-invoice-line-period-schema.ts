@@ -4,7 +4,6 @@ import * as Schema from 'effect/Schema';
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description The period relevant for an Invoice line, given by an optional start date and end date. Wraps the `cac:InvoicePeriod` element as used
@@ -17,7 +16,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolInvoicePeriod}
  */
-export class PeppolInvoiceLinePeriod extends opaque<PeppolInvoiceLinePeriod>()(
+export class PeppolInvoiceLinePeriod extends Schema.Opaque<PeppolInvoiceLinePeriod, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The date when the Invoice period for this Invoice line starts.

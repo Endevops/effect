@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolInvoiceResponseStatusReasonCode } from '#/schemas/peppol-invoice-response-status-reason-code-schema.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Wraps `cac:Condition` inside a status: a detail code and its optional value that further explains the clarification.
@@ -15,7 +14,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponseStatus}
  */
-export class PeppolInvoiceResponseCondition extends opaque<PeppolInvoiceResponseCondition>()(
+export class PeppolInvoiceResponseCondition extends Schema.Opaque<PeppolInvoiceResponseCondition, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code defining the type of the detail.
@@ -52,7 +51,10 @@ export class PeppolInvoiceResponseCondition extends opaque<PeppolInvoiceResponse
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
-export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseStatus>()(
+export class PeppolInvoiceResponseDocumentActualResponseStatus extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentActualResponseStatus,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code defining a clarification given for the invoice status.

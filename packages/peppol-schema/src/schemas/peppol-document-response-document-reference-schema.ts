@@ -1,7 +1,6 @@
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-code-schema.ts';
 
 /**
@@ -14,7 +13,10 @@ import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-co
  *
  * @see {@link PeppolMessageLevelResponseDocumentResponse}
  */
-export class PeppolDocumentResponseDocumentReference extends opaque<PeppolDocumentResponseDocumentReference>()(
+export class PeppolDocumentResponseDocumentReference extends Schema.Opaque<
+  PeppolDocumentResponseDocumentReference,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the document on which the message level response is based.

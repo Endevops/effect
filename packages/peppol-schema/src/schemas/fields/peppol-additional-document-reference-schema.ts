@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolBinaryObject } from '#/schemas/fields/peppol-binary-object-schema.ts';
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolAdditionalDocumentReferenceCode } from '#/schemas/values/additional-document-reference-code-schema.ts';
 
@@ -18,7 +17,7 @@ import { PeppolAdditionalDocumentReferenceCode } from '#/schemas/values/addition
  *
  * @see {@link PeppolAttachment}
  */
-export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentExternalReference>()(
+export class PeppolAttachmentExternalReference extends Schema.Opaque<PeppolAttachmentExternalReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The URL (Uniform Resource Locator) that identifies where the external document is located. A means of locating the resource,
@@ -52,7 +51,7 @@ export class PeppolAttachmentExternalReference extends opaque<PeppolAttachmentEx
  *
  * @see {@link PeppolAdditionalDocumentReference}
  */
-export class PeppolAttachment extends opaque<PeppolAttachment>()(
+export class PeppolAttachment extends Schema.Opaque<PeppolAttachment, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An attached document embedded as binary object (Base64) or sent together with the invoice.
@@ -93,7 +92,10 @@ export class PeppolAttachment extends opaque<PeppolAttachment>()(
  *
  * @see {@link PeppolAdditionalDocumentReference}
  */
-export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAdditionalDocumentReferenceIdentifier>()(
+export class PeppolAdditionalDocumentReferenceIdentifier extends Schema.Opaque<
+  PeppolAdditionalDocumentReferenceIdentifier,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ PeppolIdentifier.pipe(
     /*@__PURE__*/ Schema.fieldsAssign({
       /**
@@ -136,7 +138,7 @@ export class PeppolAdditionalDocumentReferenceIdentifier extends opaque<PeppolAd
  *
  * @name `cac:AdditionalDocumentReference`
  */
-export class PeppolAdditionalDocumentReference extends opaque<PeppolAdditionalDocumentReference>()(
+export class PeppolAdditionalDocumentReference extends Schema.Opaque<PeppolAdditionalDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for an object on which the invoice is based (with DocumentTypeCode=130), given by the Seller, the identifier for the

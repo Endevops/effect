@@ -1,3 +1,5 @@
+import type * as DateTime from 'effect/DateTime';
+
 import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Function from 'effect/Function';
@@ -6,7 +8,6 @@ import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as String from 'effect/String';
 
-import type { PeppolInvoicePeriod } from '#/schemas/fields/peppol-invoice-period-schema.ts';
 import type { PeppolDocument, PeppolDocumentLine } from '#/schemas/peppol-document-schema.ts';
 import type { SchematronFieldIssue, SchematronRuleLevel } from '#/schematron/types.ts';
 
@@ -962,7 +963,9 @@ export function allVatCompanyIdsHaveValidPrefix(document: PeppolDocument): boole
  * @returns `true` when every period with both dates has an end date on or after its start date, otherwise `false`.
  */
 export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
-  const ok = (period: Option.Option<PeppolInvoicePeriod>): boolean => {
+  const ok = <A extends { readonly startDate?: DateTime.Utc | undefined; readonly endDate?: DateTime.Utc | undefined }>(
+    period: Option.Option<A>
+  ): boolean => {
     const value = Option.getOrUndefined(period);
     if (value === undefined || value.startDate === undefined || value.endDate === undefined) {
       return true;
@@ -986,7 +989,15 @@ export function everyPeriodEndAfterStart(document: PeppolDocument): boolean {
  * @returns `true` when every period has a start date, an end date or a description code, otherwise `false`.
  */
 export function everyPeriodHasDateOrDescriptionCode(document: PeppolDocument): boolean {
-  const ok = (period: Option.Option<PeppolInvoicePeriod>): boolean => {
+  const ok = <
+    A extends {
+      readonly startDate?: DateTime.Utc | string | undefined;
+      readonly endDate?: DateTime.Utc | string | undefined;
+      readonly descriptionCode?: string | undefined;
+    },
+  >(
+    period: Option.Option<A>
+  ): boolean => {
     const value = Option.getOrUndefined(period);
     if (value === undefined) {
       return true;

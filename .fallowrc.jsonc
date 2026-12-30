@@ -20,9 +20,6 @@
   // Public entry points whose re-exports have no in-repo consumer.
   "ignoreExports": [
     { "file": "packages/effect-flowin/src/errors.ts", "exports": ["*"] },
-    // Peppol's OpaqueSchema is used only within its own file as a return type;
-    // named in full so a bare export is not exempted by accident.
-    { "file": "packages/peppol-schema/src/**/opaque.ts", "exports": ["OpaqueSchema"] },
   ],
   // Loaded by the peppol-schema Vitest project's setupFiles, not imported.
   "dynamicallyLoaded": ["packages/peppol-schema/test/custom-matchers.ts"],

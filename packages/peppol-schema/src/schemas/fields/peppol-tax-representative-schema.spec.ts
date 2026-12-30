@@ -11,7 +11,7 @@ const validTaxRepresentative = {
   partyName: { name: 'Tax Rep' },
   postalAddress: { cityName: 'Paris', countryCode: { identificationCode: 'FR' as typeof PeppolCountryCodeValue.Type } },
   partyTaxScheme: { companyId: 'FR123456789', taxSchemeId: { id: 'VAT' } },
-} satisfies PeppolTaxRepresentative;
+} as PeppolTaxRepresentative;
 
 describe('PeppolTaxRepresentative', () => {
   const decode = decoding(PeppolTaxRepresentative);

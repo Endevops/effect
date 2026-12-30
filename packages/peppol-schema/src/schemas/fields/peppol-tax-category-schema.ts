@@ -2,7 +2,6 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-category-schema.ts';
 
 /**
@@ -15,7 +14,7 @@ import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-cate
  *
  * @see {@link PeppolTaxCategory}
  */
-export class PeppolTaxSchemeId extends opaque<PeppolTaxSchemeId>()(
+export class PeppolTaxSchemeId extends Schema.Opaque<PeppolTaxSchemeId, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name `cbc:ID`
@@ -34,7 +33,7 @@ export class PeppolTaxSchemeId extends opaque<PeppolTaxSchemeId>()(
  *
  * @name `cac:TaxCategory`
  */
-export class PeppolTaxCategory extends opaque<PeppolTaxCategory>()(
+export class PeppolTaxCategory extends Schema.Opaque<PeppolTaxCategory, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The VAT category code for the invoiced item.

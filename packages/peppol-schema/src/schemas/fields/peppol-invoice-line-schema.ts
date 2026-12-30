@@ -9,10 +9,9 @@ import { PeppolLineItem } from '#/schemas/fields/peppol-line-item-schema.ts';
 import { PeppolLinePrice } from '#/schemas/fields/peppol-line-price-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
-export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
+export class PeppolInvoicedQuantity extends Schema.Opaque<PeppolInvoicedQuantity, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name `#text (value)`
@@ -58,7 +57,7 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
  *
  * @name cac:InvoiceLine
  */
-export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
+export class PeppolInvoiceLine extends Schema.Opaque<PeppolInvoiceLine, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A unique identifier for the individual line within the Invoice.

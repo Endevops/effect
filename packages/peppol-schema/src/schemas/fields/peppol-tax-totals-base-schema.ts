@@ -4,7 +4,6 @@ import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolTaxSubTotal } from '#/schemas/fields/peppol-tax-subtotal-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description The total tax amount for the document, with an optional breakdown into tax subtotals.
@@ -13,7 +12,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:TaxTotal (1..2)
  */
-export class PeppolTaxTotal extends opaque<PeppolTaxTotal>()(
+export class PeppolTaxTotal extends Schema.Opaque<PeppolTaxTotal, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @example

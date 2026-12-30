@@ -1,6 +1,5 @@
 import * as Schema from 'effect/Schema';
 
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolOpStatusAction } from '#/schemas/values/op-status-action-schema.ts';
 import { PeppolOpStatusReason } from '#/schemas/values/op-status-reason-schema.ts';
 
@@ -14,7 +13,10 @@ import { PeppolOpStatusReason } from '#/schemas/values/op-status-reason-schema.t
  *
  * @see {@link PeppolInvoiceResponseStatusReasonCode}
  */
-export class PeppolInvoiceResponseStatusReasonCodeReason extends opaque<PeppolInvoiceResponseStatusReasonCodeReason>()(
+export class PeppolInvoiceResponseStatusReasonCodeReason extends Schema.Opaque<
+  PeppolInvoiceResponseStatusReasonCodeReason,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     value: /*@__PURE__*/ PeppolOpStatusReason.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**
@@ -40,7 +42,10 @@ export class PeppolInvoiceResponseStatusReasonCodeReason extends opaque<PeppolIn
  *
  * @see {@link PeppolInvoiceResponseStatusReasonCode}
  */
-export class PeppolInvoiceResponseStatusReasonCodeAction extends opaque<PeppolInvoiceResponseStatusReasonCodeAction>()(
+export class PeppolInvoiceResponseStatusReasonCodeAction extends Schema.Opaque<
+  PeppolInvoiceResponseStatusReasonCodeAction,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     value: /*@__PURE__*/ PeppolOpStatusAction.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true })),
     /**

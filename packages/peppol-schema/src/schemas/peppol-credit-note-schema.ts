@@ -26,7 +26,6 @@ import {
 } from '#/schemas/peppol-billing-base-schema.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCreditNoteTypeCode } from '#/schemas/values/credit-note-type-code-schema.ts';
 import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
 
@@ -34,7 +33,7 @@ import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
  * @description Main UBL Credit Note schema (camelCase properties) Effect port of `creditNoteSchema` (`z.extend(billingBaseSchema, ...)` →
  * `PeppolBillingBase.pipe(Schema.fieldsAssign(...))`).
  */
-export class PeppolCreditNote extends opaque<PeppolCreditNote>()(
+export class PeppolCreditNote extends Schema.Opaque<PeppolCreditNote, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identification of the specification containing the total set of rules regarding semantic content, cardinalities, and business

@@ -10,13 +10,12 @@ import { PeppolLinePrice } from '#/schemas/fields/peppol-line-price-schema.ts';
 import { PeppolQuantity } from '#/schemas/fields/peppol-quantity-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
 /**
  * @description Credit note line is identical to Invoice line except the quantity element name.
  */
-export class PeppolCreditNoteLine extends opaque<PeppolCreditNoteLine>()(
+export class PeppolCreditNoteLine extends Schema.Opaque<PeppolCreditNoteLine, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A unique identifier for the individual line within the Invoice.

@@ -1,7 +1,6 @@
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolItemClassificationCode } from '#/schemas/values/item-classification-codes-schema.ts';
 
 /**
@@ -14,7 +13,7 @@ import { PeppolItemClassificationCode } from '#/schemas/values/item-classificati
  *
  * @name `cbc:ItemClassificationCode`
  */
-export class PeppolItemClassification extends opaque<PeppolItemClassification>()(
+export class PeppolItemClassification extends Schema.Opaque<PeppolItemClassification, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A code for classifying the item by its type or nature.

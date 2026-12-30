@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolTaxSubTotalCategory } from '#/schemas/fields/peppol-tax-subtotal-category-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A VAT breakdown line for a single tax category, giving the taxable amount and the tax amount.
@@ -12,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:TaxSubtotal
  */
-export class PeppolTaxSubTotal extends opaque<PeppolTaxSubTotal>()(
+export class PeppolTaxSubTotal extends Schema.Opaque<PeppolTaxSubTotal, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The taxable amount for the tax subtotal.

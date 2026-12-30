@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A line document reference: the identifier of the object the line is based on, with an optional identification scheme, and the type
@@ -18,7 +17,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name `cac:DocumentReference`
  */
-export class PeppolLineDocumentReference extends opaque<PeppolLineDocumentReference>()(
+export class PeppolLineDocumentReference extends Schema.Opaque<PeppolLineDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identifier of the object on which the line is based, paired with an optional identification scheme identifier.

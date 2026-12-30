@@ -4,7 +4,6 @@ import { CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolDocumentResponseDocumentReference } from '#/schemas/peppol-document-response-document-reference-schema.ts';
 import { PeppolDocumentResponseDocument } from '#/schemas/peppol-document-response-document-schema.ts';
 import { PeppolDocumentResponseLineResponse } from '#/schemas/peppol-document-response-line-response-schema.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Wraps `cac:DocumentResponse` inside a message level response: the response, the document reference and any per-line responses.
@@ -16,7 +15,10 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolMessageLevelResponse}
  */
-export class PeppolMessageLevelResponseDocumentResponse extends opaque<PeppolMessageLevelResponseDocumentResponse>()(
+export class PeppolMessageLevelResponseDocumentResponse extends Schema.Opaque<
+  PeppolMessageLevelResponseDocumentResponse,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Response information

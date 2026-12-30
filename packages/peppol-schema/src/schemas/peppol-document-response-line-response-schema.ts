@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolDocumentResponseLineResponseContent } from '#/schemas/peppol-document-response-line-response-content-schema.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Wraps `cac:LineReference` inside a line response: an XPath pointing at the element that caused the reported issue.
@@ -14,7 +13,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolDocumentResponseLineResponse}
  */
-export class PeppolLineReference extends opaque<PeppolLineReference>()(
+export class PeppolLineReference extends Schema.Opaque<PeppolLineReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the section of the document to which the reported issue applied. The LineID element mustbe used to indicate where in
@@ -44,7 +43,7 @@ export class PeppolLineReference extends opaque<PeppolLineReference>()(
  *
  * @see {@link PeppolMessageLevelResponseDocumentResponse}
  */
-export class PeppolDocumentResponseLineResponse extends opaque<PeppolDocumentResponseLineResponse>()(
+export class PeppolDocumentResponseLineResponse extends Schema.Opaque<PeppolDocumentResponseLineResponse, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the line in the business document to which the reported issue applies.

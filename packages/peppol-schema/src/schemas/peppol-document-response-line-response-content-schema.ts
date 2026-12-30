@@ -1,7 +1,6 @@
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-response-type-code-schema.ts';
 
 /**
@@ -14,7 +13,7 @@ import { PeppolApplicationResponseTypeCode } from '#/schemas/values/application-
  *
  * @see {@link PeppolDocumentResponseLineResponseContent}
  */
-export class PeppolStatus extends opaque<PeppolStatus>()(
+export class PeppolStatus extends Schema.Opaque<PeppolStatus, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description A codified version of the issue description that describes the nature of the issue. e.g. Syntax violation, business rule
@@ -40,7 +39,10 @@ export class PeppolStatus extends opaque<PeppolStatus>()(
  *
  * @see {@link PeppolDocumentResponseLineResponse}
  */
-export class PeppolDocumentResponseLineResponseContent extends opaque<PeppolDocumentResponseLineResponseContent>()(
+export class PeppolDocumentResponseLineResponseContent extends Schema.Opaque<
+  PeppolDocumentResponseLineResponseContent,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An indicator stating whether the referenced message was cleared through validation and advanced to the next step in the process. A

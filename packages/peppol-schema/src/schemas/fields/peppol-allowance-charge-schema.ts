@@ -5,7 +5,6 @@ import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolTaxCategory } from '#/schemas/fields/peppol-tax-category-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolAllowanceChargeReasonCode } from '#/schemas/values/allowance-charge-reason-code-schema.ts';
 import { PeppolChargeReasonCode } from '#/schemas/values/charge-reason-code-schema.ts';
 import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-category-schema.ts';
@@ -20,7 +19,7 @@ import { PeppolDutyTaxFeeCategoryCode } from '#/schemas/values/duty-tax-fee-cate
  *
  * @see {@link PeppolTaxCategory}
  */
-export class PeppolTaxCategoryTaxSchemeId extends opaque<PeppolTaxCategoryTaxSchemeId>()(
+export class PeppolTaxCategoryTaxSchemeId extends Schema.Opaque<PeppolTaxCategoryTaxSchemeId, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Mandatory element. Use "VAT"
@@ -105,7 +104,7 @@ const allowanceChargeSharedFields = {
  *
  * @see {@link PeppolAllowanceCharge}
  */
-export class PeppolAllowance extends opaque<PeppolAllowance>()(
+export class PeppolAllowance extends Schema.Opaque<PeppolAllowance, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
@@ -165,7 +164,7 @@ export class PeppolAllowance extends opaque<PeppolAllowance>()(
  *
  * @see {@link PeppolAllowanceCharge}
  */
-export class PeppolCharge extends opaque<PeppolCharge>()(
+export class PeppolCharge extends Schema.Opaque<PeppolCharge, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator

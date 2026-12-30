@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolAllowanceChargeReasonCode } from '#/schemas/values/allowance-charge-reason-code-schema.ts';
 import { PeppolChargeReasonCode } from '#/schemas/values/charge-reason-code-schema.ts';
 
@@ -79,7 +78,7 @@ const lineAllowanceChargeFields = {
  *
  * @see {@link PeppolLineAllowanceCharge}
  */
-export class PeppolLineAllowance extends opaque<PeppolLineAllowance>()(
+export class PeppolLineAllowance extends Schema.Opaque<PeppolLineAllowance, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
@@ -113,7 +112,7 @@ export class PeppolLineAllowance extends opaque<PeppolLineAllowance>()(
  *
  * @see {@link PeppolLineAllowanceCharge}
  */
-export class PeppolLineCharge extends opaque<PeppolLineCharge>()(
+export class PeppolLineCharge extends Schema.Opaque<PeppolLineCharge, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator

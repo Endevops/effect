@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Wraps the `cac:ContractDocumentReference` element: an identifier of a contract that the billing document references.
@@ -14,7 +13,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolBillingBase}
  */
-export class PeppolContractDocumentReference extends opaque<PeppolContractDocumentReference>()(
+export class PeppolContractDocumentReference extends Schema.Opaque<PeppolContractDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced contract.
@@ -49,7 +48,7 @@ export class PeppolContractDocumentReference extends opaque<PeppolContractDocume
  *
  * @see {@link PeppolBillingBase}
  */
-export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDocumentReference>()(
+export class PeppolOriginatorDocumentReference extends Schema.Opaque<PeppolOriginatorDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identification of the call for tender or lot the invoice relates to.
@@ -84,7 +83,7 @@ export class PeppolOriginatorDocumentReference extends opaque<PeppolOriginatorDo
  *
  * @see {@link PeppolBillingBase}
  */
-export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocumentReference>()(
+export class PeppolReceiptDocumentReference extends Schema.Opaque<PeppolReceiptDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced receiving advice.
@@ -120,7 +119,7 @@ export class PeppolReceiptDocumentReference extends opaque<PeppolReceiptDocument
  *
  * @see {@link PeppolBillingBase}
  */
-export class PeppolDespatchDocumentReference extends opaque<PeppolDespatchDocumentReference>()(
+export class PeppolDespatchDocumentReference extends Schema.Opaque<PeppolDespatchDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier of a referenced despatch advice.

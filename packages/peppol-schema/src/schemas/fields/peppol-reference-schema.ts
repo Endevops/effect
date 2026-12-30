@@ -1,7 +1,5 @@
 import * as Schema from 'effect/Schema';
 
-import { opaque } from '#/schemas/utils/opaque.ts';
-
 /**
  * @description A reference identifier, such as an order or sales order reference.
  *
@@ -10,7 +8,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *   { id: '123' }
  *   ```;
  */
-export class PeppolReferenceId extends opaque<PeppolReferenceId>()(
+export class PeppolReferenceId extends Schema.Opaque<PeppolReferenceId, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({ id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ pii: 'identifier' })) }).pipe(Schema.toStandardSchemaV1)
 ) {}
 

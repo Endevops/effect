@@ -4,7 +4,6 @@ import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolLinePriceAllowanceCharge } from '#/schemas/fields/peppol-line-price-allowance-charge-schema.ts';
 import { PeppolQuantity } from '#/schemas/fields/peppol-quantity-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description The price details of an invoice or credit note line, including the price amount and any price level allowance.
@@ -13,7 +12,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:Price
  */
-export class PeppolLinePrice extends opaque<PeppolLinePrice>()(
+export class PeppolLinePrice extends Schema.Opaque<PeppolLinePrice, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:PriceAmount (+ @currencyID)

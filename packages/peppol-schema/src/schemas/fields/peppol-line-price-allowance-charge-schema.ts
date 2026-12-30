@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A price level allowance or charge applied to the item price, expressed as an amount and a charge indicator.
@@ -15,7 +14,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolLinePriceAllowanceCharge}
  */
-class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
+class PriceAllowanceCharge extends Schema.Opaque<PriceAllowanceCharge, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name cbc:ChargeIndicator
@@ -68,7 +67,7 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
  *
  * @see {@link PeppolLinePrice}
  */
-export class PeppolLinePriceAllowanceCharge extends opaque<PeppolLinePriceAllowanceCharge>()(
+export class PeppolLinePriceAllowanceCharge extends Schema.Opaque<PeppolLinePriceAllowanceCharge, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ PriceAllowanceCharge.pipe(
     /*@__PURE__*/ Schema.fieldsAssign({
       chargeIndicator: /*@__PURE__*/ Schema.Literal(false).annotate({

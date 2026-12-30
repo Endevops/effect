@@ -10,7 +10,6 @@ import { PeppolInvoiceResponseDocumentActualResponse } from '#/schemas/peppol-in
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { PeppolMessageLevelResponseParty } from '#/schemas/peppol-message-level-response-party-schema.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolXsdTime } from '#/schemas/utils/peppol-xsd-time-schema.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-code-schema.ts';
@@ -25,7 +24,10 @@ import { PeppolDocumentTypeCode } from '#/schemas/values/peppol-document-type-co
  *
  * @see {@link PeppolInvoiceResponseDocumentResponseParty}
  */
-export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<PeppolInvoiceResponseDocumentResponsePartyName>()(
+export class PeppolInvoiceResponseDocumentResponsePartyName extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentResponsePartyName,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description - The party that issued the reference invoice
@@ -49,7 +51,7 @@ export class PeppolInvoiceResponseDocumentResponsePartyName extends opaque<Peppo
  *
  * @see {@link PeppolInvoiceResponse}
  */
-export class PeppolInvoiceResponseParty extends opaque<PeppolInvoiceResponseParty>()(
+export class PeppolInvoiceResponseParty extends Schema.Opaque<PeppolInvoiceResponseParty, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ PeppolMessageLevelResponseParty.pipe(
     /*@__PURE__*/ Schema.fieldsAssign({
       /**
@@ -83,7 +85,7 @@ export class PeppolInvoiceResponseParty extends opaque<PeppolInvoiceResponsePart
  *
  * @see {@link PeppolInvoiceResponse}
  */
-export class PeppolInvoiceResponseSenderParty extends opaque<PeppolInvoiceResponseSenderParty>()(
+export class PeppolInvoiceResponseSenderParty extends Schema.Opaque<PeppolInvoiceResponseSenderParty, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ PeppolInvoiceResponseParty.pipe(
     /*@__PURE__*/ Schema.fieldsAssign({
       /**
@@ -100,7 +102,10 @@ export class PeppolInvoiceResponseSenderParty extends opaque<PeppolInvoiceRespon
 /**
  * @description Party schema used under `cac:DocumentReference/(cac:IssuerParty|cac:RecipientParty)`
  */
-export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInvoiceResponseDocumentResponseParty>()(
+export class PeppolInvoiceResponseDocumentResponseParty extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentResponseParty,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Party partyIdentification
@@ -137,7 +142,10 @@ export class PeppolInvoiceResponseDocumentResponseParty extends opaque<PeppolInv
  *
  * @see {@link PeppolInvoiceResponseDocumentResponse}
  */
-export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoiceResponseDocumentReference>()(
+export class PeppolInvoiceResponseDocumentReference extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentReference,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the invoice that the status applies to. The invoice identifier must be of the main invoice number that appears
@@ -182,7 +190,7 @@ export class PeppolInvoiceResponseDocumentReference extends opaque<PeppolInvoice
  *
  * @see {@link PeppolInvoiceResponse}
  */
-export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceResponseDocumentResponse>()(
+export class PeppolInvoiceResponseDocumentResponse extends Schema.Opaque<PeppolInvoiceResponseDocumentResponse, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary Response information
@@ -228,7 +236,7 @@ export class PeppolInvoiceResponseDocumentResponse extends opaque<PeppolInvoiceR
  * (`z.extend(messageLevelResponse, ...)` → `messageLevelResponse.pipe(Schema.fieldsAssign(...))`), overriding `profileId` with
  * `Schema.Literal(INVOICE_RESPONSE_PROFILE_ID)` plus sender/receiver/documentResponse.
  */
-export class PeppolInvoiceResponse extends opaque<PeppolInvoiceResponse>()(
+export class PeppolInvoiceResponse extends Schema.Opaque<PeppolInvoiceResponse, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the specification of content and rules that apply to the transaction.

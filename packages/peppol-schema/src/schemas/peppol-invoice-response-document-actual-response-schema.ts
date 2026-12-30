@@ -5,7 +5,6 @@ import { invoiceResponseCodeNotNeedsSchema } from '#/invoice-response-codes/invo
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolInvoiceResponseDocumentActualResponseStatus } from '#/schemas/peppol-invoice-response-document-actual-response-status-schema.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Response codes that require a clarification in `cac:Status`: `UQ`, `RE` and `CA`.
@@ -41,7 +40,10 @@ export const withoutStatusCodes = /*@__PURE__*/ Schema.Literals(invoiceResponseC
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
-export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseWithoutStatus>()(
+export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentActualResponseWithoutStatus,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary A code stating the status of the invoice in the process.
@@ -88,7 +90,10 @@ export class PeppolInvoiceResponseDocumentActualResponseWithoutStatus extends op
  *
  * @see {@link PeppolInvoiceResponseDocumentActualResponse}
  */
-export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends opaque<PeppolInvoiceResponseDocumentActualResponseWithStatus>()(
+export class PeppolInvoiceResponseDocumentActualResponseWithStatus extends Schema.Opaque<
+  PeppolInvoiceResponseDocumentActualResponseWithStatus,
+  { readonly brand: unique symbol }
+>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @remarks

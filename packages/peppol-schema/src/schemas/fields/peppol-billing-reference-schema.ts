@@ -4,7 +4,6 @@ import * as Schema from 'effect/Schema';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A reference to an Invoice that was previously sent by the Seller, carrying the preceding invoice number and, when the number is not
@@ -17,7 +16,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolBillingReference}
  */
-export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocumentReference>()(
+export class PeppolInvoiceDocumentReference extends Schema.Opaque<PeppolInvoiceDocumentReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The identification of an Invoice that was previously sent by the seller.
@@ -74,7 +73,7 @@ export class PeppolInvoiceDocumentReference extends opaque<PeppolInvoiceDocument
  *
  * @name cac:BillingReference
  */
-export class PeppolBillingReference extends opaque<PeppolBillingReference>()(
+export class PeppolBillingReference extends Schema.Opaque<PeppolBillingReference, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @example

@@ -1,6 +1,5 @@
 import * as Schema from 'effect/Schema';
 
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
 
 /**
@@ -16,7 +15,7 @@ import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
  *
  * @name cbc:* (+ @currencyID)
  */
-export class PeppolAmount extends opaque<PeppolAmount>()(
+export class PeppolAmount extends Schema.Opaque<PeppolAmount, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name \@currencyID

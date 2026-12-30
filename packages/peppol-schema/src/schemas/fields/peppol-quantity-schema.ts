@@ -1,7 +1,6 @@
 import * as Schema from 'effect/Schema';
 
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
 /**
@@ -11,7 +10,7 @@ import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-sch
  *
  * @name `cbc:* (+ @unitCode)`
  */
-export class PeppolQuantity extends opaque<PeppolQuantity>()(
+export class PeppolQuantity extends Schema.Opaque<PeppolQuantity, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @name `#text (value)`

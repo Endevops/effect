@@ -15,7 +15,7 @@ const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const isValidDate = (value: string): boolean => DATE_REGEX.test(value) && !Number.isNaN(Date.parse(value));
 
-const formatDate = (value: PeppolIsoDateString | string): string => {
+const formatDate = (value: PeppolIsoDateString | DateTime.Utc | string): string => {
   if (typeof value === 'string') {
     return value;
   }

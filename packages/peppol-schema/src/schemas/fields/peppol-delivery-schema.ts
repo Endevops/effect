@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
 
@@ -19,7 +18,7 @@ import { PeppolAddress } from './peppol-address-schema.ts';
  *
  * @see {@link PeppolDeliveryParty}
  */
-export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPartyName>()(
+export class PeppolDeliveryPartyPartyName extends Schema.Opaque<PeppolDeliveryPartyPartyName, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the party to which the goods and services are delivered.
@@ -42,7 +41,7 @@ export class PeppolDeliveryPartyPartyName extends opaque<PeppolDeliveryPartyPart
  *
  * @see {@link PeppolDelivery}
  */
-export class PeppolDeliveryParty extends opaque<PeppolDeliveryParty>()(
+export class PeppolDeliveryParty extends Schema.Opaque<PeppolDeliveryParty, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @summary PARTY NAME
@@ -64,7 +63,7 @@ export class PeppolDeliveryParty extends opaque<PeppolDeliveryParty>()(
  *
  * @see {@link PeppolDelivery}
  */
-export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
+export class PeppolDeliveryLocation extends Schema.Opaque<PeppolDeliveryLocation, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description An identifier for the location at which the goods and services are delivered.
@@ -129,7 +128,7 @@ export class PeppolDeliveryLocation extends opaque<PeppolDeliveryLocation>()(
  *
  * @see {@link PeppolDeliveryLocation}
  */
-export class PeppolDelivery extends opaque<PeppolDelivery>()(
+export class PeppolDelivery extends Schema.Opaque<PeppolDelivery, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Th edate on which the supply of goods or services was made or completed.

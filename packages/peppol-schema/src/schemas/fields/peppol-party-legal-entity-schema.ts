@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 
 /**
@@ -16,7 +15,7 @@ import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema
  *
  * @see {@link PeppolPartySchema}
  */
-export class PeppolPartyLegalEntity extends opaque<PeppolPartyLegalEntity>()(
+export class PeppolPartyLegalEntity extends Schema.Opaque<PeppolPartyLegalEntity, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @example

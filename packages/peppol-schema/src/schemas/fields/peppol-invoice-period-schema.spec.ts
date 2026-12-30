@@ -12,10 +12,11 @@ describe('PeppolInvoicePeriod', () => {
   it('should parse an empty invoice period', () => decode.succeed({}));
 
   it('should parse an invoice period with a description code', () =>
-    decode.succeed(
-      { startDate: '2017-10-01', endDate: '2017-10-31', descriptionCode: '35' },
-      { startDate: DateTime.makeUnsafe('2017-10-01'), endDate: DateTime.makeUnsafe('2017-10-31'), descriptionCode: '35' }
-    ));
+    decode.succeed({ startDate: '2017-10-01', endDate: '2017-10-31', descriptionCode: '35' }, {
+      startDate: DateTime.makeUnsafe('2017-10-01'),
+      endDate: DateTime.makeUnsafe('2017-10-31'),
+      descriptionCode: '35',
+    } as PeppolInvoicePeriod));
 
   it('should reject an invalid description code', () =>
     decode.fail({ descriptionCode: '99' }, 'Expected "3" | "35" | "432"\n  at ["descriptionCode"]'));

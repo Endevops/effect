@@ -6,7 +6,6 @@ import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
 import { PeppolMessageLevelResponseDocumentResponse } from '#/schemas/peppol-message-level-response-document-response-schema.ts';
 import { PeppolMessageLevelResponseParty } from '#/schemas/peppol-message-level-response-party-schema.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolXsdTime } from '#/schemas/utils/peppol-xsd-time-schema.ts';
 
 /**
@@ -27,7 +26,7 @@ import { PeppolXsdTime } from '#/schemas/utils/peppol-xsd-time-schema.ts';
  *
  * @see {@link PeppolInvoiceResponse}
  */
-export class PeppolMessageLevelResponse extends opaque<PeppolMessageLevelResponse>()(
+export class PeppolMessageLevelResponse extends Schema.Opaque<PeppolMessageLevelResponse, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the specification of content and rules that apply to the transaction.

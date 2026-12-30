@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolInvoiceLinePeriod } from '#/schemas/fields/peppol-invoice-line-period-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolVatDateCode } from '#/schemas/values/vat-date-code-schema.ts';
 
 /**
@@ -14,7 +13,7 @@ import { PeppolVatDateCode } from '#/schemas/values/vat-date-code-schema.ts';
  *
  * @name `cac:InvoicePeriod`
  */
-export class PeppolInvoicePeriod extends opaque<PeppolInvoicePeriod>()(
+export class PeppolInvoicePeriod extends Schema.Opaque<PeppolInvoicePeriod, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ PeppolInvoiceLinePeriod.pipe(
     /*@__PURE__*/ Schema.fieldsAssign({
       /**

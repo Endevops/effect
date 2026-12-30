@@ -2,7 +2,6 @@ import * as Schema from 'effect/Schema';
 
 import { PeppolIdentifier } from '#/schemas/fields/peppol-identifier-schema.ts';
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description Party used as `cac:SenderParty` or `cac:ReceiverParty` on a message level response, holding the party's electronic address.
@@ -14,7 +13,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @see {@link PeppolMessageLevelResponse}
  */
-export class PeppolMessageLevelResponseParty extends opaque<PeppolMessageLevelResponseParty>()(
+export class PeppolMessageLevelResponseParty extends Schema.Opaque<PeppolMessageLevelResponseParty, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Identifies the sender party's electronic address.

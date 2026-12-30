@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolAddress } from '#/schemas/fields/peppol-address-schema.ts';
 import { PeppolPartyTaxScheme } from '#/schemas/fields/peppol-party-tax-scheme-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description The party acting as the Seller tax representative, including its name, postal address, and tax scheme.
@@ -12,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:TaxRepresentativeParty
  */
-export class PeppolTaxRepresentative extends opaque<PeppolTaxRepresentative>()(
+export class PeppolTaxRepresentative extends Schema.Opaque<PeppolTaxRepresentative, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The name of the Seller tax representative.

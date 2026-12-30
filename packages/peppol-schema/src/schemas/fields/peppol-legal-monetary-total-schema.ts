@@ -3,7 +3,6 @@ import * as Schema from 'effect/Schema';
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
  * @description A group of business terms providing the monetary totals for the Invoice.
@@ -12,7 +11,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
  *
  * @name cac:LegalMonetaryTotal
  */
-export class PeppolLegalMonetaryTotal extends opaque<PeppolLegalMonetaryTotal>()(
+export class PeppolLegalMonetaryTotal extends Schema.Opaque<PeppolLegalMonetaryTotal, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Sum of all Invoice line net amounts in the Invoice.

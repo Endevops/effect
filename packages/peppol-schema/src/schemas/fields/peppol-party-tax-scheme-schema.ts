@@ -2,9 +2,8 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
-import { opaque } from '#/schemas/utils/opaque.ts';
 
-export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
+export class PeppolPartyTaxSchemeId extends Schema.Opaque<PeppolPartyTaxSchemeId, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description Mandatory element. For Seller VAT identifier (BT-31), use value “VAT”, for the seller tax registration identifier (BT-32), use !=
@@ -31,7 +30,7 @@ export class PeppolPartyTaxSchemeId extends opaque<PeppolPartyTaxSchemeId>()(
  *
  * @name cac:PartyTaxScheme (0..2)
  */
-export class PeppolPartyTaxScheme extends opaque<PeppolPartyTaxScheme>()(
+export class PeppolPartyTaxScheme extends Schema.Opaque<PeppolPartyTaxScheme, { readonly brand: unique symbol }>()(
   /*@__PURE__*/ Schema.Struct({
     /**
      * @description The Seller's VAT identifier (also known as Seller VAT identification number) or the local identification (defined by the Seller’s

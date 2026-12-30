@@ -12,10 +12,9 @@ describe('PeppolBillingReference', () => {
   it('should parse a billing reference with an invoice document reference', () => decode.succeed({ invoiceDocumentReference: { id: 'inv123' } }));
 
   it('should parse a billing reference with an issue date', () =>
-    decode.succeed(
-      { invoiceDocumentReference: { id: 'inv123', issueDate: '2017-09-15' } },
-      { invoiceDocumentReference: { id: 'inv123', issueDate: DateTime.makeUnsafe('2017-09-15') } }
-    ));
+    decode.succeed({ invoiceDocumentReference: { id: 'inv123', issueDate: '2017-09-15' } }, {
+      invoiceDocumentReference: { id: 'inv123', issueDate: DateTime.makeUnsafe('2017-09-15') },
+    } as PeppolBillingReference));
 
   it('should reject a billing reference without an invoice document reference', () =>
     decode.fail({}, 'Missing key\n  at ["invoiceDocumentReference"]'));
