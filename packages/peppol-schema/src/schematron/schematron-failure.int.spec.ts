@@ -20,7 +20,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 
 import { PeppolDocumentSchema } from '#/schemas/peppol-document-schema.ts';
 import { SchematronValidationError } from '#/schematron/errors.ts';
-import { Schematron } from '#/schematron/schematron.ts';
+import * as Schematron from '#/schematron/schematron.ts';
 
 const FIXTURE_DIR = fileURLToPath(new URL('../../test/files/schematron', import.meta.url));
 
@@ -43,7 +43,7 @@ layer(Schematron.layer)('Schematron failure cases', it => {
   it.effect.each([...cases])('fails %s', ([id, path]) =>
     Effect.gen(function* () {
       const document = yield* Effect.promise(() => decodeFile(path));
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {

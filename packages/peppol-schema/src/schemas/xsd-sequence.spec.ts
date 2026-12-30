@@ -1,7 +1,9 @@
+import { assert, describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
 import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
-import { assert, describe, expect, it } from 'vite-plus/test';
+import * as Tuple from 'effect/Tuple';
 
 import { serializedOrder } from '#/test/xsd-sequence.ts';
 
@@ -13,7 +15,7 @@ import { serializedOrder } from '#/test/xsd-sequence.ts';
  * @remarks
  *   Attribute (`xmlAttribute`) and character-data (`xmlValue`) fields are not elements and do not appear here.
  */
-const expected: Record<string, ReadonlyArray<string>> = {
+const expected = {
   './fields/peppol-additional-document-reference-schema.ts#PeppolAdditionalDocumentReference': [
     'cbc:ID',
     'cbc:DocumentTypeCode',
@@ -282,19 +284,24 @@ const expected: Record<string, ReadonlyArray<string>> = {
     'cac:ReceiverParty',
     'cac:DocumentResponse',
   ],
-} as const;
+} as const satisfies Record<string, ReadonlyArray<string>>;
 
 const modules = import.meta.glob(['./**/*.ts', '!./**/*.spec.ts'], { eager: true }) as Record<string, Record<string, unknown>>;
 
 describe('xsd sequence', () => {
-  it.each(Record.toEntries(expected))('%s serializes its children in UBL sequence order', (key, order) => {
-    const [path, name] = String.split(key, '#') as [string, string];
-    const mod = modules[path];
-    assert(mod);
+  it.effect.each(Record.toEntries(expected))(
+    '%s serializes its children in UBL sequence order',
+    Effect.fnUntraced(function* ([key, order]) {
+      const splitted = String.split(key, '#');
+      assert(Tuple.isTupleOf(2)(splitted));
+      const [path, name] = splitted;
+      const mod = modules[path];
+      assert(mod);
 
-    const schema = mod[name];
-    expect(Schema.isSchema(schema), `${key} exports an Effect Schema`).toBe(true);
+      const schema = mod[name];
+      assert(Schema.isSchema(schema), `${key} exports an Effect Schema`);
 
-    expect(serializedOrder(schema as Schema.Top)).toEqual(order);
-  });
+      expect(serializedOrder(schema)).toEqual(order);
+    })
+  );
 });

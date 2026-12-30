@@ -363,6 +363,5 @@ export { SchematronFieldIssueSchema, SchematronRuleError, SchematronValidationEr
 export type { SchematronDocumentValidator } from './helpers.ts';
 export { ruleValidators } from './run-all-rules.ts';
 export { Schematron } from './schematron.ts';
-export type { SchematronShape } from './schematron.ts';
 
 export type * from './types.ts';

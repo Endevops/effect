@@ -13,7 +13,7 @@ import type { PeppolDocument } from '#/schemas/peppol-document-schema.ts';
 import type { MutablePeppolDocument } from '#/schematron/mutable-document.ts';
 
 import { SchematronValidationError } from '#/schematron/errors.ts';
-import { Schematron } from '#/schematron/schematron.ts';
+import * as Schematron from '#/schematron/schematron.ts';
 import { decodeBaseExample } from '#/test/test-utils.ts';
 
 const isSchematronValidationError = /*@__PURE__*/ Schema.is(SchematronValidationError);
@@ -22,7 +22,7 @@ layer(Schematron.layer)('Schematron', it => {
   it.effect('passes on the base example', () =>
     Effect.gen(function* () {
       const document = yield* Effect.promise(() => decodeBaseExample());
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
       assert(Result.isSuccess(result));
     })
   );
@@ -32,7 +32,7 @@ layer(Schematron.layer)('Schematron', it => {
       const base = yield* Effect.promise(() => decodeBaseExample());
       const document = { ...base, customizationId: '', profileId: '' } as unknown as PeppolDocument;
 
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       assert(isSchematronValidationError(result.failure));
@@ -55,7 +55,7 @@ layer(Schematron.layer)('Schematron', it => {
       const subtotal = mutable.taxTotals![0]!.taxSubtotals![0]!;
       mutable.taxTotals![0]!.taxSubtotals![0] = { ...subtotal, taxableAmount: { ...subtotal.taxableAmount, value: 50 } };
 
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {
@@ -88,7 +88,7 @@ layer(Schematron.layer)('Schematron', it => {
       const mutable = document as unknown as MutablePeppolDocument;
       mutable.legalMonetaryTotal!.lineExtensionAmount = { ...mutable.legalMonetaryTotal!.lineExtensionAmount, value: 1 };
 
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {
@@ -117,7 +117,7 @@ layer(Schematron.layer)('Schematron', it => {
       const base = yield* Effect.promise(() => decodeBaseExample());
       const document = { ...base, customizationId: '' } as unknown as PeppolDocument;
 
-      const result = yield* Schematron.use(schematron => schematron.run(document));
+      const result = yield* Schematron.Schematron.use(schematron => schematron.run(document));
 
       assert(Result.isFailure(result));
       if (Result.isFailure(result)) {

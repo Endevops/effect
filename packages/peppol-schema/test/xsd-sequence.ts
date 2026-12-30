@@ -1,5 +1,3 @@
-import type { XmlValue } from '@endevops/effect-codec-xml';
-
 import { parseXml, toCodecXml } from '@endevops/effect-codec-xml';
 import * as Arbitrary from 'effect/Arbitrary';
 import * as Array from 'effect/Array';
@@ -13,8 +11,6 @@ import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 import * as String from 'effect/String';
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
  * @description The direct child element names of an XML document, in document order. Attributes (`@`-prefixed) and character data are dropped, so the
  * result is the document's root-level `xsd:sequence`.
@@ -25,8 +21,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  */
 export const rootChildElementNames = (xml: string): ReadonlyArray<string> => {
   const value = Effect.runSync(parseXml(xml));
-  if (!isRecord(value)) return [];
-  return Array.filter(Record.keys<string, XmlValue | undefined>(value), key => !String.startsWith('@')(key) && key !== '#text');
+  if (!Predicate.isObject(value)) return [];
+  return Array.filter(Record.keys(value), key => !String.startsWith('@')(key) && key !== '#text');
 };
 
 /**
@@ -42,7 +38,7 @@ const sanitize = (value: unknown): unknown => {
   if (DateTime.isDateTime(value)) return FIXED_DATE;
   // Arbitrary strings can hold lone surrogates and control characters, which
   // are not XML 1.0 characters; the codec refuses to encode them.
-  if (typeof value === 'string') {
+  if (Predicate.isString(value)) {
     let cleaned = '';
     for (const char of value) {
       const codePoint = Option.getOrElse(String.codePointAt(char, 0), () => 0);
@@ -58,7 +54,7 @@ const sanitize = (value: unknown): unknown => {
     return cleaned;
   }
   if (Array.isArray(value)) return Array.map(value, sanitize);
-  if (isRecord(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
+  if (Predicate.isObject(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
     const entries = Array.map(Record.toEntries(value), ([key, item]) => [key, sanitize(item)] as const);
     return Record.fromEntries(entries);
   }
@@ -74,8 +70,12 @@ const sampleField = (fieldSchema: Schema.Constraint): unknown => {
     const samples = Effect.runSync(Arbitrary.sampleEffect(Arbitrary.schema(fieldSchema), { count: 60, seed: 'peppol', size }));
     const nonEmptyArray = Array.findFirst(samples, value => Array.isArray(value) && value.length > 0);
     if (Option.isSome(nonEmptyArray)) return sanitize(nonEmptyArray.value);
-    const defined = Array.findFirst(samples, value => value !== undefined);
-    if (Option.isSome(defined)) return sanitize(defined.value);
+
+    return nonEmptyArray.pipe(
+      Option.orElse(() => Array.findFirst(samples, value => value !== undefined)),
+      Option.map(value => sanitize(value)),
+      Option.getOrThrow
+    );
   }
   throw new Error('Could not sample a defined value for a field');
 };
@@ -89,7 +89,7 @@ const sampleField = (fieldSchema: Schema.Constraint): unknown => {
  * @returns A value assignable to the schema's decoded type, with all fields present.
  */
 const buildFullSample = (schema: Schema.Top): Record<string, unknown> => {
-  const fields = Predicate.hasProperty('fields')(schema) && isRecord(schema.fields) ? Record.toEntries(schema.fields) : [];
+  const fields = Predicate.hasProperty('fields')(schema) && Predicate.isObject(schema.fields) ? Record.toEntries(schema.fields) : [];
   const out: Record<string, unknown> = {};
   for (const [key, fieldSchema] of fields) {
     if (Schema.isSchema(fieldSchema)) out[key] = sampleField(fieldSchema);
@@ -108,6 +108,7 @@ const buildFullSample = (schema: Schema.Top): Record<string, unknown> => {
 export const serializedOrder = (schema: Schema.Top): ReadonlyArray<string> => {
   const sample = buildFullSample(schema);
   const codec = schema.pipe(toCodecXml());
+  // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- reason test only
   const xml = Effect.runSyncWith(Context.makeUnsafe<unknown>(new Map()))(Schema.encodeEffect(codec)(sample));
   return rootChildElementNames(xml);
 };
