@@ -28,11 +28,11 @@ import { version } from '#/package.json';
  * @description The CLI command tree. No layer is threaded through the commands: the credential flags are global settings, read by the shared handler
  * helper after parsing, so `--help` and `--version` work without any `FLOWIN_*` variables set.
  */
-export const cli = Command.make('effect-flowin').pipe(
-  Command.withDescription('Flowin e-invoicing API: read suppliers, Peppol and Zoomit documents, and reporting data'),
-  Command.withSubcommands([suppliersCommand, peppolCommand, zoomitCommand, reportingCommand]),
-  Command.withGlobalFlags(credentialSettings),
-  Command.provide(Logger.layer([Logger.consolePretty({ colors: 'auto' })]))
+export const cli = /*@__PURE__*/ Command.make('effect-flowin').pipe(
+  /*@__PURE__*/ Command.withDescription('Flowin e-invoicing API: read suppliers, Peppol and Zoomit documents, and reporting data'),
+  /*@__PURE__*/ Command.withSubcommands([suppliersCommand, peppolCommand, zoomitCommand, reportingCommand]),
+  /*@__PURE__*/ Command.withGlobalFlags(credentialSettings),
+  /*@__PURE__*/ Command.provide(/*@__PURE__*/ Logger.layer([Logger.consolePretty({ colors: 'auto' })]))
 );
 
 // Entry-point guard: specs and library importers load this module for the command tree, so the CLI run starts only when this file (or its built
