@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { StringIdentifierSchema } from '#/schemas/utils/string-identifier-schema.ts';
 import { PeppolIcdCode } from '#/schemas/values/icd-codes-schema.ts';
@@ -143,13 +144,13 @@ export class PeppolDelivery extends opaque<PeppolDelivery>()(
      * @name cbc:ActualDeliveryDate
      */
     actualDeliveryDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ActualDeliveryDate',
         description: 'Th edate on which the supply of goods or services was made or completed.',
         title: 'Actual delivery date',
-        examples: ['2017 - 12 - 01'] as unknown as ReadonlyArray<never>,
+        examples: ['2017 - 12 - 01'],
       }),
       Schema.optional
     ),

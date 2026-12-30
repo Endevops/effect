@@ -1,4 +1,7 @@
-import { Array, Order, SchemaAST, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Order from 'effect/Order';
+import * as SchemaAST from 'effect/SchemaAST';
+import * as String from 'effect/String';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PeppolContact } from '#/schemas/fields/peppol-contact-schema.ts';

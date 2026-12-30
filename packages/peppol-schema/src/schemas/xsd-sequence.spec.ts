@@ -1,4 +1,6 @@
-import { Record, Schema, String } from 'effect';
+import * as Record from 'effect/Record';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 import { assert, describe, expect, it } from 'vite-plus/test';
 
 import { serializedOrder } from '#/test/xsd-sequence.ts';

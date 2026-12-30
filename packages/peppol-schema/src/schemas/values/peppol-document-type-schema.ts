@@ -1,8 +1,13 @@
-import { Array, Predicate, Schema, String } from 'effect';
+import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import type { DocumentTypesTableKeys } from '#/values/document-type.generated.ts';
 
 import { documentTypesTable, documentTypesTableKeys } from '#/values/document-type.generated.ts';
+
+const isTableKey = (key: string): key is DocumentTypesTableKeys => Array.some(documentTypesTableKeys, value => value === key);
 
 /**
  * @description A full PEPPOL document type identifier in `<scheme>::<value>` form. The scheme prefix and value must both be known.
@@ -13,8 +18,8 @@ export const PeppolDocumentType = /*@__PURE__*/ Schema.TemplateLiteral([Schema.L
   .check(
     /*@__PURE__*/ Schema.makeFilter((val: string) => {
       const [prefix, ...suffix] = String.split(val, '::');
-      if (Predicate.isNullish(prefix) || !documentTypesTableKeys.includes(prefix as never)) return false;
-      const info = documentTypesTable[prefix as DocumentTypesTableKeys];
+      if (Predicate.isNullish(prefix) || !isTableKey(prefix)) return false;
+      const info = documentTypesTable[prefix];
       return Predicate.isNotNullish(info) && Array.some(info, v => v === Array.join(suffix, '::'));
     })
   )

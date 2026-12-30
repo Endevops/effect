@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { mimeCodesKeys } from '#/values/mime-codes.generated.ts';
 

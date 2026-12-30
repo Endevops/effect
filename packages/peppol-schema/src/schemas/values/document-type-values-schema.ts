@@ -1,4 +1,5 @@
-import { Record, Schema } from 'effect';
+import * as Record from 'effect/Record';
+import * as Schema from 'effect/Schema';
 
 import { documentTypesTable } from '#/values/document-type.generated.ts';
 
@@ -9,7 +10,7 @@ const values = /*@__PURE__*/ Record.values(documentTypesTable).flat();
  *
  * @see {@link documentTypesTable}
  */
-export const PeppolDocumentTypeValue = /*@__PURE__*/ Schema.String.check(Schema.makeFilter((val: string) => values.includes(val as never))).pipe(
+export const PeppolDocumentTypeValue = /*@__PURE__*/ Schema.String.check(Schema.makeFilter((val: string) => values.includes(val))).pipe(
   Schema.toStandardSchemaV1
 );
 

@@ -1,4 +1,5 @@
-import { Schema, String } from 'effect';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import { isValidMod97_0208 } from '#/peppol-validations/is-valid-mod97-0208.ts';
 
@@ -10,7 +11,7 @@ const belgianVat = /*@__PURE__*/ Schema.String.check(
   /*@__PURE__*/ Schema.isStartingWith('BE'),
   /*@__PURE__*/ Schema.isBetweenLength(12, 12),
   /*@__PURE__*/ Schema.isPattern(/^BE[01]\d{9}$/),
-  /*@__PURE__*/ Schema.makeFilter((value: string) => isValidMod97_0208(String.substring(2)(value)).success)
+  /*@__PURE__*/ Schema.makeFilter((value: string) => isValidMod97_0208(String.slice(2)(value)).success)
 ).annotate({ message: 'Invalid belgian vat number' });
 
 /**

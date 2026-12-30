@@ -1,4 +1,4 @@
-import type { Schema } from 'effect';
+import type * as Schema from 'effect/Schema';
 
 /**
  * @description Nominal type produced by {@link opaque}. Equivalent to the type returned by `Schema.Opaque<Self>()(schema)`. Declaring the
@@ -16,5 +16,6 @@ export type OpaqueSchema<Self, S extends Schema.Top> = Schema.Opaque<Self, S, {}
  * @returns A function that wraps a struct schema into an opaque schema typed as {@link OpaqueSchema}.
  */
 export function opaque<Self>() {
-  return <S extends Schema.Top>(schema: S): OpaqueSchema<Self, S> => schema as unknown as OpaqueSchema<Self, S>;
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- nominal branding has no runtime representation; this identity cast is the API
+  return <S extends Schema.Top>(schema: S): OpaqueSchema<Self, S> => schema as OpaqueSchema<Self, S>;
 }

@@ -1,8 +1,10 @@
-import { Effect, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolTaxCategory } from '#/schemas/fields/peppol-tax-category-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolAllowanceChargeReasonCode } from '#/schemas/values/allowance-charge-reason-code-schema.ts';
 import { PeppolChargeReasonCode } from '#/schemas/values/charge-reason-code-schema.ts';
@@ -43,7 +45,7 @@ const allowanceChargeSharedFields = {
    * @name cbc:AllowanceChargeReason
    */
   allowanceChargeReason: /*@__PURE__*/ Schema.String.pipe(
-    /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
+    /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'AllowanceChargeReason', examples: ['Discount'] }),
     Schema.optional
   ),
 
@@ -54,7 +56,7 @@ const allowanceChargeSharedFields = {
    * @name cbc:MultiplierFactorNumeric
    */
   multiplierFactorNumeric: /*@__PURE__*/ Schema.Finite.pipe(
-    Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
+    annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'MultiplierFactorNumeric', pii: 'financial', examples: [20] }),
     Schema.optional
   ),
 
@@ -65,11 +67,11 @@ const allowanceChargeSharedFields = {
    * @name cbc:Amount (+ @currencyID)
    */
   amount: /*@__PURE__*/ PeppolAmount.pipe(
-    /*@__PURE__*/ Schema.annotate({
+    /*@__PURE__*/ annotateMetadata({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'Amount',
-      examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
+      examples: [{ value: 200, currencyId: 'EUR' }],
     })
   ),
 
@@ -82,11 +84,11 @@ const allowanceChargeSharedFields = {
    * @name cbc:BaseAmount (+ @currencyID)
    */
   baseAmount: /*@__PURE__*/ PeppolAmount.pipe(
-    /*@__PURE__*/ Schema.annotate({
+    /*@__PURE__*/ annotateMetadata({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'BaseAmount',
-      examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
+      examples: [{ value: 1000, currencyId: 'EUR' }],
     }),
     Schema.optional
   ),

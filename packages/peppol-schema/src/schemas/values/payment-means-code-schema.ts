@@ -6,7 +6,7 @@
  * @see https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL4461/
  */
 
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { paymentMeansCodesKeys } from '#/values/payment-means-codes.generated.ts';
 

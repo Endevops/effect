@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
 import { PeppolInvoiceResponseStatusReasonCode } from '#/schemas/peppol-invoice-response-status-reason-code-schema.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -61,7 +62,7 @@ export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<Pe
      * @name `cbc:StatusReasonCode`
      */
     statusReasonCode: /*@__PURE__*/ PeppolInvoiceResponseStatusReasonCode.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'StatusReasonCode',
@@ -81,7 +82,7 @@ export class PeppolInvoiceResponseDocumentActualResponseStatus extends opaque<Pe
      * @name `cbc:StatusReason
      */
     statusReason: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'StatusReason',

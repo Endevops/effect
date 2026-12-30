@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolOrderLineReference } from '#/schemas/fields/peppol-base-line-schema.ts';
@@ -8,6 +8,7 @@ import { PeppolLineDocumentReference } from '#/schemas/fields/peppol-line-docume
 import { PeppolLineItem } from '#/schemas/fields/peppol-line-item-schema.ts';
 import { PeppolLinePrice } from '#/schemas/fields/peppol-line-price-schema.ts';
 import { CAC_NAMESPACE, CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
@@ -16,7 +17,7 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
     /**
      * @name `#text (value)`
      */
-    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
+    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ annotateMetadata({ xmlValue: true, examples: [10], pii: 'financial' })),
     /**
      * @description The unit of measure that applies to the invoiced quantity. Codes for unit of packaging from UNECE Recommendation No. 21 can be
      * used in accordance with the descriptions in the "Intro" section of UN/ECE Recommendation 20, Revision 11 (2015): The 2 character alphanumeric
@@ -39,13 +40,13 @@ export class PeppolInvoicedQuantity extends opaque<PeppolInvoicedQuantity>()(
       })
     ),
   }).pipe(
-    /*@__PURE__*/ Schema.annotate({
+    /*@__PURE__*/ annotateMetadata({
       xmlNamespace: CBC_NAMESPACE,
       xmlPrefix: 'cbc',
       xmlName: 'InvoicedQuantity',
       description: 'The quantity of items (goods or services) that is charged in the Invoice line.',
       title: 'Invoiced quantity',
-      examples: [{ value: 100, unitCode: 'C62' as never }],
+      examples: [{ value: 100, unitCode: 'C62' }],
     })
   )
 ) {}
@@ -72,7 +73,7 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      * @cardinality 1..1
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -96,7 +97,7 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      * @cardinality 0..1
      */
     note: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Note',
@@ -118,13 +119,13 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      * @name cbc:InvoicedQuantity (+ @unitCode)
      */
     invoicedQuantity: /*@__PURE__*/ PeppolInvoicedQuantity.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'InvoicedQuantity',
         description: 'The quantity of items (goods or services) that is charged in the Invoice line.',
         title: 'Invoiced quantity',
-        examples: [{ value: 100, unitCode: 'C62' as never }],
+        examples: [{ value: 100, unitCode: 'C62' }],
       })
     ),
 
@@ -142,14 +143,14 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      * @cardinality 1..1
      */
     lineExtensionAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'LineExtensionAmount',
         description:
           'The total amount of the Invoice line. The amount is “net” without VAT, i.e. inclusive of line level allowances and charges as well as other relevant taxes. Must be rounded to maximum 2 decimals.',
         title: 'Invoice line net amount',
-        examples: [{ value: 2145.0, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 2145.0, currencyId: 'EUR' }],
       })
     ),
 
@@ -166,7 +167,7 @@ export class PeppolInvoiceLine extends opaque<PeppolInvoiceLine>()(
      * @cardinality 0..1
      */
     accountingCost: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AccountingCost',

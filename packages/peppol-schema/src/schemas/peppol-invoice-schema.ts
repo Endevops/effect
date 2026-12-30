@@ -1,4 +1,5 @@
-import { Effect, Schema } from 'effect';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import { DEFAULT_CUSTOMIZATION_ID } from '#/schemas/fields/default-customization-id.ts';
 import { DEFAULT_PROFILE_ID } from '#/schemas/fields/default-profile-id.ts';
@@ -24,6 +25,7 @@ import {
   PeppolReceiptDocumentReference,
 } from '#/schemas/peppol-billing-base-schema.ts';
 import { PeppolIsoDateString } from '#/schemas/peppol-iso-date-string.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolCurrencyCode } from '#/schemas/values/currency-code-schema.ts';
 import { PeppolInvoiceTypeCode } from '#/schemas/values/invoice-type-code-schema.ts';
@@ -44,7 +46,7 @@ export class PeppolProjectReference extends opaque<PeppolProjectReference>()(
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ID', pii: 'identifier' })),
-  }).pipe(/*@__PURE__*/ Schema.annotate({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'ProjectReference' }), Schema.toStandardSchemaV1)
+  }).pipe(/*@__PURE__*/ annotateMetadata({ xmlNamespace: CAC_NAMESPACE, xmlPrefix: 'cac', xmlName: 'ProjectReference' }), Schema.toStandardSchemaV1)
 ) {}
 
 /**
@@ -86,7 +88,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
       })
     ).pipe(
       /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed(DEFAULT_CUSTOMIZATION_ID)),
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'CustomizationID',
@@ -112,7 +114,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
       })
     ).pipe(
       /*@__PURE__*/ Schema.withDecodingDefaultType(/*@__PURE__*/ Effect.succeed(DEFAULT_PROFILE_ID)),
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ProfileID',
@@ -134,7 +136,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:ID`
      */
     id: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'ID',
@@ -157,12 +159,12 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:IssueDate`
      */
     issueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'IssueDate',
         description: 'The date when the invoice was issued.',
-        examples: ['2017-11-01'] as unknown as ReadonlyArray<never>,
+        examples: ['2017-11-01'],
         title: 'Invoice issue date',
       })
     ),
@@ -176,7 +178,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name cbc:DueDate
      */
     dueDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DueDate', title: 'Payment due date' }),
+      /*@__PURE__*/ annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'DueDate', title: 'Payment due date' }),
       Schema.optional
     ),
 
@@ -189,12 +191,12 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name cbc:InvoiceTypeCode
      */
     invoiceTypeCode: /*@__PURE__*/ PeppolInvoiceTypeCode.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'InvoiceTypeCode',
         title: 'Invoice type code',
-        examples: ['380`'] as unknown as ReadonlyArray<never>,
+        examples: ['380`'],
       })
     ),
 
@@ -207,7 +209,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:Note`
      */
     note: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Note',
@@ -229,7 +231,7 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:TaxPointDate`
      */
     taxPointDate: /*@__PURE__*/ PeppolIsoDateString.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxPointDate',
@@ -252,14 +254,14 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:DocumentCurrencyCode`
      */
     documentCurrencyCode: /*@__PURE__*/ PeppolCurrencyCode.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'DocumentCurrencyCode',
         pii: 'financial',
         description:
           'The currency in which all Invoice amounts are given, except for the Total VAT amount in accounting currency. Only one currency shall be used in the Invoice, except for the VAT accounting currency code (BT-6) and the invoice total VAT amount in accounting currency (BT-111).',
-        examples: ['EUR'] as unknown as ReadonlyArray<never>,
+        examples: ['EUR'],
         title: 'Invoice currency code',
       })
     ),
@@ -277,14 +279,14 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:TaxCurrencyCode`
      */
     taxCurrencyCode: /*@__PURE__*/ PeppolCurrencyCode.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'TaxCurrencyCode',
         pii: 'financial',
         description:
           'The currency used for VAT accounting and reporting purposes as accepted or required in the country of the Seller. Shall be used in combination with the Invoice total VAT amount in accounting currency (BT-111), when the VAT accounting currency code differs from the Invoice currency code.',
-        examples: ['SEK'] as unknown as ReadonlyArray<never>,
+        examples: ['SEK'],
         title: 'VAT accounting currency code',
       }),
       Schema.optional
@@ -300,12 +302,12 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:AccountingCost`
      */
     accountingCost: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'AccountingCost',
         description: "A textual value that specifies where to book the relevant data into the Buyer's financial accounts.",
-        examples: ['4217:2323:2323'] as unknown as ReadonlyArray<never>,
+        examples: ['4217:2323:2323'],
         title: 'Buyer accounting reference',
       }),
       Schema.optional
@@ -322,14 +324,14 @@ export class PeppolInvoice extends Schema.Opaque<PeppolInvoice, { readonly brand
      * @name `cbc:BuyerReference`
      */
     buyerReference: /*@__PURE__*/ Schema.String.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'BuyerReference',
         pii: 'identifier',
         description:
           'An identifier assigned by the Buyer used for internal routing purposes. An invoice must have buyer reference or purchase order reference (BT-13).',
-        examples: ['abs1234'] as unknown as ReadonlyArray<never>,
+        examples: ['abs1234'],
         title: 'Buyer reference',
       }),
       Schema.optional

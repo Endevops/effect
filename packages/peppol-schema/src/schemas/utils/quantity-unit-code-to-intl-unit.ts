@@ -48,7 +48,7 @@ export type TimeIntlUnit = 'nanosecond' | 'microsecond' | 'millisecond' | 'secon
  * @description Any `Intl.NumberFormat` unit identifier supported by this module: a {@link BaseIntlUnit}, a {@link TimeIntlUnit}, or a rate such as
  * `'kilometer-per-hour'`.
  */
-export type IntlUnit = BaseIntlUnit | TimeIntlUnit | `${BaseIntlUnit}-per-${TimeIntlUnit}`;
+export type IntlUnit = BaseIntlUnit | TimeIntlUnit | `${BaseIntlUnit}-per-${TimeIntlUnit}` | 'micrometer';
 
 /**
  * @description Maps UN/ECE Rec 20 quantity unit codes to `Intl.NumberFormat` unit identifiers. Unmapped codes are omitted.
@@ -59,7 +59,7 @@ export type IntlUnit = BaseIntlUnit | TimeIntlUnit | `${BaseIntlUnit}-per-${Time
  *   quantityToIntlUnitMap.KMH; // 'kilometer-per-hour'
  *   ```;
  */
-export const quantityToIntlUnitMap = {
+export const quantityToIntlUnitMap: Readonly<Record<string, IntlUnit>> = {
   CMT: 'centimeter',
   MTR: 'meter',
   MMT: 'millimeter',
@@ -115,15 +115,15 @@ export const quantityToIntlUnitMap = {
   '40': 'milliliter-per-second',
   '41': 'milliliter-per-minute',
   '4G': 'milliliter',
-  '4H': 'micrometer' as IntlUnit,
+  '4H': 'micrometer',
   A44: 'liter',
   A45: 'meter',
   A11: 'meter',
   A12: 'kilometer',
   B57: 'kilometer',
   '4U': 'pound-per-hour',
-  '4M': 'gram-per-hour' as IntlUnit,
-} satisfies Partial<Record<string, IntlUnit>>;
+  '4M': 'gram-per-hour',
+};
 
 /**
  * @description Looks up the `Intl.NumberFormat` unit identifier for a UN/ECE Rec 20 quantity unit code.
@@ -140,6 +140,6 @@ export const quantityToIntlUnitMap = {
  *
  * @see {@link quantityToIntlUnitMap}
  */
-export function quantityUnitCodeToIntlUnit(code: PeppolQuantityUnitCode | (string & {})): IntlUnit | undefined {
-  return (quantityToIntlUnitMap as Record<string, IntlUnit>)[code];
+export function quantityUnitCodeToIntlUnit(code: PeppolQuantityUnitCode | (string & {})) {
+  return quantityToIntlUnitMap[code];
 }

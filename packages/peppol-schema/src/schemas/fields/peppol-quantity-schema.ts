@@ -1,5 +1,6 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 import { PeppolQuantityUnitCode } from '#/schemas/values/quantity-unit-codes-schema.ts';
 
@@ -15,13 +16,13 @@ export class PeppolQuantity extends opaque<PeppolQuantity>()(
     /**
      * @name `#text (value)`
      */
-    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ Schema.annotate({ xmlValue: true, examples: [10], pii: 'financial' })),
+    value: /*@__PURE__*/ Schema.Finite.pipe(/*@__PURE__*/ annotateMetadata({ xmlValue: true, examples: [10], pii: 'financial' })),
 
     /**
      * @name `@unitCode`
      */
     unitCode: /*@__PURE__*/ PeppolQuantityUnitCode.pipe(
-      /*@__PURE__*/ Schema.annotate({ xmlName: 'unitCode', pii: 'financial', xmlAttribute: true, examples: ['C62' as never] }),
+      /*@__PURE__*/ annotateMetadata({ xmlName: 'unitCode', pii: 'financial', xmlAttribute: true, examples: ['C62'] }),
       Schema.optional
     ),
   }).pipe(Schema.toStandardSchemaV1)

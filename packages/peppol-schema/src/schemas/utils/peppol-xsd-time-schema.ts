@@ -1,4 +1,11 @@
-import { Clock, Option, DateTime, Effect, Predicate, Schema, SchemaGetter, SchemaIssue } from 'effect';
+import * as Clock from 'effect/Clock';
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
+import * as Predicate from 'effect/Predicate';
+import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
+import * as SchemaIssue from 'effect/SchemaIssue';
 
 import { formatXsdTime } from '#/schemas/utils/format-xsd-time.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
@@ -6,7 +13,7 @@ import { opaque } from '#/schemas/utils/opaque.ts';
 const timeRegex =
   /^(?<hours>[01]\d|2[0-3]):(?<minutes>[0-5]\d):(?<seconds>[0-5]\d)(?<nanoseconds>\.\d{1,9})?(?<tz>(?:Z|-0[1-9]|-1\d|-2[0-3]|-00:?(?:0[1-9]|[1-5]\d)|\+[01]\d|\+2[0-3])?(?:|:?[0-5]\d))$/;
 const timeZoneRegex = /^(?:(?<utc>Z)|[-+](?<hours>0[1-9]|1\d|2[0-3]|00):?(?<minutes>[0-5]\d))$/;
-const numberFromString = (value: string | undefined): number => {
+const numberFromString = (value?: string): number => {
   if (value === undefined) {
     return 0;
   }

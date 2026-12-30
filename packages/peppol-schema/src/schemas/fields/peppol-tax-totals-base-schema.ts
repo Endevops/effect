@@ -1,8 +1,9 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { PeppolTaxSubTotal } from '#/schemas/fields/peppol-tax-subtotal-schema.ts';
 import { CBC_NAMESPACE, CAC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -21,7 +22,7 @@ export class PeppolTaxTotal extends opaque<PeppolTaxTotal>()(
      * @name cbc:TaxAmount (+ @currencyID)
      */
     taxAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxAmount', examples: ['200'] as unknown as ReadonlyArray<never> })
+      annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'TaxAmount', examples: ['200'] })
     ),
     /**
      * @name cac:TaxSubtotal (0..n)

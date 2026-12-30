@@ -1,4 +1,5 @@
-import { DateTime, String } from 'effect';
+import * as DateTime from 'effect/DateTime';
+import * as String from 'effect/String';
 
 /**
  * @description Pads a number with leading zeros, preserving a leading `-` for negative values. Extracted from date-fns

@@ -1,6 +1,6 @@
-import { Array, Schema, String } from 'effect';
-
-import type { ProcessesKeys } from '#/values/processes.generated.ts';
+import * as Array from 'effect/Array';
+import * as Schema from 'effect/Schema';
+import * as String from 'effect/String';
 
 import { processes, processesKeys } from '#/values/processes.generated.ts';
 
@@ -20,7 +20,8 @@ export const PeppolProcess = /*@__PURE__*/ Schema.TemplateLiteral([/*@__PURE__*/
       const parts: ReadonlyArray<string | undefined> = String.split(val, '::');
       const [prefix, suffix] = parts;
       if (prefix === undefined || suffix === undefined) return false;
-      const info = processes[prefix as ProcessesKeys];
+      const table: Readonly<Record<string, ReadonlyArray<string>>> = processes;
+      const info = table[prefix];
       return info !== undefined && Array.some(info, v => v === suffix);
     })
   )

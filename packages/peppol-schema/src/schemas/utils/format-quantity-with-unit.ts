@@ -1,4 +1,4 @@
-import { Function } from 'effect';
+import * as Function from 'effect/Function';
 
 import { quantityToIntlUnitMap } from '#/schemas/utils/quantity-unit-code-to-intl-unit.ts';
 import { quantityUnitCodes } from '#/values/quantity-unit-codes.generated.ts';
@@ -29,7 +29,7 @@ export const formatQuantityWithUnit: {
   // A number in the first position is the data-first call; the remaining arguments are always strings.
   args => typeof args[0] === 'number',
   (value: number, code: string, locale: string = 'en-US', unitDisplay: 'short' | 'narrow' | 'long' = 'short'): string => {
-    const intlUnit = quantityToIntlUnitMap[code as keyof typeof quantityToIntlUnitMap];
+    const intlUnit = quantityToIntlUnitMap[code];
 
     if (intlUnit !== undefined && intlUnit.length > 0) {
       try {
@@ -38,7 +38,8 @@ export const formatQuantityWithUnit: {
     }
 
     const formattedNumber = new Intl.NumberFormat(locale).format(value);
-    const unitName = (quantityUnitCodes as Record<string, string>)[code];
+    const descriptions: Readonly<Record<string, string>> = quantityUnitCodes;
+    const unitName = descriptions[code];
     return `${formattedNumber} ${unitName}`;
   }
 );

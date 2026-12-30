@@ -1,7 +1,9 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PeppolVatRegex } from './peppol-vat-regex-schema.ts';
+
+const isVatRegex = Schema.is(PeppolVatRegex);
 
 describe('PeppolVatRegex', () => {
   it.each([
@@ -38,7 +40,7 @@ describe('PeppolVatRegex', () => {
     ['SI12345678', 'Slovenia'],
     ['SK1234567890', 'Slovakia'],
   ])('should accept %s (%s) as a VAT number', (value, _label) => {
-    expect(Schema.is(PeppolVatRegex)(value)).toBe(true);
+    expect(isVatRegex(value)).toBe(true);
   });
 
   it.each([
@@ -75,20 +77,20 @@ describe('PeppolVatRegex', () => {
     ['XX123456789', 'unknown prefix'],
     ['', 'empty string'],
   ])('should reject %s (%s)', (value, _label) => {
-    expect(Schema.is(PeppolVatRegex)(value)).toBe(false);
+    expect(isVatRegex(value)).toBe(false);
   });
 
   it('rejects non-string inputs', () => {
-    expect(Schema.is(PeppolVatRegex)(123)).toBe(false);
+    expect(isVatRegex(123)).toBe(false);
   });
 
   describe('Belgian mod97 filter', () => {
     it('accepts a Belgian VAT number passing the mod97 check', () => {
-      expect(Schema.is(PeppolVatRegex)('BE0208158634')).toBe(true);
+      expect(isVatRegex('BE0208158634')).toBe(true);
     });
 
     it('adds an issue when the mod97 check fails', () => {
-      expect(Schema.is(PeppolVatRegex)('BE0208158641')).toBe(false);
+      expect(isVatRegex('BE0208158641')).toBe(false);
     });
   });
 });

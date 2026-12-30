@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { invoiceTypeCodesKeys } from '#/values/invoice-type-codes.generated.ts';
 

@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { vatDateCodesKeys } from '#/values/vat-dates.generated.ts';
 

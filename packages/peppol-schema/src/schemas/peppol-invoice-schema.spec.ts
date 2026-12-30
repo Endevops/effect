@@ -1,12 +1,16 @@
 import { toCodecXml } from '@endevops/effect-codec-xml';
-import { DateTime, Effect, Schema } from 'effect';
-// oxlint-disable vitest/expect-expect
+import * as DateTime from 'effect/DateTime';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+// oxlint-disable vitest/expect-expect -- TestSchema assertion helpers perform the checks
 import { describe, expect, it } from 'vite-plus/test';
 
 import { decoding } from '#/test/schema-asserts.ts';
 import { rootChildElementNames } from '#/test/xsd-sequence.ts';
 
 import { PeppolInvoice } from './peppol-invoice-schema.ts';
+
+const decodeInvoice = Schema.decodeEffect(PeppolInvoice);
 
 const invoiceLine = {
   id: '1',
@@ -60,8 +64,8 @@ const validInvoice = {
 
 describe('PeppolInvoice', () => {
   const decode = decoding(PeppolInvoice);
-  it('should decode a valid invoice', async () => {
-    await decode.succeed(validInvoice, {
+  it('should decode a valid invoice', () =>
+    decode.succeed(validInvoice, {
       accountingCustomerParty: {
         party: {
           endpointId: { id: '9876543210', schemeId: '0088' },
@@ -101,19 +105,18 @@ describe('PeppolInvoice', () => {
           ],
         },
       ],
-    });
-  });
+    }));
 
   it('should not contains invalid nodes', () => {
-    const encoded = Effect.runSync(Schema.decodeEffect(PeppolInvoice)(validInvoice));
+    const encoded = Effect.runSync(decodeInvoice(validInvoice));
     const result = Effect.runSync(Schema.encodeEffect(PeppolInvoice.pipe(toCodecXml()))(encoded));
     expect(result).not.toContain('ubl:customizationId');
     expect(result).not.toContain('ubl:profileId');
   });
 
-  it('should apply default customizationId and profileId when omitted', async () => {
+  it('should apply default customizationId and profileId when omitted', () => {
     const { customizationId: _cid, profileId: _pid, ...withoutDefaults } = validInvoice;
-    await decode.succeed(withoutDefaults, {
+    return decode.succeed(withoutDefaults, {
       accountingCustomerParty: {
         party: {
           endpointId: { id: '9876543210', schemeId: '0088' },
@@ -156,33 +159,30 @@ describe('PeppolInvoice', () => {
     });
   });
 
-  it('should reject an invoice without required id', async () => {
+  it('should reject an invoice without required id', () => {
     const { id: _id, ...noId } = validInvoice;
-    await decode.fail(noId, 'Missing key\n  at ["id"]');
+    return decode.fail(noId, 'Missing key\n  at ["id"]');
   });
 
-  it('should reject an invoice without invoice type code', async () => {
+  it('should reject an invoice without invoice type code', () => {
     const { invoiceTypeCode: _type, ...noType } = validInvoice;
-    await decode.fail(noType, 'Missing key\n  at ["invoiceTypeCode"]');
+    return decode.fail(noType, 'Missing key\n  at ["invoiceTypeCode"]');
   });
 
-  it('should reject an invoice without invoice lines', async () => {
-    await decode.fail({ ...validInvoice, invoiceLines: [] }, 'Expected a value with a length of at least 1\n  at ["invoiceLines"]');
-  });
+  it('should reject an invoice without invoice lines', () =>
+    decode.fail({ ...validInvoice, invoiceLines: [] }, 'Expected a value with a length of at least 1\n  at ["invoiceLines"]'));
 
-  it('should reject an invoice with an invalid invoice type code', async () => {
-    await decode.fail(
+  it('should reject an invoice with an invalid invoice type code', () =>
+    decode.fail(
       { ...validInvoice, invoiceTypeCode: '999' },
       'Expected "71" | "80" | "82" | "84" | "102" | "218" | "219" | "326" | "331" | "380" | "382" | "383" | "384" | "386" | "388" | "389" | "393" | "395" | "553" | "575" | "623" | "780" | "817" | "870" | "875" | "876" | "877"\n  at ["invoiceTypeCode"]'
-    );
-  });
+    ));
 
-  it('should reject an invoice with an invalid due date', async () => {
-    await decode.fail({ ...validInvoice, dueDate: 'not-a-date' }, 'Expected a string matching the RegExp ^\\d{4}-\\d{2}-\\d{2}Z?$\n  at ["dueDate"]');
-  });
+  it('should reject an invoice with an invalid due date', () =>
+    decode.fail({ ...validInvoice, dueDate: 'not-a-date' }, 'Expected a string matching the RegExp ^\\d{4}-\\d{2}-\\d{2}Z?$\n  at ["dueDate"]'));
 
-  it('should decode an invoice with optional due date and project reference', async () => {
-    await decode.succeed(
+  it('should decode an invoice with optional due date and project reference', () =>
+    decode.succeed(
       { ...validInvoice, dueDate: '2024-02-15', projectReference: { id: 'PRJ-1' } },
       {
         accountingCustomerParty: {
@@ -227,19 +227,12 @@ describe('PeppolInvoice', () => {
           },
         ],
       }
-    );
-  });
+    ));
 
   describe('xsd sequence', () => {
     it('renders the root children in UBL Invoice sequence order', () => {
       const decoded = Effect.runSync(
-        Schema.decodeEffect(PeppolInvoice)({
-          ...validInvoice,
-          dueDate: '2024-02-15',
-          note: 'A note',
-          projectReference: { id: 'PRJ-1' },
-          taxPointDate: '2024-01-10',
-        })
+        decodeInvoice({ ...validInvoice, dueDate: '2024-02-15', note: 'A note', projectReference: { id: 'PRJ-1' }, taxPointDate: '2024-01-10' })
       );
       const xml = Effect.runSync(Schema.encodeEffect(PeppolInvoice.pipe(toCodecXml()))(decoded));
 

@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { creditNoteTypeCodesKeys } from '#/values/credit-notes-type-codes.generated.ts';
 

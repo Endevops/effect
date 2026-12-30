@@ -1,7 +1,8 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 import { PeppolAmount } from '#/schemas/fields/peppol-amount-schema.ts';
 import { CBC_NAMESPACE } from '#/schemas/namespaces.ts';
+import { annotateMetadata } from '#/schemas/utils/annotate-metadata.ts';
 import { opaque } from '#/schemas/utils/opaque.ts';
 
 /**
@@ -21,7 +22,7 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
      *
      * @value false
      */
-    chargeIndicator: Schema.Boolean.pipe(Schema.annotate({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
+    chargeIndicator: Schema.Boolean.pipe(annotateMetadata({ xmlNamespace: CBC_NAMESPACE, xmlPrefix: 'cbc', xmlName: 'ChargeIndicator' })),
 
     /**
      * @example
@@ -30,11 +31,11 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
      * @name cbc:Amount (+ @currencyID)
      */
     amount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'Amount',
-        examples: [{ value: 200, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 200, currencyId: 'EUR' }],
       })
     ),
     /**
@@ -46,11 +47,11 @@ class PriceAllowanceCharge extends opaque<PriceAllowanceCharge>()(
      * @name cbc:BaseAmount (+ @currencyID)
      */
     baseAmount: /*@__PURE__*/ PeppolAmount.pipe(
-      /*@__PURE__*/ Schema.annotate({
+      /*@__PURE__*/ annotateMetadata({
         xmlNamespace: CBC_NAMESPACE,
         xmlPrefix: 'cbc',
         xmlName: 'BaseAmount',
-        examples: [{ value: 1000, currencyId: 'EUR' } as PeppolAmount],
+        examples: [{ value: 1000, currencyId: 'EUR' }],
       }),
       Schema.optional
     ),
